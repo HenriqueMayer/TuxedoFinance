@@ -11,6 +11,7 @@ and [interface map](../interface-map.md) for present behavior.
 
 | Record | Scope and status |
 |---|---|
+| [2.0.0 phase 0: baseline and guards — 2026-11-01](v2-phase0-2026-11-01.md) | Test guards before the 2.0.0 refactoring: schedule characterization snapshot, import-layer and GET-write allowlists, performance baseline; no product change, items carried to later phases. |
 | [Planning and recording review fixes — 2026-11-01](review-fixes-2026-11-01.md) | Faster stored cash captures, summary-first month table, monthly spending definition, budget bookmark redirect, single save notices and scoped browser/performance evidence; one documented GET contract change. |
 | [Assistant removal — 2026-11-01](assistant-removal-2026-11-01.md) | Product chat, subscription integration and interactive examples removed; historical data compatibility, shared privacy and financial workflows retained. |
 | [Project evolution — 2026-10-31](project-evolution-2026-10-31.md) | Monthly cash planning, posting integrity, recording/review flows, chart evidence and development coordination; current validation and remaining limits are recorded explicitly. |

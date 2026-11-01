@@ -27,13 +27,19 @@ from that date.
 Lowest layer first. A module imports only from its own layer or a lower layer.
 A tooling test enforces this rule (R7).
 
-1. `core`
+1. `core`, `pages`
 2. `accounts`, `categories`
 3. `banking`
 4. `transactions` (including the occurrence engine)
-5. `investments`
+5. `investments`, `ingestion`
 6. `queries` (read layer, no models)
 7. `planning`, `sandbox`, `dashboard`, `assistant`
+
+`pages` holds the public landing page and the shared form template tags, and
+imports no other first-party app. `ingestion` uses `banking` and
+`transactions`, and `dashboard` reads its import batches. Layer 5 lets it use
+the ledger layers and stops `banking` and `transactions` from importing it.
+The placement was made in phase 0 ([review](../reviews/v2-phase0-2026-11-01.md)).
 
 ## R1. One occurrence engine
 
@@ -100,9 +106,18 @@ assistant tools.
 - Financial GETs then issue no INSERT, UPDATE or DELETE. The forward navigation
   limits of Home and Budgets become a product choice.
 
-**Tests:** a regression test asserts that financial GETs issue no write
-statements, with the documented exceptions until step B is complete (the
-private cash-plan capture row of the current Plan).
+**Tests:** `core/tests/test_get_writes.py` (phase 0) requests every named route
+and fails when the set of writing GETs differs from its allowlist. The
+allowlist has two groups with different end points:
+
+- Ledger synchronization on GET: allowed until step B (package 2.3).
+- The private cash-plan capture row of the current Plan: allowed until the old
+  Plan views are removed (package 4.5). The new Plan freezes a capture only
+  through an explicit POST (A10).
+
+After package 4.5, the allowlist is empty. Evidence for step A and step B
+also needs requests on a later day than the last synchronization, because the
+first GET of a day can still synchronize after step A.
 
 ## R4. Recurring commitments
 
@@ -226,16 +241,21 @@ adds v1.0.0 as a baseline (A17).
 
 ## Performance checks
 
-The 2026-11-01 measurements are the baseline
-([review fixes](../reviews/review-fixes-2026-11-01.md),
-[performance evolution](../reviews/performance-evolution-2026-10-31.md)).
-Each phase repeats `scripts/benchmark_reporting.py` with 1,000 and 10,000
-synthetic sources. A phase is accepted when:
+The [phase 0 review](../reviews/v2-phase0-2026-11-01.md) records the
+reference values. On the development computer, the same operation changed by
+up to 2.4 times between machine states, so absolute times from another session
+are not a valid comparison.
+
+Each phase gate runs `scripts/benchmark_reporting.py` with 1,000 and 10,000
+synthetic sources twice in the same session: on a `git archive` of the phase 0
+base `d46f6bd` (with `--source-revision`) and on the phase tree. The two runs
+follow each other directly, with no other test or heavy workload. The review
+records the load average. A phase is accepted when:
 
 - financial GETs have no write statements (after R3 step B);
+- SQL and write counts do not grow without a reason;
 - the medians of Home, Analytics and the Plan page are not worse than the
-  baseline, or the review explains the difference;
-- query counts do not grow without a reason.
+  archive run of the same session, or the review explains the difference.
 
 ## Sufficiency
 

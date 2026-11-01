@@ -1,7 +1,9 @@
 # Delivery plan for 2.0.0
 
-**Status:** Planned. This plan orders the work of the [2.0.0 plan](README.md).
-It authorizes no commit, push, merge, release or publication. Effort classes
+**Status:** Phase 0 complete on 2026-11-01 ([review](../reviews/v2-phase0-2026-11-01.md)).
+Phase 1 starts only after an owner request. This plan orders the work of the
+[2.0.0 plan](README.md). It authorizes no commit, push, merge, release or
+publication. Effort classes
 are estimates from the architecture audit: S is up to one week, M is one to
 three weeks and L is more than three weeks of one implementer with review.
 They depend on the number of changed modules and call sites, data migration and
@@ -57,15 +59,23 @@ any time.
 
 Gate: all new tests pass; no product behavior changes.
 
+Result on 2026-11-01: gate passed. The guards are
+`transactions/tests/test_schedule_characterization.py` with its snapshot in
+`transactions/tests/data/`, `tests/tooling/test_import_layers.py` and
+`core/tests/test_get_writes.py`. The [phase 0 review](../reviews/v2-phase0-2026-11-01.md)
+lists the paths that the snapshot does not cover yet; each package that moves
+one of these callers first adds its characterization.
+
 ### Phase 1: engine and synchronization (M)
 
 | WP | Role | Editable paths | Depends on | Acceptance |
 |---|---|---|---|---|
-| 1.1 | Backend domain | `transactions/schedule.py` (new), `transactions/projection_plan.py`, `transactions/projection.py`, callers of the old expansion helpers | 0.1 | R1 complete. Characterization results are identical. Derived labels are stored without language. |
-| 1.2 | Backend web | `transactions/services.py` (synchronization entry points), the 8 GET views that synchronize, new `LedgerSyncState` migration, new `reconcile_ledger` command | 0.3 | R3 step A complete. The GET-write allowlist gets smaller. |
+| 1.1 | Backend domain | `transactions/schedule.py` (new), `transactions/projection_plan.py`, `transactions/projection.py`, callers of the old expansion helpers | 0.1 | R1 complete. Characterization results are identical, including the exact decimal strings. Paths that phase 0 did not characterize get characterization before their callers move. Derived labels are stored without language. |
+| 1.2 | Backend web | `transactions/services.py` (synchronization entry points), the 8 GET views that synchronize, new `LedgerSyncState` migration, new `reconcile_ledger` command, `core/tests/test_get_writes.py` | 0.3 | R3 step A complete. The GET-write audit gets a pass on a later day with its own allowlist: the first GET of a day synchronizes, later GETs of that day do not write. |
 | 1.3 | Backend web | `core/settings.py` (time zone), the "today" helper and its callers | — | R10 complete. Tests use a fixed clock. |
 
-Gate: Django suite; characterization tests; benchmark compared with 0.4.
+Gate: Django suite; characterization tests; benchmark compared with an archive of
+the phase 0 base in the same session ([performance checks](architecture.md#performance-checks)).
 
 ### Phase 2: read layer and spending basis (M–L)
 
@@ -73,8 +83,8 @@ Gate: Django suite; characterization tests; benchmark compared with 0.4.
 |---|---|---|---|---|
 | 2.1 | Tech lead with Backend domain | New `queries/` app | 1.1 | R2 core: `balances`, `availability`, `spending`, `invoices`, `card_debt`, `commitments`, `forecast`. Equality tests on the demo and benchmark fixtures. |
 | 2.2 | Backend web with Frontend and Charts | `dashboard/` views and services, Analytics templates | 2.1 | Home and Analytics read through R2. R9: payment basis by default; Analytics option for the statement basis. |
-| 2.3 | Backend domain | `banking/settlements.py`, invoice views, synchronization | 2.1, 1.2 | R3 step B: financial GETs issue no writes. The GET-write allowlist is empty, except documented private captures. |
-| 2.4 | Tech lead | Moves listed in [R7](architecture.md#r7-app-boundaries) | 2.1 | The import-layer allowlist gets smaller. |
+| 2.3 | Backend domain | `banking/settlements.py`, invoice views, synchronization | 2.1, 1.2 | R3 step B: financial GETs issue no writes, also on a later day. The GET-write allowlist keeps only the private cash-plan captures of the current Plan. |
+| 2.4 | Tech lead | Moves listed in [R7](architecture.md#r7-app-boundaries) | 2.1 | The import-layer allowlist gets smaller. The pairs that R7 does not list get a decision: move, keep with a reason, or change the layer map. |
 
 Gate: Django suite; equality tests; no-write test; benchmark; affected browser
 specs for Home and Analytics.
@@ -98,7 +108,7 @@ examples.
 | 4.2 | Backend domain | `sandbox/models.py`, migrations, `sandbox/scenarios/` | 2.1 | R6 registry and archive; fixtures for every payload version. |
 | 4.3 | Frontend with JavaScript, UX and Charts | `planning/` views, URLs, forms and templates; Plan CSS and JavaScript | 4.1, 4.2 | This month, Edit plan, Next months, Goals, calculators, attention settings and redirects as in [Plan area](plan-area.md). Journeys J1–J8 pass as browser tests. |
 | 4.4 | Backend web with Frontend | Transactions review list; Home summary | 2.2, 4.1 | Duplicate and price-increase checks in Transactions; Left to spend and attention summary on Home. |
-| 4.5 | Backend web | Old Plan and sandbox views and templates | 4.3 | Old code paths removed; every old route redirects. |
+| 4.5 | Backend web | Old Plan and sandbox views and templates | 4.3 | Old code paths removed; every old route redirects. The GET-write allowlist is empty. |
 
 Gate: Django suite; journeys J1–J8; complete Plan and Home browser specs;
 checkpoint C1.
@@ -132,7 +142,7 @@ Gate: conformance suite; security regressions; live probes; checkpoint C2.
 | Financial numbers change without intent | Characterization and equality tests before each caller moves; Finance review of worked examples. |
 | Agents edit the same file | Fixed editable paths; the orchestrator owns shared files. |
 | Scope growth | Work only inside the confirmed decisions; new ideas go to the 2.x list. |
-| Slower pages | Benchmark at each phase against the 2026-11-01 baseline. |
+| Slower pages | Benchmark at each phase against an archive of the phase 0 base, measured in the same session; SQL and write counts first. |
 | Provider API changes | Conformance suite with synthetic transcripts; live probes before release. |
 | Loss of user data on upgrade | Additive migrations; Docker upgrade test from v1.0.0; backup before upgrade in the release notes. |
 | Cost of agent runs | Small briefs; agents read only their scope; the orchestrator reuses audit results. |

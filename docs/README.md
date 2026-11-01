@@ -104,7 +104,7 @@ application and static preview:
 | `scripts/` | Small repository-wide maintenance and validation commands, including isolated preview capture in `scripts/preview/`. |
 | `docs/` | Product, architecture, data, operations and frontend documentation. |
 | `docs/frontend/` | Canonical interaction and presentation guides, reached through `docs/frontend.md`; app guides retain financial rules and deliberate domain exceptions. |
-| `.codex/agents/` | Project-scoped role adapters referencing the portable [development catalogue](development-agents.md); no global configuration or product runtime agents. |
+| `.agents/agents/` | Project-scoped role adapters referencing the portable [development catalogue](development-agents.md); no global configuration or product runtime agents. |
 | `.local/` (ignored) | New disposable test runtime, diagnostics, browser reports, coverage and lint caches. Never installation data. |
 
 Root entries retain Django's launcher, dependency manifests/lockfiles,

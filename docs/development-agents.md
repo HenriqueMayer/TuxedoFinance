@@ -247,8 +247,10 @@ external account access, paid usage or unattended financial writes.
 
 ## Codex adapters and verification
 
-The project-scoped [`.codex/agents/`](../.codex/agents/) TOML files are thin
-adapters to these roles. Each defines a unique name, a selection description and
+The project-scoped [`.agents/agents/`](../.agents/agents/) TOML files are thin
+adapters to these roles. On 2026-11-01 the owner moved them from `.codex/agents/`;
+the [dated discovery record](reviews/development-agents-2026-10-31.md) tested the
+former location. Each defines a unique name, a selection description and
 instructions to read this catalogue. They deliberately omit model, permission,
 provider and MCP settings. They neither install skills nor change global Codex
 configuration. Other development tools can use the same Markdown role directly.

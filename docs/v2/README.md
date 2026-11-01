@@ -1,12 +1,14 @@
 # Tuxedo Finance 2.0.0 plan
 
-**Status:** Planned on 2026-11-01. Owner decisions are recorded below. No v2
-code exists yet. This plan does not authorize commit, push, merge, release or
-publication.
+**Status:** Planned on 2026-11-01. Owner decisions are recorded below. Phase 0
+added test guards without product changes
+([review](../reviews/v2-phase0-2026-11-01.md)); no v2 product code exists yet.
+This plan does not authorize commit, push, merge, release or publication.
 
-**Base:** branch `feat/planning-and-project-evolution`, HEAD `7d09d22` plus the
-uncommitted working tree of 2026-11-01 (assistant removal, captured cash
-planning and review fixes). See [Prerequisites](#prerequisites).
+**Base:** commit `d46f6bd` on branch `feat/planning-and-project-evolution`. The
+owner committed the 2026-11-01 working tree (assistant removal, captured cash
+planning and review fixes) and asked for phase 0 on this branch. See
+[Prerequisites](#prerequisites).
 
 ## Purpose
 
@@ -115,8 +117,9 @@ can change each one before its work package starts.
 
 1. The owner commits the current working tree. The current changes and the v2
    changes must not mix in one review. The agent does not commit or create
-   branches without an explicit request.
+   branches without an explicit request. Done on 2026-11-01 (`d46f6bd`).
 2. The v2 work starts on a branch from the updated `main`, as the
-   [release workflow](../versioning.md#preparing-a-release) requires.
+   [release workflow](../versioning.md#preparing-a-release) requires. Open:
+   phase 0 ran on `feat/planning-and-project-evolution` at the owner's request.
 3. The owner revokes the old ChatGPT authorization and then decides what to do
    with the retained vault directory. v2 never opens it.
