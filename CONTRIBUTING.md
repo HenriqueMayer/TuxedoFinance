@@ -87,8 +87,6 @@ with tempfile.TemporaryDirectory(prefix="tuxedo-check.") as check_data:
     env = isolated_environment()
     env.update(
         TUXEDO_DATA_DIR=check_data, TUXEDO_ENV_FILE="/dev/null",
-        ASSISTANT_PRIVATE_DIR=os.path.join(check_data, "assistant-private"),
-        ASSISTANT_OPENAI_CALLBACK_URL="http://127.0.0.1:8000/assistant/connections/callback/",
         SECRET_KEY="local-validation-only", DEBUG="True", HTTPS="False",
         ALLOW_SIGNUPS="True", DJANGO_SETTINGS_MODULE="core.settings",
     )
@@ -168,8 +166,6 @@ from scripts.docker_smoke import isolated_environment
 with tempfile.TemporaryDirectory(prefix="tuxedo-messages.") as message_data:
     env = isolated_environment()
     env.update(TUXEDO_DATA_DIR=message_data, TUXEDO_ENV_FILE="/dev/null",
-               ASSISTANT_PRIVATE_DIR=os.path.join(message_data, "assistant-private"),
-               ASSISTANT_OPENAI_CALLBACK_URL="http://127.0.0.1:8000/assistant/connections/callback/",
                SECRET_KEY="local-validation-only", DJANGO_SETTINGS_MODULE="core.settings")
     subprocess.run(["uv", "run", "python", "manage.py", "makemessages",
                     "-l", "pt_BR", "--no-wrap"], env=env, check=True)
@@ -198,10 +194,8 @@ uses an empty `.env`, generates an ephemeral signing key, and enables signup.
 It migrates that database, starts its own Django server on a free loopback port,
 and passes the URL to Playwright. It never reuses an existing server or the
 installation's `TUXEDO_DATA_DIR`, `.env`, or `E2E_BASE_URL`.
-Both native and Docker runners discard inherited assistant configuration and
-force real authorization/inference off. Native runs bind the private vault and callback
-to their disposable data directory and loopback port; Docker keeps the vault in
-its disposable data volume. These checks never authorize a real account.
+The product assistant and provider configuration are removed. Browser checks
+use only disposable local application data and do not authorize external accounts.
 
 The executor forwards Playwright arguments and returns the suite's exit code:
 
@@ -209,20 +203,9 @@ The executor forwards Playwright arguments and returns the suite's exit code:
 npm run test:e2e -- --grep 'dashboard'
 ```
 
-Streaming UI cases use a guarded synthetic catalogue/provider, without account
-credentials or external network access:
-
-```bash
-npm run test:e2e -- --assistant-fixtures tests/e2e/assistant/streaming.spec.js
-```
-
-This explicit option is native-runner-only and accepts only its owned disposable
-runtime and empty environment file. It does not enable live OAuth or inference;
-never select the fixture settings module manually for an installation. The
-[test index](tests/README.md) owns fixture locations and coverage responsibilities.
-CI also runs the guarded action, consultation, Markdown-copy, progress and
-streaming specifications explicitly, because ordinary runs keep those synthetic
-provider cases disabled.
+The [test index](tests/README.md) owns test locations and coverage responsibilities.
+The retired assistant has no fixture-provider mode; its retained schema is
+checked for compatibility and its former product surfaces for absence.
 
 Without a file filter or grep, this command runs the complete application
 browser suite. Existing skipped cases for paused features remain skipped.

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n assets %}
 
 {% comment %}
 Shared create/update form for Transaction (PRD §13, Sprint 6 — 6.3.2/6.3.3).
@@ -8,14 +8,17 @@ user, so categories and banking instruments only list that user's own records)
 through the shared partials/form_field.html renderer (PRD §9.4).
 {% endcomment %}
 
-{% block title %}{% if form.instance.pk %}{% translate "Edit Transaction" %}{% else %}{% translate "New Transaction" %}{% endif %} — Tuxedo Finance{% endblock %}
+{% block title %}{% if duplicate_source %}{% translate 'Duplicate transaction' %}{% elif form.instance.pk %}{% translate "Edit Transaction" %}{% else %}{% translate "New Transaction" %}{% endif %} — Tuxedo Finance{% endblock %}
 
 {% block content %}
 <div class="transaction-entry-page">
     <h1 class="page-title">
-        {% if form.instance.pk %}{% translate "Edit Transaction" %}{% else %}{% translate "New Transaction" %}{% endif %}
+        {% if duplicate_source %}{% translate 'Duplicate transaction' %}{% elif form.instance.pk %}{% translate "Edit Transaction" %}{% else %}{% translate "New Transaction" %}{% endif %}
     </h1>
-    <form id="transaction-entry-form" data-transaction-entry autocomplete="off" method="post" hx-boost="false" class="transaction-entry" novalidate
+    {% include 'partials/setup_guidance.html' %}
+    {% if duplicate_source %}<p class="subtle-copy">{% translate 'Review the copied description, amount and category. Choose a new date and payment instrument. Recurrences, installments, category splits and payment history are not copied.' %}</p>
+    {% if duplicate_split_count %}<p class="subtle-copy" role="status">{% blocktranslate count count=duplicate_split_count %}The original is split across {{ count }} category. This copy uses only its main category; add the split again if needed.{% plural %}The original is split across {{ count }} categories. This copy uses only its main category; add the split again if needed.{% endblocktranslate %}</p>{% endif %}{% endif %}
+    <form id="transaction-entry-form" data-transaction-entry{% if effect %} data-unsaved-preview{% endif %} autocomplete="off" method="post" hx-boost="false" class="transaction-entry" novalidate
           data-category-allocation data-allocation-prefix="{{ split_formset.prefix }}" data-allocation-total="#id_amount" data-allocation-toggle="#id_split_categories"
           data-allocation-bound="{{ split_formset.is_bound|yesno:'true,false' }}" data-allocation-add-request="{{ request.POST.add_split|yesno:'true,false' }}" data-allocation-limit="{{ split_formset.max_num }}"
           data-allocation-error-amount="{% translate 'Enter a positive amount with at most two decimal places.' %}"
@@ -29,13 +32,7 @@ through the shared partials/form_field.html renderer (PRD §9.4).
         {{ split_formset.management_form }}
         <input type="hidden" name="allocation_state" value="{{ request.POST.allocation_state }}" data-allocation-state>
 
-        {% if form.non_field_errors %}
-            <div class="space-y-1.5">
-                {% for error in form.non_field_errors %}
-                    <p class="text-sm text-expense dark:text-expense-light">{{ error }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
+        {% include 'partials/form_error_summary.html' with form=form formset=split_formset %}
 
         {% include 'partials/form_field.html' with field=form.transaction_type %}
         <div class="entry-details-grid">
@@ -93,12 +90,14 @@ through the shared partials/form_field.html renderer (PRD §9.4).
             </div>
         </details>
 
+        <div id="financial-effect-region" aria-live="polite">{% include 'transactions/_financial_effect.html' %}</div>
         <div class="entry-actions">
             {% comment %}The first native submit is Save: Enter in an ordinary field must not add a split row, including when split controls are hidden.{% endcomment %}
             <button type="submit"
                     class="entry-button">
                 {% translate "Save" %}
             </button>
+            {% if not form.instance.pk %}<button type="submit" name="save_another" value="1" class="entry-button entry-button--quiet">{% translate 'Save and record another' %}</button>{% endif %}
             <a href="{{ return_url }}"
                class="entry-button entry-button--quiet">
                 {% translate "Cancel" %}
@@ -107,10 +106,15 @@ through the shared partials/form_field.html renderer (PRD §9.4).
                 <button type="submit" name="add_split" value="1" class="quiet-action" data-allocation-add>{% translate 'Add category' %}</button>
             </div>
         </div>
+        {% comment %}Secondary native submit after Save, so Enter in a field still saves. It validates and renders the effect without recording.{% endcomment %}
+        <div class="entry-secondary-actions">
+            <button type="submit" name="review_effect" value="1" class="quiet-action">{% translate 'Review financial effect' %}</button>
+        </div>
     </form>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 {% include 'transactions/_form_script.html' %}
+<script src="{% asset 'js/effect-preview.js' %}" defer></script>
 {% endblock %}

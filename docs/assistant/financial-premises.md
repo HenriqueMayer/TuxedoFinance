@@ -1,5 +1,7 @@
 # Tuxedo: financial premises and research boundaries
 
+> **Retired on 2026-11-01.** The product assistant, chat UI/routes, OAuth connection and subscription inference have been removed. This document preserves the former design and its links for historical reference; present-tense descriptions below are not current capabilities or activation instructions. Existing installation databases, vault material, environment files and backups are preserved. Removal does not revoke external account permissions. See [retained data and recovery](../operations.md#assistant-data-and-integrations).
+
 ## Identity and current capability
 
 The assistant is **Tuxedo, your financial assistant**. Its Brazilian Portuguese

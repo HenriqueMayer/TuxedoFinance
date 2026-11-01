@@ -373,7 +373,7 @@ test('report cards explain the month and chart window by keyboard and without Ja
     const summary = page.locator('#report-summary');
     await expect(summary.locator(':scope > div')).toHaveCount(3);
     await expect(summary).toContainText('Balance now');
-    await expect(summary).toContainText('Projected (month)');
+    await expect(summary).toContainText('Monthly result (inflows − outflows)');
     await expect(summary).not.toContainText('Best month');
     const netHelp = summary.getByRole('button', { name: 'Explain Net change (12 months)', exact: true });
     const panel = page.locator('#report-window-help');
@@ -389,7 +389,7 @@ test('report cards explain the month and chart window by keyboard and without Ja
     await netHelp.hover();
     await page.getByRole('heading', { name: 'Analytics', exact: true }).click();
     await expect(panel).toBeHidden();
-    const monthHelp = summary.getByRole('button', { name: 'Explain Projected (month)', exact: true });
+    const monthHelp = summary.getByRole('button', { name: 'Explain Monthly result (inflows − outflows)', exact: true });
     await monthHelp.hover();
     await expect(page.locator('#report-month-help')).toBeVisible();
     await netHelp.hover();
@@ -424,7 +424,7 @@ test('report cards explain the month and chart window by keyboard and without Ja
     await page.getByLabel('Account options', { exact: true }).click();
     await page.locator('#language-select-desktop').selectOption('pt-br');
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(summary).toContainText('Projetado (mês)');
+    await expect(summary).toContainText('Resultado mensal (entradas − saídas)');
     await summary.getByRole('button', { name: 'Explicar Variação líquida (12 meses)', exact: true }).press('Enter');
     const translatedPanel = page.locator('#report-window-help');
     await expect(translatedPanel).toContainText('Período completo do gráfico');

@@ -25,15 +25,9 @@ class LanguageSelectionTests(TestCase):
         self.assertContains(response, 'Problems / Suggestions')
         self.assertContains(response, 'Roadmap')
         self.assertContains(response, asset_url('js/project-menu.js'))
-        self.assertContains(
-            response,
-            'A personal Tuxedo assistant to ask questions, review your finances, and plan.',
-        )
+        self.assertNotIn('assistant', response.content.decode().lower())
+        self.assertNotContains(response, 'ChatGPT')
         self.assertContains(response, 'Market quotes and historical prices with source and valuation date.')
-        self.assertContains(
-            response,
-            'An integrated assistant for portfolio research and planning.',
-        )
 
 
     def test_set_language_persists_portuguese_in_cookie(self):
@@ -58,10 +52,8 @@ class LanguageSelectionTests(TestCase):
         )
         self.assertContains(translated, 'Problemas / Sugestões')
         self.assertContains(translated, 'Próximas implementações')
-        self.assertContains(
-            translated,
-            'Um assistente integrado para pesquisa de carteira e planejamento.',
-        )
+        self.assertNotIn('assistente', translated.content.decode().lower())
+        self.assertNotContains(translated, 'ChatGPT')
         self.assertContains(
             translated,
             'Cotações e histórico de preços com fonte e data de avaliação.',

@@ -10,7 +10,7 @@ import json
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Prefetch, Sum
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -206,7 +206,7 @@ def reserved_by_source(user, as_of=None):
     """
     rows = GoalAllocation.objects.filter(user=user, goal__user=user, goal__is_archived=False)
     if as_of is not None:
-        rows = rows.filter(created_at__date__lte=as_of)
+        rows = rows.filter(created_at__date__lte=as_of, goal__created_at__date__lte=as_of)
     accounts = dict(rows.filter(bank_account__isnull=False).values('bank_account_id').annotate(total=Sum('amount')).values_list('bank_account_id', 'total'))
     pots = {(row['product_id'], row['asset_id']): row['total'] for row in rows.filter(product__isnull=False).values('product_id', 'asset_id').annotate(total=Sum('amount'))}
     return {'accounts': accounts, 'cash_pots': pots}
@@ -309,7 +309,14 @@ def goal_progress(user, *, as_of=None, include_archived=False):
             upto = (available * cumulative / declared).quantize(CENT)
             backing[item.pk] = upto - allocated
             allocated = upto
-    goals = FinancialGoal.objects.filter(user=user).prefetch_related('allocations__bank_account__bank', 'allocations__product__bank', 'allocations__asset')
+    # Both declared and backed amounts must use the same historical boundary.
+    # A later reservation is not evidence of an earlier planning decision.
+    historical_allocations = GoalAllocation.objects.filter(
+        user=user, created_at__date__lte=as_of,
+    ).select_related('bank_account__bank', 'product__bank', 'asset')
+    goals = FinancialGoal.objects.filter(user=user, created_at__date__lte=as_of).prefetch_related(
+        Prefetch('allocations', queryset=historical_allocations),
+    )
     if not include_archived:
         goals = goals.filter(is_archived=False)
     result = []

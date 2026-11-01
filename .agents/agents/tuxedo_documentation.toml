@@ -1,0 +1,8 @@
+name = "tuxedo_documentation"
+description = "Maintain canonical guides, feature status, operation ownership and bilingual consistency."
+developer_instructions = """
+Read AGENTS.md and CONTRIBUTING.md, then docs/development-agents.md.
+Apply its shared assignment contract and the role identified by the documentation anchor.
+Read the owning source guides linked by that role before changing behavior.
+Stay within the delegated task and file ownership; report evidence and unresolved limits.
+"""

@@ -7,6 +7,7 @@
     <header class="flex items-center gap-3"><h1 class="page-title">{% translate "Yield simulation" %}</h1>{% include 'partials/help_popover.html' with help_id='yield-simulation-help' help_label=_('Yield simulation') help_template='sandbox/_yield_help.html' %}</header>
     <form autocomplete="off" method="post" action="{{ workspace_url }}" hx-boost="false" novalidate data-yield-simulation data-explain="{% translate 'Explain' %}" data-monthly-rate="{{ form.monthly_rate_label }}" data-annual-rate="{{ form.annual_rate_label }}" class="workspace-form space-y-6">
         {% csrf_token %}
+        {% include 'partials/form_error_summary.html' with form=form %}
         <div class="surface-panel finance-entry-form space-y-6">
         <fieldset class="finance-entry-group">
             <legend class="section-title">{% translate "Starting point" %}</legend>

@@ -1,4 +1,5 @@
 from django.contrib import admin
+from core.admin import FinancialInspectionAdmin
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
@@ -6,14 +7,14 @@ from investments.models import Asset, Investment, InvestmentProduct, PriceObserv
 
 
 @admin.register(InvestmentProduct)
-class InvestmentProductAdmin(admin.ModelAdmin):
+class InvestmentProductAdmin(FinancialInspectionAdmin):
     list_display = ('name', 'bank', 'purpose', 'yield_mode', 'user', 'created_at')
     list_filter = ('user', 'purpose', 'yield_mode', 'bank')
     search_fields = ('name', 'bank__name')
 
 
 @admin.register(Asset)
-class AssetAdmin(admin.ModelAdmin):
+class AssetAdmin(FinancialInspectionAdmin):
     list_display = ('name', 'code', 'asset_class', 'currency', 'is_archived', 'user')
     list_filter = ('user', 'asset_class', 'currency', 'is_archived')
     search_fields = ('name', 'code')
@@ -25,7 +26,7 @@ class AssetAdmin(admin.ModelAdmin):
 
 
 @admin.register(Investment)
-class InvestmentAdmin(admin.ModelAdmin):
+class InvestmentAdmin(FinancialInspectionAdmin):
     list_display = ('date', 'kind', 'product', 'asset', 'quantity', 'unit_price', 'cash_amount', 'user')
     list_filter = ('user', 'kind', 'product', 'asset')
     search_fields = ('reason', 'notes', 'product__name', 'asset__name', 'asset__code')
@@ -65,7 +66,7 @@ class InvestmentAdmin(admin.ModelAdmin):
 
 
 @admin.register(PriceObservation)
-class PriceObservationAdmin(admin.ModelAdmin):
+class PriceObservationAdmin(FinancialInspectionAdmin):
     list_display = ('asset', 'date', 'unit_price', 'source', 'user')
     list_filter = ('user', 'asset')
     search_fields = ('source', 'asset__code')

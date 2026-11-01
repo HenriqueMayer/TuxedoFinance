@@ -51,6 +51,7 @@
             })),
             yieldRows: root.querySelector('[data-yield-rows]')?.children.length || 0,
             allocations: window.TuxedoAllocations?.capture(root) || [],
+            cashPlans: window.TuxedoCashPlan?.capture(root) || [],
             rows: ['variable', 'deduction'].map(prefix => root.querySelectorAll(`[data-${prefix}-row]`).length),
             details: Array.from(root.querySelectorAll('details'), node => node.open),
             categories: Array.from(root.querySelectorAll('[data-category-toggle]'), node => [node.getAttribute('aria-controls'), node.getAttribute('aria-expanded')]),
@@ -62,12 +63,16 @@
         // unsent POST fields (and simulation results) need a departure warning.
         // Hidden-only actions can appear/disappear with GET results. They have
         // no editable draft and must not turn a filtered list into unsent work.
+        // Cash-plan row changes already change these ordinary fields. Its
+        // lazy capture API adds restoration metadata, not an edited operation.
         return snapshot && JSON.stringify({forms: snapshot.forms.filter(form => form.method === 'post' && form.fields.length),
             rows: snapshot.rows, yieldRows: snapshot.yieldRows,
             allocations: snapshot.allocations.map(item => ({formId: item.formId, prefix: item.prefix, rows: item.rows}))});
     }
     function simulationResult() {
-        return Boolean(main()?.querySelector('#scenario-result-title, #simulation-result .panel-heading'));
+        // A native preview POST renders a new, pristine form document while
+        // the operation itself is still unsaved. Keep its departure warning.
+        return Boolean(main()?.querySelector('#scenario-result-title, #simulation-result .panel-heading, [data-unsaved-preview]'));
     }
     function changed() {
         return Boolean(main() && (formState() !== baseline || simulationResult()));
@@ -123,7 +128,11 @@
         // Recreate only formset structure before restoring individual owned
         // field values; snapshots never store private HTML or hidden IDs.
         window.TuxedoAllocations?.restore(snapshot.allocations || [], root);
+        const blockedCashForms = new Set(window.TuxedoCashPlan?.restore(snapshot.cashPlans || [], root) || []);
         root.querySelectorAll('form').forEach((form, index) => {
+            // Fresh server identities may now occupy the same formset indices.
+            // Source/draft version mismatches must never rebind old overrides.
+            if (blockedCashForms.has(form.id)) return;
             const saved = snapshot.forms[index];
             if (!saved || saved.action !== (form.getAttribute('action') || '')) return;
             const remaining = [...saved.fields];
@@ -185,10 +194,12 @@
         submitting = false;
         approvedDestination = '';
     }
-    function needsConfirmation(destination, historyTraversal = false) {
+    function needsConfirmation(destination, historyTraversal = false, replacesDraft = false) {
         // Applying a filter on the same screen is not a departure. Browser
         // Back still checks for unsent work that it may replace on that screen.
-        if (!historyTraversal && destination.split('?')[0] === currentUrl.split('?')[0]) {
+        // Explicit new/reset links opt in because they replace the draft even
+        // when their path, or their complete URL, matches the current screen.
+        if (!historyTraversal && !replacesDraft && destination.split('?')[0] === currentUrl.split('?')[0]) {
             approvedDestination = destination;
             return false;
         }
@@ -258,8 +269,9 @@
         const link = event.target.closest('a[href]');
         if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         const destination = destinationFor(link);
-        if (!destination || destination === currentUrl) return;
-        if (needsConfirmation(destination)) {
+        const replacesDraft = link.hasAttribute('data-replaces-draft');
+        if (!destination || (destination === currentUrl && !replacesDraft)) return;
+        if (needsConfirmation(destination, false, replacesDraft)) {
             event.preventDefault();
             event.stopImmediatePropagation();
             askDeparture(destination, () => link.click());
@@ -271,7 +283,8 @@
         if (event.detail.target !== document.body || !main()) return;
         const destination = new URL(event.detail.path, location.href);
         const next = destination.pathname + destination.search;
-        if (next === currentUrl || !needsConfirmation(next)) return;
+        const replacesDraft = Boolean(event.detail.elt?.closest('[data-replaces-draft]'));
+        if ((next === currentUrl && !replacesDraft) || !needsConfirmation(next, false, replacesDraft)) return;
         event.preventDefault();
         askDeparture(next, () => event.detail.issueRequest(true));
     }, true);
@@ -281,7 +294,8 @@
         if (!path) return;
         const destination = new URL(path, location.href);
         const next = destination.pathname + destination.search;
-        if (next !== currentUrl && needsConfirmation(next)) event.preventDefault();
+        const replacesDraft = Boolean(event.detail.elt?.closest('[data-replaces-draft]'));
+        if ((next !== currentUrl || replacesDraft) && needsConfirmation(next, false, replacesDraft)) event.preventDefault();
     }, true);
     document.addEventListener('htmx:beforeSwap', event => {
         if (event.detail.target !== document.body || !event.detail.shouldSwap || event.detail.isError) return;

@@ -119,8 +119,8 @@ for model in (CreditCard, DebitCard):
         assert not model.objects.exclude(color='#253330', gradient_end='', gradient_angle=135).exists()
 if any(field.name == 'installment_start' for field in Transaction._meta.fields):
     assert not Transaction.objects.exclude(installment_start=1).exists()
-# Additive migrations must not invent a credit, assign a purpose or authorize
-# an assistant connection. No image in the supported baseline seeded these rows.
+# Migrations must not invent a credit, assign a purpose or populate retained
+# assistant tables. No image in the supported baseline seeded these rows.
 for label in ('banking.CardInvoiceCredit', 'investments.PositionAppearance',
               'assistant.Conversation', 'assistant.Message', 'assistant.ProviderConnection',
               'assistant.AuthorizationAttempt', 'assistant.GenerationRun', 'assistant.ActionProposal'):
@@ -129,9 +129,5 @@ for label in ('banking.CardInvoiceCredit', 'investments.PositionAppearance',
     except LookupError:
         continue
     assert not model.objects.exists(), f'Upgrade created unexpected {label} records'
-assert not getattr(settings, 'ASSISTANT_OPENAI_AUTH_ENABLED', False)
-assert not getattr(settings, 'ASSISTANT_OPENAI_INFERENCE_ENABLED', False)
-private_dir = getattr(settings, 'ASSISTANT_PRIVATE_DIR', None)
-if private_dir is not None:
-    assert not Path(private_dir).exists(), 'Provider-disabled validation initialized a private vault'
+assert not any(name.startswith('ASSISTANT_') for name in dir(settings))
 '''

@@ -368,6 +368,7 @@ class InvestmentChartsView(InvestmentListView):
             'chart_missing_prices': any(row['snapshot']['missing_prices'] for row in total_rows),
             'chart_history_errors': any(row['snapshot']['history_errors'] for row in total_rows),
             'performance_rows': total_rows,
+            'flow_rows': flow_rows,
             'total_offset': total_offset,
             'total_previous_offset_param': total_offset - 1,
             'total_next_offset_param': total_offset + 1,

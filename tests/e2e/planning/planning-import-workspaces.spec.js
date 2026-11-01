@@ -65,7 +65,7 @@ for (const theme of ['light', 'dark']) {
     test(`planning overview and one-step goal reserve keep keyboard and context (${theme})`, async ({ page }, info) => {
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
         const { bank, account } = await fixture(page, info);
-        await page.goto('/planning/');
+        await page.goto('/planning/budgets/');
         await expect(page.getByRole('heading', { name: 'Category budgets', exact: true })).toBeVisible();
         await page.locator('nav[aria-label="Planning sections"]').getByRole('link', { name: 'Goals', exact: true }).press('Enter');
         await expect(page.getByRole('navigation', { name: 'Planning sections', exact: true })
@@ -89,7 +89,8 @@ for (const theme of ['light', 'dark']) {
         await selectChoice(page.locator('#id_source'), `account:${account}`);
         await page.locator('#id_reserved_amount').fill('1500');
         await page.getByRole('button', { name: 'Save', exact: true }).press('Enter');
-        await expect(page.getByRole('alert').filter({ hasText: 'reservation exceeds' })).toBeVisible();
+        // The shared summary and the field both announce the error; check the field message.
+        await expect(page.locator('[data-field-error]').filter({ hasText: 'reservation exceeds' })).toBeVisible();
         await expect(page.locator('#goal-source-search')).toHaveValue(/Main cash/);
         await expect(page.locator('#id_reserved_amount')).toHaveValue('1500');
         await page.locator('#id_reserve_now').press('Space');

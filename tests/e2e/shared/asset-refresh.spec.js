@@ -108,3 +108,39 @@ test('a stale tab submits an invalid HTMX form once and retains errors and enter
     expect(navigations).toEqual([]);
     expect(await page.evaluate(() => window.assetDocumentMarker)).toBe('old document');
 });
+
+for (const theme of ['light', 'dark']) {
+    test(`cross-tab authentication reloads the correct script shell (${theme})`, async ({page, context}, testInfo) => {
+        await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+        await page.goto('/');
+        await expect(page.locator('meta[name="tuxedo-shell"]')).toHaveAttribute('content', 'public');
+        await expect(page.locator('script[src*="/live-filters.js"]')).toHaveCount(0);
+        expect(await page.evaluate(() => !!window.TuxedoRuntimeAssets)).toBe(true);
+        const otherTab = await context.newPage();
+        await signup(otherTab, testInfo);
+        await page.evaluate(() => { window.shellDocumentMarker = 'public before login'; });
+        await page.locator('header').getByRole('link', {name: 'Log in', exact: true}).press('Enter');
+        await expect(page).toHaveURL(/\/dashboard\/$/);
+        await page.waitForLoadState('load');
+        await expect(page.locator('meta[name="tuxedo-shell"]')).toHaveAttribute('content', 'private');
+        expect(await page.evaluate(() => window.shellDocumentMarker)).toBeUndefined();
+        expect(await page.evaluate(() => !!window.TuxedoLiveFilters)).toBe(true);
+
+        const response = await otherTab.request.get('/dashboard/');
+        const csrf = (await response.text()).match(/name="csrfmiddlewaretoken" value="([^"]+)"/)[1];
+        const loggedOut = await otherTab.request.post('/accounts/logout/', {
+            form: {csrfmiddlewaretoken: csrf}, headers: {Referer: response.url()}, maxRedirects: 0,
+        });
+        expect(loggedOut.status()).toBe(302);
+        await page.evaluate(() => { window.shellDocumentMarker = 'private before logout'; });
+        await page.getByRole('navigation', {name: 'Main navigation', exact: true})
+            .getByRole('link', {name: 'Transactions', exact: true}).press('Enter');
+        await expect(page).toHaveURL(/\/accounts\/login\/\?next=/);
+        await page.waitForLoadState('load');
+        await expect(page.locator('meta[name="tuxedo-shell"]')).toHaveAttribute('content', 'public');
+        await expect(page.locator('main[data-workspace-user]')).toHaveCount(0);
+        expect(await page.evaluate(() => window.shellDocumentMarker)).toBeUndefined();
+        expect(await page.evaluate(() => window.TuxedoLiveFilters)).toBeUndefined();
+        await otherTab.close();
+    });
+}

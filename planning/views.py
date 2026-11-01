@@ -27,25 +27,26 @@ def _month(request):
 
 @login_required
 def index(request):
+    if request.method == 'GET' and 'month' in request.GET:
+        # Category budgets moved to their own section. Older month bookmarks
+        # such as ?month=YYYY-MM#budgets keep their query and fragment.
+        return redirect(reverse('planning:budgets') + '?' + request.GET.urlencode())
+    from planning.cash_views import workspace
+    return workspace(request)
+
+
+@login_required
+def budgets(request):
     form, month = _month(request)
     sync_user_ledger(request.user)
     budget_rows = budget_progress(request.user, month)
     return render(request, 'planning/index.html', {
-        'section': 'overview', 'month': month, 'month_form': form, 'rows': budget_rows,
+        'section': 'budgets', 'month': month, 'month_form': form, 'rows': budget_rows,
         'current_month': timezone.localdate().strftime('%Y-%m'),
         'outlook': monthly_outlook(request.user, month), 'budget_count': len(budget_rows),
         'budget_attention_count': sum(row['over_budget'] or row['forecast_over_budget'] or not row['complete'] for row in budget_rows),
         'goal_count': FinancialGoal.objects.filter(user=request.user, is_archived=False).count(),
     })
-
-
-@login_required
-def budgets(request):
-    # Keep old bookmarks and form return URLs while owning one monthly view.
-    form, month = _month(request)
-    if form.is_bound and not form.is_valid():
-        return index(request)
-    return redirect(reverse('planning:index') + f'?month={month:%Y-%m}#budgets')
 
 
 @login_required

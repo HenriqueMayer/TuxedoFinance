@@ -15,7 +15,8 @@ class EvolutionLocalizationTests(TestCase):
         self.client.cookies['django_language'] = 'pt-br'
         for path, heading in (
             ('/imports/', 'Transações'),
-            ('/planning/', 'Planejar este mês'),
+            ('/planning/', 'Fluxo de caixa'),
+            ('/planning/budgets/', 'Planejar este mês'),
             ('/planning/goals/', 'Metas'),
             ('/planning/signals/', 'Alertas locais'),
             ('/dashboard/wealth/', 'Dashboard'),

@@ -24,12 +24,10 @@ class DockerIsolationTests(TestCase):
         with mock.patch.dict(os.environ, private):
             env = isolated_environment()
         for key in private:
-            if key not in {'ASSISTANT_OPENAI_AUTH_ENABLED', 'ASSISTANT_OPENAI_INFERENCE_ENABLED'}:
-                self.assertNotIn(key, env)
-        self.assertEqual(env['ASSISTANT_OPENAI_AUTH_ENABLED'], 'False')
-        self.assertEqual(env['ASSISTANT_OPENAI_INFERENCE_ENABLED'], 'False')
+            self.assertNotIn(key, env)
+        self.assertFalse(any(key.startswith('ASSISTANT_') for key in env))
 
-    def test_compose_subprocess_and_owned_config_keep_authorization_disabled(self):
+    def test_compose_subprocess_and_owned_config_discard_retired_provider_settings(self):
         with tempfile.TemporaryDirectory(prefix='tuxedo-docker-auth-isolation-') as directory:
             root = Path(directory)
             (root / 'compose.yaml').write_text('services: {}\n')
@@ -44,16 +42,12 @@ class DockerIsolationTests(TestCase):
             ) as run:
                 with Installation('local:test') as app:
                     config = (Path(app.directory.name) / '.env').read_text()
-                    self.assertIn('ASSISTANT_OPENAI_AUTH_ENABLED=False\n', config)
-                    self.assertIn('ASSISTANT_OPENAI_INFERENCE_ENABLED=False\n', config)
+                    self.assertNotIn('ASSISTANT_', config)
                     self.assertNotIn('personal-assistant-private', config)
                     self.assertNotIn('personal-callback', config)
                     app.compose('config')
                     env = run.call_args.kwargs['env']
-                    self.assertEqual(env['ASSISTANT_OPENAI_AUTH_ENABLED'], 'False')
-                    self.assertEqual(env['ASSISTANT_OPENAI_INFERENCE_ENABLED'], 'False')
-                    self.assertNotIn('ASSISTANT_PRIVATE_DIR', env)
-                    self.assertNotIn('ASSISTANT_OPENAI_CALLBACK_URL', env)
+                    self.assertFalse(any(key.startswith('ASSISTANT_') for key in env))
 
     def test_each_run_owns_a_distinct_compose_project(self):
         first, second = Installation('local:test'), Installation('local:test')

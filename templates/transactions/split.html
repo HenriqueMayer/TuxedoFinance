@@ -17,7 +17,7 @@
         {% csrf_token %}{{ formset.management_form }}
         <input type="hidden" name="allocation_state" value="{{ request.POST.allocation_state }}" data-allocation-state>
         <input type="hidden" name="next" value="{{ return_url }}">
-        {% for error in formset.non_form_errors %}<p class="text-expense dark:text-expense-light" role="alert">{{ error }}</p>{% endfor %}
+        {% include 'partials/form_error_summary.html' with formset=formset %}
         <div data-allocation-rows>{% for row in formset %}{% include 'transactions/_category_allocation_row.html' with number=forloop.counter %}{% endfor %}</div>
         <p data-allocation-message hidden></p>
         <template data-allocation-template>{% include 'transactions/_category_allocation_row.html' with row=formset.empty_form number='__prefix__' %}</template>

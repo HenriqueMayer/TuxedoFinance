@@ -2,9 +2,10 @@
 {% block title %}{% translate 'Plan this month' %} — Tuxedo Finance{% endblock %}
 {% block content %}
 <div class="planning-workspace space-y-4">
+
     <header class="workspace-header">
         <h1 class="page-title">{% translate 'Plan this month' %}</h1>
-        <form id="month-filters" action="{% url 'planning:index' %}" method="get" novalidate data-live-filters data-live-results="monthly-results" hx-boost="false" class="monthly-picker">
+        <form id="month-filters" action="{% url 'planning:budgets' %}" method="get" novalidate data-live-filters data-live-results="monthly-results" hx-boost="false" class="monthly-picker">
             <div data-live-change>{% include 'partials/month_filter.html' with month_field=month_form.month month_label=_('Month') month_clear_label=_('This month') month_reset_value=current_month %}</div>
             <button type="submit" data-live-submit class="action-link">{% translate 'Show month' %}</button>
         </form>
@@ -34,19 +35,7 @@
                 <a class="quiet-action" href="{% url 'banking:list' %}">{% translate 'Review included balances' %}</a>
             </div></details>
         </section>
-        <section id="budgets" class="space-y-3" aria-labelledby="monthly-budgets">
-            <header class="workspace-header"><div><div class="planning-section-heading"><h2 id="monthly-budgets" class="section-title">{% translate 'Category budgets' %}</h2>{% if budget_count %}<span class="status-badge">{% blocktranslate count count=budget_count %}{{ count }} limit{% plural %}{{ count }} limits{% endblocktranslate %}</span>{% endif %}</div><p class="subtle-copy mt-1">{% translate 'Recorded spending against your limits.' %}</p></div>{% url 'planning:budget_create' as create_budget %}{% with selected_month=month|date:'Y-m' %}<a class="action-primary" href="{% contextual_url create_budget|add:'?month='|add:selected_month %}">{% translate 'New category budget' %}</a>{% endwith %}</header>
-            <div class="surface-panel budget-list">
-                {% if rows %}<div class="budget-list-heading" aria-hidden="true"><span>{% translate 'Category' %}</span><span>{% translate 'Recorded spending' %} / {% translate 'Limit' %}</span><span>{% translate 'Remaining' %}</span><span></span></div>{% endif %}
-                {% for row in rows %}{% include 'planning/_budget_row.html' %}{% empty %}<p class="subtle-copy py-4">{% translate 'No category budgets for this month. Add a limit or copy the previous month.' %}</p>{% endfor %}
-                <form method="post" action="{% url 'planning:budget_copy' %}" hx-boost="false" class="budget-copy">{% csrf_token %}<input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><button type="submit" class="quiet-action">{% translate 'Copy previous month' %}</button></form>
-            </div>
-            <details id="monthly-budget-explanation" class="explanation-disclosure"><summary>{% translate 'About spending and forecasts' %}</summary><div class="subtle-copy space-y-3 mt-2">
-                <p>{% translate 'Recorded spending includes due occurrences up to today; the forecast includes only known transactions for the whole month. Transfers and investments do not consume category limits. Uncategorised loyalty purchases are outside these limits.' %}</p>
-                <p>{% translate 'Credit expenses follow the invoice reference month used by the dashboard. The cash outlook follows payment dates, so the two views answer different questions.' %}</p>
-                <p>{% translate 'Currency conversions use your registered reference rates at month end, or today for the current and future months. These are comparison values, not the effective exchange rate of an operation.' %}</p>
-            </div></details>
-        </section>
+        {% include 'planning/_budgets.html' %}
     </div>
 </div>
 {% endblock %}

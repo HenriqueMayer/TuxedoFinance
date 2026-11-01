@@ -1,8 +1,9 @@
 # Tuxedo Finance Documentation
 
-Technical and product documentation for the current `0.11.0` release candidate.
-Merge and Docker publication were authorized on 2026-10-21; release validation
-is underway. Technical guides are maintained in English;
+Technical and product documentation for the current source checkout. The
+canonical application version is in [`pyproject.toml`](../pyproject.toml);
+dated release and validation evidence belongs in the [review archive](reviews/README.md).
+Technical guides are maintained in English;
 the root README is available in [English](../README.md) and
 [Português (Brasil)](../README.pt-BR.md).
 
@@ -16,16 +17,19 @@ releases, persistent volumes and isolated restore rehearsals.
 | [Contributing](../CONTRIBUTING.md) | Canonical developer setup, checks, translations, browser isolation, and documentation conventions. |
 | [Interface preview](https://henriquemayer.github.io/TuxedoFinance/) | Bilingual static tour of the application using synthetic financial data. |
 | [demo-data.md](demo-data.md) | Explicit creation of separate English and Portuguese demo accounts, date options and a presentation walkthrough. |
-| [Preview maintenance](preview.md) | Interactive product presentation, fictional workspace/chat examples, capture isolation and static verification. |
+| [Preview maintenance](preview.md) | Interactive product presentation, fictional workspace examples, capture isolation and static verification. |
 | [product-requirements.md](product-requirements.md) | Approved scope, requirements, acceptance criteria and release compatibility. |
+| [Operation catalogue](operation-catalog.md) | User operations, availability, financial effects, owning guides and test families. |
+| [Development agents](development-agents.md) | Fifteen portable development roles, shared-file coordination and project-scoped Codex adapters. |
 | [branch-testing.md](branch-testing.md) | Owner walkthrough using an isolated disposable copy; computer/phone acceptance and native fallbacks. |
 | [roadmap.md](roadmap.md) | Paused interfaces and future studies; no implied availability or scheduled release. |
+| [2.0.0 plan](v2/README.md) | Planned major release: new Plan area, architecture changes and a returning assistant. Owner decisions, assumptions, phases and checkpoints; no code yet. |
 | [Personal Open Finance study](reviews/open-finance-personal-study-2026-10-18.md) | Dated PF coverage, eligibility, cadence/cost limitations and reconciliation design for Nubank, Inter and Mercado Pago; no enabled bank connection. |
 | [Intraday Open Finance alternatives](reviews/open-finance-intraday-study-2026-10-19.md) | Follow-up retaining the 6–8-hour requirement, personal REST/MCP candidates and outstanding provider/resource/local-delivery evidence. |
 | [Meu Pluggy bill pilot](open-finance-pilot.md) | Operator-only free personal Inter bill probe, offline preparation, hidden credential setup, daily observation reuse and preserved ledger/import gates. |
-| [Tuxedo financial premises](assistant/financial-premises.md) | Assistant identity, original personal-finance reasoning rules, inspected plugin methodology and future news/source boundaries; browsing is not enabled. |
-| [Confirmed assistant actions](assistant/actions.md) | Local proposal tools, minimal choices, immutable review, explicit confirmation and preserved financial validation. |
-| [Assistant consultations](assistant/consultation.md) | Default owned financial reads, canonical monthly CLT simulation and separation from persistent changes. |
+| [Retired financial premises](assistant/financial-premises.md) | Historical assistant reasoning and research boundaries; no active product integration. |
+| [Retired assistant actions](assistant/actions.md) | Former review/confirmation design, preserved as historical reference. |
+| [Retired assistant consultations](assistant/consultation.md) | Former evidence and simulation protocol; unavailable in the current product. |
 | [architecture.md](architecture.md) | Domain boundaries, posting workflows and sources of truth. |
 | [data-model.md](data-model.md) | Models, relationships, accounting rules, FX and migration compatibility. |
 | [frontend.md](frontend.md) | Entry index for the responsibility-specific frontend contracts: runtime, presentation, forms, catalogue, navigation, charts, consultation and workspace compositions. Earlier section URLs remain available. |
@@ -39,17 +43,16 @@ releases, persistent volumes and isolated restore rehearsals.
 ## Current checkout and feature status
 
 The [PRD delivery-status table](product-requirements.md#current-delivery-status)
-distinguishes implemented interfaces, paused workflows and optional gated
-connections. The six primary destinations are Home, Transactions, Accounts,
+distinguishes implemented interfaces, paused workflows and removed features. The six primary destinations are Home, Transactions, Accounts,
 Investments, Plan and Analytics. Their current sections and actions belong in
 the [interface map](interface-map.md), with shared title/summary geometry in the
 [compact workspace density contract](frontend/catalogue.md#compact-workspace-density).
 
 | Boundary | Current reference |
 |---|---|
-| Local financial workspaces | Owning app guides below; release 0.11.0 is authorized, with exact-revision checks and remaining manual acceptance recorded separately. |
+| Local financial workspaces | Owning app guides and [operation catalogue](operation-catalog.md); source behavior, exact-revision validation and published distribution are separate states. |
 | Paused statement operations and net-worth interface | [Roadmap](roadmap.md) and [code-level review gates](../core/features.py); retained calculations and owned posted-import provenance do not reopen these screens. |
-| Optional assistant | [Assistant guide](apps/assistant.md) and [six confirmed local actions](assistant/actions.md); ChatGPT authorization/inference independently default off, with no paid API-key fallback or Internet/news tool. |
+| Removed product assistant | [Historical guide](apps/assistant.md) and [retained-data boundary](operations.md#assistant-data-and-integrations); chat, OAuth and subscription inference are unavailable. |
 | Paused real Open Finance pilot | [Operator guide](open-finance-pilot.md) and [roadmap decision](roadmap.md#personal-open-finance-study); read-only command preparation does not connect the application or write its ledger. |
 
 ## Per-app reference
@@ -73,20 +76,17 @@ the [interface map](interface-map.md), with shared title/summary geometry in the
   My investments, History, Prices and Setup expose the existing flows; an
   independent curated emoji is a cosmetic product/asset-position preference.
 - [apps/planning.md](apps/planning.md) — category budgets, goals backed by
-  existing cash, reservations and deterministic local review signals. This month,
-  Goals, Simulations and Alerts keep operational plans separate from scenarios.
+  existing cash, reservations and deterministic local review signals. Cash flow,
+  Budgets, Goals, Simulations and Alerts keep recorded money and scenarios distinct.
 - [apps/ingestion.md](apps/ingestion.md) — paused local CSV/OFX operations,
   retained underlying services and available owned read-only posted history.
 - [apps/sandbox.md](apps/sandbox.md) — private planning drafts, salary/budget
   scenarios, commitment snapshots and contribution/yield simulations.
-- [apps/assistant.md](apps/assistant.md) — local conversations, signed owned
-  context, gated OpenAI account settings/vault, account-specific model selection,
-  streaming, cancellation, safe Markdown and private history/export. Targeted
-  owned consultations and canonical monthly simulations are available to the
-  connected assistant; six local changes require separate reviewed confirmation.
-  Authorization and inference default off, with no paid API-key fallback or
-  bank connection. Live-provider observations and their limits belong in the
-  [dated reviews](reviews/README.md), not a guarantee for another installation.
+- [apps/assistant.md](apps/assistant.md) — retired product reference. The
+  remaining Django compatibility app retains six models and historical
+  migrations only; it exposes no routes, tools, provider or token access.
+  Historical records and vault files remain private installation data.
+  The [development profiles](development-agents.md) remain separate.
 
 ## Repository layout
 
@@ -104,6 +104,7 @@ application and static preview:
 | `scripts/` | Small repository-wide maintenance and validation commands, including isolated preview capture in `scripts/preview/`. |
 | `docs/` | Product, architecture, data, operations and frontend documentation. |
 | `docs/frontend/` | Canonical interaction and presentation guides, reached through `docs/frontend.md`; app guides retain financial rules and deliberate domain exceptions. |
+| `.codex/agents/` | Project-scoped role adapters referencing the portable [development catalogue](development-agents.md); no global configuration or product runtime agents. |
 | `.local/` (ignored) | New disposable test runtime, diagnostics, browser reports, coverage and lint caches. Never installation data. |
 
 Root entries retain Django's launcher, dependency manifests/lockfiles,
@@ -135,10 +136,10 @@ preview paths into installation instructions.
 
 ## Documentation status
 
-These documents describe version `0.11.0`. The owner authorized
-merge and Docker publication on 2026-10-21; automated release checks and any
-remaining manual acceptance retain their own recorded status. This is not a
-claim of v1 acceptance or general eligibility for optional providers. Supported
+These documents describe the source checkout; the [version contract](versioning.md#source-of-truth)
+identifies its application version. Earlier release authorization and exact-revision
+checks remain dated evidence, not authorization for a new change or proof of
+current publication, manual acceptance or optional-provider eligibility. Supported
 released installations use the committed incremental migrations and preserve
 existing records. The historical clean reset applied only to pre-release legacy
 schemas; it is not an instruction to reset a released installation. See
@@ -157,9 +158,10 @@ Dependency maintenance and local database operations are documented in
 backup storage, permissions, encryption and retention, and for rehearsing a
 restore before relying on a backup.
 
-The root `db.sqlite3`, `.env` and default `assistant-private` vault are local
-runtime files/directories and are ignored by Git.
-A clean clone creates its database with `manage.py migrate`; each installation
-owner is responsible for protecting and backing up these files. A database-only
-backup cannot restore prepared account credentials; follow the
-[assistant recovery boundary](operations.md#assistant-data-and-integrations).
+The installation database, `.env` and any retained historical
+`assistant-private` vault are private files/directories ignored by Git. A clean
+clone creates its database with `manage.py migrate`, including empty historical
+compatibility tables, without creating a vault. Installation owners choose how
+to protect and back up existing files. A database-only backup does not include
+old vault material; follow the
+[retained-data boundary](operations.md#assistant-data-and-integrations).

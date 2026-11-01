@@ -101,6 +101,12 @@ async function expectNoOverflow(page) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
+async function expectNoRetiredProduct(page) {
+    await expect(page.locator('#assistant, [data-chat-view], [data-chat-example], #demo-confirm')).toHaveCount(0);
+    await expect(page.locator('a[href="#assistant"], script[src*="assistant"]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/ChatGPT|OpenAI|Tuxedo assistant|Assistente Tuxedo/i);
+}
+
 async function expectInternalLinks(page) {
     const current = new URL(page.url());
     const links = await page.locator('a[href]').evaluateAll(anchors => [...new Set(anchors.map(anchor => anchor.href))]);
@@ -126,7 +132,7 @@ for (const language of languages) {
         await expect(page.locator('html')).toHaveAttribute('lang', language.lang);
         await expect(page.locator('#hero-title')).toBeVisible();
         await expect(page.locator('#demo-title')).toBeVisible();
-        await expect(page.locator('#assistant-title')).toBeVisible();
+        await expectNoRetiredProduct(page);
         await expect(page.locator('#how-title')).toBeVisible();
         await expect(page.locator('#dashboard-title')).toHaveText(language.home);
         await expect(page.locator('[data-workspace-view]')).toHaveCount(8);
@@ -186,46 +192,6 @@ for (const language of languages) {
         }
     });
 
-    test(`${language.code} assistant examples are keyboard operated and confirmation stays local`, async ({ page }) => {
-        await openPreview(page, `${language.url}#assistant`);
-        await expect(page.locator('[data-chat-view]:visible')).toHaveCount(1);
-        await expect(page.locator('#chat-overview')).toBeVisible();
-        const storageBefore = await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
-        const requests = [];
-        page.on('request', request => requests.push({ url: request.url(), method: request.method() }));
-        const originalURL = page.url();
-        const simulate = page.locator('[data-chat-example="simulate"]');
-        await activateWithKeyboard(page, simulate, 'Space');
-        await expect(simulate).toBeFocused();
-        await expect(simulate).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.locator('#chat-simulate')).toBeVisible();
-        await expect(page.locator('#chat-simulate')).toContainText(/3[,.]040/);
-        await expect(page.locator('#chat-simulate')).toContainText(/5[,.]460/);
-        const budget = page.locator('[data-chat-example="budget"]');
-        await activateWithKeyboard(page, budget);
-        await expect(page.locator('#chat-budget')).toBeVisible();
-        await expect(page.locator('#demo-confirmation')).toBeHidden();
-        await activateWithKeyboard(page, page.locator('#demo-confirm'), 'Space');
-        await expect(page.locator('#demo-confirmation')).toBeVisible();
-        await expect(page.locator('#demo-confirmation')).toBeFocused();
-        await expect(page.locator('#demo-confirmation')).toContainText(language.code === 'en' ? 'Nothing was saved here.' : 'Nada foi salvo aqui.');
-        await expect(page.locator('#demo-confirm')).toBeHidden();
-        await expect(page).toHaveURL(originalURL);
-        expect(await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }))).toEqual(storageBefore);
-        expect(requests).toEqual([]);
-        const overview = page.locator('[data-chat-example="overview"]');
-        await activateWithKeyboard(page, overview);
-        await expect(page.locator('#chat-overview')).toBeVisible();
-        await expect(page.locator('[data-chat-view]:visible')).toHaveCount(1);
-        await activateWithKeyboard(page, budget, 'Space');
-        await expect(page.locator('#demo-confirm')).toBeVisible();
-        await expect(page.locator('#demo-confirmation')).toBeHidden();
-        await activateWithKeyboard(page, overview);
-        await activateWithKeyboard(page, page.locator('#chat-overview [data-workspace-link="transactions"]'));
-        await expectWorkspace(page, 'transactions');
-        await expect(page).toHaveURL(/#transactions$/);
-        await expect(page.locator('#transactions-title')).toBeInViewport();
-    });
 }
 
 test('local HTML remains complete and navigable without JavaScript in both languages', async ({ browser }) => {
@@ -239,8 +205,8 @@ test('local HTML remains complete and navigable without JavaScript in both langu
             await page.evaluate(() => document.fonts.ready);
             await expect(page.locator('html')).toHaveAttribute('lang', lang);
             await expect(page.locator('[data-workspace-view]:visible')).toHaveCount(8);
-            await expect(page.locator('[data-chat-view]:visible')).toHaveCount(3);
-            for (const selector of ['.search-field', '[data-theme-toggle]', '.assistant-examples', '#demo-confirm']) {
+            await expectNoRetiredProduct(page);
+            for (const selector of ['.search-field', '[data-theme-toggle]']) {
                 await expect(page.locator(selector)).toBeHidden();
             }
             await expect(page.locator('.line-chart svg[role="img"]')).toBeVisible();
@@ -321,10 +287,10 @@ test('legacy, landing and unknown fragments resolve predictably', async ({ page 
     await openPreview(page, '/#investments');
     await activateWithKeyboard(page, page.locator('#investments [data-workspace-link="analytics-investments"]'));
     await expectWorkspace(page, 'analytics-investments');
-    await activateWithKeyboard(page, page.locator('.page-nav a[href="#assistant"]'));
-    await expect(page).toHaveURL(/#assistant$/);
+    await activateWithKeyboard(page, page.locator('.page-nav a[href="#how-it-works"]'));
+    await expect(page).toHaveURL(/#how-it-works$/);
     await expectWorkspace(page, 'analytics-investments');
-    await expect(page.getByRole('link', { name: 'PT', exact: true })).toHaveAttribute('href', 'pt-br/index.html#assistant');
+    await expect(page.getByRole('link', { name: 'PT', exact: true })).toHaveAttribute('href', 'pt-br/index.html#how-it-works');
     await page.goBack();
     await expect(page).toHaveURL(/#analytics-investments$/);
     await expectWorkspace(page, 'analytics-investments');
@@ -442,23 +408,7 @@ for (const language of languages) {
                 await expect(page.locator('#new-entry-title')).toBeInViewport();
                 await expectNoOverflow(page);
                 await page.screenshot({ path: testInfo.outputPath('workspace.png'), animations: 'disabled' });
-                for (const [index, example] of ['overview', 'simulate', 'budget'].entries()) {
-                    const button = page.locator(`[data-chat-example="${example}"]`);
-                    await activateWithKeyboard(page, button, index % 2 ? 'Space' : 'Enter');
-                    await expect(button).toBeFocused();
-                    await expectActionBounds(page, button);
-                    await expect(page.locator(`#chat-${example}`)).toBeVisible();
-                    await expect(page.locator('[data-chat-view]:visible')).toHaveCount(1);
-                    await expectNoOverflow(page);
-                }
-                const confirm = page.locator('#demo-confirm');
-                await confirm.focus();
-                await expectActionBounds(page, confirm);
-                await expect(confirm).toBeInViewport();
-                await page.screenshot({ path: testInfo.outputPath('assistant.png'), animations: 'disabled' });
-                await page.keyboard.press('Enter');
-                await expect(page.locator('#demo-confirmation')).toBeVisible();
-                await expect(page.locator('#demo-confirmation')).toBeFocused();
+                await expectNoRetiredProduct(page);
                 await expectNoOverflow(page);
                 const finalAction = page.locator('.closing-actions a').last();
                 await finalAction.focus();

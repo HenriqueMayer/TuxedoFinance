@@ -25,7 +25,7 @@ class PlanningWorkspaceUXTests(PlanningFixture):
         CategoryBudget.objects.create(user=self.user, category=self.category, month=self.month, amount='100', currency='BRL')
         self.goal()
         FinancialGoal.objects.create(user=self.other, name='Private target', target_amount='100', currency='BRL')
-        response = self.client.get(reverse('planning:index'))
+        response = self.client.get(reverse('planning:budgets'))
         self.assertEqual((response.context['budget_count'], response.context['goal_count']), (1, 1))
         self.assertContains(response, 'id="budgets"')
         for name in ['planning:goals', 'sandbox:index', 'planning:signals']:
@@ -35,8 +35,10 @@ class PlanningWorkspaceUXTests(PlanningFixture):
         self.assertNotContains(response, 'Private target')
 
     def test_overview_new_budget_keeps_its_selected_month(self):
-        response = self.client.get(reverse('planning:index'), {'month': '2030-03'})
-        self.assertContains(response, reverse('planning:budget_create') + '?month=2030-03')
+        for route in ('planning:budgets', 'planning:index'):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route), {'month': '2030-03'}, follow=True)
+                self.assertContains(response, reverse('planning:budget_create') + '?month=2030-03')
 
     def test_bare_budget_edit_cancel_keeps_original_month_even_on_invalid_post(self):
         budget = CategoryBudget.objects.create(user=self.user, category=self.category, month=date(2024, 2, 1), amount='100', currency='BRL')

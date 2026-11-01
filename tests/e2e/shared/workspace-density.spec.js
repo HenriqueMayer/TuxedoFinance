@@ -129,6 +129,11 @@ for (const language of ['en', 'pt-br']) for (const theme of ['light', 'dark']) {
                         page.locator('#position-value-summary'));
                 }
                 if (area === 'planning') {
+                    // The primary Plan destination is the cash worksheet; the
+                    // existing monthly outlook is still available in Budgets.
+                    await page.locator('[data-planning-navigation] a[href="/planning/budgets/"]').press('Enter');
+                    await expect(page).toHaveURL(url => url.pathname === '/planning/budgets/');
+                    await expectCompactOverview(page);
                     await expect(page.locator('[data-monthly-available]')).toContainText(/BRL 1[.,\s]200[,.]50/);
                     await expect(page.locator('.monthly-outlook-metrics')).toContainText(/BRL 100[,.]00/);
                     await expectDisclosureGrowth(page.locator('#monthly-calculation > summary'),
@@ -150,6 +155,9 @@ for (const language of ['en', 'pt-br']) for (const theme of ['light', 'dark']) {
             await page.screenshot({path: info.outputPath(`compact-analytics-investments-${language}-${theme}-${width}.png`)});
             await page.goBack();
             await expect(page).toHaveURL(url => url.pathname === '/analytics/');
+            // History updates the URL before the authorized GET replaces the
+            // investment DOM; measure only the restored financial workspace.
+            await expect(page.locator('#finance-analytics')).toBeVisible();
             await expectCompactOverview(page);
         }
         expect(errors).toEqual([]);
@@ -176,6 +184,11 @@ test('compact summaries keep complete native phone navigation and disclosures', 
                     page.locator('#position-value-summary'));
             }
             if (area === 'planning') {
+                // The primary Plan destination is the cash worksheet; the
+                // existing monthly outlook is still available in Budgets.
+                await page.locator('[data-planning-navigation] a[href="/planning/budgets/"]').press('Enter');
+                await expect(page).toHaveURL(url => url.pathname === '/planning/budgets/');
+                await expectCompactOverview(page);
                 await expect(page.locator('[data-monthly-available]')).toContainText(/BRL 1[.,\s]200[,.]50/);
                 await expectDisclosureGrowth(page.locator('#monthly-calculation > summary'),
                     page.locator('.monthly-planning-summary'));

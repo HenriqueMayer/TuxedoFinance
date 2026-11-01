@@ -11,6 +11,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
+from django.utils.html import format_html
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
@@ -133,6 +134,10 @@ class InvestmentFormMixin(ReturnContextMixin, LoginRequiredMixin):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         form = context['form']
+        context['effect_operation'] = getattr(self, 'reviewed_operation', None)
+        context['effect_is_preview'] = bool(context['effect_operation'])
+        if not form.is_bound and form.instance.pk:
+            context['effect_operation'] = form.instance
         if 'capture_missing_fx' in form.fields:
             target = reverse('banking:exchange_rate_create') + '?' + urlencode({
                 'from_currency': form.instance.currency,
@@ -149,6 +154,12 @@ class InvestmentFormMixin(ReturnContextMixin, LoginRequiredMixin):
             & {'asset', 'quantity', 'unit_price', 'amount', 'ending_balance', 'fees', 'date'}
         ) or form.cleaned_data.get('capture_missing_fx', False)
         form.instance.user = self.request.user
+        if 'review_effect' in self.request.POST:
+            # ModelForm validation already derives yield and checks ownership and
+            # position history. Preview does not persist FX, ledger or source rows;
+            # Save validates again under the normal transaction and locks.
+            self.reviewed_operation = form.instance
+            return self.render_to_response(self.get_context_data(form=form))
         with transaction.atomic():
             prior_pair = Investment.objects.filter(pk=form.instance.pk, user=self.request.user).values_list('product_id', 'asset_id').first() if form.instance.pk else None
             try:
@@ -178,6 +189,8 @@ class InvestmentFormMixin(ReturnContextMixin, LoginRequiredMixin):
                             form.add_error(target, value)
                     return self.form_invalid(form)
                 raise
+        target = with_return_url(reverse('investments:update', args=[self.object.pk]), self.get_return_url(), fragment='investment-financial-effect')
+        messages.info(self.request, format_html('<a href="{}">{}</a>', target, _('Review financial effect')))
         return response
 
 

@@ -1,9 +1,113 @@
 # `planning`
 
-This app owns operational category budgets, financial goals, reservations and
-deterministic local review signals. It is separate from `sandbox`, whose private
-drafts and hypothetical simulations do not become real budgets or postings.
-These features are implemented under Unreleased after the `0.10.0` baseline.
+This app owns the cash-planning interface, operational category budgets,
+financial goals, reservations and deterministic local review signals. The
+cash engine and private draft model live in `sandbox`; hypothetical plans do
+not become real budgets or ledger postings. Current product metadata is 1.0.0;
+this working-tree evolution is unreleased.
+
+## Cash planning
+
+`/planning/` opens the latest explicitly saved `ScenarioDraft.Kind.CASH_FLOW`
+(or a fresh, unsaved capture when none exists). `?new=1` starts a new capture;
+`/planning/cash/<id>/` opens one owned draft. The six primary destinations stay
+unchanged. Plan's section tabs are Cash flow, Budgets, Goals, Simulations and
+Alerts. Category budgets live only in `/planning/budgets/`, which owns the
+previous monthly outlook. Older `/planning/?month=YYYY-MM#budgets` bookmarks
+redirect there with their query; the Budgets section tab is the only link.
+
+`planning/cash_forms.py` validates a 1–12 month horizon (default six), a dated
+bank-cash opening and explicit owned-account selection. The first planned month
+is the first month containing a day after the cutoff: a month-end cutoff
+starts with the following month instead of an empty partial month. Snapshots
+without `start_month` keep their original cutoff-month layout. Month fields
+keep stable ISO names (`target_YYYY_MM`) and show localized month labels. All bank accounts,
+including negative balances, start selected independently of the older
+monthly-planning include flag. Pots, investments and loyalty balances are not
+bank cash. Manual and named real reservations use the greater amount per
+account, so naming an existing reserve does not count it twice.
+
+The read-only `sandbox/cash_flow.py` capture reuses
+`transactions/projection_plan.py`, the same pure source projection applied by
+the normal ledger synchronizer. A preview never calls the synchronizer and
+never creates transactions, invoices, investments, movements or allocations.
+Sources through the closing cutoff are in the opening already. Future invoice
+settlement includes remaining debt once; purchase and payment are not added
+as two expenses. Same-currency internal selected-account transfers net to zero; flows that
+cross the scope and investment cash legs retain their own classification.
+Cross-currency internal transfers can change reference-valued cash when their
+captured exchange differs from the reporting rate. That difference is disclosed
+within other flows, never invented as consumption/income or added a second time.
+FX evidence is frozen at the capture cutoff. Missing rates mark partial totals.
+
+Net income may be entered directly, once or monthly. An optional advance is
+part of the total, with the remainder computed by subtraction. Monthly schedules
+may begin before the cutoff; only later occurrences enter the plan, so an advance
+already reflected in opening cash is not received again. Its date must
+not follow the remaining payment. Only explicitly selected captured income
+identities are replaced. CLT remains an optional existing calculator. Extra
+expenses and reserve additions are separate rows. A one-time reserve carries
+forward; a monthly addition accumulates. Reserves reduce available money,
+not cash, and uncovered amounts/negative balances remain visible. These
+hypotheses earmark the selected bank cash collectively and do not change real
+goal allocations. Next month's opening is closing cash, never available cash.
+
+**Monthly spending** is the cash leaving for consumption in a month: card
+invoices due in that month plus spending paid without a card. A purchase on a
+card therefore counts in the month its invoice is paid, not the purchase month.
+A monthly amount replaces only still-pending consumption payments.
+Blank inherits, zero is an explicit target. Confirmed payments, transfers,
+investments, real reserves and extra expenses are not replaced. Original,
+adjustment and applied totals reconcile visibly; incurred invoice obligations
+and any uncovered gap remain visible even below a target. An undated target
+or overdue unpaid invoice has no fabricated payment day. The monthly close
+can be calculated, while daily balances are withheld for incomplete months.
+Dated cash rows show end-of-day balances, without inventing intraday order.
+Known invoice debt at the historical plan end stays visible when its later
+confirmed payment falls beyond the horizon; no payment is moved inside it.
+Results open with a summary: available money and closing cash at the end of
+the plan, the lowest known daily cash, the first projected shortage and the
+months that need attention (negative available money, uncovered invoices or
+uncovered reserves). The month table is the primary result. Phones read each
+row as a labelled card without horizontal scrolling. Per-month reconciliations
+are in one disclosure. Month-end bars show cash and available money; they do
+not suggest a daily path, and the table is the equivalent accessible evidence.
+
+### Calculation and persistence
+
+Cash-plan preview is an explicit exception to the default form contract:
+authenticated CSRF-protected POST recalculates after 350 ms of editing, with
+request cancellation and a response-generation guard. Only results/status
+change; inputs, caret, open controls and scroll stay mounted. Incomplete or
+failed inputs mark output stale. History restoration rebuilds only bounded
+formset structure and visible inputs, never financial HTML or hidden identities.
+It marks results stale without replaying a POST; a changed capture fingerprint or saved version blocks restoring old fields
+over the fresh authorized document and explains why. Native Recalculate and all row/refresh/save
+actions work without JavaScript. Calculations are not saved automatically.
+
+The form carries a signed, owner-bound reference to a stored `CashCapture`
+(see [Sandbox](sandbox.md#captured-cash-flow-plans)), not the serialized
+snapshot. Opening a plan stores or reuses one private capture row; this is the
+only write of a GET or preview, and it never touches financial records,
+preferences or drafts. A plan that is new, unsaved and without hypotheses
+recaptures a changed date, month count or account selection directly; the
+preview response then also replaces the source summary and the still-empty
+month fields. Any plan with hypotheses, and any saved plan, still requires
+Update sources and Apply reviewed sources. A saved plan captured before today
+shows its capture date and a Check for changes action. Save accepts only
+bounded known fields, canonicalizes dates/decimals and writes the draft alone.
+A locked version comparison rejects overwrites from another tab (HTTP409).
+The saved payload has schema/calculation version1, canonical inputs, the source
+snapshot with FX evidence/fingerprint and compiled adjustments. Opening a saved
+plan never recaptures current records. Update sources shows added, changed and
+removed identities plus cash/reserve/FX/context differences; Apply reviewed
+sources changes only the in-form capture. Missing replacement identities need
+explicit release; shortening the period also requires explicit removal of any
+nonempty monthly targets outside the new period. Other assumptions survive. Save remains separate.
+
+Tests: `sandbox.tests.test_cash_flow`, `planning.tests.test_cash_workspace`,
+`tests/e2e/planning/cash-flow.spec.js`. See the
+[operation catalogue](../operation-catalog.md) for correction paths.
 
 ## Category budgets
 
@@ -55,7 +159,8 @@ reservations from currently backed progress. If cash is subsequently spent or
 withdrawn, positive backing is apportioned proportionally in stable order with
 cent reconciliation; shortages remain visible. Conversion to the goal currency
 uses the requested date and exposes missing currencies. Historical cutoffs
-exclude allocations created later, but use the current saved goal/allocation
+exclude both goals and allocations created later, including detailed and
+declared amounts, but use the current saved goal/allocation
 definitions: this is not an immutable history of prior target or reserve edits.
 
 Archiving a goal releases its active reservations without deleting their
@@ -220,12 +325,18 @@ and goal definitions are current settings, not an immutable history of past edit
 Budget spending follows invoice reference months while cash follows payments;
 these are separate comparisons and budgets are not deducted as reservations.
 
-This month, Goals, Simulations and Alerts are the four workspace sections.
+Cash flow, Budgets, Goals, Simulations and Alerts are the five workspace sections.
 Section links remain available at phone widths through native horizontal
 scrolling, with 44px targets, visible focus and the shared 24px header spacing.
 Simulation subpages retain their own active Salary, Yield or Saved drafts link,
-with reopened, compared and deleted drafts owned by Saved drafts. Old budget
-URLs redirect to the selected month and budget anchor. Monthly controls and goal searches use
+with reopened, compared and deleted drafts owned by Saved drafts. Budgets owns
+the existing monthly outlook at `/planning/budgets/`; the cash-flow index also
+retains the monthly category-budget section. Monthly controls and goal searches use
 the shared live-filter contract; native GET fallback and invalid-month recovery
 remain available. Simulation calculations and saved drafts do not become
 financial postings.
+
+The product assistant and its tools have been removed. Cash plans remain
+available through this workspace and its owned draft actions; the former
+[assistant integration boundary](../assistant/consultation.md#saved-cash-plan-boundary)
+is historical reference only.

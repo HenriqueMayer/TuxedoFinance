@@ -1,5 +1,7 @@
 # Owned consultations and monthly simulations
 
+> **Retired on 2026-11-01.** The product assistant, chat UI/routes, OAuth connection and subscription inference have been removed. This document preserves the former design and its links for historical reference; present-tense descriptions below are not current capabilities or activation instructions. Existing installation databases, vault material, environment files and backups are preserved. Removal does not revoke external account permissions. See [retained data and recovery](../operations.md#assistant-data-and-integrations).
+
 The assistant can consult the authenticated user's saved financial information
 by default, independently of the visible workspace. The Context badge is
 orientation, not an access boundary. There is no per-request page-data checkbox.
@@ -23,6 +25,17 @@ contain at most twenty rows with explicit pagination/truncation. An individually
 selected record can supply necessary details; bulk lists omit private notes and
 saved scenario payloads. Credentials, unsent forms, HTML and arbitrary SQL are
 never available to the model.
+
+### Saved cash-plan boundary
+
+The `saved_scenarios` list includes owned cash-flow draft metadata and a link to
+the application. Detailed payload reading through `_scenario_payload` supports
+only the existing `budget` and `yield` kinds. Selecting a `cash_flow` draft for
+that read returns `invalid_saved_scenario`; its captured sources and assumptions
+are not exposed by this tool. The cash plan remains available for calculation
+and editing in [Planning](../apps/planning.md#cash-planning). The assistant's
+`simulate_month` tool below calculates a salary-based month, not this multi-month
+captured cash-flow plan.
 
 Read tools reuse canonical services, never views or ledger synchronization.
 Explicit conversion contexts avoid initializing preferences during reads.

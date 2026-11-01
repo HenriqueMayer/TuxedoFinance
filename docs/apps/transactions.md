@@ -67,6 +67,49 @@ from another person remains a normal categorized transaction.
 
 ## Form and validation
 
+### Repeated entry, duplication and effect review
+
+**Save and record another** is an explicit create action. It saves once and opens
+a fresh form with only compatible owned category, type and payment context.
+Title, amount and date are blank; recurrence, installments, allocations and
+provenance do not carry over. The validated local `next` origin remains intact.
+
+The deliberate row menu exposes **Duplicate** and **Financial effect**. Duplication
+opens a new unsaved source with title, amount, type, category and notes only.
+The user must explicitly provide its date and payment instrument. It never
+copies invoice payments, import/reward links, derived movements or category
+splits. When the original is split, the form states that the copy uses only its
+main category. Generated reward expenses cannot be duplicated through this route.
+
+**Review financial effect** is a secondary native submit placed after Save,
+Save and record another, Cancel and Add category, so Enter in a field still
+saves. With JavaScript, `static/js/effect-preview.js` shows the effect
+automatically for credit-card purchases, installment plans and monthly
+recurrences, whose billed month, due date or repetition is not visible from the
+fields. It posts the bound form with `X-Effect-Preview: 1` after 450 ms of
+editing; the server validates it and returns only the effect section. This
+header never reaches the save path, including with Save and record another or
+Add category. Incomplete input shows a neutral prompt instead of errors.
+Account and PIX entries keep the static explanation. It uses the normal bound form and split validation but
+does not save or synchronize the ledger. The explanation distinguishes account
+cash from credit-card spending and later settlement, and identifies recurrence
+and installment scope. For an opening installment purchase, the displayed
+reference month and due date begin at the first locally tracked installment,
+while the purchase date stays original. Save validates again. The bound preview retains the
+unsaved-operation departure warning. After save, one success message carries
+the effect link (no second notice per entry), and the row menu also opens the
+owner-scoped GET `/transactions/<id>/effect/`; this reconstructs the
+current saved source and is not a historical audit snapshot or bank confirmation.
+
+Shared error summaries link to native field anchors; JavaScript focuses the
+corresponding enhanced picker and opens containing disclosures. The create
+screen and Home show only missing bank/account/category setup steps. Those
+links do not create example records. Browser and no-JavaScript regressions live
+in `tests/e2e/transactions/recording-flow.spec.js`; financial isolation lives in
+`transactions/tests/test_recording_flow.py`.
+
+### Entry and settlement fields
+
 The default form captures title, positive amount, type, category, event date and
 payment channel. It progressively reveals only the matching settlement fields:
 
@@ -105,6 +148,12 @@ reconciles the charge and invoice. Generated titles display and search in the
 active language, including migrated sources. Billed-month filters, CSV and
 instrument/category reports include the expense normally. Account IOF retains
 its original redemption movement; card IOF joins the aggregate invoice once.
+
+Synchronization and the monthly scenario use the pure
+`transactions.projection_plan.build_projection_plan` to derive the same
+occurrence and settlement plan. Building this plan does not write records.
+Synchronization retains the atomic/preflight write boundary; simulations do
+not call it.
 
 Synchronization derives recurrence and installment amounts from the original
 transaction without inserting recurrence or installment `Transaction` rows.

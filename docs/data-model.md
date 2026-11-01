@@ -553,102 +553,41 @@ only unchanged sources it created, keeps matched originals and retains the
 undone batch. Closing discrepancies never create a balancing adjustment.
 See [ingestion](apps/ingestion.md) for parsing limits and duplication rules.
 
-## Assistant conversation data
+<a id="assistant-conversation-data"></a>
 
-The [assistant app](apps/assistant.md) owns `Conversation(user, title,
-created_at, updated_at)` and `Message(conversation, role, content, created_at)`.
-Both have UUID primary keys. The optional conversation title is bounded at
-120 characters; roles are user/assistant. Ownership follows the conversation's
-Django user. Messages cascade with their conversation; deletion removes that
-owned local history. Retention lasts until explicit deletion, with normal backup retention
-still applying. These rows have no accounting effect and are not financial
-source records. With the provider unavailable, message submission returns an
-explicit error without saving a fake exchange.
+## Retained assistant schema
 
-Context is a bounded read-only snapshot, not another ledger or a source of new
-balances. Its signed, expiring origin scope is bound to the current owner and
-allowlisted route/query. Collection rechecks object ownership, retains cutoff,
-currency and evidence warnings, and never writes derived financial rows.
-Read tools, simulations and proposal preparation do not post financial records;
-only the separate reviewed confirmation can call mutation services. The incremental
-`assistant/0001_initial.py` migration adds only conversation tables; it does not
-import, modify or synchronize financial records.
+The product assistant is removed. `assistant.apps.RetiredAssistantConfig`
+retains the `assistant` label, six declarative models and migrations `0001`
+through `0006` solely for schema and user-deletion compatibility. Existing
+records and migration history are preserved; a fresh database creates six empty
+tables. There is no chat UI, provider, financial tool or token-reading code.
+See [retained data and recovery](operations.md#assistant-data-and-integrations).
+
+`Conversation` and `Message` preserve the former owner-linked history schema.
+They are historical records; the current product has no conversation creation,
+editing, export or deletion workflow. Previously confirmed financial changes
+remain ordinary records in their owning domain apps.
 
 ### Authorization metadata
 
-The additive `assistant.0002_providerconnection_authorizationattempt_and_more`
-migration adds two UUID-keyed models for the default-disabled authorization
-preparation. `ProviderConnection` belongs to one Django user and records provider,
-issuer, subject, issued client ID, optional email, granted scopes, token expiry,
-connection status, local selection and timestamps. The database enforces a
-unique `(user, client_id, issuer, subject)` registration and at most one active
-connection per user. `ready`, `identity_only`, `reconnect` and `disconnected`
-describe account authorization metadata; none connects the model provider.
-
-`AuthorizationAttempt` belongs to one user and stores digests of the original
-session binding and state, an independent vault UUID, optional connection,
-expiry/consumption timestamps, lifecycle status and a bounded error code.
-The state digest is unique. The optional connection uses `SET_NULL`; user
-deletion cascades the metadata. Raw state, nonce, PKCE verifier and pending or
-linked tokens are never fields on either model: encrypted filesystem records
-hold them under the attempt's vault UUID or connection UUID. Django row
-deletion alone is not a filesystem credential-cleanup procedure.
-
-The vault uses an independent key and stable host identity, outside the SQLite
-schema and separate from financial records or conversation history. Disconnect
-removes reusable local tokens and retains registration metadata for later
-sign-in. Database-only backup/restore cannot recover authorization credentials.
-See the owning [authorization contract](apps/assistant.md#openai-authorization-preparation)
-and [recovery boundary](operations.md#assistant-data-and-integrations).
-The [native authorization observation](reviews/assistant-native-sign-in-2026-10-19.md)
-is bounded account-link evidence; synthetic fixtures remain confined to isolated
-tests. Bank/external-observation schemas remain outside the assistant. Linking
-an account does not confirm any local financial proposal; model transport has
-its own default-off gate.
+`ProviderConnection` and `AuthorizationAttempt` preserve the former account and
+authorization metadata schema. Their presence does not enable OAuth or prove
+that an external grant has been revoked. Existing encrypted vault material,
+including its key and host identity, remains outside the database and untouched.
 
 ### Generation runs
 
-The additive `assistant.0003_generationrun` migration records a UUID request,
-owned conversation, optional selected provider connection, model slug, user input
-message, optional assistant output message, session digest, running/completed/
-failed/cancelled state, safe error code, reference metadata and timestamps.
-At most one run per conversation may be running. Identical terminal retries
-replay the saved result; conflicting UUID reuse is refused. Provider waits occur
-outside short database bookkeeping transactions. A running row left behind by
-a crashed worker becomes failed/interrupted on the next eligible deliberate
-send after its 90-second budget, without automatically resubmitting a POST.
-
-Context JSON is constructed per request and is not copied into the run row;
-the row retains the legacy initial-snapshot flag, source-location/reference
-metadata and cutoff, including verified references returned by targeted tools.
-The user question and any bounded completed or partial output remain local
-messages. Failed/cancelled exchanges keep explicit status and are excluded from
-later completed-history selection. Conversation deletion cascades its runs and
-messages; ordinary private backup retention still applies. These records have
-no accounting effect. See the [streaming contract](apps/assistant.md#provider-and-action-boundary)
-for gates, history/context minimization, cancellation and limits.
+`GenerationRun` preserves historical request state and message relationships.
+No generation, cancellation or provider-request workflow remains.
 
 ### Reviewed action proposals
 
-Additive migration `assistant.0006_actionproposal` adds `ActionProposal`, a
-UUID-keyed private review record belonging to an owned conversation. It retains
-an optional message/run, request UUID, session digest, allowlisted action name,
-normalized parameters, review summary, dependency digest, expiry, status and
-result metadata. `(conversation, request_id)` is unique. Proposal preparation
-does not save financial records, and an incomplete generation cannot expose an
-executable review.
-
-Only a separate authenticated, CSRF-protected confirmation can claim a pending
-proposal and run canonical domain validation/services. It rechecks owner/session,
-completed run, expiry and current dependencies; repeated confirmation returns
-the recorded result rather than posting twice. Model text cannot confirm.
-The [action guide](assistant/actions.md) owns the six supported changes and
-failure/recovery behavior.
-
-Deleting a conversation cascades its review metadata; message deletion sets its
-optional proposal link to null. Neither operation reverses a previously
-confirmed financial record. Proposal parameters and summaries remain private
-financial data under the database's existing access and backup policy.
+`ActionProposal` preserves historical review records and their relationships.
+No assistant confirmation endpoint or tool can execute them. Use ordinary
+application forms for supported financial corrections. The compatibility
+models keep Django's user-deletion collector aware of these dependent records;
+removing the feature itself does not delete users or their data.
 
 ## Dashboard formulas
 
@@ -799,3 +738,15 @@ of the same asset can retain different icons.
 It performs no financial backfill, date inference, posting, planning inclusion
 change or bank movement. Appearance saving validates the user, both records and
 their existing/configured placement independently of financial operation forms.
+
+
+## Captured cash-plan draft
+
+`ScenarioDraft.Kind.CASH_FLOW` stores schema/calculation version1 with canonical
+inputs, selected owned bank accounts, an explicit closing cutoff, source keys,
+FX evidence/fingerprint and hypothetical adjustments. It is not a ledger and
+has no posting side effects. The source builder is shared with normal ledger
+reconciliation; presentation and persistence remain separate. Opening a saved
+plan preserves its capture. See [Planning](apps/planning.md#cash-planning) for
+monthly targets, dated cash, partial-evidence boundaries, reservations,
+source-refresh conflict resolution and version-checked explicit saving.

@@ -1,0 +1,253 @@
+# Architecture changes in 2.0.0
+
+**Status:** Planned. Decisions D1, D3, D6 and D7 and assumptions A2, A9–A12,
+A17 and A18 of the [2.0.0 plan](README.md) apply. The current architecture is in
+[architecture.md](../architecture.md) and [data-model.md](../data-model.md).
+
+## Current problems
+
+The 2026-11-01 architecture audit found these problems. File references are
+from that date.
+
+| Problem | Evidence | Effect |
+|---|---|---|
+| Page GETs write | `sync_user_ledger` is atomic (`transactions/services.py`) and the database uses `transaction_mode: IMMEDIATE` (`core/settings.py`). 8 GET views synchronize. | At 10,000 synthetic sources, synchronization took 703 ms of the 1,459 ms Home median. Reads of all users wait for the write lock. |
+| Duplicated schedule expansion | Separate expansions in `transactions/projection_plan.py`, `dashboard/services.py`, `planning/services.py`, `sandbox/planning.py`, `sandbox/cash_flow.py`, `dashboard/wealth.py` and `banking/credits.py`. | About 500 overlapping lines (estimate). A schedule rule needs about 7 edits. |
+| Recurrence as flags | `is_fixed` and `fixed_until` on `Transaction`; every month uses the current `amount`. | An amount change also changes past months. No skip, adjustment or confirmation for one month. |
+| Several spending bases and forecasts | Home uses the statement month; Plan uses the payment basis. Home, Budgets, Plan and Signals each build a forecast. | The same month shows different totals on different screens. |
+| Stored state that depends on date and language | Invoice status is stored. Invoice movement descriptions are translated during synchronization. | Writes on the first page load of a day. A language change rewrites movements (not tested). |
+| Untyped reads | `get_dashboard_summary` returns a dictionary with 35 keys. The removed assistant re-implemented reads in about 966 lines. | Templates and tools have no contract. |
+| Untyped scenarios | `ScenarioDraft.payload` is JSON with ad hoc versions. Salary drafts are fixed to BRL. | No schema contract; wrong currency for other base currencies. |
+| Imports across layers | Private names imported across apps; lower apps import higher apps inside functions. | Hidden import cycles; risky refactoring. |
+| UTC financial calendar | `TIME_ZONE = 'UTC'`. | In Brazil, "today" changes at 21:00 local time. |
+| No reconciliation | No balance checkpoint; the `ADJUSTMENT` movement kind is not used. | The tracked balance can drift from the bank balance without a repair path. |
+
+## Target layers
+
+Lowest layer first. A module imports only from its own layer or a lower layer.
+A tooling test enforces this rule (R7).
+
+1. `core`
+2. `accounts`, `categories`
+3. `banking`
+4. `transactions` (including the occurrence engine)
+5. `investments`
+6. `queries` (read layer, no models)
+7. `planning`, `sandbox`, `dashboard`, `assistant`
+
+## R1. One occurrence engine
+
+**Purpose:** one place expands recurring, installment and single sources into
+dated occurrences and card statements.
+
+- New pure module `transactions/schedule.py`. It does not read or write the
+  database.
+- `Occurrence` is a frozen dataclass with these fields: `key`, `source_type`,
+  `source_id`, `economic_date`, `reference_month`, `cash_date`, `amount`,
+  `currency`, `flow`, `instrument`, `allocations`, `installment`, `status`.
+- `expand(sources, window, overrides=())` returns occurrences.
+  `statement_totals(occurrences)` groups card occurrences into statements.
+- Keys keep the current format `transaction:{pk}:{YYYY-MM}`, so ledger movement
+  identities do not change.
+- `build_projection_plan` and every reader call the engine. Old helpers become
+  thin wrappers and are then removed.
+- Migration: none.
+- Tests: before each caller moves, characterization tests compare old and new
+  results over a matrix: payment channel; fixed, installment or single; billing
+  override; due day before closing day; days 29–31; invoice credits, loyalty
+  purchases and IOF.
+
+## R2. Typed read layer
+
+**Purpose:** one owner-scoped read API for Home, Analytics, Plan and the
+assistant tools.
+
+- New Django app `queries` without models.
+- `queries/types.py`: `Money`, `Basis` (`PAYMENT`, `STATEMENT`) and
+  `Completeness` (missing exchange rates, unknown opening dates, partial months).
+- `FinanceReader(user, *, today=None, base_currency=None)` loads the owner's
+  sources once and checks ownership once. It generalizes `_owned_sources` in
+  `sandbox/cash_flow.py`.
+- Methods: `balances`, `availability`, `spending(period, basis, by)`, `income`,
+  `invoices`, `card_debt`, `commitments`, `forecast(months, accounts, adjustments)`,
+  `plan_month(month)`, `goals`, `portfolio`, `checkpoints`.
+- Results are frozen dataclasses with `to_json()`. Decimals become strings.
+  Text from records is marked as untrusted for the assistant.
+- The public functions in `dashboard.services` stay as adapters until their
+  callers move.
+- Migration: none.
+- Tests: equal results on the demo and benchmark fixtures; query counts with
+  `assertNumQueries`; refusal of rows that belong to another user.
+
+## R3. Page loads without writes
+
+**Step A (synchronize at most once each day).**
+
+- New table `LedgerSyncState(user, synced_on, horizon_end)`.
+- GET views call `ensure_ledger_current(user)`. It synchronizes only when
+  `synced_on` is before today in the financial time zone. Writes still
+  synchronize as now.
+- New management command `reconcile_ledger` repairs derived rows after direct
+  database edits.
+- Derived movement labels are stored without language. The interface translates
+  them on display.
+
+**Step B (no writes on GET).**
+
+- Invoice status and outstanding amounts are calculated on read with the
+  existing pure `invoice_projection`.
+- Forecasts come from R1 through R2.
+- Financial GETs then issue no INSERT, UPDATE or DELETE. The forward navigation
+  limits of Home and Budgets become a product choice.
+
+**Tests:** a regression test asserts that financial GETs issue no write
+statements, with the documented exceptions until step B is complete (the
+private cash-plan capture row of the current Plan).
+
+## R4. Recurring commitments
+
+**Purpose:** realistic recurring income and bills (D7).
+
+- New table `ScheduleAmount(transaction, effective_month, amount)`: the amount
+  from a month onward. The original amount applies before the first row.
+- New table `OccurrenceOverride(transaction, month, status, amount, date)` with
+  status `SKIPPED`, `ADJUSTED` or `CONFIRMED`.
+- New field `Transaction.requires_confirmation` (default `False`). With `True`,
+  an occurrence after its date and without confirmation is "expected". It does
+  not change bank cash. It stays in the forecast as still due and shows as an
+  attention item. This follows the manual settlement mode of credit cards.
+- The engine (R1) applies amount rows and overrides in one place. The
+  price-increase check reads real amount history.
+- Interface: on a recurring source, "Change amount from month…", "Skip this
+  month", "Adjust this month" and "Confirm". The default scope of an amount
+  change is "from the selected month on" (A9).
+- Migration: additive. Without new rows, results are identical to the current
+  ones. Existing fields do not change, so the Docker field comparison still
+  passes.
+- Risks: category splits with amount changes, card statements and the limit of
+  1,200 occurrences.
+- Tests: identical results without new rows; migration tests; browser tests for
+  each new action.
+
+## R5. Plan settings
+
+**Purpose:** persistent values for the monthly plan (D2, A2, A3).
+
+- `CategoryBudget` gets a nullable `end_month`. A data migration sets
+  `end_month = month` on existing rows. New limits are open-ended. A change
+  "from month M on" closes the current row at M−1 and starts a new row at M.
+- New model `SpendingTarget(user, start_month, end_month, currency, amount)` with
+  the same scope rules.
+- `FinancialGoal` gets a nullable `monthly_contribution`.
+- `planning.services` reads the effective values for a month through R2.
+- No persisted plan lines: commitments come from recurring sources (R4) and
+  income from recorded and recurring sources (A5).
+- Tests: model invariants, range overlap validation, migration of existing
+  budgets, and results of `plan_month` for the journeys in
+  [Plan area](plan-area.md#acceptance-journeys).
+
+## R6. One scenario model
+
+- `ScenarioDraft` keeps its table and app label. New fields: `schema_version`
+  (copied from the payload, which does not change), integer `revision` for the
+  overwrite check, and nullable `base_month`.
+- A registry in `sandbox/scenarios/` gives each kind `load`, `upgrade` and
+  `calculate`. All kinds return one `ScenarioResult` per month: opening, inflow,
+  outflow, closing, available and completeness.
+- A what-if scenario is a list of typed adjustments on top of the live baseline,
+  or on a capture that the owner froze explicitly.
+- Salary drafts lose the fixed BRL currency. Older salary and yield drafts stay
+  readable in the archive (A7).
+- Tests: fixtures for every historical payload version.
+
+## R7. App boundaries
+
+- Move `get_planning_availability` into `queries`. Make the opening balance
+  helper public.
+- Move the cash engine code to the planning layer. The models keep the
+  `sandbox` label.
+- Move demo seeding out of `accounts`.
+- Add a test in `tests/tooling` that parses imports and enforces the layer
+  order. It starts with an allowlist of current violations and the allowlist
+  only gets smaller.
+
+## R8. Reconciliation with the bank balance
+
+**Purpose:** the owner compares the tracked balance with the bank balance and
+repairs a difference only by explicit confirmation (D7, A18).
+
+- New model `BalanceCheckpoint(user, account, date, statement_balance, note,
+  adjustment)`. `adjustment` is a nullable link to a `BankMovement`.
+- The difference is `statement_balance − tracked balance at the end of date`.
+  It is calculated on read, so later edits update it.
+- "Record adjustment" is a separate POST with confirmation. It creates one
+  `BankMovement` of kind `ADJUSTMENT` with source key `checkpoint:{id}`, effective
+  on the checkpoint date, for the difference at that moment. It never happens
+  automatically.
+- Removing the adjustment deletes that movement only. Deleting the checkpoint
+  removes its adjustment.
+- The account detail shows the last checkpoint, its difference and when the
+  difference changed after the checkpoint.
+- Statement imports keep their rule: closing discrepancies never create an
+  adjustment ([data-model](../data-model.md)).
+- Tests: difference calculation, confirmation, removal, ownership, currency of
+  the account, and no automatic adjustment.
+
+## R9. One spending basis
+
+- `Basis.PAYMENT` is the default for Home, Plan and category limits (D3).
+- Analytics offers `Basis.STATEMENT` as an explicit option. Its label names the
+  basis.
+- The categories of a card invoice count in its due month on the payment basis
+  (A8).
+- Tests: the same month gives the same spending total on Home, Plan and the
+  category limit totals.
+
+## R10. Financial time zone
+
+- New setting from `TUXEDO_TIME_ZONE`, default `America/Sao_Paulo` (A11).
+  Datetimes stay stored in UTC.
+- All "today" values come from one helper. Tests use a fixed clock.
+- The upgrade notes explain the changed default for existing installations.
+
+## Compatibility and migrations
+
+| App | 2.0.0 schema change | Data migration |
+|---|---|---|
+| `transactions` | `ScheduleAmount`, `OccurrenceOverride`, `Transaction.requires_confirmation` | None |
+| `banking` | `BalanceCheckpoint`; `LedgerSyncState` (or in `transactions`) | None |
+| `planning` | `CategoryBudget.end_month`, `SpendingTarget`, `FinancialGoal.monthly_contribution` | `end_month = month` for existing budgets |
+| `sandbox` | `ScenarioDraft.schema_version`, `revision`, `base_month` | Copy versions from payloads |
+| `assistant` | New models from migration `0007` ([Assistant](assistant.md#data-compatibility)) | None |
+
+Rules: all changes are additive; no migration deletes data; the migration chain
+is not squashed; `makemigrations --check` stays in CI; the Docker upgrade test
+adds v1.0.0 as a baseline (A17).
+
+## Performance checks
+
+The 2026-11-01 measurements are the baseline
+([review fixes](../reviews/review-fixes-2026-11-01.md),
+[performance evolution](../reviews/performance-evolution-2026-10-31.md)).
+Each phase repeats `scripts/benchmark_reporting.py` with 1,000 and 10,000
+synthetic sources. A phase is accepted when:
+
+- financial GETs have no write statements (after R3 step B);
+- the medians of Home, Analytics and the Plan page are not worse than the
+  baseline, or the review explains the difference;
+- query counts do not grow without a reason.
+
+## Sufficiency
+
+R1–R10 give one set of numbers for the same month, faster pages, realistic
+recurring amounts and a way to repair balance drift. With the new Plan area and
+the assistant, they cover the four Plan questions.
+
+These gaps stay open after 2.0.0. Each is a 2.x candidate:
+
+- Entry speed: no category or account suggestions (D8).
+- Statement imports: the gate stays closed (D8). Imports must match occurrences
+  from R1, not derived rows.
+- Notifications: attention items appear only when the owner opens a screen.
+- Remote or phone access is not a supported deployment.
+- Backups are manual.

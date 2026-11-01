@@ -1,7 +1,7 @@
 # Planning and saved scenarios
 
 The authenticated `/sandbox/` workspace is the Simulations section of Plan.
-The Salary simulation page exposes Salary, Yield and Saved drafts directly below the shared This month,
+The Salary simulation page exposes Salary, Yield and Saved drafts directly below the shared Cash flow, Budgets,
 Goals, Simulations and Alerts navigation. Salary opens `/sandbox/`, Yield
 opens `/sandbox/simulation/` and Saved drafts opens `/sandbox/drafts/`. Reopened
 drafts and comparisons retain Saved drafts as their secondary section.
@@ -161,3 +161,30 @@ make room for both actions; desktop keeps a compact adjacent action group.
 Follow the [form and keyboard contract](../frontend/forms.md#keyboard-and-choice-contract),
 [question-mark help contract](../frontend/navigation.md#question-mark-help), and
 [viewport-preservation contract](../frontend/navigation.md#preserve-the-users-location).
+
+
+## Captured cash-flow plans
+
+`ScenarioDraft.Kind.CASH_FLOW` adds a version1 payload without reinterpreting
+older salary/yield payloads. The form is owned by
+[Planning](planning.md#cash-planning); `sandbox/cash_flow.py` owns read-only
+capture, snapshot comparison and pure cash calculation. Saved draft listing,
+duplication, deletion and comparison retain ownership checks. The generic
+draft detail delegates cash plans to the Planning interface. Comparing kinds
+shows separate results and currencies; it never aggregates unlike measures.
+The cash-plan migration only extends choices. No reset or destructive data
+migration is required.
+
+`CashCapture` (`sandbox/cash_captures.py`) holds short-lived, owner-bound
+copies of captured sources for open plans. Forms submit a signed reference to
+one row instead of the serialized snapshot. Each owner keeps at most 30 rows,
+none older than seven days; a stored copy is reused when its sources and
+capture time are identical. These rows are not drafts or financial records;
+pruning never changes a saved plan, which keeps its own snapshot. Migration
+`0003_cashcapture` is additive.
+
+The product assistant and its consultation/simulation tools have been removed.
+Saved drafts and calculations remain available through their ordinary
+application workspaces. The former
+[assistant integration boundary](../assistant/consultation.md#saved-cash-plan-boundary)
+is retained as historical reference.

@@ -53,7 +53,7 @@ test(`planning compact forms, capacity and exact balance sources (${width}, ${th
     await page.context().addCookies([{name: 'django_language', value: portuguese ? 'pt-br' : 'en', url: info.project.use.baseURL}]);
     const save = portuguese ? 'Salvar' : 'Save';
     const cancel = portuguese ? 'Cancelar' : 'Cancel';
-    const monthlyOrigin = '/planning/?month=2030-03#budgets';
+    const monthlyOrigin = '/planning/budgets/?month=2030-03#budgets';
     await page.goto(`/planning/budgets/create/?month=2030-03&next=${encodeURIComponent(monthlyOrigin)}`);
     const month = await page.locator('#id_month').boundingBox();
     const currency = await page.locator('#id_currency').boundingBox();

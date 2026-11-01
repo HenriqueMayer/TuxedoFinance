@@ -1,5 +1,7 @@
 # Confirmed assistant actions
 
+> **Retired on 2026-11-01.** The product assistant, chat UI/routes, OAuth connection and subscription inference have been removed. This document preserves the former design and its links for historical reference; present-tense descriptions below are not current capabilities or activation instructions. Existing installation databases, vault material, environment files and backups are preserved. Removal does not revoke external account permissions. See [retained data and recovery](../operations.md#assistant-data-and-integrations).
+
 Tuxedo can prepare a financial change and show an immutable summary in the chat.
 Only the user's separate **Confirm action** POST can save it. A model tool,
 message saying yes, or a link cannot confirm. The [assistant guide](../apps/assistant.md)

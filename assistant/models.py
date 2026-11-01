@@ -1,5 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Local assistant records; never financial records or credential storage."""
+"""Historical storage compatibility for the removed assistant.
+
+Keep model names, fields and relations aligned with the six retained migrations.
+The application exposes no assistant routes, provider or credential access. The
+relations remain registered so an explicit user deletion can collect its legacy
+rows instead of failing on database foreign keys unknown to Django.
+"""
 import uuid
 
 from django.conf import settings
@@ -34,7 +40,7 @@ class Message(models.Model):
 
 
 class ProviderConnection(models.Model):
-    """User-owned account metadata; credentials live only in the private vault."""
+    """Historical connection metadata; this model cannot access a vault."""
 
     class Status(models.TextChoices):
         READY = 'ready', 'Account authorized'
@@ -70,7 +76,7 @@ class ProviderConnection(models.Model):
 
 
 class AuthorizationAttempt(models.Model):
-    """One-time session-bound OAuth handoff; PKCE and state stay encrypted."""
+    """Historical authorization-attempt metadata; no handoff remains active."""
 
     class Status(models.TextChoices):
         PENDING = 'pending', 'Pending'
@@ -102,7 +108,7 @@ class AuthorizationAttempt(models.Model):
 
 
 class GenerationRun(models.Model):
-    """An idempotent, session-bound generation with an explicit terminal state."""
+    """Historical generation metadata; no runner remains in the application."""
 
     class Status(models.TextChoices):
         RUNNING = 'running', 'Running'
@@ -133,7 +139,7 @@ class GenerationRun(models.Model):
 
 
 class ActionProposal(models.Model):
-    """A reviewed local action, never permission derived from model output."""
+    """Historical proposal metadata; no action executor remains available."""
 
     class Status(models.TextChoices):
         PENDING = 'pending', 'Awaiting confirmation'
@@ -159,10 +165,6 @@ class ActionProposal(models.Model):
     expires_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
-
-    @property
-    def result_url(self):
-        return self.result.get('url', '') if isinstance(self.result, dict) else ''
 
     class Meta:
         ordering = ['created_at', 'pk']

@@ -101,6 +101,12 @@ async function expectFinalActionsFit(page) {
     await page.keyboard.press('Tab');
     await expect(save).toBeFocused();
     await page.keyboard.press('Tab');
+    // New entries offer Save and record another between Save and Cancel.
+    const another = page.getByRole('button', { name: 'Save and record another', exact: true });
+    if (await another.count()) {
+        await expect(another).toBeFocused();
+        await page.keyboard.press('Tab');
+    }
     await expect(cancel).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const navigation = page.locator('[data-app-navigation="mobile"]');

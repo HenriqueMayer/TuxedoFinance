@@ -30,3 +30,16 @@ class BenchmarkIsolationTests(TestCase):
         with patch.dict(sys.modules, {'django.conf': configured}):
             with self.assertRaisesRegex(RuntimeError, 'fresh process'):
                 measure(0, 3)
+
+    def test_direct_worker_removes_inherited_private_configuration(self):
+        configured = SimpleNamespace(settings=SimpleNamespace(configured=False))
+        database = SimpleNamespace(connections=SimpleNamespace(close_all=lambda: None))
+        observed = {}
+        with patch.dict(os.environ, {'ASSISTANT_PRIVATE_DIR': '/owner/vault',
+                                     'ASSISTANT_OPENAI_INFERENCE_ENABLED': 'True'}):
+            with patch.dict(sys.modules, {'django.conf': configured, 'django.db': database}):
+                with patch('scripts.benchmark_reporting._measure',
+                           side_effect=lambda *args: observed.update(os.environ)):
+                    measure(0, 3)
+        self.assertFalse(any(key.startswith('ASSISTANT_') for key in observed))
+        self.assertNotEqual(observed['TUXEDO_DATA_DIR'], '/owner/vault')

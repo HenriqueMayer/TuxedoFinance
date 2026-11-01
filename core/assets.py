@@ -2,6 +2,7 @@
 """Content versions for the assets actually delivered by this installation."""
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
+from functools import cached_property
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
@@ -42,13 +43,45 @@ def asset_url(name):
 
 
 def frontend_revision():
-    stylesheet = asset_file('css/app.css')
-    root = stylesheet.parent.parent
-    paths = [stylesheet, *sorted((root / 'js').rglob('*.js'))]
-    digest = sha256()
-    for path in paths:
-        digest.update(path.relative_to(root).as_posix().encode())
-        digest.update(b'\0')
-        digest.update(_digest(path).encode())
-        digest.update(b'\0')
-    return digest.hexdigest()[:20]
+    return FrontendAssetSnapshot().revision
+
+
+class FrontendAssetSnapshot:
+    """Hash each delivered file once in a response, never across requests."""
+
+    def __init__(self):
+        self._files = {}
+        self._digests = {}
+
+    def file(self, name):
+        if name not in self._files:
+            self._files[name] = asset_file(name)
+        return self._files[name]
+
+    def digest(self, path):
+        if path not in self._digests:
+            self._digests[path] = _digest(path)
+        return self._digests[path]
+
+    def url(self, name):
+        url = static(name)
+        return f"{url}{'&' if '?' in url else '?'}v={self.digest(self.file(name))}"
+
+    @cached_property
+    def revision(self):
+        stylesheet = self.file('css/app.css')
+        root = stylesheet.parent.parent
+        paths = [stylesheet, *sorted((root / 'js').rglob('*.js'))]
+        digest = sha256()
+        for path in paths:
+            digest.update(path.relative_to(root).as_posix().encode())
+            digest.update(b'\0')
+            digest.update(self.digest(path).encode())
+            digest.update(b'\0')
+        return digest.hexdigest()[:20]
+
+
+def request_assets(request):
+    if not hasattr(request, 'tuxedo_asset_snapshot'):
+        request.tuxedo_asset_snapshot = FrontendAssetSnapshot()
+    return request.tuxedo_asset_snapshot

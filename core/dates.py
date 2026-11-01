@@ -11,7 +11,8 @@ from accounts.models import UserPreference
 
 
 def date_order(user=None):
-    return UserPreference.for_user(user).date_format if user is not None else 'DMY'
+    # Presentation must not create preference records during read-only previews.
+    return (UserPreference.objects.filter(user=user).values_list('date_format', flat=True).first() or 'DMY') if user is not None else 'DMY'
 
 
 def parse_preferred_date(value, order='DMY'):

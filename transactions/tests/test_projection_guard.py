@@ -212,7 +212,7 @@ class LedgerProjectionAtomicityTests(ProjectionGuardFixture, TransactionTestCase
         def changed_locked_sources(user):
             nonlocal source_reads
             source_reads += 1
-            if source_reads == 2:
+            if source_reads == 1:
                 self.assertTrue(connection.in_atomic_block)
                 Transaction.objects.filter(pk=item.pk).update(date=date.min, is_fixed=True)
             return original_sources(user)
@@ -221,7 +221,7 @@ class LedgerProjectionAtomicityTests(ProjectionGuardFixture, TransactionTestCase
             with CaptureQueriesContext(connection) as queries:
                 with self.assertRaises(ProjectionLimitExceeded):
                     services.sync_user_ledger(self.user, through_date=date(2026, 10, 18))
-        self.assertEqual(source_reads, 2)
+        self.assertEqual(source_reads, 1)
         # Only the deliberately injected source race wrote; projection never did.
         self.assertEqual(len(writes(queries)), 1)
         self.assertIn('"transactions_transaction"', writes(queries)[0])
@@ -248,7 +248,7 @@ class LedgerProjectionRecoveryTests(ProjectionGuardFixture, TestCase):
             reverse('banking:invoices'),
             reverse('banking:card_invoices', args=[self.credit.pk]),
             reverse('banking:invoice_detail', args=[invoice.pk]),
-            reverse('planning:index'),
+            reverse('planning:budgets'),
         ):
             with self.subTest(url=url):
                 response = self.client.get(url, follow=True)

@@ -1,11 +1,10 @@
 # Interface preview maintenance
 
-The bilingual product presentation in `preview/` introduces the application,
-its six workspaces and the optional Tuxedo assistant. It combines the existing
+The bilingual product presentation in `preview/` introduces the application and
+its six financial workspaces. It combines the existing
 forest/caramel ledger bow tie, local Inter typography and editorial copy with
 responsive HTML/SVG examples. The product demonstration does not depend on
-scaled screenshots. The font license is included in `preview/assets/OFL.txt`;
-the assistant mark is the application's existing brand asset.
+scaled screenshots. The font license is included in `preview/assets/OFL.txt`.
 
 ## Presentation and interaction
 
@@ -15,8 +14,8 @@ and Brazilian Portuguese content. Keep both files synchronized. They share
 or remote assets. The page remains usable when opened as a local HTML file.
 
 The opening introduces the application, followed by an interactive workspace
-example, guided assistant conversations, a three-step explanation and repository
-and installation links. The demonstration is an illustrative presentation of
+example, a three-step explanation and repository and installation links. The
+demonstration is an illustrative presentation of
 supported behavior, not a second financial application or an authenticated
 session. It uses a fixed fictional October 2026 example; it never reads the
 installation's data or saves financial records.
@@ -38,26 +37,20 @@ the system preference. Only that theme preference uses browser storage.
 
 Preserve the existing workspace fragments, including `#reports` as an alias
 for Analytics, `#dashboard-preview` for Home and `#top` for the introduction.
-Without JavaScript, all eight workspaces and all three prepared conversations
-remain readable. Enhancement-only search, chat selectors, confirmation and
-theme controls stay hidden when their behavior is unavailable. Links and the
-native language editions remain usable.
+Without JavaScript, all eight illustrative workspaces remain readable.
+Enhancement-only search and theme controls stay hidden when their behavior is
+unavailable. Links and the native language editions remain usable.
 
-The assistant offers three explicitly scripted examples: expense explanation,
-a spending scenario and review of a proposed category budget. The separate
-**Simulate confirmation** action changes only the example's visible state.
-It makes no request and persists no proposal. Switching examples resets that
-state. Explain that responses are prepared and data fictional; never imply
-that the public page runs inference. The application's separate optional
-account and inference gates remain described in the
-[assistant guide](apps/assistant.md). Financial ownership, confirmations and
-calculations remain with the application services.
+The product assistant and its scripted chat/confirmation examples are removed.
+The preview must not advertise OAuth, subscription inference or assistant tools
+as available capabilities. Financial ownership, confirmation and calculations
+remain with the application services.
 
 The fixture distinguishes monthly income/expenses, current cash, existing
 reserves and dated investment values. Preserve those meanings: a category
 budget does not reserve cash; a scenario does not update records; dated
 investment gains are not bank income. Keep totals consistent across the
-workspace and chat examples. The SVG cash chart includes its data in its
+workspace examples. The SVG cash chart includes its data in its
 accessible label. Do not add unverified business results, live quotes,
 automatic bank integration or payments to the presentation.
 
@@ -112,8 +105,8 @@ and checks an execution-specific readiness endpoint. It never opens an
 application database. Artifacts stay in `.local/test-results/preview/`; the CI
 report stays in `.local/playwright-report/preview/`. Inspect desktop and phone
 renders in both themes/languages, every workspace, search/no-result recovery,
-keyboard navigation, history, chat scenarios and confirmation. Verify native
-file access without JavaScript. Screenshot creation alone is not visual review.
+keyboard navigation, history and the absence of removed chat controls. Verify
+native file access without JavaScript. Screenshot creation alone is not visual review.
 
 Real application screenshot regeneration remains a separate explicit command:
 
@@ -121,9 +114,8 @@ Real application screenshot regeneration remains a separate explicit command:
 npm run preview:capture
 ```
 
-Keep `ASSISTANT_OPENAI_AUTH_ENABLED` and
-`ASSISTANT_OPENAI_INFERENCE_ENABLED` off. The capture wrapper refuses workspace
-seeding, uses ephemeral credentials, stages every image before replacement and
+The capture wrapper refuses workspace seeding, uses ephemeral credentials,
+stages every image before replacement and
 removes its temporary database on failure or success. Its loopback endpoint is
 published only after the owned socket is bound. Never weaken these guards.
 Local capture does not authorize publication or change the application version.

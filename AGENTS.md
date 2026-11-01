@@ -11,6 +11,11 @@ resolved decisions; reopen only an affected, unresolved requirement. Preserve
 unrelated working changes, installation data, `.env`, databases and backups.
 Implementation does not authorize publication, merge or release.
 
+For multi-agent work, use the [development role catalogue](docs/development-agents.md).
+Assign one writer per shared file/contract, pass explicit scope and acceptance
+criteria, and collect independent validation before integration. The local
+Codex profiles reference that catalogue; they do not enable agents in the product.
+
 Read the guide that owns the change instead of treating a dated review as the
 current specification:
 
@@ -156,6 +161,10 @@ committed dates and ordering immediately, and show Clear near active controls.
 Preserve stable controls, caret, keyboard focus, scroll, owned disclosures and
 browser Back/Forward. Retain an ordinary GET submit fallback without JavaScript
 or after request failure. Keep POST writes and simulations explicitly submitted.
+The monthly cash planner may automatically recalculate its read-only preview
+from real data and hypothetical adjustments. This narrow exception never saves
+a plan, creates a reservation or posts financial records; retain an explicit
+native Calculate action, explicit persistence actions and server validation.
 Follow the [live consultation contract](docs/frontend/consultation.md#live-consultation-filters)
 and test real keyboard interactions, both themes, mobile, and native fallback.
 

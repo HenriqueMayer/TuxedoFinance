@@ -88,9 +88,6 @@ from `.env.docker.example` (the release asset is named `docker.env.example`):
 | `ALLOW_SIGNUPS` | Default `True`; set `False` after creating the intended accounts |
 | `HTTPS` | Default `False`; set `True` only with a correctly configured TLS proxy |
 | `LOG_LEVEL` | Default `INFO` |
-| `ASSISTANT_OPENAI_AUTH_ENABLED` | Default `False`; reserved for a later separately approved real-account authorization validation; does not enable responses |
-| `ASSISTANT_OPENAI_INFERENCE_ENABLED` | Default `False`; separate explicit catalogue/streaming opt-in, requiring authorization and an eligible selected account |
-| `ASSISTANT_OPENAI_CALLBACK_URL` | Container value derived by Compose from the published `TUXEDO_PORT` and exact `/assistant/connections/callback/` path |
 
 The Compose service fixes `DEBUG=False`, `TUXEDO_DATA_DIR=/data` and
 `TUXEDO_ENV_FILE=/dev/null`. The native checkout's `.env` and database are not
@@ -102,48 +99,28 @@ network filesystems. Failed migrations or an unwritable volume stop startup
 instead of resetting data. Django does not reject every schema from a newer
 version; follow the backup and restore procedure before changing image versions.
 
-## Assistant authorization preparation
+<a id="assistant-authorization-preparation"></a>
 
-The v1.0.0 source includes optional OpenAI account authorization and streaming.
-Real sign-in is disabled by default and inference has its own default-disabled
-flag. Leave both off unless intentionally
-connecting the installation. Opening settings
-does not initialize private storage or contact OpenAI, and linking an account
-does not enable the separate inference gate. With either gate off, catalogue
-and inference make no external request. The gated streaming path is implemented;
-bounded native sign-in, streaming and tool-response observations are recorded in
-the [assistant guide](apps/assistant.md#eligibility-and-connected-inference).
-They do not establish real Docker OAuth/inference, model availability or usage
-for another installation. There is no paid API-key fallback. See the
-[provider contract](apps/assistant.md#provider-and-action-boundary).
+## Retired assistant compatibility
 
-The browser and container must run on the same computer. The callback uses the
-Docker host's published loopback port: for `TUXEDO_PORT=8001`, its exact URL is
-`http://127.0.0.1:8001/assistant/connections/callback/`, even though the container
-still listens on port 8000. Compose derives the callback from `TUXEDO_PORT`, so
-changing the published port updates both together. `localhost`, LAN
-addresses, HTTPS and alternate callback paths are refused by this prepared
-protocol. After authorization, only the original authenticated settings tab
-can submit the final account-link confirmation. Do not expose the port or add
-a tunnel as a callback workaround. The
-[assistant guide](apps/assistant.md#openai-authorization-preparation) owns the
-protocol, original-session handoff and unverified deployment-eligibility limits.
+The current source no longer includes a product assistant, chat/OAuth routes or
+subscription inference. This preserved heading is for older links; it is not an
+activation guide. An older released image can have different behavior, so verify
+the selected image rather than treating checkout documentation as a new release.
 
-The default vault is `/data/assistant-private` in the existing named volume.
-It uses the container's UID/GID `10001:10001`, directory mode `0700`, file mode
-`0600`, an independent encryption key and a persistent host ID. The Linux
-container supplies the required POSIX permissions and process locks. Compose
-does not expose a separate private-path setting; any deliberate custom
-configuration must keep the whole vault on persistent private storage. Keep
-the database and complete vault in the same stopped-writer recovery point;
-the SQLite backup commands below copy only the database. Back up the vault
-separately while the service remains stopped, and restore its key, encrypted
-records, host ID, ownership and modes before resuming connection actions.
-Never regenerate a missing key over existing ciphertext. Follow the
-[credential recovery boundary](operations.md#assistant-data-and-integrations)
-and keep backup credentials encrypted and out of logs/Git. A recovery copy
-preserves one installation's host identity; do not run it as a second concurrent
-authorized host.
+The minimal compatibility app retains the historical `assistant` label, six
+models and six migrations. Upgrades preserve existing tables and rows; fresh
+databases create empty compatibility tables. Former activation environment
+variables do not re-enable the removed feature.
+
+An existing `/data/assistant-private` directory in the persistent volume, or a
+previous custom vault path, remains untouched. Preserve its key, encrypted
+records, host identity, ownership and modes with the corresponding recovery
+point if retaining those records. SQLite-only backups do not include the vault.
+This update neither deletes vault/environment files nor revokes external
+permissions. No current product code reads its tokens. Follow the
+[retained-data and recovery boundary](operations.md#assistant-data-and-integrations);
+do not delete volumes or regenerate keys as part of this upgrade.
 
 ## Routine commands
 
@@ -306,8 +283,9 @@ commitments, invoices, transfers, FX evidence, loyalty balances and monetary/uni
 opening positions. It compares every existing field before and after the upgrade
 and restore, and verifies conservative defaults for planning settings, card
 appearance and installment numbering. New invoice-credit, position-emoji and
-assistant tables remain empty; disabled providers create no private vault and
-make no authorization or inference request.
+assistant compatibility tables remain empty when absent from the starting
+fixture. Existing assistant rows are preserved by the retained schema; the
+removed product creates no private vault or authorization/inference request.
 
 See [versioning.md](versioning.md#container-releases) for release publication
 and first-publication access verification.

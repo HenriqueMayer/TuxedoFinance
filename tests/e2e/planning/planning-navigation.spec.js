@@ -20,7 +20,8 @@ async function signup(page, info) {
 async function ownedNavigation(page, primary, secondary) {
     const main = page.locator('[data-planning-navigation]');
     await expect(main).toHaveCount(1);
-    await expect(main.locator('a')).toHaveCount(4);
+    // Cash flow, Budgets, Goals, Simulations and Alerts.
+    await expect(main.locator('a')).toHaveCount(5);
     await expect(main.locator('[aria-current="page"]')).toHaveAttribute('href', primary);
     const nested = page.locator('[data-simulation-navigation]');
     if (secondary) {
@@ -49,6 +50,10 @@ for (const width of [1440, 320]) {
             expect(size.x).toBeGreaterThanOrEqual(0);
             expect(size.x + size.width).toBeLessThanOrEqual(width + 1);
         }
+        const budgets = page.locator('[data-planning-navigation] a[href="/planning/budgets/"]');
+        await budgets.focus(); await budgets.press('Enter');
+        await expect(page).toHaveURL(/\/planning\/budgets\/$/);
+        await ownedNavigation(page, '/planning/budgets/');
         const goals = page.locator('[data-planning-navigation] a[href="/planning/goals/"]');
         await goals.focus(); await goals.press('Enter');
         await expect(page).toHaveURL(/\/planning\/goals\/$/);

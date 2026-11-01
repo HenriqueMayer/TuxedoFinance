@@ -9,11 +9,11 @@
         <h1 class="page-title">{% if form.instance.pk %}{% translate 'Edit Operation' %}{% else %}{% translate 'New Operation' %}{% endif %}</h1>
         <p class="mt-1 text-sm text-forest/70 dark:text-night-muted">{% translate 'Choose an asset and operation type to see only the fields you need.' %}</p>
     </div>
-    <form id="investment-operation-form" autocomplete="off" method="post" hx-boost="false" class="workspace-form surface-panel finance-entry-form space-y-6" novalidate>
+    <form id="investment-operation-form" autocomplete="off" method="post" hx-boost="false" class="workspace-form surface-panel finance-entry-form space-y-6"{% if effect_is_preview %} data-unsaved-preview{% endif %} novalidate>
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ return_url }}">
         {% if form.instance.pk %}<input type="hidden" name="operation_id" value="{{ form.instance.pk|unlocalize }}">{% endif %}
-        {% for error in form.non_field_errors %}<p class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+        {% include 'partials/form_error_summary.html' with form=form %}
         <fieldset class="finance-entry-group">
             <legend class="section-title">{% translate 'Investment details' %}</legend>
             <div class="finance-entry-grid">
@@ -95,8 +95,10 @@
             <a class="quiet-action" href="{{ exchange_rate_create_url }}">{% translate 'Register exchange rate' %}</a>
         </section>
         {% endif %}
+        {% include 'investments/_financial_effect.html' %}
         <div class="form-actions flex gap-3">
             <button type="submit" class="action-primary">{% translate 'Save' %}</button>
+            <button type="submit" name="review_effect" value="1" class="action-secondary">{% translate 'Review financial effect' %}</button>
             <a hx-boost="false" href="{{ return_url }}" class="quiet-action">{% translate 'Cancel' %}</a>
         </div>
     </form>

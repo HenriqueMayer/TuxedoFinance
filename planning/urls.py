@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 from django.urls import path
 from planning import views
+from planning.cash_views import workspace
 
 app_name = 'planning'
 urlpatterns = [
     path('', views.index, name='index'),
+    path('cash/<int:pk>/', workspace, name='cash_draft'),
     path('tools/', views.tools, name='tools'),
     path('budgets/', views.budgets, name='budgets'),
     path('budgets/create/', views.budget_form, name='budget_create'),

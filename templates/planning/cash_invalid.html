@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block content %}<div class="planning-workspace space-y-4"><h1 class="page-title">{% translate 'Review cash plan' %}</h1>{% for error in errors %}<p role="alert">{{ error }}</p>{% endfor %}<a class="action-primary" href="{% url 'planning:index' %}?new=1" data-replaces-draft>{% translate 'New cash plan' %}</a></div>{% endblock %}

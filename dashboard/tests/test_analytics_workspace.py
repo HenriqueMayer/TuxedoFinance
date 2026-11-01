@@ -62,6 +62,21 @@ class AnalyticsWorkspaceTests(DashboardFixture):
         self.assertContains(response, 'Analytics sections')
         self.assertContains(response, 'id="finance-monthly-analysis"')
 
+    def test_partial_requests_only_build_the_requested_financial_island(self, localdate):
+        self.transaction()
+        with patch('dashboard.views.get_account_evolution', side_effect=AssertionError('Unrelated series')):
+            monthly = self.client.get(reverse('analytics:index'), HTTP_HX_REQUEST='true',
+                                      HTTP_HX_TARGET='finance-monthly-analysis')
+        self.assertEqual(monthly.status_code, 200)
+        self.assertIn('monthly_missing_currencies', monthly.context)
+        self.assertNotIn('evolution', monthly.context)
+        with patch('dashboard.views.monthly_context', side_effect=AssertionError('Unrelated month')):
+            reports = self.client.get(reverse('analytics:index'), HTTP_HX_REQUEST='true',
+                                      HTTP_HX_TARGET='reports-charts')
+        self.assertEqual(reports.status_code, 200)
+        self.assertIn('report_missing_currencies', reports.context)
+        self.assertNotIn('monthly_missing_currencies', reports.context)
+
     def test_investment_analysis_has_new_sections_and_canonical_scope_form(self, localdate):
         response = self.client.get(reverse('analytics:investments'), {'scope': 'cash', 'total_offset': '-1'})
         self.assertContains(response, 'Analytics sections')

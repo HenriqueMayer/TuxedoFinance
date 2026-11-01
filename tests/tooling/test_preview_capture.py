@@ -119,10 +119,7 @@ root = pathlib.Path.cwd()
 args = sys.argv[1:]
 if args[:3] == ['run', 'python', '-c']:
     os.execv(sys.executable, [sys.executable, '-c', args[3]])
-assert os.environ['ASSISTANT_OPENAI_AUTH_ENABLED'] == 'False'
-assert os.environ['ASSISTANT_OPENAI_INFERENCE_ENABLED'] == 'False'
-assert pathlib.Path(os.environ['ASSISTANT_PRIVATE_DIR']).parent == pathlib.Path(os.environ['TUXEDO_DATA_DIR'])
-assert 'ASSISTANT_OPENAI_CLIENT_ID' not in os.environ
+assert not any(key.startswith('ASSISTANT_') for key in os.environ)
 if 'scripts/preview/serve.py' in args:
     if os.environ['FIXTURE_MODE'] == 'startup-failure': sys.exit(6)
     class Handler(http.server.BaseHTTPRequestHandler):

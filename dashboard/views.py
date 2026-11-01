@@ -3,7 +3,9 @@ from calendar import monthrange
 
 from dashboard.selection import selection_data, attach_details
 from banking.services import ConversionContext
+from dashboard.ledger_read import LedgerReadContext
 from core.features import feature_available
+from core.onboarding import setup_steps
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils import timezone
@@ -98,11 +100,11 @@ def _is_offset_window_safe(year, month):
     )
 
 
-def monthly_context(request, conversion, *, transactions=None, category_selection=False):
+def monthly_context(request, conversion, *, transactions=None, category_selection=False, ledger=None):
     """Retain the dashboard's dated month semantics in the analytical workspace."""
     year, month = _selected_month(request, _is_projectable)
     context = get_dashboard_summary(request.user, year, month, conversion=conversion,
-                                    transactions=transactions)
+                                    transactions=transactions, ledger=ledger)
     today = timezone.localdate()
     if category_selection:
         context['category_selection'] = selection_data(
@@ -127,6 +129,7 @@ class DashboardIndexView(LoginRequiredMixin, TemplateView):
         sync_user_ledger(self.request.user)
         conversion = ConversionContext(self.request.user)
         context.update(monthly_context(self.request, conversion))
+        context['setup_steps'] = setup_steps(self.request.user, self.request.get_full_path())
         from ingestion.models import ImportBatch
         # Staged statements are decisions awaiting review, never posted cash.
         pending = ImportBatch.objects.filter(user=self.request.user, status__in=[ImportBatch.Status.STAGED, ImportBatch.Status.READY]).select_related('account') if feature_available('imports') else ImportBatch.objects.none()
@@ -156,13 +159,32 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        sync_user_ledger(self.request.user)
-        conversion = ConversionContext(self.request.user)
+        user = self.request.user
+        sync_user_ledger(user)
+        conversion = ConversionContext(user)
+        ledger = LedgerReadContext(user)
+        transactions = _transactions(user)
+        partial = (self.request.headers.get('HX-Request') == 'true'
+                   and self.request.headers.get('HX-Boosted') != 'true')
+        monthly_only = partial and self.request.headers.get('HX-Target') == 'finance-monthly-analysis'
+        if not monthly_only:
+            context.update(self._reports_context(conversion, transactions, ledger))
+        if not partial or monthly_only:
+            monthly = monthly_context(self.request, conversion, transactions=transactions,
+                                      category_selection=True, ledger=ledger)
+            # Missing evidence belongs to the island displaying those amounts;
+            # a different cursor must not replace another island's warning.
+            monthly['monthly_missing_currencies'] = monthly.pop('missing_currencies')
+            context.update(monthly)
+        return context
+
+    def _reports_context(self, conversion, transactions, ledger):
+        context = {}
         offset = _parse_charts_offset(self.request, _is_offset_window_safe)
         # All report islands read the same owned sources. Sharing this list
         # avoids hydrating the full history and split relations three times.
-        transactions = _transactions(self.request.user)
-        evolution = get_account_evolution(self.request.user, offset=offset, conversion=conversion, transactions=transactions)
+        evolution = get_account_evolution(self.request.user, offset=offset, conversion=conversion,
+                                          transactions=transactions, ledger=ledger)
         months = evolution['months']
         context.update(
             {
@@ -294,13 +316,7 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
             | set(activity['missing_currencies'])
             | set(recurrence['missing_currencies'])
         )
-        report_missing = context['missing_currencies']
-        # One categorized source read serves the month and every independent
-        # chart window; moving screens must not rehydrate the private history.
-        context.update(monthly_context(self.request, conversion, transactions=transactions,
-                                       category_selection=True))
-        context['monthly_missing_currencies'] = context['missing_currencies']
-        context['missing_currencies'] = sorted(set(report_missing) | set(context['missing_currencies']))
+        context['report_missing_currencies'] = context['missing_currencies']
         return context
 
     @staticmethod

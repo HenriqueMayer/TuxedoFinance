@@ -7,6 +7,7 @@
         <header><h1 class="page-title">{{ heading }}</h1>{% if reservation_entry %}<p class="subtle-copy mt-2 break-words">{{ goal.name }} · {{ goal.currency }} {{ goal.target_amount|floatformat:2 }}</p>{% endif %}</header>
         <form autocomplete="off" method="post" hx-boost="false" novalidate class="workspace-form finance-entry-form surface-panel space-y-5">
             {% csrf_token %}
+            {% include 'partials/form_error_summary.html' with form=form %}
             <input type="hidden" name="next" value="{{ return_url }}">
             {% for error in form.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
             {% if goal_entry %}

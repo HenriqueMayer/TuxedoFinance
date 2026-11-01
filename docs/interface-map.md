@@ -23,18 +23,15 @@ screens belong to their workspace; an editor retains its workspace context.
 | Transactions | `/transactions/` | Transactions and Categories; existing import provenance remains readable. New statement imports remain under review. |
 | Accounts | `/banking/` | Accounts, Invoices, Loyalty and Exchange rates. Banks, cards and cash positions keep their existing institution context. |
 | Investments | `/investments/` | My investments, History, Prices and Setup. Appearance belongs to each product/asset position. |
-| Plan | `/planning/` | This month, Goals, Simulations and Alerts. Simulations has Salary, Yield and Saved drafts sections. |
+| Plan | `/planning/` | Cash flow, Budgets, Goals, Simulations and Alerts. Simulations has Salary, Yield and Saved drafts sections. |
 | Analytics | `/analytics/` | Finances and Investments; existing charts and the six-month outlook retain their financial scopes. |
 
 Settings, language, theme, project links and POST logout remain in account or
 utility controls. Primary navigation has no hover submenus. Option menus open
 deliberately; question-mark help keeps its separate hover/focus behavior.
-The authenticated assistant is a utility panel/native destination, outside the six
-primary workspaces. Supported local changes require separate reviewed confirmation;
-the chat cannot initiate real payments, transfers or unattended execution. Account authorization and
-model inference are separate default-off gates; account linking never replaces
-Django login or turns on inference automatically.
-See the [assistant guide](apps/assistant.md).
+The former product assistant and its OAuth/subscription settings have been
+removed. The six workspaces use native Django authentication and ordinary
+application forms for financial operations.
 
 ## Screens and route families
 
@@ -48,22 +45,15 @@ See the [assistant guide](apps/assistant.md).
 | `/accounts/settings/` | Consolidation currency and complete-date order, contextual help, Save/Cancel. | Preferences change presentation; native record currencies and calendar dates retain their meaning. |
 | `/accounts/logout/`, `/i18n/setlang/` | Explicit logout and locale submissions. | POST actions, existing session/security behavior and validated destinations. |
 
-### Assistant utility
+<a id="assistant-utility"></a>
 
-| Routes | Interface and actions | Preserved boundaries |
-|---|---|---|
-| `/assistant/`, `/assistant/<uuid>/` | Compact titlebar pairs unchanged mark/title with quiet 44px Minimize/Close controls. One toolbar holds History, the Context destination and deliberate New/Delete actions. Compact messages, centered empty state, right-aligned user bubbles and independent transcript sit above a shallow persistent composer. A Chat settings gear holds native Model/Reasoning effort selects, with a single-line selection caption, 44px Send/Stop controls. Fixed desktop overlay, mobile sheet and native fallback retain explicit unavailable states. | Accessible local-history, Context and message-role labels remain without redundant visible headings. Minimize keeps the current-document draft/preferences/reply behind a restore tab; restore reauthorizes user/session before revealing it. Close clears temporary composer state and cancels the reply without deleting history. Escape dismisses settings before minimizing chat. Enter sends, Shift+Enter adds a line, IME remains native; first-use model selection stays empty; later loads restore only the owned account’s catalogue-valid saved model/effort. Preserve default owned tool consultations, gate-off silence, owned history, safe Markdown output, verified links, workspace geometry, reduced motion and authorized HTMX reconstruction. |
-| `/assistant/conversations/new/`, `/assistant/<uuid>/delete/` | Explicit CSRF-protected local POSTs. | Create/delete owned conversation history only; no financial write. |
-| `/assistant/messages/`, `/assistant/<uuid>/messages/` | Explicit chosen-model CSRF POST with optional model-compatible reasoning effort; SSE when requested, bounded wait/redirect without JavaScript. | Both gates/current account/catalogue choice required; no unsupported effort override. UUID retries cannot duplicate generation; partial/failed/cancelled output retains its state. Gate-off returns unavailable without an external call or fake exchange. |
-| `/assistant/models/`, `/assistant/runs/<uuid>/cancel/` | Owned account model/state GET with supported reasoning levels; explicit owner/session CSRF cancel POST. | No catalogue/refresh call with either gate off. No account/model fallback; cancellation cannot undo provider usage. |
-| `/assistant/preferences/` | Explicit CSRF-protected local POST saving the last model/effort for the selected owned account. | Metadata only, current catalogue/pair validation, no message/context fields or credential-timestamp update; Close/reload/New retain saved choices without granting access to another account or user. |
-| `/assistant/actions/<uuid>/confirm/`, `.../cancel/` | Immutable summary in the chat with explicit native POST confirmation/discard. | Completed-run, owner/session, CSRF, expiry and current financial state validated; no client financial parameters or model-side confirmation. See [confirmed actions](assistant/actions.md). |
-| `/assistant/<uuid>/export/`, `.../messages/<message>/export/` | Private raw Markdown copy/download of complete history or one message, including verified references and reviewed action state. | Authenticated owner GET/HEAD, no-store, fresh session reauthorization before clipboard writes; native `.md` download fallback, no provider request. |
-| `/assistant/context/` | Minimal page metadata; legacy explicit snapshot parameter remains compatible. | Signed owner-bound scope, date-period filters only; no DOM/unsent fields, synchronization or model call. Current chat reads other owned workspaces on demand through its tools without a page-data checkbox. |
-| `/assistant/connections/` | Owned ChatGPT settings distinguish the locally selected account from enabled message access, alongside pending confirmation and explicit connection actions. | Local/read-only GET, no fictitious account, shared native forms/long-identity wrapping. Account authorization/selection does not turn on either gate; disabled installation settings are explained without implying that the saved account link was lost. |
-| `/assistant/connections/start/`, `connections/<uuid>/authorize/` | Native CSRF POST for Continue with ChatGPT or Sign in again. | Real authorization disabled by default; explicit future opt-in and deliberate user action required. Leaves HTMX before the external handoff, without replacing Django login. |
-| `/assistant/connections/callback/`, `connections/callback/result/` | One-time loopback callback and generic result directing the owner to the original settings tab. | No immediate account attachment, callback-host session assumption, token/account rendering or reusable query. No-store/no-referrer; final confirmation belongs to the original authenticated session. |
-| `/assistant/connections/attempts/<uuid>/finish/`, `.../cancel/`, `connections/<uuid>/activate/`, `.../disconnect/` | Explicit native CSRF POSTs for reviewed account linking, attempt cancellation, local selection and deliberate disconnect confirmation. | Owner/session checks; no token fields in forms, browser storage or logs. Identity-only/reconnect/revocation-failure recovery stays explicit; financial data and conversations remain. |
+### Removed assistant utility
+
+Removed from the product on 2026-11-01. `/assistant/` and its conversation,
+message, context, model, export, proposal and connection subroutes are unavailable.
+There is no floating chat control, native chat page or subscription/OAuth
+settings surface. The [retired guide](apps/assistant.md) preserves historical
+route definitions. [Local data remains preserved](operations.md#assistant-data-and-integrations).
 
 ### Home and reporting
 
@@ -97,7 +87,7 @@ See the [assistant guide](apps/assistant.md).
 | `/banking/accounts/create/`, `accounts/<id>/edit/`, `accounts/<id>/delete/` | Bank/name/currency, opening balance/date, reserve and PIX settings. | Shared owned-bank selector, opening/history checks and native fallback. |
 | `/banking/accounts/<id>/planning/`, `cash-positions/<product>/<asset>/planning/` | Include/exclude balance and reservation controls. | Explicit POST, existing cash/reserve accounting and availability guards. |
 | `/banking/debit-cards/...`, `/banking/credit-cards/...` create/edit/delete | Account and nickname, own color presets/custom colors, optional gradient, circular angle control and live miniature; credit closing/due dates and settlement settings. | Native fallback for angle and colors; no autosave. Keep account ownership, invoice-cycle/history checks and color/angle validation. |
-| `/banking/transfers/create/` | Source/destination, amounts, date/notes, Save/Cancel. | Same-currency conservation, account ownership and opening-date validation. |
+| `/banking/transfers/create/`, `/transfers/<id>/edit/`, `/transfers/<id>/delete/` | Source/destination, amounts, date/notes, Save/Cancel. | Same-currency conservation, account ownership and opening-date validation. |
 | `/banking/loyalty/` | Owned programs, unit-specific balances, linked banks/cards, live search, pagination and native entry-history disclosures. | Points/miles are never summed across programs or presented as cash. Existing entry/redemption editors retain validated local origins and generated-entry locks. |
 | `/banking/loyalty/<id>/entries/` | Owned program identity, unit balance and paginated full points-entry history. | All entry/source links retain ownership and contextual origins; generated redemption entries use their source editor. |
 | `/banking/loyalty/...` create/edit/delete | Program/name/bank/unit and a searchable, illustrated multiple-card board with native checkboxes. | Owned compatible records; filtering retains selected cards; no new point valuation rule. |
@@ -126,7 +116,8 @@ See the [assistant guide](apps/assistant.md).
 
 | Routes | Interface and actions | Filters and conditional controls |
 |---|---|---|
-| `/planning/`, `/planning/budgets/` | Month outlook, current/reserved/forecast amounts, notices, category budgets/progress/remaining, New/Edit/Remove limit, Copy previous month and explanations. | Shared named-month live GET. Copy/remove are explicit POSTs; budgets do not become additional cash reservations. |
+| `/planning/budgets/` | Month outlook, current/reserved/forecast amounts, notices, category budgets/progress/remaining, New/Edit/Remove limit, Copy previous month and explanations. | Shared named-month live GET. Copy/remove are explicit POSTs; budgets do not become additional cash reservations. |
+| `/planning/`, `/planning/cash/<id>/` | Captured bank-cash projection, monthly targets, net-income/extra/reserve assumptions, monthly/daily source evidence and explicit drafts. Category budgets remain below the flow. | Read-only authenticated POST preview, signed owner capture, source-update review, explicit save with version conflict detection and native fallback. |
 | `/planning/budgets/create/`, `budgets/<id>/edit/`, `budgets/<id>/delete/`, `budgets/copy/` | Category/month/currency/limit editor and deliberate mutations. | Existing ownership, category validation and month/origin continuity. |
 | `/planning/goals/`, `goals/<id>/` | Backed-progress summary with target/remainder/deadline, divided reserved-source rows with bank identity and shortfall/FX notices; New/Details/Edit, Add/Edit/Release reservation and Archive/Restore. | Preferred dates match the list. Source links open the exact account or cash-pot position. Search, Include archived disclosure and Clear use live GET results. Reservations remain backed by existing balances. |
 | Goal create/edit/archive and reservation create/edit/delete routes | Compact grouped goal fields; optional reserve-now, then source and amount; Save/Cancel. | Shared source search and remaining-capacity labels, excluding the current reservation on edit; nested errors, deliberate incompatible-value clearing, explicit POST and original target/source currencies. |
@@ -195,12 +186,9 @@ protects both GET and POST entry into paused features:
   catalogue rollout; mapping it does not enable staff access or restyle it.
 - The static preview and Design Lab are reference surfaces, not alternate
   financial applications or runtime data sources.
-- The assistant provider is separately gated. Bounded owned consultations and
-  canonical monthly simulations are implemented. Its six supported local writes
-  require separate reviewed user confirmation; unsupported actions remain
-  non-executable contracts.
-  No assistant Open Finance tool or unattended automation is enabled, and actions
-  cannot bypass an unavailable feature's server gate.
+- The product assistant is removed, including its provider transport and
+  financial tools. Historical documentation and preserved installation data do
+  not make those interfaces available.
 - The [Inter bill pilot](open-finance-pilot.md) is an operator-only management
   command, not a web route, navigation item, form or assistant tool. It does not
   enable the paused statement UI or post financial records.

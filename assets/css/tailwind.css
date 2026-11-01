@@ -12,7 +12,9 @@
 @import "./period-navigation.css";
 @import "./departure-confirm.css";
 @import "./public-home.css";
-@import "./assistant.css";
+@import "./cash-planning.css";
+@import "./entry-review.css";
+@import "./report-evidence.css";
 
 /* Vendored Inter: English and Portuguese require no external font request. */
 @font-face {

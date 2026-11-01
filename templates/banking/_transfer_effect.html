@@ -1,0 +1,17 @@
+{% load i18n %}
+<section class="financial-effect" aria-labelledby="transfer-effect-title" data-financial-effect>
+    <h2 class="section-title" id="transfer-effect-title">{% translate 'Financial effect' %}</h2>
+    {% if transfer_effect or form.instance.pk and not form.is_bound %}
+    {% with shown_effect=transfer_effect|default:form.instance %}
+    <dl class="financial-effect-values">
+        <div><dt>{% translate 'Debit from' %}</dt><dd>{{ shown_effect.source_account }} · {{ shown_effect.source_account.currency }} {{ shown_effect.source_amount|floatformat:2 }}</dd></div>
+        <div><dt>{% translate 'Credit to' %}</dt><dd>{{ shown_effect.destination_account }} · {{ shown_effect.destination_account.currency }} {{ shown_effect.destination_amount|floatformat:2 }}</dd></div>
+        <div><dt>{% translate 'Date' %}</dt><dd>{{ shown_effect.date|date:USER_DATE_FORMAT }}</dd></div>
+    </dl>
+    {% endwith %}
+    {% if transfer_effect %}<p class="subtle-copy">{% translate 'This preview has not saved a transfer. Save checks both accounts and records the paired movements together.' %}</p>{% else %}<p class="subtle-copy">{% translate 'This explanation uses the current saved operation. It is not an immutable history of previous edits.' %}</p>{% endif %}
+    {% else %}
+    <p class="subtle-copy">{% translate 'Review the debit and credit before saving. This preview does not create movements.' %}</p>
+    {% endif %}
+    <p class="subtle-copy">{% translate 'A transfer moves money between your accounts. It is neither income nor an expense, and this app does not execute the transfer at your bank.' %}</p>
+</section>

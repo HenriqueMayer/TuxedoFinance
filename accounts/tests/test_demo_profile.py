@@ -3,6 +3,7 @@
 
 from datetime import date, timedelta
 from decimal import Decimal
+from copy import deepcopy
 from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
@@ -16,6 +17,7 @@ from investments.positions import get_portfolio_valuation
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings
 from planning.services import budget_progress, goal_progress, local_signals, reserved_by_source
 from sandbox.models import ScenarioDraft
+from sandbox.cash_flow import calculate_cash_flow
 from transactions.models import Transaction
 
 
@@ -125,6 +127,32 @@ class DemoProfileContentTests(TestCase):
                     else:
                         self.assertEqual(invoice.settlement_movement.amount, invoice.amount)
                         self.assertEqual(invoice.settlement_movement.account_id, invoice.card.account_id)
+
+    def test_cash_plan_uses_owned_sources_and_reopens_its_frozen_assumptions(self):
+        for user in self.profiles.values():
+            with self.subTest(user=user.username):
+                draft = user.scenario_drafts.get(kind=ScenarioDraft.Kind.CASH_FLOW)
+                frozen = deepcopy(draft.payload)
+                self.assertEqual(frozen['snapshot']['user_id'], user.pk)
+                self.assertEqual(frozen['snapshot']['cutoff'], AS_OF.isoformat())
+                self.assertEqual(frozen['snapshot']['months'], 6)
+                self.assertEqual(frozen['adjustments']['incomes'], [])
+                self.assertEqual(frozen['adjustments']['expenses'][0]['amount'], '550.00')
+                self.assertEqual(frozen['adjustments']['reserves'][0]['recurrence'], 'monthly')
+                expected = calculate_cash_flow(frozen['snapshot'], frozen['adjustments'])
+                self.assertTrue(expected['complete'])
+                account = user.bank_accounts.order_by('pk').first()
+                BankAccount.objects.filter(pk=account.pk).update(opening_balance=account.opening_balance + Decimal('500'))
+                counts = {model: model.objects.filter(user=user).count() for model in OWNED_MODELS}
+                self.client.force_login(user)
+                response = self.client.get(reverse('planning:cash_draft', args=[draft.pk]))
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context['valid'], response.context['errors'])
+                self.assertEqual(response.context['result']['closing'], expected['closing'])
+                self.assertEqual(response.context['snapshot'], frozen['snapshot'])
+                draft.refresh_from_db()
+                self.assertEqual(draft.payload, frozen)
+                self.assertEqual({model: model.objects.filter(user=user).count() for model in OWNED_MODELS}, counts)
 
     def test_manual_demo_invoices_post_only_the_confirmed_partial_payment(self):
         for user in self.profiles.values():
@@ -242,13 +270,17 @@ class DemoProfileContentTests(TestCase):
             pages.extend(reverse('sandbox:draft_detail', args=[draft.pk]) for draft in user.scenario_drafts.all())
             for url in pages:
                 with self.subTest(language=locale, url=url):
-                    legacy_tools = url == reverse('planning:tools')
-                    response = self.client.get(url, {'month': AS_OF.strftime('%Y-%m')}, follow=legacy_tools)
-                    if legacy_tools:
-                        self.assertEqual(response.redirect_chain, [(
-                            reverse('sandbox:index') + f'?month={AS_OF:%Y-%m}', 302)])
+                    # Month bookmarks of tools and the former Plan month view redirect.
+                    redirects = {reverse('planning:tools'): reverse('sandbox:index'),
+                                 reverse('planning:index'): reverse('planning:budgets')}
+                    response = self.client.get(url, {'month': AS_OF.strftime('%Y-%m')}, follow=url in redirects)
+                    if url in redirects:
+                        self.assertEqual(response.redirect_chain, [(redirects[url] + f'?month={AS_OF:%Y-%m}', 302)])
                     self.assertEqual(response.status_code, 200)
                     self.assertContains(response, f'<html lang="{locale}"', html=False)
+            plan = self.client.get(reverse('planning:index'))
+            self.assertEqual(plan.status_code, 200)
+            self.assertTrue(plan.context['valid'])
             response = self.client.get(reverse('sandbox:compare'), {
                 'draft': list(user.scenario_drafts.values_list('pk', flat=True)[:3]),
             })

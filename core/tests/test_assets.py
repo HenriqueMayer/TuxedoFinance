@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.contrib.staticfiles import finders
 from django.http import HttpResponse
@@ -11,7 +12,7 @@ from django.template import Context, Template
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from whitenoise.middleware import WhiteNoiseMiddleware
 
-from core.assets import asset_url, frontend_revision
+from core.assets import asset_url, frontend_revision, _digest
 from core.middleware import FrontendAssetsMiddleware
 
 
@@ -101,7 +102,7 @@ class FrontendAssetTests(SimpleTestCase):
             return HttpResponse('bound invalid form')
 
         middleware = FrontendAssetsMiddleware(view)
-        current = middleware(self.factory.get('/', HTTP_X_TUXEDO_ASSETS=frontend_revision()))
+        current = middleware(self.factory.get('/', HTTP_X_TUXEDO_ASSETS=frontend_revision(), HTTP_X_TUXEDO_SHELL='public'))
         self.assertNotIn('HX-Redirect', current)
         self.assertIn('X-Tuxedo-Assets', current['Vary'])
         for headers in ({}, {'HTTP_X_TUXEDO_ASSETS': 'old-document'}):
@@ -109,6 +110,40 @@ class FrontendAssetTests(SimpleTestCase):
             self.assertEqual(response.content, b'bound invalid form')
             self.assertNotIn('HX-Redirect', response)
         self.assertEqual(calls, ['GET', 'POST', 'POST'])
+
+    def test_response_shares_file_hashes_and_non_html_never_hashes_assets(self):
+        def page(request):
+            return HttpResponse(Template(
+                '{% load assets %}{% asset_revision %}|{% asset "css/app.css" %}|{% asset "css/app.css" %}'
+            ).render(Context({'request': request})))
+        middleware = FrontendAssetsMiddleware(page)
+        with patch('core.assets._digest', wraps=_digest) as digest:
+            first = middleware(self.factory.get('/'))
+        paths = [call.args[0] for call in digest.call_args_list]
+        self.assertEqual(len(paths), len(set(paths)))
+        self.css.write_text('new')
+        second = middleware(self.factory.get('/'))
+        self.assertNotEqual(first['X-Tuxedo-Assets'], second['X-Tuxedo-Assets'])
+        with patch('core.assets._digest', side_effect=AssertionError('Non-HTML must not read assets')):
+            response = FrontendAssetsMiddleware(lambda request: HttpResponse('{}', content_type='application/json'))(self.factory.get('/data/'))
+        self.assertNotIn('X-Tuxedo-Assets', response)
+
+    def test_shell_transition_requires_full_get_without_replaying_post(self):
+        middleware = FrontendAssetsMiddleware(lambda request: HttpResponse('authorized shell'))
+        for authenticated, previous in ((True, 'public'), (False, 'private')):
+            for method in ('get', 'post'):
+                with self.subTest(authenticated=authenticated, method=method):
+                    request = getattr(self.factory, method)(
+                        '/destination/?month=2026-10', HTTP_X_TUXEDO_ASSETS=frontend_revision(),
+                        HTTP_X_TUXEDO_SHELL=previous,
+                    )
+                    request.user = SimpleNamespace(is_authenticated=authenticated)
+                    response = middleware(request)
+                    self.assertEqual(response['X-Tuxedo-Shell'], 'private' if authenticated else 'public')
+                    if method == 'get':
+                        self.assertEqual(response['HX-Redirect'], '/destination/?month=2026-10')
+                    else:
+                        self.assertNotIn('HX-Redirect', response)
 
     def test_non_html_and_existing_navigation_contracts_are_preserved(self):
         csv = FrontendAssetsMiddleware(lambda request: HttpResponse('date,amount', content_type='text/csv'))

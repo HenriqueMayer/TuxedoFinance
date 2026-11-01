@@ -22,7 +22,7 @@ uv run python manage.py pluggy_invoice_pilot --demo --include-transactions
 This explicitly labelled demo uses synthetic data and makes no network requests.
 It creates a private JSON observation under ignored `.local/open-finance-pilot/`.
 It performs no database queries or writes and needs no new migration, dependency,
-environment variable, API key, bank authorization or assistant connection.
+environment variable, API key or bank authorization.
 
 Plain invocation requires choosing `--demo` or `--live`; it never connects by
 default. Use `--help` to inspect all options. This technical operator command uses
@@ -108,7 +108,7 @@ uv run python manage.py pluggy_invoice_pilot --live --confirm-inter
 
 The command asks for the known proxy item ID, Client ID and Client Secret without
 echoing them. Secrets are used for that invocation only, never saved to `.env`,
-the database, report, assistant vault or browser storage. It refuses piped-input
+the database, report, retained legacy vault or browser storage. It refuses piped-input
 credential fallback. Do not add a credential option or pipe a secret into it.
 
 It validates the personal proxy, item status and authorization expiry before
@@ -169,7 +169,7 @@ per mode/item. Existing unsafe ownership/permissions, symlinks and hardlinks
 are refused instead of altered. Reports are atomically replaced only after a
 successful bounded read; a failure retains prior evidence. Synthetic and live
 keys are separate. No report is served through Django or exposed to another
-application user or the assistant. File access is restricted to the local OS
+application user or a model provider. File access is restricted to the local OS
 operator; it is not a multiuser web authorization mechanism.
 
 Artifacts remain until the operator removes the report/private directory. They

@@ -143,7 +143,7 @@ class DashboardPageContractTests(DashboardFixture):
         self.assertEqual(evolution['balance_today'], Decimal('1500.00'))
         self.assertEqual(evolution['current_month']['balance'], Decimal('300.00'))
         self.assertEqual(evolution['net_change'], Decimal('423.00'))
-        self.assertContains(response, 'Projected (month)')
+        self.assertContains(response, 'Monthly result (inflows − outflows)')
         self.assertContains(response, 'September 2026')
         self.assertContains(response, 'R$ 300,00')
         self.assertContains(response, 'Apr 2026 to Mar 2027')

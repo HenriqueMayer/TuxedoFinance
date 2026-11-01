@@ -1,4 +1,6 @@
 from django.contrib import admin
+from core.admin import FinancialInspectionAdmin
+from django.db import transaction
 
 from banking.models import (
     Bank,
@@ -17,25 +19,25 @@ from banking.models import (
 
 
 @admin.register(Bank)
-class BankAdmin(admin.ModelAdmin):
+class BankAdmin(FinancialInspectionAdmin):
     list_display = ('name', 'user', 'updated_at')
     search_fields = ('name', 'user__username')
 
 
 @admin.register(BankAccount)
-class BankAccountAdmin(admin.ModelAdmin):
+class BankAccountAdmin(FinancialInspectionAdmin):
     list_display = ('name', 'bank', 'currency', 'user')
     list_filter = ('currency',)
 
 
 @admin.register(BankMovement)
-class BankMovementAdmin(admin.ModelAdmin):
+class BankMovementAdmin(FinancialInspectionAdmin):
     list_display = ('effective_date', 'account', 'direction', 'kind', 'amount', 'user')
     list_filter = ('direction', 'kind', 'effective_date')
 
 
 @admin.register(CardInvoice)
-class CardInvoiceAdmin(admin.ModelAdmin):
+class CardInvoiceAdmin(FinancialInspectionAdmin):
     list_display = ('card', 'reference_month', 'due_date', 'amount', 'status')
     list_filter = ('status',)
 
@@ -45,6 +47,9 @@ class CardInvoiceCreditAdmin(admin.ModelAdmin):
     list_display = ('title', 'date', 'reference_month', 'card', 'amount', 'user')
     list_filter = ('reference_month',)
     readonly_fields = ('idempotency_key',)
+
+    def get_readonly_fields(self, request, obj=None):
+        return self.readonly_fields + (('user',) if obj else ())
 
     def save_model(self, request, obj, form, change):
         from banking.credits import save_invoice_credit
@@ -59,19 +64,20 @@ class CardInvoiceCreditAdmin(admin.ModelAdmin):
     def delete_queryset(self, request, queryset):
         from banking.credits import delete_invoice_credit
 
-        for credit in queryset:
-            delete_invoice_credit(credit, user=credit.user)
+        with transaction.atomic():
+            for credit in queryset.select_for_update():
+                delete_invoice_credit(credit, user=credit.user)
 
 
 @admin.register(LoyaltyEntry)
-class LoyaltyEntryAdmin(admin.ModelAdmin):
+class LoyaltyEntryAdmin(FinancialInspectionAdmin):
     list_display = ('date', 'program', 'direction', 'kind', 'amount', 'user')
     list_filter = ('direction', 'kind')
 
 
-admin.site.register(DebitCard)
-admin.site.register(CreditCard)
-admin.site.register(BankTransfer)
-admin.site.register(LoyaltyProgram)
-admin.site.register(RewardRedemption)
-admin.site.register(ExchangeRate)
+admin.site.register(DebitCard, FinancialInspectionAdmin)
+admin.site.register(CreditCard, FinancialInspectionAdmin)
+admin.site.register(BankTransfer, FinancialInspectionAdmin)
+admin.site.register(LoyaltyProgram, FinancialInspectionAdmin)
+admin.site.register(RewardRedemption, FinancialInspectionAdmin)
+admin.site.register(ExchangeRate, FinancialInspectionAdmin)

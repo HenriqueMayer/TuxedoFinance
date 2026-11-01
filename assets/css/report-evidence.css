@@ -1,0 +1,15 @@
+/* Data remains readable without chart interaction or JavaScript. */
+.chart-composition-hint { margin:.5rem 0; font-size:.8rem; line-height:1.6; opacity:.8; max-width:78ch; }
+.chart-data-disclosure { margin-top:1rem; }
+.chart-data-scroll { min-width:0; max-width:100%; overflow:auto; margin-top:.75rem; }
+.chart-data-scroll:focus-visible { outline:2px solid #b88a59; outline-offset:3px; }
+.chart-data-table { width:100%; border-collapse:collapse; font-size:.85rem; font-variant-numeric:tabular-nums; }
+.chart-data-table caption { text-align:left; font-weight:600; padding:.5rem 0; }
+.chart-data-table th,.chart-data-table td { padding:.7rem .8rem; text-align:right; border-bottom:1px solid rgb(26 46 38 / .15); white-space:nowrap; }
+.chart-data-table th:first-child { text-align:left; white-space:normal; min-width:9rem; overflow-wrap:anywhere; }
+.chart-data-table thead th { font-size:.75rem; font-weight:600; }
+.dark .chart-data-table th,.dark .chart-data-table td { border-color:rgb(245 240 230 / .15); }
+.category-remainder { margin-top:1rem; padding-top:1rem; border-top:1px solid rgb(184 138 89 / .3); }
+.category-remainder-track { height:.5rem; border-radius:1rem; background:rgb(26 46 38 / .1); margin:.5rem 0 1rem; overflow:hidden; }
+.category-remainder-track span { display:block; height:100%; background:#b88a59; }
+.dark .category-remainder-track { background:rgb(245 240 230 / .1); }

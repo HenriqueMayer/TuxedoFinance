@@ -2,27 +2,38 @@
 
 # Paused features and planned integrations
 
-Availability follows the current source checkout and its feature gates.
-Merge and Docker publication of version `0.11.0` were explicitly authorized
-on **2026-10-21**. The [release PR](https://github.com/HenriqueMayer/TuxedoFinance/pull/36)
-records exact-revision validation and distribution status.
+Availability follows the current source checkout and its feature gates, indexed
+in the [operation catalogue](operation-catalog.md). The application version is
+owned by [`pyproject.toml`](../pyproject.toml), not a duplicated roadmap milestone.
 Delivered behavior belongs in the
 [app guides](README.md#per-app-reference); dated evidence belongs in the
 [review index](reviews/README.md).
 
 <a id="current-milestone-validation-hold"></a>
 
-## Current milestone: release 0.11.0
+<a id="current-milestone-release-0110"></a>
+
+## Release evidence and current changes
 
 The owner paused broader improvements on **2026-10-19**, then explicitly
 authorized committing the completed work, merging into `main` and publishing
-the Docker release on **2026-10-21**. This release decision does not reopen
-deferred integrations or establish completion of every manual acceptance item.
+the Docker release on **2026-10-21**. The historical
+[release PR](https://github.com/HenriqueMayer/TuxedoFinance/pull/36) retains its
+exact-revision evidence. That decision does not authorize publication of later
+changes, reopen deferred integrations or establish completion of every manual
+acceptance item.
+
+The current [project evolution](reviews/project-evolution-2026-10-31.md) adds
+captured monthly cash planning, explicit financial correction/review flows,
+chart evidence and a repository development-role catalogue. These are
+source-checkout changes with their own validation record, not a new publication
+authorization. The [operation catalogue](operation-catalog.md) records their
+write boundaries and correction paths.
 
 - Complete the applicable [release checks](versioning.md#preparing-a-release),
   including isolated application/browser, preview and Docker validation. Record
   exact-revision results and remaining manual checks before publication;
-  historical successes do not establish this candidate's validation status.
+  historical successes do not establish a later checkout's validation status.
 - Preserve installation data and supported upgrades. Record further owner
   testing feedback without marking unperformed walkthrough items complete.
 - Resume deferred implementation or real bank setup only after an owner request.
@@ -45,36 +56,29 @@ executing. These gates preserve financial source records.
 
 <a id="assistant-foundation-and-later-provider"></a>
 
-## Assistant and optional provider
+<a id="assistant-and-optional-provider"></a>
 
-The delivered [assistant](apps/assistant.md) includes local chat, gated ChatGPT
-authorization/streaming, owned consultations, canonical simulations and Markdown
-presentation/copying. Six [confirmed local actions](assistant/actions.md) are
-implemented: transaction creation, categorization, editing and deletion, goal
-creation and category-budget creation. They are not pending roadmap work.
+## Removed product assistant
 
-Future work, requiring a separately agreed scope:
+The product assistant was removed on 2026-11-01 at the owner's request. Chat,
+the floating control, history/export pages, OAuth settings, subscription inference
+and assistant-mediated financial tools are no longer product capabilities.
+The [former guide](apps/assistant.md) and dated reviews remain historical
+references. [Existing local data](operations.md#assistant-data-and-integrations)
+is preserved; removal does not revoke external permissions.
 
-- Extend provider-neutral contracts to optional API keys or custom endpoints.
-  No such configuration or automatic paid fallback is implemented or authorized.
-- Evaluate additional actions and opt-in assistance during application use.
-  Define explicit triggers, limits, cancellation, duplicate prevention and audit
-  results before execution. No automation rule, unattended invocation, payment,
-  bank transfer or automatic financial write is currently enabled.
-- Gather bounded evidence for financial-answer quality and malicious-record
-  handling. Broader account/deployment eligibility, model availability/quotas,
-  real token refresh/revocation and Docker OAuth/inference remain unverified
-  beyond the specific observations in the [review archive](reviews/README.md).
-
-Keep Django ownership, local storage and minimized external context. Reads and
-simulations need no extra execution confirmation; financial writes retain their
-separate reviewed confirmation and fresh server validation. Future automation
-requires an explicit bounded rule; ordinary chat text cannot confirm a write.
+Reintroducing an assistant or another provider connection would require a new
+agreed product scope. On 2026-11-01 the owner agreed that scope for 2.0.0: a
+read-only assistant with per-user API keys for the OpenAI API, the Anthropic
+API and compatible endpoints. The [2.0.0 plan](v2/assistant.md) records the
+design. It is planned, not implemented. The fifteen
+[development roles](development-agents.md) remain available for maintaining the
+repository.
 
 ## Financial news and external evidence
 
-Browsing and financial-news retrieval are unavailable. A linked ChatGPT account
-or development-agent plugin does not grant these tools to the application.
+Browsing and financial-news retrieval are unavailable. Development-agent plugins
+and previously linked external accounts do not grant these tools to the application.
 The [financial premises](assistant/financial-premises.md#future-news-consultation-preparation-only)
 define future acceptance: provider eligibility, verifiable citations, freshness,
 private-query minimization, safe rendering and failure behavior. Keep external

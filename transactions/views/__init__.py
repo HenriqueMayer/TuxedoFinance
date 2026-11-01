@@ -5,17 +5,21 @@ from .consultation import TransactionExportView, TransactionListView
 from .editing import (
     TransactionCreateView,
     TransactionDeleteView,
+    TransactionDuplicateView,
     TransactionFormMixin,
     TransactionUpdateView,
     category_split,
+    transaction_effect,
 )
 
 __all__ = [
     'TransactionCreateView',
     'TransactionDeleteView',
+    'TransactionDuplicateView',
     'TransactionExportView',
     'TransactionFormMixin',
     'TransactionListView',
     'TransactionUpdateView',
     'category_split',
+    'transaction_effect',
 ]

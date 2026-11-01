@@ -2,8 +2,9 @@
 
 The current architecture for Tuxedo Finance uses Django's full-stack delivery
 model and explicit banking and ledger domain concepts.
-This guide covers the `0.10.0` release baseline and the implemented Unreleased
-local-finance evolution; it does not imply that branch changes are published.
+This guide describes the checked-in implementation. The current version comes
+from [pyproject.toml](../pyproject.toml), and branch changes under Unreleased do
+not imply publication.
 
 ## Stack
 
@@ -43,13 +44,17 @@ investments/   # products, assets, position operations and valuation
 planning/      # category budgets, existing-cash goals and local review signals
 ingestion/     # explicitly reviewed local statements and guarded import undo
 sandbox/       # private planning drafts and isolated simulations
-assistant/     # local chat, owned consultations, provider transport and reviewed actions
+assistant/     # retired schema compatibility only: six models and historical migrations
 ```
 
 `banking/` owns every settlement instrument and the account ledger. `Bank` is
 shared with `investments`.
 
 ## Python module ownership
+
+The [operation catalogue](operation-catalog.md) maps user workflows to these
+owners. The [development role catalogue](development-agents.md) defines task
+delegation and review responsibilities without adding application services.
 
 App packages, model labels and migration paths are stable. Split a Python
 module when it contains distinct workflows; cohesive modules do not need a
@@ -66,15 +71,11 @@ package solely to reduce line counts.
   occurrence validation; its middleware handles refused-projection recovery.
   `categories.importing` owns bounded CSV parsing and atomic hierarchy
   imports; category views retain HTTP, messages and response handling.
-- `assistant.context` normalizes/signs authorized page scopes and collects
-  bounded stored evidence without calling workspace views or ledger projection.
-  `assistant.consultation` and `assistant.simulation_tools` provide targeted
-  read-only evidence and canonical monthly calculations.
-  `assistant.providers.base` owns the provider-neutral streaming/cancellation
-  interface; `assistant.actions` retains legacy shape-only previews.
-  `assistant.tooling` dispatches bounded reads and review preparation, while
-  `assistant.action_service` executes a separately confirmed proposal through
-  canonical domain forms/services. `assistant.prompts` owns versioned instructions.
+- `assistant.apps.RetiredAssistantConfig` retains the historical `assistant`
+  label, six declarative models and six migrations. It has no routes, provider,
+  context collector, financial tools or token access. This compatibility bridge
+  preserves existing tables and Django user-deletion relationships.
+
 - Each app owns `tests/test_*.py` and the support modules it needs. Test package
   initializers do not reexport test classes. The [test index](../tests/README.md)
   explains discovery, fixture imports and isolated execution.
@@ -108,11 +109,9 @@ Arrows mean "calls or imports", not ownership.
 - `ingestion` owns statement evidence and import decisions. Only explicit
   confirmation calls canonical transaction, payment or transfer services;
   matching an existing movement does not create a second source.
-- `assistant` owns conversation data and server-built owned context. Context
-  reads and simulations never synchronize the ledger or call mutation services.
-  Its provider defaults off. A separate owner/session-bound confirmation can
-  execute one of the supported local proposals through domain services; model
-  text and read tools cannot authorize that execution.
+- The retired `assistant` compatibility app declares historical user-related
+  records only. It does not read financial workspaces or call domain services.
+
 - `dashboard` query services compose the ledgers without posting records. Its
   views first call transaction synchronization, which can write derived banking
   records. The app owns no financial model.
@@ -133,7 +132,7 @@ event and its movements runs in one database transaction.
 | What is a position worth at a date? | Remaining quantity × latest local `PriceObservation` by that date, or disclosed remaining-cost fallback; monetary positions use their balance. |
 | What is reserved for a goal? | `GoalAllocation` backed by existing positive account/cash-pot balances; no new financial asset is created. |
 | What did an imported statement establish? | Owned `ImportBatch`/`ImportedRow` evidence and explicit source links, not a replacement bank ledger. |
-| What can assistant context establish? | A timestamped, bounded snapshot of authorized local sources and warnings; conversation/model text is not financial truth. |
+| What do retained assistant rows establish? | Historical local records only. The product assistant is removed; old text is not a current financial source or execution instruction. |
 | How many loyalty points exist? | Signed `LoyaltyEntry` rows. |
 | What was a transfer or investment worth historically? | Its persisted FX snapshot, including source/target currencies, rate, effective date, and status. |
 | What is another amount worth now? | User's `UserPreference.base_currency` plus a current `ExchangeRate`, shown as a labeled current valuation. |
@@ -198,29 +197,38 @@ and recurrence history grow, measure request latency, query counts, and SQLite
 write-lock time before changing the synchronization boundary. No asynchronous
 worker, cache, or extra service is required by the current repository structure.
 
-## Assistant and integration boundary
+`transactions.projection_plan.build_projection_plan` is the shared pure source
+projection used by synchronization and monthly cash-plan capture. It returns
+desired effects without writing them; the synchronization caller still owns
+preflight and atomic persistence. Cash-plan capture therefore does not require
+a prior financial GET or synchronize on a preview POST.
 
-The [assistant app](apps/assistant.md) adds a utility panel and native page backed
-by local, owner-scoped UUID conversations. A signed, expiring local route/query
-scope is bound to the current Django user; the collector resolves only
-allowlisted financial routes, rechecks referenced ownership and returns explicit
-cutoff/currency/evidence warnings. It never scrapes DOM/form contents or invokes
-`sync_user_ledger`. Opening assistant context therefore cannot materialize or
-repair financial projections.
+`dashboard.ledger_read.LedgerReadContext` loads owned accounts and cumulative
+daily movement totals once per request, with manual invoice obligations keyed
+by forecast start. Reports reuse this context for their windows instead of
+repeating balance queries for each month. It is not a persisted cache: create
+a fresh reader after writes and never share it across users or requests.
 
-The assistant's implemented provider follows the separate authorization/inference
-gates in its owning guide. With both enabled, the selected eligible account can
-answer using bounded owned read/calculation tools. Six local changes have a
-separate [review and confirmation](assistant/actions.md) boundary; the provider
-has no confirmation tool, real payment or bank-transfer capability.
-The explicit [Inter bill pilot](open-finance-pilot.md) is an operator-only
-ingestion command, outside the assistant and all web routes. Its fixed-origin
-provider client and private artifact store perform no database queries or ledger
-writes. One-shot hidden credentials are not assistant-vault data, and the
-personal proxy's original bank remains operator-attested. The
+<a id="assistant-and-integration-boundary"></a>
+
+## Removed assistant and integration boundary
+
+The product assistant is removed, including chat UI/routes, provider transport,
+OAuth, subscription inference, consultations and financial proposals. The
+minimal compatibility app preserves its label, models and migration history;
+it exposes no product workflow or activation setting. Existing rows and private
+vault files remain untouched, and no external permission is revoked by this
+code change. See [retained data](operations.md#assistant-data-and-integrations).
+
+The explicit [Inter bill pilot](open-finance-pilot.md) remains an operator-only
+ingestion command outside web routes. Its fixed-origin client and private
+artifact store perform no database queries or ledger writes. One-shot hidden
+credentials are separate from retained assistant-vault material. The personal
+proxy's original bank remains operator-attested. The
 [personal Open Finance study](reviews/open-finance-personal-study-2026-10-18.md)
-records a separate unresolved PF/cadence feasibility gate. Neither assistant
-contracts nor external research enable the paused ingestion interface.
+records an unresolved PF/cadence feasibility gate; research does not enable the
+paused ingestion interface. The fifteen development-agent profiles are
+repository tools, not components of this application runtime.
 
 ## Posting workflows
 
@@ -300,15 +308,15 @@ The route namespaces remain domain-based:
 | Prefix | App | Scope |
 |---|---|---|
 | `/accounts/` | `accounts` | signup, login, POST logout, and authenticated preferences |
-| `/dashboard/` | `dashboard` | overview and reports; dated-wealth interface paused |
+| `/dashboard/` | `dashboard` | operational Home and chart detail reads; dated-wealth interface paused; legacy reports redirect to Analytics |
+| `/analytics/` | `dashboard` (namespace `analytics`) | financial and investment analysis using existing read models; not a separate Django app |
 | `/transactions/` | `transactions` | categorized event CRUD/search |
 | `/categories/` | `categories` | category CRUD |
 | `/banking/` | `banking` | banks, accounts, ledger, PIX, cards, invoices, loyalty |
-| `/investments/` | `investments` | portfolio, products, assets, operations, local prices and charts |
+| `/investments/` | `investments` | portfolio, products, assets, operations and local prices; legacy charts redirect to Analytics |
 | `/planning/` | `planning` | operational budgets, backed goals, reservations and local signals |
 | `/imports/` | `ingestion` | paused CSV/OFX operations; owned posted history remains read-only |
 | `/sandbox/` | `sandbox` | authenticated planning workspace and explicit draft persistence |
-| `/assistant/` | `assistant` | owned local conversations, targeted consultations/simulations, separately gated ChatGPT-plan streaming, saved model/effort and reviewed local changes; no browsing, bank connection or unattended execution |
 | `/i18n/setlang/` | Django i18n | persist the selected interface language and redirect back |
 
 All authenticated CBVs constrain root querysets to `request.user`; forms also
@@ -346,6 +354,15 @@ Settings, middleware, authentication, precompiled Tailwind delivery and the
 server-rendered request flow remain deliberately small and local-first. The
 browser receives a versioned static stylesheet and never compiles utility
 classes during navigation.
+Public HTML omits authenticated interaction scripts. The response's
+`X-Tuxedo-Shell` public/private identity forces a complete authorized GET when
+an HTMX navigation crosses the authentication boundary, so the correct head
+assets are installed. Asset hashes are computed lazily within the request;
+there is no process-persistent hash cache that can hide source changes.
+Custom `fetch` clients that receive HTML must send both `X-Tuxedo-Assets` and
+`X-Tuxedo-Shell` and honor `HX-Redirect`. HTMX hooks do not attach headers to
+those requests. Missing shell identity causes a full navigation and breaks
+stable live-filter controls; JSON responses do not use this HTML guard.
 Released installations use incremental migrations that preserve their records.
 The original pre-release clean reset is historical and does not apply to ordinary
 updates. See [release compatibility](data-model.md#release-compatibility).

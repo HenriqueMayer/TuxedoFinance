@@ -135,7 +135,8 @@
         try {
             const response = await fetch(url.href, {
                 signal: state.controller.signal,
-                headers: {'X-Tuxedo-Assets': window.TuxedoRuntimeAssets?.revision || ''},
+                headers: {'X-Tuxedo-Assets': window.TuxedoRuntimeAssets?.revision || '',
+                    'X-Tuxedo-Shell': window.TuxedoRuntimeAssets?.shell || ''},
                 credentials: 'same-origin',
             });
             const html = await response.text();

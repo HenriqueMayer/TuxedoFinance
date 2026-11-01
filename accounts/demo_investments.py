@@ -2,7 +2,7 @@
 """Synthetic investment history and saved planning examples for opt-in demos."""
 
 from calendar import monthrange
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -13,9 +13,11 @@ from accounts.models import UserPreference
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from investments.services import refresh_fx_snapshot, sync_investment_ledger
 from planning.models import FinancialGoal, GoalAllocation
+from planning.cash_forms import CashPlanForm, CashIncomeFormSet, CashAdjustmentFormSet
 from planning.services import goal_sources, save_allocation
 from sandbox.forms import SalarySandboxForm, YieldSimulationForm
 from sandbox.models import ScenarioDraft
+from sandbox.cash_flow import calculate_cash_flow, capture_snapshot
 from sandbox.planning import commitment_snapshot, simulate_yield, snapshot_total
 from sandbox.tax_rules import get_tax_rules
 
@@ -48,6 +50,9 @@ COPY = {
         'yield_draft': 'Two-year savings goal with a planned withdrawal',
         'observed_price': 'Synthetic local price series; fictional demonstration, not a market feed',
         'cash_goal': 'Keep the monthly buffer available',
+        'cash_flow_draft': 'Synthetic cash-flow plan',
+        'scenario_extra': 'Synthetic additional expense',
+        'scenario_reserve': 'Synthetic monthly reserve addition',
     },
     'pt': {
         'portfolio': 'Carteira de longo prazo',
@@ -76,6 +81,9 @@ COPY = {
         'yield_draft': 'Objetivo de dois anos com resgate planejado',
         'observed_price': 'Série local sintética de preços; demonstração fictícia, não é um feed de mercado',
         'cash_goal': 'Manter a reserva das contas do mês',
+        'cash_flow_draft': 'Plano de fluxo de caixa sintético',
+        'scenario_extra': 'Despesa adicional sintética',
+        'scenario_reserve': 'Acréscimo mensal sintético à reserva',
     },
 }
 
@@ -132,6 +140,46 @@ def _draft(*, user, name, kind, inputs, snapshot=None):
             'tax_rule_year': get_tax_rules().year,
         },
     )
+
+
+def _cash_draft(*, user, labels, as_of):
+    """Freeze the newly seeded owner's sources with explicit synthetic changes."""
+    months = min(6, (9988 - as_of.year) * 12 + 13 - as_of.month)
+    snapshot = capture_snapshot(user, as_of, months=months)
+    data = QueryDict(mutable=True)
+    data.update(name=labels['cash_flow_draft'], cutoff=as_of.isoformat(), months=str(months))
+    data.setlist('accounts', [str(pk) for pk in snapshot['account_ids']])
+    for prefix in ('incomes', 'expenses', 'reserves'):
+        data.update({f'{prefix}-TOTAL_FORMS': '1', f'{prefix}-INITIAL_FORMS': '0',
+                     f'{prefix}-MIN_NUM_FORMS': '0', f'{prefix}-MAX_NUM_FORMS': '20'})
+    first_date = as_of + timedelta(days=1)
+    if first_date <= date.fromisoformat(snapshot['end_date']):
+        for prefix, label, amount, recurrence in (
+            ('expenses', 'scenario_extra', '550.00', 'once'),
+            ('reserves', 'scenario_reserve', '300.00', 'monthly'),
+        ):
+            data.update({f'{prefix}-0-id': f'demo-{prefix}', f'{prefix}-0-label': labels[label],
+                         f'{prefix}-0-amount': amount, f'{prefix}-0-date': first_date.isoformat(),
+                         f'{prefix}-0-recurrence': recurrence})
+    form = CashPlanForm(data, user=user, snapshot=snapshot)
+    groups = {prefix: factory(data, prefix=prefix, form_kwargs={'user': user, 'snapshot': snapshot})
+              for prefix, factory in (('incomes', CashIncomeFormSet), ('expenses', CashAdjustmentFormSet),
+                                      ('reserves', CashAdjustmentFormSet))}
+    if not form.is_valid():
+        raise ValidationError(form.errors)
+    for group in groups.values():
+        if not group.is_valid():
+            raise ValidationError(str(group.errors))
+    # Recorded salary already belongs to the capture. The demo adds no second
+    # hypothetical salary and its reserve does not create a bank movement.
+    adjustments = {'consumption_targets': form.targets(), 'incomes': []}
+    for prefix in ('expenses', 'reserves'):
+        adjustments[prefix] = [entry.entry() for entry in groups[prefix] if entry.cleaned_data]
+    result = calculate_cash_flow(snapshot, adjustments)
+    return _save(ScenarioDraft, user=user, name=labels['cash_flow_draft'], kind=ScenarioDraft.Kind.CASH_FLOW,
+                 payload={'schema_version': 1, 'calculation_version': 1,
+                          'inputs': {key: data.getlist(key) for key in data}, 'snapshot': snapshot,
+                          'adjustments': adjustments, 'complete': result['complete']})
 
 
 def seed_investments_and_drafts(
@@ -333,3 +381,4 @@ def seed_investments_and_drafts(
             'withdrawal_11': ['1500.00'],
         },
     )
+    _cash_draft(user=user, labels=labels, as_of=as_of)

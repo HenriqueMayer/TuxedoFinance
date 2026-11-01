@@ -1,0 +1,8 @@
+{% load i18n %}
+{% if setup_steps %}
+<section class="setup-guidance" aria-labelledby="setup-guidance-title">
+    <h2 id="setup-guidance-title" class="section-title">{% translate 'Prepare your first entry' %}</h2>
+    <p class="subtle-copy">{% translate 'Add the missing records below, then return to your entry. Your balances and transactions start with the information you provide.' %}</p>
+    <ol>{% for step in setup_steps %}<li><a href="{{ step.url }}">{{ step.label }}</a></li>{% endfor %}</ol>
+</section>
+{% endif %}

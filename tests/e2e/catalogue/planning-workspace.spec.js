@@ -7,7 +7,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 320]) {
         await page.setViewportSize({width, height: 900});
         await openCatalogue(page, {hash: '#lab-planning-navigation', theme, waitForFonts: true});
         const sections = page.getByRole('navigation', {name: 'Example planning sections'});
-        await expect(sections.locator('a')).toHaveText(['This month', 'Goals', 'Simulations', 'Alerts']);
+        await expect(sections.locator('a')).toHaveText(['Cash flow', 'Budgets', 'Goals', 'Simulations', 'Alerts']);
         await sections.getByRole('link', {name: 'Goals', exact: true}).focus();
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(/#lab-planning-goals$/);

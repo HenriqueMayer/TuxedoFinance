@@ -10,9 +10,9 @@ def currency(request):
     code = DEFAULT_CURRENCY
     date_format = 'd/m/Y'
     if request.user.is_authenticated:
-        preference = UserPreference.for_user(request.user)
-        code = preference.base_currency
-        date_format = 'm/d/Y' if preference.date_format == 'MDY' else 'd/m/Y'
+        preference = UserPreference.objects.filter(user=request.user).values('base_currency', 'date_format').first() or {}
+        code = preference.get('base_currency', DEFAULT_CURRENCY)
+        date_format = 'm/d/Y' if preference.get('date_format') == 'MDY' else 'd/m/Y'
     return {
         'CURRENCY_CODE': code,
         'CURRENCY_SYMBOL': get_currency(code).symbol,

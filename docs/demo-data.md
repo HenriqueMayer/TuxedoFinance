@@ -14,11 +14,10 @@ docker compose --env-file .env.docker exec web python manage.py insert_demo pt
 docker compose --env-file .env.docker exec web python manage.py insert_demo en
 ```
 
-The expanded examples described below belong to the unreleased
-`feat/personal-finance-evolution` source branch. The published v0.10.0 image
-contains the earlier dataset. Use the [branch testing guide](branch-testing.md)
-to review the new features in an isolated installation; no new image or release
-is implied by this guide.
+The examples below describe the current source checkout. An older installed
+image can contain an earlier dataset. Use the [branch testing guide](branch-testing.md)
+to review source changes in an isolated installation; this guide does not imply
+that an image or release has been published.
 
 ## Create the accounts
 
@@ -108,10 +107,11 @@ the record labels follow the chosen dataset language.
 | Investments | `/investments/`, `/investments/operations/` and `/investments/settings/` | Monetary and unit-based opening positions, account/points-funded deposits, withdrawals, fees and manually entered yields. Configuration includes all six asset classes and both product purposes. |
 | Investment charts | `/analytics/investments/` | Compare Overall, Portfolio and Remunerated cash across the investment history. |
 | Local prices | `/investments/prices/` | Inspect dated, explicitly synthetic observations for the three unit assets, their historical valuations and results with known opening dates and declared fee currencies. These observations are not a market feed. |
+| Cash flow | `/planning/` | Open the saved synthetic cash-flow plan from Saved drafts. Compare captured bank cash, recorded payments, hypothetical expenses and reserve additions month by month. Inspect the reconciliation and dated sources before changing assumptions. |
 | Budgets | `/planning/budgets/` | Compare current and previous monthly category limits, recorded spending and known forecasts; copy a month and inspect an exceeded limit. |
 | Goals | `/planning/goals/` | Inspect emergency, travel and monthly-buffer targets backed by an account or monetary cash pot. The travel target uses USD; reservations reuse existing funds and do not create money or duplicate legacy reserves. |
 | Signals | `/planning/signals/` | Review intentional duplicate examples, a subscription increase, an exceeded budget and a future debit shortfall. One duplicate is already acknowledged; reviewing signals never edits source records. |
-| Saved scenarios | `/sandbox/drafts/` | Open and compare the two monthly plans, then open the two-year yield simulation with monthly overrides and a planned withdrawal. Edit parameters and recalculate through Monthly plan or Yield simulation. Calculations do not post real salary or simulated returns to the ledger. |
+| Saved scenarios | `/sandbox/drafts/` | Open the captured cash-flow plan, compare the two monthly salary plans, and inspect the two-year yield simulation with monthly overrides and a planned withdrawal. Recalculate each scenario in its owning workspace. Calculations do not post real salary, expenses, reserve movements or simulated returns to the ledger. |
 | Settings | `/accounts/settings/` | Date format and reporting currency. The interface language switch is in the account menu, and theme controls are in the navigation. |
 
 The [net-worth and statement interfaces remain paused](roadmap.md). Demonstration
@@ -126,6 +126,15 @@ points purchases, opening adjustments, expiration, and three monetary
 redemptions: no IOF, account-funded IOF and card-funded IOF. The banking pages
 show program balances and entry actions; they do not provide a separate loyalty
 history page.
+
+The fourth saved scenario captures only the new demo account's own bank and
+ledger sources. Its horizon is six months, shortened at the supported year-9988
+boundary. It adds a synthetic one-time expense of BRL 550 and monthly reserve
+additions of BRL 300 from the day after the anchor, when that date falls within
+the horizon. It does not add a second hypothetical salary over the salary
+already captured. The saved capture remains fixed until the user explicitly
+refreshes its sources; it is not a live balance feed. These examples are created
+only by the explicit demo command, never by onboarding.
 
 Credit-card purchases appear in their statement month. Legacy automatic cards
 post cash on the invoice due date; the confirmed-payment card changes actual

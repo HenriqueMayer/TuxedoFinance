@@ -9,7 +9,6 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from assistant.context import normalize_location, ScopeError
 from banking.credits import save_invoice_credit
 from banking.forms import InvoiceCreditForm
 from banking.models import Bank, BankAccount, BankMovement, CardInvoice, CardInvoiceCredit, CreditCard
@@ -156,12 +155,3 @@ class InvoiceCreditViewTests(TestCase):
         self.assertRedirects(response, reverse('banking:card_invoices', args=[self.card.pk]),
             fetch_redirect_response=False)
         self.assertFalse(CardInvoice.objects.filter(pk=self.invoice.pk).exists())
-
-    def test_assistant_page_context_accepts_only_owned_credit_routes(self):
-        credit = self.make_credit()
-        for url in (self.url, reverse('banking:invoice_credit_edit', args=[credit.pk]),
-                reverse('banking:invoice_credit_delete', args=[credit.pk])):
-            with self.subTest(url=url):
-                self.assertEqual(normalize_location(self.user, url)['location'], url)
-                with self.assertRaises(ScopeError):
-                    normalize_location(self.other, url)

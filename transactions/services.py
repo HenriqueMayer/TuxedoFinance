@@ -1,16 +1,14 @@
-from calendar import monthrange
 from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from django.utils.translation import gettext as _
 
 from banking.models import BankMovement, CardInvoice, CardInvoiceCredit, LoyaltyEntry, RewardRedemption
 from transactions.models import Transaction
-from transactions.projection import occurrence_months, projection_horizon, validate_occurrences
+from transactions.projection import projection_horizon, validate_occurrences
+from transactions.projection_plan import build_projection_plan
 from banking.services import sync_redemption_iof_transaction
-from banking.settlements import invoice_projection
 
 
 ZERO = Decimal('0.00')
@@ -50,7 +48,14 @@ def sync_user_ledger(user, through_date=None, projection_months=12):
     # Reject legacy/direct-ORM workloads before acquiring SQLite's writer.
     # Existing callers may already own an atomic source mutation; it rolls back
     # if this guard fails, and no derived projection is partially reconciled.
-    for item in _sources(user):
+    # Only fixed schedules can exceed the occurrence budget. This pass needs
+    # their calendar fields, not every account/bank object in the full history.
+    preflight = Transaction.objects.filter(user=user, is_fixed=True).select_related('credit_card').only(
+        'id', 'user_id', 'date', 'payment_channel', 'credit_card_id', 'installments',
+        'installment_start', 'billing_override', 'is_fixed', 'fixed_until',
+        'credit_card__closing_day',
+    )
+    for item in preflight.iterator(chunk_size=500):
         validate_occurrences(item, horizon)
     return _sync_user_ledger(user, through_date, horizon)
 
@@ -78,56 +83,6 @@ def _sync_user_ledger(user, through_date, horizon):
         )
     }
 
-    desired_keys = set()
-    for item in transactions:
-        if item.is_credit_card or item.reward_redemption_id:
-            # Account IOF already owns an immediate redemption movement.
-            continue
-        occurrences = occurrence_months(item, horizon) if item.is_fixed else [item.date]
-        for occurrence_month in occurrences:
-            amount = item.amount_for_month(occurrence_month.year, occurrence_month.month)
-            if not amount:
-                continue
-            effective_date = (
-                item.date if not item.is_fixed
-                else occurrence_month.replace(
-                    day=min(item.date.day, monthrange(occurrence_month.year, occurrence_month.month)[1])
-                )
-            )
-            if effective_date > horizon:
-                continue
-            source_key = f'transaction:{item.pk}:{occurrence_month:%Y-%m}'
-            desired_keys.add(source_key)
-            direction = (
-                BankMovement.Direction.CREDIT
-                if item.transaction_type == Transaction.TransactionType.INCOME
-                else BankMovement.Direction.DEBIT
-            )
-            kind = {
-                Transaction.TransactionType.INCOME: BankMovement.Kind.INCOME,
-                Transaction.TransactionType.EXPENSE: BankMovement.Kind.EXPENSE,
-            }[item.transaction_type]
-            _project_movement(
-                user, existing_movements, source_key,
-                {
-                    'account_id': item.payment_account.pk,
-                    'direction': direction,
-                    'kind': kind,
-                    'amount': amount,
-                    'effective_date': effective_date,
-                    'description': item.title,
-                    'invoice_id': None,
-                    'transfer_id': None,
-                },
-            )
-    stale_transaction_ids = [
-        movement.pk for key, movement in existing_movements.items()
-        if key.startswith('transaction:') and key not in desired_keys
-    ]
-    if stale_transaction_ids:
-        BankMovement.objects.filter(user=user, pk__in=stale_transaction_ids).delete()
-
-    credit_transactions = [item for item in transactions if item.is_credit_card]
     loyalty_purchases = list(
         LoyaltyEntry.objects.filter(
             user=user,
@@ -139,123 +94,43 @@ def _sync_user_ledger(user, through_date, horizon):
     invoice_credits = list(CardInvoiceCredit.objects.select_for_update().filter(
         user=user,
     ).select_related('card__account'))
-    credits_by_key = {}
-    for credit in invoice_credits:
-        key = (credit.card_id, credit.reference_month)
-        credits_by_key[key] = credits_by_key.get(key, ZERO) + credit.amount
-    computed = {}
-    for item in credit_transactions:
-        for reference_month in occurrence_months(item, horizon):
-            amount = item.amount_for_month(reference_month.year, reference_month.month)
-            if amount:
-                key = (item.credit_card_id, reference_month)
-                computed[key] = computed.get(key, ZERO) + amount
-    for entry in loyalty_purchases:
-        reference_month = entry.funding_credit_card.statement_month(entry.date)
-        if reference_month <= horizon:
-            key = (entry.funding_credit_card_id, reference_month)
-            computed[key] = computed.get(key, ZERO) + entry.cash_amount
-    for key in credits_by_key:
-        if key[1] <= horizon:
-            # A statement with only credit must remain discoverable, including
-            # excess credit that cannot be represented as a negative bill.
-            computed.setdefault(key, ZERO)
-
     existing = list(
         CardInvoice.objects.select_for_update().filter(user=user)
         .select_related('card__account').prefetch_related('payments')
     )
-    cards = {item.credit_card_id: item.credit_card for item in credit_transactions}
-    cards.update(
-        {item.funding_credit_card_id: item.funding_credit_card for item in loyalty_purchases}
+    plan = build_projection_plan(
+        transactions, loyalty_purchases, invoice_credits, existing, through_date, horizon,
     )
-    cards.update({credit.card_id: credit.card for credit in invoice_credits})
-    for invoice in existing:
-        cards[invoice.card_id] = invoice.card
+    desired_keys = set(plan['transaction_movements'])
+    for source_key, values in plan['transaction_movements'].items():
+        _project_movement(user, existing_movements, source_key, values)
+    stale_transaction_ids = [
+        movement.pk for key, movement in existing_movements.items()
+        if key.startswith('transaction:') and key not in desired_keys
+    ]
+    if stale_transaction_ids:
+        BankMovement.objects.filter(user=user, pk__in=stale_transaction_ids).delete()
 
-    existing_by_key = {(invoice.card_id, invoice.reference_month): invoice for invoice in existing}
-    # Confirmed cash evidence survives a shorter projection horizon or deletion
-    # of a source purchase. Recompute its actual bill without erasing payments.
-    for key, invoice in existing_by_key.items():
-        if key in computed or not invoice.payments.all():
-            continue
-        card_id, reference_month = key
-        computed[key] = sum((
-            item.amount_for_month(reference_month.year, reference_month.month)
-            for item in credit_transactions if item.credit_card_id == card_id
-        ), ZERO) + sum((
-            entry.cash_amount for entry in loyalty_purchases
-            if entry.funding_credit_card_id == card_id
-            and entry.funding_credit_card.statement_month(entry.date) == reference_month
-        ), ZERO)
     desired_invoice_keys = set()
-    for key, amount in computed.items():
-        gross_amount = amount
-        amount = max(ZERO, amount - credits_by_key.get(key, ZERO))
-        card_id, reference_month = key
-        card = cards[card_id]
-        due_date = card.due_date_for(reference_month)
-        invoice = existing_by_key.pop(key, None)
+    for (card_id, reference_month), target in plan['invoices'].items():
+        invoice = target['invoice']
+        values = target['values']
         if invoice is None:
-            invoice = CardInvoice(user=user, card=card, reference_month=reference_month)
-        # The settlement policy sees the newly calculated source total/date,
-        # including a sticky manual mode and confirmed payments at the cutoff.
-        original_amount, original_due_date = invoice.amount, invoice.due_date
-        invoice.amount, invoice.due_date = amount, due_date
-        credits_at_cutoff = sum((
-            credit.amount for credit in invoice_credits
-            if (credit.card_id, credit.reference_month) == key and credit.date <= through_date
-        ), ZERO)
-        projection = invoice_projection(
-            invoice, through_date,
-            statement_amount=max(ZERO, gross_amount - credits_at_cutoff),
-        )
-        invoice.amount, invoice.due_date = original_amount, original_due_date
-        if not projection['manual_settlement']:
-            # A credit posted after settlement remains a card asset; it cannot
-            # retroactively reduce the bank debit made on the due date.
-            credits_at_due = sum((
-                credit.amount for credit in invoice_credits
-                if (credit.card_id, credit.reference_month) == key and credit.date <= due_date
-            ), ZERO)
-            projection['movement_amount'] = max(ZERO, gross_amount - credits_at_due)
-        values = {
-            'due_date': due_date, 'amount': amount,
-            **{field: projection[field] for field in ('status', 'paid_at', 'manual_settlement')},
-        }
-        if invoice.pk is None:
-            for field, value in values.items():
-                setattr(invoice, field, value)
+            invoice = CardInvoice(user=user, card=target['card'], reference_month=reference_month, **values)
             invoice.save()
         else:
             _save_derived_changes(invoice, values)
-        if projection['movement_amount'] is None or projection['movement_amount'] <= ZERO:
-            continue
-        source_key = f'invoice:{invoice.pk}'
-        desired_invoice_keys.add(source_key)
-        _project_movement(
-            user, existing_movements, source_key,
-            {
-                'account_id': card.account_id,
-                'direction': BankMovement.Direction.DEBIT,
-                'kind': BankMovement.Kind.INVOICE,
-                'amount': projection['movement_amount'],
-                'effective_date': due_date,
-                'description': _('%(card_name)s invoice %(reference_month)s') % {
-                    'card_name': card.name,
-                    'reference_month': reference_month.strftime('%Y-%m'),
-                },
-                'invoice_id': invoice.pk,
-                'transfer_id': None,
-            },
-        )
+        if target['movement_values'] is not None:
+            source_key = f'invoice:{invoice.pk}'
+            desired_invoice_keys.add(source_key)
+            _project_movement(user, existing_movements, source_key,
+                              {**target['movement_values'], 'invoice_id': invoice.pk})
 
-    stale_invoices = list(existing_by_key.values())
-    if stale_invoices:
-        stale_ids = [invoice.pk for invoice in stale_invoices]
+    stale_ids = [invoice.pk for invoice in existing
+                 if (invoice.card_id, invoice.reference_month) not in plan['retained_invoice_keys']]
+    if stale_ids:
         BankMovement.objects.filter(user=user, invoice_id__in=stale_ids).delete()
         CardInvoice.objects.filter(user=user, pk__in=stale_ids).delete()
-
     stale_invoice_movement_ids = [
         movement.pk for key, movement in existing_movements.items()
         if key.startswith('invoice:') and key not in desired_invoice_keys

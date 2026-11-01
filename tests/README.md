@@ -8,6 +8,7 @@ find a case.
 |---|---|
 | `<app>/tests/test_*.py` | Django domain, ownership, model, service and rendered-response checks grouped by responsibility inside the owning app. |
 | `<app>/tests/fixtures.py`, `factories.py`, `samples.py`, `snapshots.py`, `queries.py` | Reusable test setup and evidence helpers; only the files needed by each app exist. These modules are not test-discovery entry points. |
+| [core/tests/test_retired_assistant.py](../core/tests/test_retired_assistant.py) | Historical schema and user-deletion compatibility; absent product routes/configuration; unchanged synthetic vault and environment material. |
 | `e2e/banking/` | Accounts, cards, invoices, loyalty, exchange rates and internal bank workspaces. |
 | `e2e/categories/` | Category forms, filters and hierarchy integrity. |
 | `e2e/dashboard/` | Authenticated Home, reports, period controls and source return context. |
@@ -15,13 +16,11 @@ find a case.
 | `e2e/planning/` | Budgets, goals, planning tools, scenarios and simulations. |
 | `e2e/transactions/` | Transaction forms, lists, splits, payment selection and export. |
 | `e2e/ingestion/` | Paused-import gates and owned read-only import history. |
-| `e2e/assistant/` | Local history, responsive overlay, independent transcript/composer scrolling, Enter/Shift+Enter, compact model/effort settings and menu focus, supported-pair validation, short-view controls, window-style minimize/restore and explicit close, authorized draft restoration, session privacy, native fallback, safe Markdown/progress and confirmed local actions through an explicitly selected synthetic provider; no live provider. |
-| `e2e/assistant_mock_settings.py` | Runner-guarded synthetic catalogue/streaming/consultation settings; calls real local read, calculation and proposal tools against disposable fixtures, and blocks external network, OAuth and inference transports. |
 | `e2e/catalogue/` | Design Lab components and local interactions using synthetic specimens. |
 | `e2e/shared/` | Cross-workspace contracts, authentication/public pages, history, keyboard behavior and shared UI. |
 | `e2e/helpers/` | Shared form/navigation actions, repository path resolution and bounded catalogue routing. |
 | `preview/` | Static bilingual tour tests and their independent Playwright configuration. |
-| `tooling/` | Standard-library Python tests for repository commands and dependency-free JavaScript amount/allocation and safe Markdown tests. |
+| `tooling/` | Standard-library Python tests for repository commands and dependency-free JavaScript amount/allocation tests. |
 
 Documentation checks run with `uv run python scripts/check_docs.py` and are
 covered by `tooling/test_check_docs.py`. They validate source paths, local
@@ -40,23 +39,13 @@ npm run test:unit
 npm run test:e2e -- --list
 npm run test:e2e -- tests/e2e/banking
 npm run test:e2e -- tests/e2e/catalogue
-npm run test:e2e -- --assistant-fixtures tests/e2e/assistant/streaming.spec.js
-npm run test:e2e -- --assistant-fixtures tests/e2e/assistant/actions.spec.js tests/e2e/assistant/rich-text-progress.spec.js
-npm run test:e2e -- --assistant-fixtures tests/e2e/assistant/copy-markdown.spec.js tests/e2e/assistant/consultation.spec.js
 npm run test:preview
 ```
 
-The ordinary runner keeps real authorization/inference gates off and discards
-inherited assistant settings. `--assistant-fixtures` explicitly selects
-`e2e/assistant_mock_settings.py` for the native disposable runner only; it refuses
-Docker mode and any path outside its owned temporary runtime/empty environment
-file. The model catalogue and responses are synthetic, credentials are neither
-read nor created, and external sockets/provider transports are blocked. Do not
-select that settings module manually for an installation. These browser cases
-verify UI/lifecycle behavior, not real account eligibility, quota or model quality.
-Select only specs with the explicit `E2E_ASSISTANT_FIXTURES` guard for this mode.
-Connection-preparation specs require the ordinary disabled-provider runner;
-selecting the entire assistant directory mixes these incompatible configurations.
+The product assistant and guarded provider-fixture mode have been removed.
+Compatibility tests retain its historical schema without restoring chat, OAuth
+or model requests. Browser regressions check that former routes and floating
+controls are absent. Development-agent profiles are separate repository tooling.
 
 For Django tests, use the isolated environment in the contributor guide. Within
 that environment, `uv run python manage.py test banking` selects an app, and

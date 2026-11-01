@@ -49,22 +49,6 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# Authorization and model inference require separate local opt-ins. Neither
-# switch enables the other; checked-in defaults remain disabled.
-ASSISTANT_OPENAI_AUTH_ENABLED = os.environ.get('ASSISTANT_OPENAI_AUTH_ENABLED', 'False').strip().lower() in {
-    '1', 'true', 'yes', 'on'
-}
-ASSISTANT_OPENAI_INFERENCE_ENABLED = os.environ.get('ASSISTANT_OPENAI_INFERENCE_ENABLED', 'False').strip().lower() in {
-    '1', 'true', 'yes', 'on'
-}
-ASSISTANT_OPENAI_CALLBACK_URL = os.environ.get(
-    'ASSISTANT_OPENAI_CALLBACK_URL', 'http://127.0.0.1:8000/assistant/connections/callback/'
-)
-ASSISTANT_PRIVATE_DIR = Path(os.environ.get(
-    'ASSISTANT_PRIVATE_DIR', str(Path(os.environ.get('TUXEDO_DATA_DIR', BASE_DIR)) / 'assistant-private')
-))
-
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -84,7 +68,8 @@ INSTALLED_APPS = [
     'sandbox',
     'planning',
     'ingestion',
-    'assistant',
+    # Historical schemas and user-deletion relations only; no product runtime.
+    'assistant.apps.RetiredAssistantConfig',
 ]
 
 MIDDLEWARE = [
@@ -117,7 +102,6 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.currency',
-                'assistant.context_processors.assistant_shell',
             ],
         },
     },
@@ -265,9 +249,6 @@ LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO').upper()
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
-    'filters': {
-        'assistant_oauth': {'()': 'assistant.connections.logging.OAuthRedactionFilter'},
-    },
     'formatters': {
         'app': {
             'format': '[{asctime}] {levelname} {name}: {message}',
@@ -278,7 +259,6 @@ LOGGING = {
         'console': {
             'class': 'logging.StreamHandler',
             'formatter': 'app',
-            'filters': ['assistant_oauth'],
         },
     },
     'root': {

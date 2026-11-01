@@ -20,7 +20,7 @@ the project — never a plain link/GET, always a POST from this page.
             {% translate 'This action cannot be undone.' %}
         </p>
 
-        {% for error in form.non_field_errors %}<p role="alert" class="text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+        {% include 'partials/form_error_summary.html' with form=form %}
         <form method="post" hx-boost="false" class="form-actions flex items-center gap-3" novalidate>
             {% csrf_token %}
         <input type="hidden" name="next" value="{{ return_url }}">

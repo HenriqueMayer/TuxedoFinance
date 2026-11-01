@@ -33,6 +33,10 @@ class InvestmentChartsTests(InvestmentFixtureMixin, TestCase):
                 self.assertEqual(response.context['total_selection']['points'][-1]['values'], [total])
                 self.assertEqual(response.context['flow_selection']['points'][-1]['values'][2], flow)
                 self.assertEqual(response.context['selected_section'], 'charts')
+                content = response.content.decode()
+                table = content.split('id="investment-flow-data-table"', 1)[1].split('</details>', 1)[0]
+                self.assertIn('Recorded investment operations by month', table)
+                self.assertIn(f'<td>{int(flow) / 100:.2f}</td>'.replace('.', ','), table)
                 details_url = response.context['flow_selection']['points'][-1]['details'][2]
                 details = self.client.get(details_url)
                 self.assertEqual(details.status_code, 200)

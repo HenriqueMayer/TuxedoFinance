@@ -25,13 +25,10 @@ else
     local_db_fingerprint='missing'
 fi
 
-# A public synthetic capture must never inherit a live provider or private vault.
+# Discard retired provider settings inherited from older installations.
 for preview_assistant_setting in ${!ASSISTANT_@}; do
     unset "$preview_assistant_setting"
 done
-export ASSISTANT_OPENAI_AUTH_ENABLED=False ASSISTANT_OPENAI_INFERENCE_ENABLED=False
-export ASSISTANT_PRIVATE_DIR="$data_dir/assistant-private"
-export ASSISTANT_OPENAI_CALLBACK_URL=http://127.0.0.1:8000/assistant/connections/callback/
 export TUXEDO_DATA_DIR="$data_dir"
 export TUXEDO_ENV_FILE=/dev/null
 export DJANGO_SETTINGS_MODULE=core.settings

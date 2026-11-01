@@ -7,10 +7,18 @@ and project versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- Remove the product assistant, floating chat control, conversation/export pages, OAuth connection, subscription inference and financial tools. Retain six declarative models and historical migrations for existing-data compatibility; preserve databases, vault/environment files and backups without external permission revocation. The fifteen development-agent profiles remain repository tooling.
+
 ### Changed
 
 - Pin frontend tooling to the patched Node.js 22.23.4 baseline through `.nvmrc` and share it across application and Docker CI validation.
-- Reimagine the bilingual preview as an editorial product presentation with sharp HTML/SVG workspace examples, searchable fictional transactions and three guided assistant conversations, including a separate illustrative confirmation step.
+- Reimagine the bilingual preview as an editorial product presentation with sharp HTML/SVG workspace examples, searchable fictional transactions and six financial workspaces; remove the retired assistant examples.
+- Cash plan: open results with a summary (available money at plan end, lowest known daily cash, first shortage, months needing attention); make the localized month table the primary result, shown as labelled cards on phones; replace the month selector and dashed lines with month-end bars; rename the monthly target to Monthly spending (card invoices plus spending without a card).
+- Cash plan: start with the following month after a month-end cutoff, while saved snapshots keep their layout; recapture a changed period directly for a new plan without hypotheses; show the capture date of older saved plans with a Check for changes action; move category budgets to the Budgets section, redirecting older `?month=` bookmarks.
+- Cash plan: submit a signed reference to a short-lived private `CashCapture` row instead of the serialized source snapshot (additive migration `sandbox.0003`), and load owned instruments once per capture.
+- Transactions: carry the effect-review link in the single save confirmation, place the effect preview after the primary actions and state when a duplicated source was split. Show the effect automatically, without saving, for credit-card purchases, installments and monthly recurrences.
 
 ### Fixed
 

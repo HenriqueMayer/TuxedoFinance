@@ -52,7 +52,10 @@ docs/media/*.mp4
 .env
 
 # Other (development-only documents, intentionally kept out of the public repo)
-.codex
+/.agents/*
+!/.agents/agents/
+/.agents/agents/*
+!/.agents/agents/tuxedo_*.toml
 .opencode
 project_review.md
 RELEASE_PLAN.md

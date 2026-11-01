@@ -9,7 +9,6 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from assistant.context import ScopeError, normalize_location
 from banking.models import Bank, BankAccount, BankMovement, CreditCard, LoyaltyProgram
 
 
@@ -57,12 +56,11 @@ class AccountPresentationTests(TestCase):
                 self.assertEqual([item['label'] for item in response.context['APP_SECTIONS']
                                   if item['active']], [label])
 
-    def test_assistant_accepts_owned_loyalty_pages_and_validates_history_owner(self):
-        overview = reverse('banking:programs') + '?q=Travel'
-        history = reverse('banking:program_entries', args=[self.program.pk]) + '?q=Award&page=2'
-        self.assertEqual(normalize_location(self.user, overview)['location'], overview)
-        self.assertEqual(normalize_location(self.user, history)['location'],
-            reverse('banking:program_entries', args=[self.program.pk]) + '?page=2&q=Award')
+    def test_loyalty_history_requires_its_owner(self):
+        history = reverse('banking:program_entries', args=[self.program.pk])
+        self.assertEqual(self.client.get(history).status_code, 200)
         other = get_user_model().objects.create_user('other-account-presentation')
-        with self.assertRaises(ScopeError):
-            normalize_location(other, history)
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(history).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(history).status_code, 302)

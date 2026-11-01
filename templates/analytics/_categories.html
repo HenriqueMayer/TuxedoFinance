@@ -10,6 +10,8 @@
                     </div>
                 </div>
                 {% if expense_categories %}
+                    <p class="subtle-copy">{% if is_future_month %}{% translate 'Planned for this month' %}{% elif is_current_month %}{% translate 'Recorded through today' %}{% else %}{% translate 'Recorded in this month' %}{% endif %} · {{ CURRENCY_CODE }}</p>
+                    <p class="subtle-copy">{% translate 'Bars and percentages show each category’s share of positive category totals. Amounts remain net of category credits.' %}</p>
                     {% comment %}One readable ledger column keeps category names and exact values legible inside the already split workspace layout.{% endcomment %}
                     <div data-chart-selection><ol data-selection-surface class="mt-5 grid gap-3">
                         {% for category in expense_categories %}
@@ -24,6 +26,19 @@
                             </li>
                         {% endfor %}
                     </ol>{% include 'partials/chart_selection.html' with selection=category_selection %}</div>
+                    {% if expense_categories_other %}
+                    <div class="category-remainder">
+                        <div class="home-category-line text-sm"><span class="home-category-label">{% blocktranslate with count=expense_categories_other.count %}Other categories ({{ count }}){% endblocktranslate %}</span><span class="home-category-value">{{ CURRENCY_SYMBOL }} {{ expense_categories_other.total|floatformat:2 }} · {{ expense_categories_other.share|floatformat:1 }}%</span></div>
+                        <div class="category-remainder-track" aria-hidden="true"><span style="width:{{ expense_categories_other.share|unlocalize }}%"></span></div>
+                    </div>
+                    {% endif %}
+                    <p class="subtle-copy">{% translate 'Net category total' %}: {{ CURRENCY_SYMBOL }} {{ expense_category_total|floatformat:2 }}. {% if expense_category_credit_total < 0 %}{% translate 'Negative category totals (credits)' %}: {{ CURRENCY_SYMBOL }} {{ expense_category_credit_total|floatformat:2 }}.{% endif %}</p>
+                    <details id="category-data-table" class="explanation-disclosure chart-data-disclosure"><summary>{% translate 'View chart data' %}</summary>
+                        <div class="chart-data-scroll" tabindex="0" role="region" aria-label="{% translate 'Category expense data' %}"><table class="chart-data-table"><caption>{% translate 'Category amounts and positive-total shares' %} · {{ CURRENCY_CODE }}</caption><thead><tr><th scope="col">{% translate 'Category' %}</th><th scope="col">{% translate 'Net spending' %}</th><th scope="col">{% translate 'Share of positive totals' %}</th></tr></thead><tbody>
+                        {% for row in expense_categories %}<tr><th scope="row">{{ row.name }}</th><td>{{ row.total|floatformat:2 }}</td><td>{% if expense_category_positive_total %}{{ row.share|floatformat:1 }}%{% else %}—{% endif %}</td></tr>{% endfor %}
+                        {% if expense_categories_other %}<tr><th scope="row">{% translate 'Other categories' %}</th><td>{{ expense_categories_other.total|floatformat:2 }}</td><td>{% if expense_category_positive_total %}{{ expense_categories_other.share|floatformat:1 }}%{% else %}—{% endif %}</td></tr>{% endif %}
+                        </tbody><tfoot><tr><th scope="row">{% translate 'Net category total' %}</th><td>{{ expense_category_total|floatformat:2 }}</td><td></td></tr></tfoot></table></div>
+                    </details>
                 {% else %}
                     <div class="mt-5 text-sm text-forest/70 dark:text-night-muted">
                         {% if is_future_month %}{% translate "No categorized expenses are planned for this month." %}

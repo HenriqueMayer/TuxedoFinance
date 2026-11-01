@@ -52,7 +52,7 @@ from .loyalty import (
     RewardRedemptionCreateView,
     RewardRedemptionUpdateView,
 )
-from .transfers import BankTransferCreateView
+from .transfers import BankTransferCreateView, BankTransferUpdateView, BankTransferDeleteView
 from .exchange_rates import (
     ExchangeRateListView,
     ExchangeRateFormMixin,
@@ -71,6 +71,8 @@ __all__ = [
     'BankDetailView',
     'BankListView',
     'BankTransferCreateView',
+    'BankTransferUpdateView',
+    'BankTransferDeleteView',
     'BankUpdateView',
     'CreditCardCreateView',
     'CreditCardDeleteView',

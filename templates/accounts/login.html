@@ -21,13 +21,7 @@ a non-field error (PRD 3.3.2); valid credentials redirect to `next` or
     <form method="post" hx-boost="false" class="workspace-form surface-panel space-y-5" novalidate>
         {% csrf_token %}
 
-        {% if form.non_field_errors %}
-            <div class="space-y-1.5" role="alert">
-                {% for error in form.non_field_errors %}
-                    <p class="text-sm text-expense dark:text-expense-light">{{ error }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
+        {% include 'partials/form_error_summary.html' with form=form %}
 
         {% include 'partials/form_field.html' with field=form.username %}
         {% include 'partials/form_field.html' with field=form.password %}

@@ -40,11 +40,11 @@ a release **v1.0.0**.
 | **Planejar** | Definir limites mensais por categoria, reservar saldos existentes para metas, comparar cenários de salário/rendimento e conferir alertas locais. |
 | **Análises** | Explorar gráficos financeiros e de investimentos, despesas por categoria, atividade por conta/cartão e projeções de fluxo. |
 
-O [assistente Tuxedo](docs/apps/assistant.md) opcional pode consultar suas finanças
-salvas, simular cenários e preparar as alterações disponíveis para sua confirmação.
-A conexão com o ChatGPT vem desativada. Quando habilitada, registros relevantes e
-o histórico necessário da conversa são enviados à OpenAI. O Open Finance permanece
-no [roadmap](docs/roadmap.md#personal-open-finance-study).
+O assistente do produto e sua conexão com o ChatGPT foram removidos do código
+atual. Os registros locais e arquivos de credenciais existentes são preservados;
+a remoção não revoga permissões externas. Consulte o
+[limite de preservação dos dados](docs/operations.md#assistant-data-and-integrations).
+O Open Finance permanece no [roadmap](docs/roadmap.md#personal-open-finance-study).
 
 <a id="-instalação-inicial"></a>
 

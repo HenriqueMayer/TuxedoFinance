@@ -106,6 +106,25 @@ the historical conversion even if the current rate later changes. The transfer
 is classified as `TRANSFER`, never as income or expense, and is excluded from
 cash-flow KPIs.
 
+### Correcting own transfers
+
+`update_transfer` and `delete_transfer` lock the owned source and both legs and
+commit atomically. Editing financial fields revalidates both accounts, dates
+and same-currency conservation, updates both movements and replaces FX evidence.
+Editing notes alone retains FX evidence. Deletion reverses both movements.
+Inconsistent pairs, cross-owner legacy evidence and imported provenance or
+matched statement movements block correction; resolve the original import or
+reconciliation first. The account movement menu links to explicit edit/delete
+pages. A native Preview financial effect shows the two sides without writing;
+a successful creation links to its recorded transfer for review.
+
+Financial Admin screens without complete canonical hooks are inspection-only:
+add/change/delete permissions and bulk actions are disabled server-side, even
+for superusers and crafted POSTs. Invoice credits retain their canonical service,
+with immutable existing owner and atomic bulk deletion. Django user/group/
+permission administration remains available. Preference ownership is immutable
+when editing an existing preference.
+
 ## Cards and invoices
 
 Both `DebitCard` and `CreditCard` belong to one `BankAccount`. A credit card also

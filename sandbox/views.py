@@ -261,6 +261,9 @@ def simulation(request):
 @login_required
 def draft_detail(request, pk):
     draft = get_object_or_404(ScenarioDraft, user=request.user, pk=pk)
+    if draft.kind == ScenarioDraft.Kind.CASH_FLOW:
+        from planning.cash_views import workspace
+        return workspace(request, pk=draft.pk)
     return _workspace(request, draft.kind, draft)
 
 
@@ -297,6 +300,15 @@ def compare(request):
         if not pk.isdigit():
             continue
         draft = get_object_or_404(ScenarioDraft, user=request.user, pk=pk)
+        if draft.kind == ScenarioDraft.Kind.CASH_FLOW:
+            from sandbox.cash_flow import calculate_cash_flow
+            try:
+                result = calculate_cash_flow(draft.payload['snapshot'], draft.payload['adjustments'])
+            except (ValidationError, KeyError):
+                result = None
+            snapshot = draft.payload.get('snapshot', {})
+            scenarios.append({'draft':draft, 'result':result, 'currency':snapshot.get('currency'), 'month':snapshot.get('cutoff'), 'months':snapshot.get('months'), 'initial':snapshot.get('opening_balance')})
+            continue
         data = _data_from_payload(draft.payload)
         form = (SalarySandboxForm if draft.kind == 'budget' else YieldSimulationForm)(data=data)
         if draft.kind == 'budget':

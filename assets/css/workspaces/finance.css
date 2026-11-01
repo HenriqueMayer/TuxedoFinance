@@ -115,6 +115,9 @@ html:has(.finance-workspace) { scrollbar-gutter:stable; }
 .planning-sections { overflow-x:auto; flex-wrap:nowrap; }
 .planning-sections > a { flex-shrink:0; min-width:2.75rem; min-height:2.75rem; }
 .finance-workspace .planning-sections { margin-bottom:1.5rem; }
+/* Five Plan sections do not fit one narrow row. Wrap them instead of hiding
+   later tabs behind horizontal scrolling. */
+@media (max-width:479px) { .planning-sections { flex-wrap:wrap; overflow-x:visible; } }
 .simulation-sections { overflow-x:auto; flex-wrap:nowrap; }
 .simulation-sections > a { flex-shrink:0; min-width:2.75rem; min-height:2.75rem; }
 .monthly-period { margin-bottom:.625rem; font-size:.75rem; font-weight:600; color:rgb(26 46 38 / .65); }

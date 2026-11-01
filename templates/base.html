@@ -42,6 +42,7 @@ class. The generated asset avoids browser-side recompilation during navigation.
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="tuxedo-assets" content="{% asset_revision %}">
+    <meta name="tuxedo-shell" content="{% if request.user.is_authenticated %}private{% else %}public{% endif %}">
     <meta name="htmx-config" content='{"historyRestoreAsHxRequest":false}'>
     <title>{% block title %}Tuxedo Finance{% endblock %}</title>
     <link rel="icon" type="image/x-icon" href="{% static 'brand/favicon.ico' %}">
@@ -75,25 +76,28 @@ class. The generated asset avoids browser-side recompilation during navigation.
     <script src="{% asset 'js/vendor/htmx.min.js' %}" defer></script>
     <script src="{% asset 'js/runtime-assets.js' %}" defer></script>
     <script src="{% asset 'js/forms.js' %}"></script>
+    {% if request.user.is_authenticated %}
     <script src="{% asset 'js/money-input.js' %}" defer></script>
     <script src="{% asset 'js/category-allocation.js' %}" defer></script>
     <script src="{% asset 'js/preferred-dates.js' %}" defer></script>
     <script src="{% asset 'js/date-picker.js' %}" defer></script>
+    {% endif %}
     <script src="{% asset 'js/help-popovers.js' %}" defer></script>
     <script src="{% asset 'js/theme.js' %}" defer></script>
     <script src="{% asset 'js/project-menu.js' %}" defer></script>
     <script src="{% asset 'js/mobile-menu.js' %}" defer></script>
+    {% if request.user.is_authenticated %}
     <script src="{% asset 'js/nav-disclosures.js' %}" defer></script>
+    {% endif %}
     <script src="{% asset 'js/navigation.js' %}" defer></script>
     <script src="{% asset 'js/previous-workspace.js' %}" defer></script>
+    {% if request.user.is_authenticated %}
     <script src="{% asset 'js/live-filters.js' %}" defer></script>
     <script src="{% asset 'js/month-filter.js' %}" defer></script>
     <script src="{% asset 'js/chart-selection.js' %}" defer></script>
     <script src="{% asset 'js/analytics-navigation.js' %}" defer></script>
     <script src="{% asset 'js/bank-colors.js' %}" defer></script>
-    <script src="{% asset 'js/assistant.js' %}" defer></script>
-    <script src="{% asset 'js/assistant-markdown.js' %}" defer></script>
-    <script src="{% asset 'js/assistant-chat.js' %}" defer></script>
+    {% endif %}
 </head>
 {% comment %}History keeps URLs, but never financial HTML or account forms.
 Back/Forward must reauthorize against the current session before restoring the
@@ -121,7 +125,6 @@ including when JavaScript is disabled.{% endcomment %}
     {% if request.user.is_authenticated %}{% include 'partials/app_bottom_navigation.html' %}{% endif %}
     {% include 'partials/form_ui_strings.html' %}
     {% if request.user.is_authenticated %}{% include 'partials/departure_confirm.html' %}{% endif %}
-    {% if assistant_available %}{% include 'assistant/_dock.html' %}{% endif %}
 
     {% block extra_js %}{% endblock %}
 </body>

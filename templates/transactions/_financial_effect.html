@@ -1,0 +1,25 @@
+{% load i18n %}
+<section class="financial-effect" aria-labelledby="financial-effect-title" data-financial-effect>
+    <h2 id="financial-effect-title" class="section-title">{% translate 'Financial effect' %}</h2>
+    {% if effect %}
+    <dl class="financial-effect-values">
+        <div><dt>{% translate 'Amount' %}</dt><dd>{{ effect.currency }} {{ effect.item.amount|floatformat:2 }}</dd></div>
+        <div><dt>{% translate 'Transaction date' %}</dt><dd>{{ effect.item.date|date:USER_DATE_FORMAT }}</dd></div>
+        <div><dt>{% translate 'Payment instrument' %}</dt><dd>{{ effect.item.payment_name }}</dd></div>
+        {% if effect.item.is_credit_card %}
+        <div><dt>{% translate 'First tracked reference month' %}</dt><dd>{{ effect.billed_month|date:'F Y' }}</dd></div>
+        <div><dt>{% translate 'First tracked invoice due date' %}</dt><dd>{{ effect.payment_date|date:USER_DATE_FORMAT }}</dd></div>
+        {% endif %}
+    </dl>
+    {% if effect.item.is_credit_card %}<p>{% translate 'This purchase changes invoice spending and debt. Bank cash changes only at invoice settlement, according to each invoice’s recorded automatic or confirmed-payment mode. Recording it does not pay the bank.' %}</p>
+    {% elif effect.item.transaction_type == 'INCOME' %}<p>{% translate 'This income increases the selected account’s cash on its transaction date. Future dates remain planned until effective.' %}</p>
+    {% else %}<p>{% translate 'This expense reduces the selected account’s cash on its transaction date. Future dates remain planned until effective.' %}</p>{% endif %}
+    {% if effect_is_preview %}<p>{% translate 'This preview does not save a transaction or make a payment. Save validates the entry again before recording it.' %}</p>{% endif %}
+    {% if effect.item.is_fixed %}<p>{% translate 'This is a monthly recurring source. Its recorded amount repeats through the selected end month, or continues without a fixed end.' %}</p>{% endif %}
+    {% if effect.item.is_installment_plan %}<p>{% blocktranslate with count=effect.item.installments first=effect.item.installment_start %}The full purchase is divided into {{ count }} installments. Tracking starts at installment {{ first }}; earlier installments stay outside local balances.{% endblocktranslate %}</p>{% endif %}
+    {% else %}
+    {% if effect_incomplete %}<p class="subtle-copy">{% translate 'Complete the amount, date and payment instrument to see the effect.' %}</p>{% endif %}
+    <p class="subtle-copy">{% translate 'Account and PIX entries affect cash on their date. Credit purchases affect invoices first; payment affects cash later.' %}</p>
+    {% endif %}
+
+</section>

@@ -1,10 +1,10 @@
 # PRD — Tuxedo Finance
 
-**Status:** Approved baseline, local-finance evolution and gated assistant with reviewed local actions
+**Status:** Approved local-finance scope; product assistant removed on 2026-11-01
 
-**Release version:** 0.11.0
-**Release decision:** The owner explicitly authorized committing the completed work, merging into `main` and publishing the Docker release on 2026-10-21. Exact-revision checks and distribution status are recorded in [release PR #36](https://github.com/HenriqueMayer/TuxedoFinance/pull/36); this authorization does not mark unperformed manual acceptance complete or reopen gated interfaces and deferred integrations.
-**Previous upgrade baseline:** 0.10.0
+**Source version:** Canonical value in [`pyproject.toml`](../pyproject.toml), following the [version contract](versioning.md#source-of-truth)
+**Historical release evidence:** The 2026-10-21 release decision and exact-revision checks remain in [release PR #36](https://github.com/HenriqueMayer/TuxedoFinance/pull/36). Historical authorization does not authorize later commits/publication, complete unperformed manual acceptance or reopen gated interfaces.
+**Upgrade baselines:** Recorded by the [release workflow](versioning.md#container-releases), preserving supported installations
 **Migration policy:** Preserve released installations through incremental migrations
 **Product:** Django personal finance tracker
 
@@ -15,12 +15,14 @@ release adds banks, currency-specific accounts, an authoritative movement
 ledger, PIX, debit and credit cards, card invoices and loyalty points.
 Per-user multicurrency preferences and retained historical conversion evidence
 are implemented. Investments remain separate while sharing banks and bank
-accounts for providers and cash settlement. The authenticated planning workspace
-combines a gross-salary monthly plan, existing expense forecasts, optional
-private drafts and contribution/yield simulations. Monthly cash
-pots and optional account reserves make money available for planning explicit.
+accounts for providers and cash settlement. Plan opens a monthly cash worksheet
+using captured owned financial data and explicit hypothetical adjustments.
+Category budgets, backed goals, gross-salary tools and contribution/yield
+simulations remain distinct workflows. Private drafts retain their captured
+evidence until a reviewed source update. Monthly cash pots and optional account
+reserves make money available for planning explicit.
 
-Version 0.11.0 adds exact category splits, operational budgets,
+The current implementation includes exact category splits, operational budgets,
 goals backed by existing cash, deterministic local review signals, optional
 manual card payment confirmation, native invoice credits, dated openings,
 weighted investment cost and local price observations. CSV/OFX statement
@@ -29,36 +31,21 @@ remain paused. The implementation preserves the local installation and default
 automatic settlement.
 No external bank/broker integration is enabled by this release scope.
 
-The assistant foundation adds private local conversations,
-a persistent utility panel/native page, bounded owned consultations, canonical
-monthly simulations, safe Markdown and conversation/message exports.
-The implemented [OpenAI authorization preparation](apps/assistant.md#openai-authorization-preparation)
-adds default-disabled account settings, an OAuth lifecycle and an encrypted
-credential vault linked to the Django user. It preserves local login and has
-independent default-off authorization/inference gates and no paid fallback.
-Six supported local changes require separate owner/session-bound review
-confirmation; there is no real payment, bank transfer or unattended execution.
-The gated catalogue and streaming path is implemented for the linked ChatGPT
-account; model availability depends on that account and explicit model choice.
-The [native sign-in](reviews/assistant-native-sign-in-2026-10-19.md),
-[streaming](reviews/assistant-streaming-2026-10-19.md) and
-[tool-response](reviews/assistant-tool-response-2026-10-20.md) reviews retain
-their dated, bounded evidence. They do not establish general model access,
-financial-answer quality, Docker live integration, refresh/revocation or
-deployment eligibility, and do not authorize further provider calls.
+The product assistant, floating chat control, history/export pages, OAuth
+connection, subscription inference and assistant financial tools have been
+removed. Six declarative models and their historical migrations remain only
+for compatibility with existing installations. Database rows, vault material,
+environment files and backups are preserved; removal does not revoke external
+permissions. The [former guide](apps/assistant.md) and dated reviews are
+historical references, not an activation path. The fifteen
+[development roles](development-agents.md) remain repository tooling.
+
 The broader personal Open Finance study remains research. The
 [Inter bill pilot](open-finance-pilot.md) provides an explicit operator-only read
 command with daily private observations; it does not synchronize the ledger or
 enable a product connection screen. Real pilot setup remains paused in the
-[roadmap](roadmap.md#personal-open-finance-study).
-
-The assistant's identity is **Tuxedo, your financial assistant** (**Tuxedo, o seu
-assistente financeiro** in Brazilian Portuguese). Versioned
-[financial premises](assistant/financial-premises.md) guide personal-finance
-explanations, evidence and planning. The current runtime has no Internet
-browsing/news tool and does not inherit development-environment plugins.
-Future external research needs its own source, privacy, subscription and
-validation boundary; instructions alone do not enable it.
+[roadmap](roadmap.md#personal-open-finance-study). The current product has no
+Internet browsing/news tool or model-provider connection.
 
 The product remains a lean Django full-stack application: native authentication,
 SQLite, Django Template Language, TailwindCSS, server-rendered charts and narrow
@@ -72,18 +59,22 @@ implementation; they are not all navigation destinations or published features.
 | Surface | Current source-checkout status |
 |---|---|
 | Home | Operational planning availability, month indicators, accounts, outstanding invoices and financial entry actions. Analytical charts have their own Analytics destination. |
-| Transactions | Income/expense consultation and entry, exact category splits, recurrence/installments and the Categories section; confirmed-import provenance remains readable. |
+| Transactions | Income/expense consultation and entry, exact category splits, recurrence/installments, deliberate duplication, repeated entry and effect review; the Categories section and confirmed-import provenance remain available. |
 | Accounts | Accounts, Invoices, Loyalty and Exchange rates. Institution artwork, title-bar Minimize and distinct account surfaces retain their own actions; card invoices include native credits and preserved automatic/confirmed payment rules. |
 | Investments | My investments, History, Prices and Setup. Each owned product/asset position can have an independent curated emoji; this appearance does not assign a purpose, change holdings or reserve cash. |
-| Plan | This month, Goals, Simulations and Alerts. Salary, Yield and Saved drafts remain inside Simulations; budgets, backed reservations and private scenarios keep separate meanings. |
+| Plan | Cash flow, Budgets, Goals, Simulations and Alerts. Cash flow combines captured bank-cash evidence and hypothetical adjustments; Budgets retains the previous monthly outlook. Salary, Yield and Saved drafts remain inside Simulations; limits, backed reservations and private scenarios keep separate meanings. |
 | Analytics | Finances and Investments gather the existing charts and six-month financial outlook, preserving independent filters and calculations. |
 | Local statement operations (FR34) | Paused: upload, mapping, review, confirmation and undo are gated on GET/POST. Owned confirmed/undone provenance remains read-only. |
 | Dated net-worth interface (FR38) | Paused: old screen requests return to Home; calculations and source data remain available to their existing consumers. |
-| Assistant foundation (FR39) | Owned local conversations, targeted default financial reads and canonical simulations; persistent changes require reviewed user confirmation. |
-| OpenAI authorization preparation (FR40) | ChatGPT-only account settings, OAuth lifecycle and encrypted vault; authorization defaults off independently of inference. No paid API-key or automatic provider fallback. |
-| Gated streaming chat (FR41) | Implemented selected-account model catalogue, explicit model choice, SSE/native submission, cancellation and local run history; inference independently defaults off. Live model access/allowance and output quality are not established by code or synthetic tests. |
+| Assistant foundation (FR39) | Removed; former chat, consultations, simulations and proposal tools are unavailable. Historical schema is retained only for compatibility. |
+| OpenAI authorization preparation (FR40) | Removed; no connection settings, OAuth callback or token access. Existing local vault files are preserved without external revocation. |
+| Streaming chat (FR41) | Removed; no subscription inference, model selection, streaming or provider transport. |
 | Personal Open Finance | Broader PF 6–8-hour aggregation remains research. The daily Inter bill probe is an operator-only command whose real setup is paused; live personal-proxy bill coverage remains unverified. It makes no application database queries or ledger writes. No payment initiation, automatic import or unattended synchronization. |
 
+The [operation catalogue](operation-catalog.md) maps user actions to their
+financial effects, implementation owners and test families. The
+[development role catalogue](development-agents.md) coordinates work on those
+capabilities without enabling runtime agents in the application.
 The [roadmap](roadmap.md) records paused/future work, the
 [interface map](interface-map.md) records current screens, and the
 [owning app guides](README.md#per-app-reference) define current service behavior.
@@ -104,7 +95,7 @@ equal heights or change financial calculations, fields or 44px actions.
 | G4 | Multicurrency reporting | Preserve currency-specific account data with per-user reporting and historical FX evidence. |
 | G5 | Connect cash and investments safely | Required bank source/destination without merging the ledgers. |
 | G6 | Track loyalty value and cost | Editable points entries and complete redemption/IOF details. |
-| G7 | Support isolated planning | Estimate CLT take-home pay from gross salary, compare it with the selected month's expenses and optionally save private scenarios without changing financial records. |
+| G7 | Support isolated planning | Compare captured bank cash with hypothetical net income, spending and reserves across months; retain separate salary/yield tools and explicit private draft saving without financial posting. |
 | G8 | Support daily personal decisions | Review category limits, explicitly reserved goals and local evidence without inventing money or automatically correcting records. |
 | G9 | Import settlement evidence safely | Match or create canonical cash sources only after explicit review, preserving recurring, installment, transfer and invoice semantics. |
 | G10 | Explain dated wealth and investment results | Separate weighted cost, local valuation, incurred debt, card credit and incomplete baseline/FX evidence. |
@@ -148,19 +139,6 @@ equal heights or change financial calculations, fields or 44px actions.
 - Dated-wealth read models including full incurred installment debt and retained
   card credits, without treating forecasts or goal earmarks as new assets; the
   dedicated net-worth interface remains paused.
-- Local owner-scoped assistant conversations, signed expiring route context and
-  targeted financial consultations, safe Markdown and private history exports,
-  with explicit unavailable-provider behavior.
-- Explicitly gated account-model selection and streaming/native responses, with
-  optional model-compatible effort, saved preferences, cancellation and
-  idempotent local run history. With either gate off, no external model request
-  occurs. Connected requests send only bounded history and relevant owned evidence.
-- Canonical monthly simulations without saving and six separately confirmed local
-  changes: transaction creation/categorization/editing/deletion, goal creation and
-  category-budget creation. No model-side confirmation or unattended execution.
-- Default-disabled, owner-scoped ChatGPT account settings, OAuth lifecycle and
-  encrypted private vault preparation, with isolated synthetic coverage and
-  owner-approved native authorization validation within its dated evidence limits.
 - A public-source personal Open Finance feasibility study for Nubank, Banco Inter
   and Mercado Pago, covering 6–8-hour collection and source-preserving reconciliation.
 - An operator-only free personal Meu Pluggy Inter bill pilot: explicit offline/live
@@ -174,10 +152,9 @@ equal heights or change financial calculations, fields or 44px actions.
 - Automatic Open Finance/bank ledger synchronization, payment initiation, broker/
   issuer APIs and broader cloud financial processing. The explicit read-only
   Inter bill pilot is the scoped exception; research does not enable other integrations.
-- Broader deployment/program eligibility guarantees, Docker real OAuth, model
-  access/limits or live response-quality guarantees, real refresh/revocation validation,
-  real payments/transfers, unattended automation and automatic paid-provider fallback
-  in this delivery. Live authorization still requires the owner's approval.
+- Reintroducing a product assistant, provider inference, OAuth, real payments or
+  unattended financial automation. Retained historical schema does not enable
+  these workflows.
 - Market-price, FX or loyalty-provider feeds; local prices and rates are manual.
 - Tax-lot/tax reporting, automatic investment accrual and annualized,
   time-weighted or money-weighted return inference from incomplete evidence.
@@ -229,9 +206,11 @@ equal heights or change financial calculations, fields or 44px actions.
 | FR36 | Dated openings | Require dates for new nonzero account/asset openings, include known openings only from their date and disclose migrated unknown baselines without inventing history. |
 | FR37 | Investment results | Replay weighted cost per product/asset after valid edits/deletion, preserve yield entry values and actual cash, and apply only explicitly declared asset-currency fees. Local quotes expose valuation and missing-price cost fallbacks. |
 | FR38 | Dated wealth | Retain read models composing dated cash/positions, incurred card debt including future installments, and card credits; exclude future recurring occurrences, duplicated settlements and goal earmarks. The dedicated interface is paused and old routes return to Home. |
-| FR39 | Local assistant foundation | Persist owned conversations; minimize signed route metadata and enable bounded owner-scoped application consultations by default, preserving cutoff/native currency/warnings. Simulations calculate without saving; persistent writes require a separate review confirmation. |
-| FR40 | Gated account authorization preparation | Prepare owner/session-bound ChatGPT linking, account selection and encrypted credentials; authorization defaults off and requires owner approval, independently of inference. |
-| FR41 | Gated selected-model chat | Require both gates, an eligible owned selected connection and validated catalogue model choice; support streaming, cancellation, bounded native fallback, idempotent local history and bounded read/simulation/proposal tools. No model-side confirmation or paid fallback. |
+| FR39 | Retired assistant foundation | Removed from the product. Preserve historical schema and data without exposing chat, financial consultations or proposal execution. |
+| FR40 | Retired provider authorization | Removed from the product. Preserve existing vault/environment files without using credentials or implying external revocation. |
+| FR41 | Retired streaming inference | Removed from the product. No model catalogue, subscription transport, streaming or activation setting remains. |
+| FR42 | Captured monthly cash planning | Calculate bounded monthly bank-cash and available-money scenarios from owner-bound captured sources, net income, expenses, monthly spending (card invoices plus spending without a card) and reserve additions. Preserve dated versus undated evidence, explicit source acceptance, missing FX and stale-draft conflicts; only explicit Save persists a private draft. |
+| FR43 | Recording and effect review | Save-and-continue retains only compatible context; duplication requires an explicitly entered date and payment instrument without copying generated/provenance links. Validated native transaction, investment-operation and transfer previews have no financial writes; saved-source review remains available. |
 
 ## 5. Domain Rules
 
@@ -329,6 +308,20 @@ serve explicitly labeled current or selected-date valuations elsewhere.
 
 ### 5.7 Planning sandbox
 
+- Cash flow uses selected owned bank accounts and captured dated sources over
+  one to twelve months. Net-income installments, extra expenses and reserve
+  additions are hypothetical. Cash, consumption and available money retain
+  separate meanings; targets and earmarks do not become real payments.
+- A monthly consumption target supplies no payment dates, including when its
+  value equals the baseline or zero. The daily minimum is not
+  presented as reliable while an undated target is applied. Confirmed payments outside
+  a historical horizon do not reduce earlier cash or erase its open obligation.
+- Source updates show a comparison for explicit acceptance. Captured FX and
+  source identity remain stable while editing assumptions; incomplete evidence
+  is labeled. Reopening a draft does not silently refresh it, and stale versions
+  cannot overwrite a newer saved plan. The [Planning guide](apps/planning.md)
+  owns the detailed cash-flow contract.
+
 - Salary planning derives ordinary monthly CLT net pay from the entered gross
   salary and payroll parameters, then deducts the selected month's existing
   expense forecast and additional BRL or gross-salary-percentage expenses. The
@@ -337,15 +330,14 @@ serve explicitly labeled current or selected-date valuations elsewhere.
   not interpreted as zero or a valid completed plan.
 - Scenarios are saved only through an explicit action, never by autosave or a
   background request. They do not create or modify financial ledger entries.
-- New month forecasts use the economic reference month, including card
+- Salary-tool expense forecasts use the economic reference month, including card
   installments and recurrences; invoice settlement is not another expense.
   Saved legacy drafts retain their captured payment-month basis until explicit
   recalculation. Opening or comparing a draft does not silently rewrite it.
 - Monthly contribution/yield simulations accept editable amounts and rates and
   display their assumptions. External price/history feeds and execution of
-  financial operations remain outside this calculation flow. A connected
-  assistant can request the canonical monthly simulation through its bounded
-  tools; the result is calculated without saving a scenario or financial record.
+  financial operations remain outside this calculation flow. Calculations do not
+  save a scenario or financial record without the separate explicit save action.
 
 ### 5.8 Operational limits, goals and signals
 
@@ -379,40 +371,22 @@ These retained service rules do not reopen the paused operation interface.
 
 ### 5.10 Assistant and external-integration boundaries
 
-- Django authentication and current record ownership remain authoritative.
-  Conversation UUIDs, client route values and model text do not grant access.
-- Current-page context is server-built from a signed, expiring owner-bound
-  allowlist scope. Bounded financial tools may consult other supported owned
-  workspaces when needed for the question; they do not send the full database
-  indiscriminately. Neither route context nor tools scrape unsent forms.
-- With either provider gate off, message submission fails without a fake saved
-  exchange or external model call. Eligible explicit submissions retain their
-  local user input, terminal run state and bounded completed/partial output.
-  Local history remains until explicit deletion and is covered
-  by the installation's ordinary database/backup responsibilities.
-- Simulations perform calculations without saving. Proposed persistent actions
-  save nothing until the separate owner/session-bound review POST. The
-  [confirmed action workflow](assistant/actions.md) exposes exactly six local
-  changes: `transaction.create`, `transaction.categorize`, `transaction.update`,
-  `transaction.delete`, `goal.create` and `budget.create`, using canonical
-  services and fresh state checks. Model text cannot confirm; payments,
-  transfers, imports, bank connections, alert activation and unattended
-  financial writes are not assistant actions.
-- The [prepared ChatGPT authorization lifecycle](apps/assistant.md#openai-authorization-preparation)
-  links accounts to the Django user, keeps credentials in the private encrypted
-  vault and requires the original session's final confirmation. Default-disabled
-  real authorization and model use remain separate gates. ChatGPT is the only
-  connected provider; no paid API-key or automatic provider fallback is exposed.
-  The [native observation](reviews/assistant-native-sign-in-2026-10-19.md)
-  covered an owner-approved account link using process-only opt-in, with `.env`
-  unchanged and no model request or financial export. It does not establish
-  other deployments, model access/limits, streaming or real refresh/revocation.
+- The product assistant is removed. Historical guides and retained database
+  models are not active chat, OAuth, inference or financial-tool capabilities.
+- The compatibility app preserves six models, six historical migrations and
+  the `assistant` label for existing data and user-deletion relationships.
+  It does not read vault tokens. Existing databases, vault/environment files
+  and backups remain intact; removal does not revoke external permissions.
+- Django authentication, source ownership, server validation and explicit
+  application forms continue to govern financial changes.
 - The [Open Finance study](reviews/open-finance-personal-study-2026-10-18.md)
   excludes payment initiation and does not reopen paused statement operations.
-- The [bill pilot](open-finance-pilot.md) keeps credentials in one command's memory
-  and observations in private operator files. Proxy provenance remains human-
-  attested, missing values stay unknown, and reported payments do not establish
-  local paid status. Bank consent and live coverage are not established by mocks.
+- The [bill pilot](open-finance-pilot.md) keeps credentials in one command's
+  memory and observations in private operator files. It does not query or write
+  the application database, enable a product connection screen or schedule
+  unattended collection. Real setup remains paused.
+- The fifteen development-agent profiles remain separate repository tools.
+  They do not grant provider or banking access to the financial application.
 
 ## 6. Data Structure
 
@@ -435,7 +409,7 @@ investments/   # products, assets, position operations and valuation
 planning/      # operational budgets, cash-backed goals and local review signals
 ingestion/     # retained local statement services; operation interface paused
 sandbox/       # private planning drafts and isolated simulations
-assistant/     # local conversations, minimized context, gated authorization and streaming
+assistant/     # retired schema compatibility: six models and historical migrations
 ```
 
 Navigation and financial relationships use the current banking concepts.
@@ -574,17 +548,17 @@ financial history, not an immutable bank statement or return percentage.
 | NFR05 | Precision | Decimal arithmetic only; explicit currency and rounding policy. |
 | NFR06 | Performance | Use scoped related-object loading, bounded folds and owned request-scoped FX reuse; compare projections before writing and retain unchanged IDs/timestamps. SQLite atomic writes remain serialized. |
 | NFR07 | Accessibility | Responsive keyboard-usable server-rendered UI and text status labels. |
-| NFR08 | Simplicity | Native Django patterns; no SPA or external general-purpose API. The narrow authenticated assistant context endpoint remains internal and read-only. |
-| NFR09 | Assistant boundary | Local history and signed context remain owner-scoped; no provider, external inference, execution or paid fallback is silently enabled. |
+| NFR08 | Simplicity | Native Django patterns; no SPA or external general-purpose API. Removed assistant endpoints remain unavailable. |
+| NFR09 | Retired-data boundary | Preserve historical assistant tables, vault/environment files and backups without restoring product access, using tokens or implying external revocation. |
 
 ## 12. Acceptance Criteria
 
-Checked items record retained implementation, not a fresh test run, owner
-acceptance or a claim that every feature shipped in `0.10.0`. Paused or gated
-items below stay unavailable through their ordinary product workflows unless
-their distinct review/authorization conditions are met. Merge and Docker release
-were explicitly authorized on 2026-10-21. Exact-checkout validation and the manual
-walkthrough below retain their own evidence and completion status.
+Checked items record implementation at the noted revision, not a fresh test run
+or owner acceptance. The current delivery-status table governs availability:
+paused features retain their review gates; removed features have no activation
+path. The merge and Docker release authorization recorded on 2026-10-21 applied
+to that earlier release. Exact-checkout validation and the manual walkthrough
+below retain their own evidence and completion status.
 
 - [x] One bank can hold multiple accounts with independent currencies/opening balances.
 - [x] Account balance exactly reconciles to its applicable opening and effective movements.
@@ -635,11 +609,11 @@ walkthrough below retain their own evidence and completion status.
       create no new asset/debt. The dedicated screen remains paused.
 - [x] Unchanged ledger synchronization avoids repeated unchanged writes;
       request-scoped FX reuse preserves missing/captured evidence boundaries.
-- [x] Owner-scoped assistant account settings, OAuth lifecycle and encrypted
-      vault preparation keep real authorization disabled by default; isolated
-      synthetic validation does not silently enable inference.
+- [x] Historical v0.11.0 assistant account/authorization preparation was
+      implemented at that time. The product feature was removed on 2026-11-01;
+      only its schema/migration compatibility and existing private data remain.
 - [x] The current interface separates Analytics from the operational Home and
-      exposes the four Accounts, Investments and Plan sections. Position emoji
+      exposes the Accounts, Investments and Plan sections. Position emoji
       and shared compact summaries are presentation features, not new
       financial metrics or financial writes.
 - [ ] Owner completes the exact-checkout manual acceptance walkthrough on

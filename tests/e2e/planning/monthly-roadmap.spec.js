@@ -33,12 +33,12 @@ for (const theme of ['light', 'dark']) for (const language of ['en', 'pt-br']) f
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
         await page.context().addCookies([{ name: 'django_language', value: language, url: info.project.use.baseURL }]);
         await page.setViewportSize({ width, height: 844 });
-        await page.goto('/planning/');
+        await page.goto('/planning/budgets/');
         await expect(page.locator('html')).toHaveAttribute('lang', language);
         const sections = page.locator('nav[aria-label="' + (language === 'en' ? 'Planning sections' : 'Seções de planejamento') + '"]');
         await expect(sections.getByRole('link')).toHaveText(language === 'en'
-            ? ['This month', 'Goals', 'Simulations', 'Alerts']
-            : ['Este mês', 'Metas', 'Simulações', 'Alertas']);
+            ? ['Cash flow', 'Budgets', 'Goals', 'Simulations', 'Alerts']
+            : ['Fluxo de caixa', 'Orçamentos', 'Metas', 'Simulações', 'Alertas']);
         await expect(page.getByRole('heading', { name: language === 'en' ? 'Plan this month' : 'Planejar este mês', exact: true })).toBeVisible();
         await expect(page.locator('#monthly-results')).toContainText('800,00');
         await expect(page.locator('#budgets')).toContainText('250,00');
@@ -111,7 +111,7 @@ test.describe('native monthly consultation', () => {
     test.use({ javaScriptEnabled: false });
     test('month and goal filters still submit without JavaScript', async ({ page }, info) => {
         const { month } = await seed(page, info);
-        await page.goto('/planning/');
+        await page.goto('/planning/budgets/');
         await expect(page.getByRole('button', { name: 'Show month', exact: true })).toBeVisible();
         await page.locator('#id_month').fill(month);
         await page.getByRole('button', { name: 'Show month', exact: true }).press('Enter');

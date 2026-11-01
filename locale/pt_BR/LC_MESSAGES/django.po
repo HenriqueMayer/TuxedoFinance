@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-21 02:38+0000\n"
+"POT-Creation-Date: 2026-11-01 18:04+0000\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -75,593 +75,6 @@ msgstr "Bem-vindo ao Tuxedo Finance, %(username)s. Sua conta está pronta."
 msgid "Your settings were updated."
 msgstr "Suas configurações foram atualizadas."
 
-#: assistant/action_service.py:239 transactions/forms.py:50
-msgid "Title"
-msgstr "Título"
-
-#: assistant/action_service.py:240 transactions/forms.py:51
-msgid "Amount"
-msgstr "Valor"
-
-#: assistant/action_service.py:241 templates/transactions/list.html:65
-#: templates/transactions/list.html:74 transactions/forms.py:52
-msgid "Transaction type"
-msgstr "Tipo de transação"
-
-#: assistant/action_service.py:242 assistant/action_service.py:343
-#: transactions/forms.py:61 transactions/forms.py:313
-msgid "Transaction date"
-msgstr "Data da transação"
-
-#: assistant/action_service.py:243 assistant/action_service.py:423
-#: banking/forms/invoices.py:53 ingestion/forms.py:120 planning/forms.py:96
-#: templates/categories/_hierarchy.html:4 templates/planning/index.html:41
-#: templates/transactions/_category_allocation_row.html:3
-#: templates/transactions/list.html:82 transactions/forms.py:53
-#: transactions/forms.py:240
-msgid "Category"
-msgstr "Categoria"
-
-#: assistant/action_service.py:244 transactions/forms.py:54
-msgid "Payment channel"
-msgstr "Canal de pagamento"
-
-#: assistant/action_service.py:245
-msgid "Payment instrument"
-msgstr "Meio de pagamento"
-
-#: assistant/action_service.py:247 dashboard/services.py:852
-#: transactions/forms.py:58
-msgid "Installments"
-msgstr "Parcelas"
-
-#: assistant/action_service.py:248 transactions/forms.py:60
-msgid "Bill choice"
-msgstr "Escolha da fatura"
-
-#: assistant/action_service.py:248 transactions/forms.py:104
-msgid "Automatic (from card cycle)"
-msgstr "Automática (pelo ciclo do cartão)"
-
-#: assistant/action_service.py:249 banking/forms/cards.py:131
-msgid "Closing day"
-msgstr "Dia de fechamento"
-
-#: assistant/action_service.py:250 banking/forms/cards.py:132
-msgid "Due day"
-msgstr "Dia de vencimento"
-
-#: assistant/action_service.py:251
-msgid "Settlement"
-msgstr "Liquidação"
-
-#: assistant/action_service.py:251 templates/banking/invoice_detail.html:28
-#: templates/banking/invoice_detail.html:47
-msgid "Confirmed payments"
-msgstr "Pagamentos confirmados"
-
-#: assistant/action_service.py:251
-msgid "Automatic accounting"
-msgstr "Registro automático"
-
-#: assistant/action_service.py:253
-msgid "Confirmed payments from"
-msgstr "Pagamentos confirmados a partir de"
-
-#: assistant/action_service.py:254 transactions/forms.py:62
-msgid "Fixed / recurring transaction"
-msgstr "Transação fixa / recorrente"
-
-#: assistant/action_service.py:254
-msgid "Yes"
-msgstr "Sim"
-
-#: assistant/action_service.py:254
-msgid "No"
-msgstr "Não"
-
-#: assistant/action_service.py:256 transactions/forms.py:63
-msgid "Repeat until"
-msgstr "Repetir até"
-
-#: assistant/action_service.py:258 banking/forms/exchange_rates.py:36
-#: banking/forms/invoices.py:24 banking/forms/invoices.py:53
-#: banking/forms/loyalty.py:118 banking/forms/loyalty.py:178
-#: banking/forms/transfers.py:36 investments/forms/operations.py:90
-#: transactions/forms.py:64
-msgid "Notes"
-msgstr "Observações"
-
-#: assistant/action_service.py:342
-msgid "Transaction"
-msgstr "Transação"
-
-#: assistant/action_service.py:344
-msgid "Current amount"
-msgstr "Valor atual"
-
-#: assistant/action_service.py:347
-#, python-format
-msgid "%(field)s · before"
-msgstr "%(field)s · antes"
-
-#: assistant/action_service.py:347 assistant/action_service.py:348
-#: assistant/action_service.py:418
-msgid "Not set"
-msgstr "Não definida"
-
-#: assistant/action_service.py:348
-#, python-format
-msgid "%(field)s · after"
-msgstr "%(field)s · depois"
-
-#: assistant/action_service.py:350 assistant/action_service.py:363
-msgid "Scope"
-msgstr "Alcance da alteração"
-
-#: assistant/action_service.py:350
-msgid "Updates the source transaction and its scheduled occurrences."
-msgstr "Atualiza a transação de origem e suas ocorrências programadas."
-
-#: assistant/action_service.py:361
-msgid "Action"
-msgstr "Ação"
-
-#: assistant/action_service.py:361
-msgid "Delete transaction"
-msgstr "Excluir transação"
-
-#: assistant/action_service.py:363
-msgid "Removes this source transaction and all of its scheduled occurrences from the application. No money is moved at the bank."
-msgstr "Remove esta transação de origem e todas as suas ocorrências programadas da aplicação. Nenhum dinheiro é movimentado no banco."
-
-#: assistant/action_service.py:412
-msgid "Previous category"
-msgstr "Categoria anterior"
-
-#: assistant/action_service.py:416 banking/forms/accounts.py:17
-#: banking/forms/accounts.py:54 banking/forms/cards.py:111
-#: banking/forms/cards.py:129 banking/forms/loyalty.py:28
-#: categories/forms.py:36 investments/forms/setup.py:126
-#: investments/forms/setup.py:163 planning/models.py:67
-#: templates/sandbox/drafts.html:8
-msgid "Name"
-msgstr "Nome"
-
-#: assistant/action_service.py:417 planning/forms.py:118
-#: templates/planning/_goal_summary.html:8
-msgid "Goal amount"
-msgstr "Valor da meta"
-
-#: assistant/action_service.py:418 planning/models.py:70
-#: templates/planning/_goal_summary.html:10 templates/planning/goals.html:12
-#: templates/planning/goals.html:25
-msgid "Target date"
-msgstr "Data da meta"
-
-#: assistant/action_service.py:419 planning/forms.py:133 planning/forms.py:181
-#: planning/models.py:86
-msgid "Reserved amount"
-msgstr "Valor reservado"
-
-#: assistant/action_service.py:423 planning/forms.py:79 planning/forms.py:91
-#: planning/models.py:29 templates/analytics/_outlook.html:15
-#: templates/investments/_investments_charts.html:162
-#: templates/partials/form_ui_strings.html:6
-#: templates/partials/month_filter.html:3 templates/planning/index.html:8
-#: templates/sandbox/_simulation_result.html:17
-#: templates/sandbox/simulation.html:48
-msgid "Month"
-msgstr "Mês"
-
-#: assistant/action_service.py:424 planning/models.py:31
-msgid "Budget limit"
-msgstr "Limite do orçamento"
-
-#: assistant/action_views.py:20
-msgid "This proposal expired. Ask Tuxedo to prepare a new one."
-msgstr "Esta proposta expirou. Peça ao Tuxedo para preparar uma nova."
-
-#: assistant/action_views.py:22
-msgid "The financial records changed. Ask Tuxedo to prepare a new proposal."
-msgstr "Os registros financeiros mudaram. Peça ao Tuxedo para preparar uma nova proposta."
-
-#: assistant/action_views.py:24
-msgid "Your session changed. Reopen the conversation before continuing."
-msgstr "Sua sessão mudou. Reabra a conversa antes de continuar."
-
-#: assistant/action_views.py:25
-msgid "This proposal could not be applied. Review its details or ask Tuxedo for a new one."
-msgstr "Não foi possível aplicar esta proposta. Revise os detalhes ou peça uma nova ao Tuxedo."
-
-#: assistant/action_views.py:39 assistant/context.py:103
-#: assistant/context.py:105 assistant/context.py:142 assistant/context.py:147
-#: assistant/context.py:149 assistant/context.py:152 assistant/context.py:156
-#: assistant/context.py:163 assistant/context.py:167 assistant/views.py:239
-#: assistant/views.py:255
-msgid "Invalid assistant context."
-msgstr "Contexto do assistente inválido."
-
-#: assistant/connection_views.py:28
-msgid "Real sign-in is disabled on this installation. No account was contacted."
-msgstr "O login real está desativado nesta instalação. Nenhuma conta foi contatada."
-
-#: assistant/connection_views.py:30
-msgid "This authorization is unavailable. Start again from the original settings tab."
-msgstr "Esta autorização está indisponível. Comece novamente pela aba original das configurações."
-
-#: assistant/connection_views.py:32
-msgid "Finish or cancel an existing authorization before starting another."
-msgstr "Conclua ou cancele uma autorização existente antes de iniciar outra."
-
-#: assistant/connection_views.py:34
-msgid "The local credential vault is unavailable. Check its key and permissions before trying again."
-msgstr "O cofre local de credenciais está indisponível. Verifique a chave e as permissões antes de tentar novamente."
-
-#: assistant/connection_views.py:36
-msgid "The connection could not be updated. Your financial data and conversations were kept."
-msgstr "Não foi possível atualizar a conexão. Seus dados financeiros e conversas foram mantidos."
-
-#: assistant/connection_views.py:118
-msgid "Account linked locally. Review its authorization status below."
-msgstr "Conta vinculada localmente. Confira abaixo o estado da autorização."
-
-#: assistant/connection_views.py:131
-msgid "Authorization cancelled."
-msgstr "Autorização cancelada."
-
-#: assistant/connection_views.py:144
-msgid "Account selected. Review its authorization status below."
-msgstr "Conta selecionada. Confira abaixo o estado da autorização."
-
-#: assistant/connection_views.py:158
-msgid "Account disconnected and renewable access revoked."
-msgstr "Conta desconectada e acesso renovável revogado."
-
-#: assistant/connection_views.py:160
-msgid "Local credentials removed. Remote revocation was not confirmed; review app access in ChatGPT settings."
-msgstr "Credenciais locais removidas. A revogação remota não foi confirmada; revise o acesso do aplicativo nas configurações do ChatGPT."
-
-#: assistant/consultation.py:166 banking/forms/loyalty.py:30
-msgid "Cards"
-msgstr "Cartões"
-
-#: assistant/consultation.py:199 assistant/context.py:48
-#: core/workspace_navigation.py:49 templates/categories/list.html:10
-#: templates/categories/list.html:24 templates/categories/list.html:25
-msgid "Categories"
-msgstr "Categorias"
-
-#: assistant/consultation.py:217
-msgid "Monthly planning"
-msgstr "Planejamento mensal"
-
-#: assistant/consultation.py:247 assistant/context.py:49
-#: core/workspace_navigation.py:13 dashboard/views.py:204
-#: dashboard/views.py:275 investments/apps.py:7
-#: templates/analytics/_outlook.html:18 templates/analytics/_sections.html:4
-#: templates/analytics/investments.html:3
-#: templates/analytics/investments.html:7 templates/dashboard/index.html:71
-#: templates/investments/charts.html:7 templates/investments/list.html:26
-#: templates/pages/landing.html:58 templates/pages/landing.html:86
-msgid "Investments"
-msgstr "Investimentos"
-
-#: assistant/consultation.py:263 assistant/context.py:47
-#: core/workspace_navigation.py:15 templates/analytics/finance.html:3
-#: templates/analytics/finance.html:7 templates/analytics/investments.html:3
-#: templates/analytics/investments.html:7 templates/dashboard/index.html:23
-#: templates/pages/landing.html:90
-msgid "Analytics"
-msgstr "Análises"
-
-#: assistant/consultation.py:271 core/workspace_navigation.py:61
-#: templates/banking/exchange_rates.html:4
-#: templates/banking/exchange_rates.html:8
-msgid "Exchange rates"
-msgstr "Taxas de câmbio"
-
-#: assistant/consultation.py:279
-msgid "Accounts and loyalty"
-msgstr "Contas e fidelidade"
-
-#: assistant/consultation.py:287
-msgid "Saved scenarios"
-msgstr "Cenários salvos"
-
-#: assistant/context.py:47 core/workspace_navigation.py:10
-#: templates/pages/landing.html:55
-msgid "Home"
-msgstr "Início"
-
-#: assistant/context.py:47 core/workspace_navigation.py:11
-#: core/workspace_navigation.py:48 templates/categories/_hierarchy.html:4
-#: templates/pages/landing.html:56 templates/transactions/list.html:7
-#: templates/transactions/list.html:17 templates/transactions/list.html:18
-#: transactions/apps.py:7
-msgid "Transactions"
-msgstr "Transações"
-
-#: assistant/context.py:48 core/workspace_navigation.py:12
-#: core/workspace_navigation.py:58 templates/banking/_bank_positions.html:6
-#: templates/banking/_bank_positions.html:12
-#: templates/banking/_workspace.html:4 templates/banking/list.html:3
-#: templates/pages/landing.html:57
-msgid "Accounts"
-msgstr "Contas"
-
-#: assistant/context.py:49 core/workspace_navigation.py:14
-#: templates/pages/landing.html:59
-msgid "Plan"
-msgstr "Planejar"
-
-#: assistant/context.py:50 templates/planning/_navigation.html:5
-msgid "Simulations"
-msgstr "Simulações"
-
-#: assistant/context.py:50
-msgid "Reviewed statements"
-msgstr "Extratos revisados"
-
-#: assistant/context.py:51 core/workspace_navigation.py:65
-#: templates/accounts/settings.html:4 templates/accounts/settings.html:9
-#: templates/accounts/settings.html:10 templates/investments/_fx_issues.html:19
-#: templates/partials/navbar_app.html:14 templates/partials/navbar_app.html:30
-#: templates/partials/navbar_app.html:42
-msgid "Settings"
-msgstr "Configurações"
-
-#: assistant/context.py:108 assistant/context.py:133
-msgid "This assistant context is no longer available."
-msgstr "Este contexto do assistente não está mais disponível."
-
-#: assistant/context.py:158
-msgid "Assistant context is unavailable on this page."
-msgstr "O contexto do assistente está indisponível nesta página."
-
-#: assistant/context.py:171
-msgid "Unsupported assistant context filter."
-msgstr "Filtro de contexto do assistente não suportado."
-
-#: assistant/context.py:175 assistant/context.py:200 assistant/context.py:204
-msgid "Invalid assistant context filter."
-msgstr "Filtro de contexto do assistente inválido."
-
-#: assistant/context.py:186 assistant/context.py:192
-msgid "Invalid assistant context date."
-msgstr "Data de contexto do assistente inválida."
-
-#: assistant/context.py:202
-msgid "Invalid assistant context currency."
-msgstr "Moeda de contexto do assistente inválida."
-
-#: assistant/context.py:223 assistant/views.py:341
-msgid "Open the assistant again from an available workspace."
-msgstr "Abra o assistente novamente em uma área disponível."
-
-#: assistant/context.py:227
-msgid "This assistant context expired or is invalid. Open it again from the workspace."
-msgstr "Este contexto do assistente expirou ou é inválido. Abra-o novamente na área da aplicação."
-
-#: assistant/context.py:229
-msgid "This assistant context belongs to another session."
-msgstr "Este contexto do assistente pertence a outra sessão."
-
-#: assistant/context.py:242
-#, python-format
-msgid "Only the first %(limit)s matching sources are shown."
-msgstr "Apenas as primeiras %(limit)s fontes correspondentes são exibidas."
-
-#: assistant/context.py:254
-msgid "Stored records only. Financial projections were not refreshed."
-msgstr "Apenas registros armazenados. As projeções financeiras não foram atualizadas."
-
-#: assistant/context.py:267 assistant/context.py:285
-msgid "Detailed calculations for this filtered page are not included in this context."
-msgstr "Os cálculos detalhados desta página filtrada não estão incluídos neste contexto."
-
-#: assistant/context.py:273
-msgid "An account balance was omitted because its stored ownership is inconsistent."
-msgstr "O saldo de uma conta foi omitido porque sua titularidade armazenada é inconsistente."
-
-#: assistant/context.py:278
-msgid "An account has an unknown opening date."
-msgstr "Uma conta tem data de abertura desconhecida."
-
-#: assistant/context.py:291
-msgid "Recurring template"
-msgstr "Modelo recorrente"
-
-#: assistant/context.py:292
-msgid "Installment source"
-msgstr "Origem parcelada"
-
-#: assistant/context.py:292
-msgid "Dated source"
-msgstr "Origem datada"
-
-#: assistant/context.py:294
-#, python-format
-msgid "%(meaning)s; future date"
-msgstr "%(meaning)s; data futura"
-
-#: assistant/context.py:295
-#, python-format
-msgid "%(type)s source: %(title)s · %(date)s · %(meaning)s"
-msgstr "Origem de %(type)s: %(title)s · %(date)s · %(meaning)s"
-
-#: assistant/context.py:301
-msgid "Source amounts are not realized cash flows, category split totals, account balances or installment-month totals."
-msgstr "Os valores de origem não são fluxos de caixa realizados, totais divididos entre categorias, saldos de contas nem totais mensais de parcelas."
-
-#: assistant/context.py:303
-msgid "This page is available as an owned source. Its detailed figures are not automatically copied."
-msgstr "Esta página está disponível como fonte dos seus dados. Seus valores detalhados não são copiados automaticamente."
-
-#: assistant/context.py:305
-msgid "Amounts retain their native currencies; no currency conversion was performed."
-msgstr "Os valores mantêm suas moedas originais; nenhuma conversão de moeda foi realizada."
-
-#: assistant/export.py:35 templates/assistant/_content.html:61
-msgid "In progress"
-msgstr "Em andamento"
-
-#: assistant/export.py:35 templates/assistant/_content.html:61
-msgid "Stopped"
-msgstr "Interrompida"
-
-#: assistant/export.py:35 assistant/export.py:36
-#: templates/assistant/_content.html:61
-msgid "Not completed"
-msgstr "Não concluída"
-
-#: assistant/export.py:36 templates/assistant/_content.html:61
-msgid "Partial response"
-msgstr "Resposta parcial"
-
-#: assistant/export.py:50 templates/assistant/_content.html:62
-msgid "References"
-msgstr "Referências"
-
-#: assistant/export.py:55 templates/assistant/_actions.html:4
-msgid "Completed"
-msgstr "Concluída"
-
-#: assistant/export.py:55 templates/assistant/_actions.html:4
-msgid "Discarded"
-msgstr "Descartada"
-
-#: assistant/export.py:55 templates/assistant/_actions.html:4
-msgid "Review before confirming"
-msgstr "Revise antes de confirmar"
-
-#: assistant/export.py:56 templates/assistant/_actions.html:3
-#: templates/assistant/_actions.html:4
-msgid "Proposed action"
-msgstr "Ação proposta"
-
-#: assistant/export.py:62 templates/assistant/_actions.html:12
-msgid "View transactions"
-msgstr "Ver transações"
-
-#: assistant/export.py:62 templates/assistant/_actions.html:12
-msgid "View saved record"
-msgstr "Ver registro salvo"
-
-#: assistant/export.py:66 templates/assistant/_actions.html:13
-msgid "The record changed, but financial projections need review."
-msgstr "O registro foi alterado, mas as projeções financeiras precisam de revisão."
-
-#: assistant/export.py:81 templates/assistant/_content.html:12
-#: templates/assistant/_content.html:37 templates/assistant/_content.html:57
-msgid "New conversation"
-msgstr "Nova conversa"
-
-#: assistant/export.py:95 templates/assistant/_composer.html:9
-#: templates/assistant/_content.html:60
-msgid "You"
-msgstr "Você"
-
-#: assistant/export.py:95 templates/accounts/settings.html:40
-#: templates/assistant/_composer.html:9 templates/assistant/_content.html:60
-#: templates/assistant/_dock.html:13 templates/assistant/_dock.html:20
-#: templates/assistant/index.html:3 templates/assistant/index.html:7
-msgid "Tuxedo assistant"
-msgstr "Assistente Tuxedo"
-
-#: assistant/forms.py:9
-msgid "Conversation title"
-msgstr "Título da conversa"
-
-#: assistant/forms.py:16 assistant/forms.py:45
-msgid "Model"
-msgstr "Modelo"
-
-#: assistant/forms.py:17
-msgid "Reasoning effort"
-msgstr "Esforço de raciocínio"
-
-#: assistant/forms.py:23
-msgid "Choose a model"
-msgstr "Escolha um modelo"
-
-#: assistant/forms.py:25
-msgid "None"
-msgstr "Nenhum"
-
-#: assistant/forms.py:25
-msgid "Minimal"
-msgstr "Mínimo"
-
-#: assistant/forms.py:25
-msgid "Low"
-msgstr "Baixo"
-
-#: assistant/forms.py:25
-msgid "Medium"
-msgstr "Médio"
-
-#: assistant/forms.py:26
-msgid "High"
-msgstr "Alto"
-
-#: assistant/forms.py:26
-msgid "Extra high"
-msgstr "Muito alto"
-
-#: assistant/forms.py:26
-msgid "Maximum"
-msgstr "Máximo"
-
-#: assistant/forms.py:30
-msgid "Model default"
-msgstr "Padrão do modelo"
-
-#: assistant/forms.py:38 assistant/forms.py:40
-msgid "This effort is not available for the selected model."
-msgstr "Este esforço não está disponível para o modelo selecionado."
-
-#: assistant/forms.py:49 templates/assistant/_composer.html:44
-msgid "Message"
-msgstr "Mensagem"
-
-#: assistant/forms.py:50
-msgid "Write a message…"
-msgstr "Escreva uma mensagem…"
-
-#: assistant/forms.py:55
-msgid "Use page data"
-msgstr "Usar dados da página"
-
-#: assistant/simulation_tools.py:262
-msgid "Monthly salary simulation"
-msgstr "Simulação mensal de salário"
-
-#: assistant/simulation_tools.py:263
-#, python-format
-msgid "Monthly planning — %(month)s"
-msgstr "Planejamento mensal — %(month)s"
-
-#: assistant/views.py:43
-msgid "This assistant context is no longer available. Open it again from the workspace."
-msgstr "Este contexto do assistente não está mais disponível. Abra-o novamente na aplicação."
-
-#: assistant/views.py:49
-msgid "Only the latest 200 messages are displayed."
-msgstr "Apenas as 200 mensagens mais recentes são exibidas."
-
-#: assistant/views.py:148
-msgid "Chat is disabled on this installation. No message was sent or saved."
-msgstr "O chat está desativado nesta instalação. Nenhuma mensagem foi enviada ou salva."
-
-#: assistant/views.py:150
-msgid "No AI provider is connected. No message was sent or saved."
-msgstr "Nenhum provedor de IA está conectado. Nenhuma mensagem foi enviada ou salva."
-
-#: assistant/views.py:152
-msgid "The message could not be sent. Review the form and try again."
-msgstr "Não foi possível enviar a mensagem. Revise o formulário e tente novamente."
-
 #: banking/credits.py:47
 msgid "This invoice credit must belong to you."
 msgstr "Este crédito de fatura deve pertencer a você."
@@ -677,6 +90,14 @@ msgstr "Esta confirmação de crédito já foi utilizada. Recarregue antes de en
 #: banking/credits.py:87
 msgid "Save the invoice credit before deleting it."
 msgstr "Salve o crédito de fatura antes de excluí-lo."
+
+#: banking/forms/accounts.py:17 banking/forms/accounts.py:54
+#: banking/forms/cards.py:111 banking/forms/cards.py:129
+#: banking/forms/loyalty.py:28 categories/forms.py:36
+#: investments/forms/setup.py:126 investments/forms/setup.py:163
+#: planning/models.py:67 templates/sandbox/drafts.html:8
+msgid "Name"
+msgstr "Nome"
 
 #: banking/forms/accounts.py:17 banking/views/accounts.py:34
 msgid "Marker color"
@@ -704,14 +125,15 @@ msgstr "Valor, na moeda desta conta, que fica fora do planejamento mensal. Ele p
 
 #: banking/forms/accounts.py:53 banking/forms/invoices.py:83
 #: banking/forms/loyalty.py:29 investments/forms/setup.py:126
+#: templates/dashboard/_reports_charts.html:472
 #: templates/investments/_investment_movements.html:22
 msgid "Bank"
 msgstr "Banco"
 
 #: banking/forms/accounts.py:55 investments/forms/filters.py:21
 #: investments/forms/setup.py:36 investments/forms/setup.py:166
-#: investments/models.py:99 planning/forms.py:96 sandbox/forms.py:157
-#: templates/sandbox/compare.html:15
+#: investments/models.py:99 planning/cash_views.py:216 planning/forms.py:96
+#: sandbox/forms.py:157 templates/sandbox/compare.html:15
 msgid "Currency"
 msgstr "Moeda"
 
@@ -803,6 +225,14 @@ msgstr "Faturas confirmadas existentes mantêm seu modo se esta data for alterad
 msgid "Card type"
 msgstr "Tipo do cartão"
 
+#: banking/forms/cards.py:131
+msgid "Closing day"
+msgstr "Dia de fechamento"
+
+#: banking/forms/cards.py:132
+msgid "Due day"
+msgstr "Dia de vencimento"
+
 #: banking/forms/cards.py:133
 msgid "Confirm payments from"
 msgstr "Confirmar pagamentos a partir de"
@@ -834,6 +264,13 @@ msgstr "Valor na moeda de destino"
 #: banking/forms/exchange_rates.py:35
 msgid "Effective date"
 msgstr "Data de vigência"
+
+#: banking/forms/exchange_rates.py:36 banking/forms/invoices.py:24
+#: banking/forms/invoices.py:53 banking/forms/loyalty.py:118
+#: banking/forms/loyalty.py:178 banking/forms/transfers.py:36
+#: investments/forms/operations.py:90 transactions/forms.py:64
+msgid "Notes"
+msgstr "Observações"
 
 #: banking/forms/exchange_rates.py:41 banking/forms/invoices.py:79
 #: banking/views/loyalty.py:43 templates/banking/loyalty.html:19
@@ -875,7 +312,8 @@ msgstr "Valor pago"
 msgid "Payment date"
 msgstr "Data de pagamento"
 
-#: banking/forms/invoices.py:52 templates/sandbox/_variable_row.html:4
+#: banking/forms/invoices.py:52 planning/cash_forms.py:74
+#: templates/sandbox/_variable_row.html:4
 msgid "Description"
 msgstr "Descrição"
 
@@ -886,6 +324,15 @@ msgstr "Valor do crédito"
 #: banking/forms/invoices.py:53
 msgid "Credit date"
 msgstr "Data do crédito"
+
+#: banking/forms/invoices.py:53 ingestion/forms.py:120 planning/forms.py:96
+#: templates/analytics/_categories.html:38
+#: templates/categories/_hierarchy.html:4 templates/planning/_budgets.html:5
+#: templates/transactions/_category_allocation_row.html:3
+#: templates/transactions/list.html:82 transactions/forms.py:53
+#: transactions/forms.py:240
+msgid "Category"
+msgstr "Categoria"
 
 #: banking/forms/invoices.py:80
 msgid "Card, account or bank"
@@ -918,6 +365,10 @@ msgstr "Opcional. Programas independentes podem não ter banco."
 #: banking/forms/loyalty.py:25
 msgid "Optional. Select one or more eligible credit cards."
 msgstr "Opcional. Selecione um ou mais cartões de crédito elegíveis."
+
+#: banking/forms/loyalty.py:30
+msgid "Cards"
+msgstr "Cartões"
 
 #: banking/forms/loyalty.py:31
 msgid "Unit name"
@@ -958,8 +409,11 @@ msgstr "Pontos ou milhas"
 
 #: banking/forms/loyalty.py:113 banking/forms/loyalty.py:177
 #: banking/forms/transfers.py:35 investments/forms/operations.py:88
+#: planning/cash_forms.py:82 templates/banking/_transfer_effect.html:9
 #: templates/dashboard/wealth.html:9
+#: templates/investments/_financial_effect.html:8
 #: templates/investments/_price_results.html:3
+#: templates/planning/_cash_results.html:130
 msgid "Date"
 msgstr "Data"
 
@@ -1155,12 +609,17 @@ msgstr "Crédito"
 msgid "Debit"
 msgstr "Débito"
 
-#: banking/models.py:467 categories/models.py:36 dashboard/views.py:186
-#: dashboard/views.py:274 dashboard/views.py:280 dashboard/views.py:320
+#: banking/models.py:467 categories/models.py:36 dashboard/views.py:208
+#: dashboard/views.py:296 dashboard/views.py:302 dashboard/views.py:336
 #: templates/analytics/_outlook.html:16 templates/categories/list.html:66
-#: templates/dashboard/_reports_charts.html:437
-#: templates/dashboard/_reports_charts.html:470
-#: templates/dashboard/index.html:71 transactions/models.py:23
+#: templates/dashboard/_reports_charts.html:272
+#: templates/dashboard/_reports_charts.html:456
+#: templates/dashboard/_reports_charts.html:472
+#: templates/dashboard/_reports_charts.html:492
+#: templates/dashboard/index.html:72 templates/planning/_cash_results.html:59
+#: templates/planning/_cash_results.html:74
+#: templates/planning/_cash_results.html:94
+#: templates/planning/_cash_results.html:136 transactions/models.py:23
 msgid "Income"
 msgstr "Receita"
 
@@ -1170,12 +629,14 @@ msgid "Expense"
 msgstr "Despesa"
 
 #: banking/models.py:469 templates/banking/_workspace.html:6
+#: templates/planning/_cash_results.html:136
 msgid "Transfer"
 msgstr "Transferência"
 
 #: banking/models.py:471 investments/appearance.py:17
 #: investments/forms/setup.py:30 investments/models.py:36 sandbox/views.py:231
 #: templates/investments/_position_list.html:4
+#: templates/planning/_cash_results.html:136
 msgid "Investment"
 msgstr "Investimento"
 
@@ -1184,6 +645,7 @@ msgid "Reward"
 msgstr "Recompensa"
 
 #: banking/models.py:473 banking/models.py:638
+#: templates/planning/_cash_results.html:136
 msgid "Adjustment"
 msgstr "Ajuste"
 
@@ -1329,20 +791,28 @@ msgstr "Esta aplicação de saldo está indisponível."
 msgid "Points purchase: %(program)s"
 msgstr "Compra de pontos: %(program)s"
 
-#: banking/services.py:274
+#: banking/services.py:274 banking/services.py:342
 msgid "One or more transfer accounts no longer exist."
 msgstr "Uma ou mais contas da transferência não existem mais."
 
-#: banking/services.py:345 banking/services.py:397
+#: banking/services.py:323
+msgid "This transfer is linked to a bank statement. Resolve its import or reconciliation before correcting it."
+msgstr "Esta transferência está vinculada a um extrato. Resolva sua importação ou conciliação antes de corrigi-la."
+
+#: banking/services.py:328
+msgid "The transfer movement pair is inconsistent. Review its sources before correcting it."
+msgstr "O par de movimentações da transferência está inconsistente. Revise suas fontes antes de corrigi-lo."
+
+#: banking/services.py:412 banking/services.py:464
 #, python-format
 msgid "No %(from_currency)s/%(to_currency)s exchange rate is available as of %(date)s."
 msgstr "Não há taxa de câmbio %(from_currency)s/%(to_currency)s disponível até %(date)s."
 
-#: banking/services.py:459 investments/services.py:203
+#: banking/services.py:526 investments/services.py:203
 msgid "The program does not have enough points."
 msgstr "O programa não tem pontos suficientes."
 
-#: banking/services.py:491
+#: banking/services.py:558
 #, python-format
 msgid "IOF on reward redemption: %(notes)s"
 msgstr "IOF sobre resgate de recompensa: %(notes)s"
@@ -1481,13 +951,33 @@ msgstr "Recompensa convertida e pagamento do IOF registrado."
 msgid "Reward redemption updated."
 msgstr "Resgate de pontos atualizado."
 
-#: banking/views/transfers.py:13 ingestion/models.py:48
+#: banking/views/transfers.py:18 ingestion/models.py:48
 msgid "Transfer between my accounts"
 msgstr "Transferência entre minhas contas"
 
-#: banking/views/transfers.py:17
+#: banking/views/transfers.py:29
 msgid "Transfer recorded without changing income or expenses."
 msgstr "Transferência registrada sem alterar receitas ou despesas."
+
+#: banking/views/transfers.py:30
+msgid "Review transfer"
+msgstr "Revisar transferência"
+
+#: banking/views/transfers.py:36 templates/banking/_detail_panel.html:98
+msgid "Edit own transfer"
+msgstr "Editar transferência própria"
+
+#: banking/views/transfers.py:53
+msgid "Transfer updated. Both account movements were reconciled."
+msgstr "Transferência atualizada. As movimentações das duas contas foram conciliadas."
+
+#: banking/views/transfers.py:62
+msgid "Deleting this transfer reverses both account movements. Income and expenses are unchanged."
+msgstr "Excluir esta transferência reverte as movimentações das duas contas. Receitas e despesas não mudam."
+
+#: banking/views/transfers.py:71
+msgid "Transfer deleted. Both account movements were reversed."
+msgstr "Transferência excluída. As movimentações das duas contas foram revertidas."
 
 #: banking/views/workspace.py:143
 msgid "Planning availability updated. The account balance is unchanged."
@@ -1680,15 +1170,27 @@ msgstr "O CSV de categorias está malformado. Confira as aspas e a estrutura das
 msgid "%(created)s categories imported; %(skipped)s existing categories skipped."
 msgstr "%(created)s categorias importadas; %(skipped)s categorias existentes ignoradas."
 
-#: core/dates.py:33
+#: core/dates.py:34
 msgid "Enter a valid date."
 msgstr "Informe uma data válida."
 
-#: core/settings.py:178
+#: core/onboarding.py:14
+msgid "Add a bank"
+msgstr "Adicionar banco"
+
+#: core/onboarding.py:15
+msgid "Add a bank account"
+msgstr "Adicionar conta bancária"
+
+#: core/onboarding.py:16
+msgid "Add a category"
+msgstr "Adicionar categoria"
+
+#: core/settings.py:162
 msgid "English"
 msgstr "Inglês"
 
-#: core/settings.py:179
+#: core/settings.py:163
 msgid "Brazilian Portuguese"
 msgstr "Português brasileiro"
 
@@ -1715,6 +1217,47 @@ msgstr "Laranja"
 #: core/widgets.py:19
 msgid "Gold"
 msgstr "Dourado"
+
+#: core/workspace_navigation.py:10 templates/pages/landing.html:55
+msgid "Home"
+msgstr "Início"
+
+#: core/workspace_navigation.py:11 core/workspace_navigation.py:48
+#: templates/categories/_hierarchy.html:4 templates/pages/landing.html:56
+#: templates/transactions/list.html:7 templates/transactions/list.html:17
+#: templates/transactions/list.html:18 transactions/apps.py:7
+msgid "Transactions"
+msgstr "Transações"
+
+#: core/workspace_navigation.py:12 core/workspace_navigation.py:58
+#: templates/banking/_bank_positions.html:6
+#: templates/banking/_bank_positions.html:12
+#: templates/banking/_workspace.html:4 templates/banking/list.html:3
+#: templates/pages/landing.html:57
+msgid "Accounts"
+msgstr "Contas"
+
+#: core/workspace_navigation.py:13 dashboard/views.py:226
+#: dashboard/views.py:297 investments/apps.py:7
+#: templates/analytics/_outlook.html:18 templates/analytics/_sections.html:4
+#: templates/analytics/investments.html:3
+#: templates/analytics/investments.html:7 templates/dashboard/index.html:72
+#: templates/investments/charts.html:7 templates/investments/list.html:26
+#: templates/pages/landing.html:58 templates/pages/landing.html:86
+msgid "Investments"
+msgstr "Investimentos"
+
+#: core/workspace_navigation.py:14 templates/pages/landing.html:59
+#: templates/planning/cash_flow.html:7
+msgid "Plan"
+msgstr "Planejar"
+
+#: core/workspace_navigation.py:15 templates/analytics/finance.html:3
+#: templates/analytics/finance.html:7 templates/analytics/investments.html:3
+#: templates/analytics/investments.html:7 templates/dashboard/index.html:23
+#: templates/pages/landing.html:90
+msgid "Analytics"
+msgstr "Análises"
 
 #: core/workspace_navigation.py:20
 msgctxt "compact workspace navigation"
@@ -1744,6 +1287,11 @@ msgstr "Patrimônio líquido"
 msgid "Transaction sections"
 msgstr "Seções das transações"
 
+#: core/workspace_navigation.py:49 templates/categories/list.html:10
+#: templates/categories/list.html:24 templates/categories/list.html:25
+msgid "Categories"
+msgstr "Categorias"
+
 #: core/workspace_navigation.py:50
 msgid "Import statements"
 msgstr "Importar extratos"
@@ -1762,6 +1310,19 @@ msgstr "Faturas"
 #: templates/banking/loyalty.html:9
 msgid "Loyalty"
 msgstr "Fidelidade"
+
+#: core/workspace_navigation.py:61 templates/banking/exchange_rates.html:4
+#: templates/banking/exchange_rates.html:8
+msgid "Exchange rates"
+msgstr "Taxas de câmbio"
+
+#: core/workspace_navigation.py:65 templates/accounts/settings.html:4
+#: templates/accounts/settings.html:9 templates/accounts/settings.html:10
+#: templates/investments/_fx_issues.html:19
+#: templates/partials/navbar_app.html:14 templates/partials/navbar_app.html:30
+#: templates/partials/navbar_app.html:42
+msgid "Settings"
+msgstr "Configurações"
 
 #: dashboard/details.py:69
 msgid "Categories and subcategories"
@@ -1821,31 +1382,38 @@ msgstr "IOF sobre resgate de pontos"
 msgid "Bank costs"
 msgstr "Custos bancários"
 
-#: dashboard/services.py:853 templates/transactions/list.html:141
+#: dashboard/services.py:873 transactions/forms.py:58
+msgid "Installments"
+msgstr "Parcelas"
+
+#: dashboard/services.py:874 templates/transactions/list.html:141
 msgid "Fixed"
 msgstr "Fixa"
 
-#: dashboard/services.py:854
+#: dashboard/services.py:875
 msgid "One-off"
 msgstr "Avulsa"
 
-#: dashboard/views.py:109 dashboard/views.py:198 dashboard/views.py:275
-#: dashboard/views.py:278 dashboard/views.py:280 dashboard/views.py:315
+#: dashboard/views.py:111 dashboard/views.py:220 dashboard/views.py:297
+#: dashboard/views.py:300 dashboard/views.py:302 dashboard/views.py:331
 #: templates/analytics/_outlook.html:17
-#: templates/dashboard/_reports_charts.html:422
-#: templates/dashboard/_reports_charts.html:464
-#: templates/dashboard/index.html:71 transactions/views/consultation.py:220
+#: templates/dashboard/_reports_charts.html:272
+#: templates/dashboard/_reports_charts.html:441
+#: templates/dashboard/_reports_charts.html:472
+#: templates/dashboard/_reports_charts.html:486
+#: templates/dashboard/index.html:72 transactions/views/consultation.py:220
 msgid "Expenses"
 msgstr "Despesas"
 
-#: dashboard/views.py:192 dashboard/views.py:274
-#: investments/views/portfolio.py:362 investments/views/portfolio.py:383
-#: templates/analytics/_outlook.html:19 templates/dashboard/index.html:71
+#: dashboard/views.py:214 dashboard/views.py:296
+#: investments/views/portfolio.py:362 investments/views/portfolio.py:384
+#: templates/analytics/_outlook.html:19 templates/dashboard/index.html:72
+#: templates/investments/_investments_charts.html:312
 #: templates/sandbox/_simulation_result.html:13
 msgid "Withdrawals"
 msgstr "Resgates"
 
-#: dashboard/views.py:227 dashboard/views.py:263
+#: dashboard/views.py:249 dashboard/views.py:285
 #: templates/dashboard/_installment_month_navigation.html:35
 #: templates/dashboard/_installment_month_navigation.html:40
 #: templates/dashboard/_instrument_month_navigation.html:35
@@ -1853,7 +1421,7 @@ msgstr "Resgates"
 msgid "Last 12 months"
 msgstr "Últimos 12 meses"
 
-#: dashboard/views.py:282 templates/banking/_account_row.html:20
+#: dashboard/views.py:304 templates/banking/_account_row.html:20
 #: templates/banking/_cash_pot_row.html:8 templates/banking/loyalty.html:8
 msgid "Balance"
 msgstr "Saldo"
@@ -2420,6 +1988,7 @@ msgstr "Produto"
 
 #: investments/forms/operations.py:78 templates/categories/_hierarchy.html:4
 #: templates/categories/list.html:63
+#: templates/dashboard/_reports_charts.html:365
 msgid "Type"
 msgstr "Tipo"
 
@@ -2723,7 +2292,7 @@ msgstr "Código"
 msgid "How this asset is valued"
 msgstr "Como este ativo é valorizado"
 
-#: investments/forms/setup.py:168 templates/dashboard/_reports_charts.html:151
+#: investments/forms/setup.py:168 templates/dashboard/_reports_charts.html:159
 msgid "Opening balance"
 msgstr "Saldo inicial"
 
@@ -3081,6 +2650,7 @@ msgid "Observed unit price"
 msgstr "Preço unitário observado"
 
 #: investments/models.py:553 templates/investments/_price_results.html:3
+#: templates/planning/_cash_results.html:130
 msgid "Source"
 msgstr "Fonte"
 
@@ -3130,15 +2700,21 @@ msgstr "O novo saldo é menor que o saldo anterior. Registre um resgate em vez d
 msgid "Enter a positive yield amount."
 msgstr "Informe um valor de rendimento positivo."
 
-#: investments/views/operations.py:185
+#: investments/views/operations.py:193 templates/banking/form.html:110
+#: templates/investments/form.html:101 templates/transactions/form.html:113
+#: transactions/views/editing.py:217
+msgid "Review financial effect"
+msgstr "Revisar efeito financeiro"
+
+#: investments/views/operations.py:198
 msgid "Investment operation created."
 msgstr "Operação de investimento criada."
 
-#: investments/views/operations.py:205
+#: investments/views/operations.py:218
 msgid "Investment operation updated."
 msgstr "Operação de investimento atualizada."
 
-#: investments/views/operations.py:256
+#: investments/views/operations.py:269
 msgid "Investment operation deleted."
 msgstr "Operação de investimento excluída."
 
@@ -3170,16 +2746,18 @@ msgstr "Saldo registrado"
 msgid "At remaining acquisition cost"
 msgstr "Pelo custo de aquisição restante"
 
-#: investments/views/portfolio.py:361 investments/views/portfolio.py:383
+#: investments/views/portfolio.py:361 investments/views/portfolio.py:384
+#: templates/investments/_investments_charts.html:312
 msgid "Deposits"
 msgstr "Aportes"
 
-#: investments/views/portfolio.py:363 investments/views/portfolio.py:383
+#: investments/views/portfolio.py:363 investments/views/portfolio.py:384
+#: templates/investments/_investments_charts.html:312
 msgid "Yields"
 msgstr "Rendimentos"
 
-#: investments/views/portfolio.py:380
-#: templates/dashboard/_reports_charts.html:286
+#: investments/views/portfolio.py:381
+#: templates/dashboard/_reports_charts.html:302
 msgid "Total"
 msgstr "Total"
 
@@ -3199,7 +2777,7 @@ msgstr "Este item já existe."
 #: templates/banking/_credit_cards.html:11
 #: templates/banking/_detail_panel.html:23
 #: templates/banking/_loyalty_entries.html:8
-#: templates/banking/_loyalty_results.html:17
+#: templates/banking/_loyalty_results.html:11
 #: templates/banking/_rate_results.html:8
 #: templates/banking/invoice_detail.html:48
 #: templates/banking/invoice_detail.html:60
@@ -3209,7 +2787,7 @@ msgstr "Este item já existe."
 #: templates/investments/position.html:18
 #: templates/investments/settings/_asset_row.html:13
 #: templates/investments/settings/index.html:39
-#: templates/transactions/list.html:185
+#: templates/transactions/effect.html:10 templates/transactions/list.html:188
 msgid "Edit"
 msgstr "Editar"
 
@@ -3272,9 +2850,217 @@ msgstr "Ativo \"%(name)s\" arquivado. Suas posições e seu histórico continuam
 msgid "Asset \"%(name)s\" restored. It is available for new operations."
 msgstr "Ativo \"%(name)s\" restaurado. Ele está disponível para novas operações."
 
+#: planning/cash_forms.py:20
+msgid "Plan name"
+msgstr "Nome do plano"
+
+#: planning/cash_forms.py:22 planning/cash_views.py:217
+msgid "Opening balance date"
+msgstr "Data do saldo inicial"
+
+#: planning/cash_forms.py:24
+msgid "The opening includes movements through this date. Only later movements enter the projection."
+msgstr "O saldo inicial inclui movimentações até esta data. Somente movimentações posteriores entram na projeção."
+
+#: planning/cash_forms.py:26 planning/cash_views.py:218 sandbox/forms.py:159
+#: templates/sandbox/compare.html:17
+msgid "Months"
+msgstr "Meses"
+
+#: planning/cash_forms.py:28
+msgid "Bank accounts"
+msgstr "Contas bancárias"
+
+#: planning/cash_forms.py:32
+msgid "All owned accounts are initially selected, including debts. Cash pots, investments and points are separate."
+msgstr "Todas as contas próprias começam selecionadas, inclusive as negativas. Cofrinhos, investimentos e pontos ficam separados."
+
+#: planning/cash_forms.py:44
+msgid "Removed from current records"
+msgstr "Removida dos cadastros atuais"
+
+#: planning/cash_forms.py:76 templates/dashboard/_reports_charts.html:365
+#: templates/planning/_cash_results.html:130
+#: templates/transactions/_financial_effect.html:6 transactions/forms.py:51
+msgid "Amount"
+msgstr "Valor"
+
+#: planning/cash_forms.py:84
+msgid "Repeat"
+msgstr "Repetir"
+
+#: planning/cash_forms.py:84
+msgid "Once"
+msgstr "Uma vez"
+
+#: planning/cash_forms.py:84
+msgid "Every month"
+msgstr "Todos os meses"
+
+#: planning/cash_forms.py:114
+msgid "Total net income"
+msgstr "Receita líquida total"
+
+#: planning/cash_forms.py:119
+msgid "Enter the net amount for the whole month. An advance is part of this total."
+msgstr "Informe o valor líquido do mês inteiro. Um adiantamento faz parte desse total."
+
+#: planning/cash_forms.py:122
+msgid "Advance amount (optional)"
+msgstr "Valor do adiantamento (opcional)"
+
+#: planning/cash_forms.py:130
+msgid "Advance date"
+msgstr "Data do adiantamento"
+
+#: planning/cash_forms.py:133
+msgid "Recorded income to replace"
+msgstr "Receitas registradas a substituir"
+
+#: planning/cash_forms.py:136
+msgid "Only explicitly selected sources are replaced. Leave empty to add this income."
+msgstr "Somente as fontes explicitamente selecionadas são substituídas. Deixe vazio para adicionar esta receita."
+
+#: planning/cash_forms.py:157
+msgid "Enter the date of this advance."
+msgstr "Informe a data deste adiantamento."
+
+#: planning/cash_forms.py:159
+msgid "The advance cannot exceed the total net income."
+msgstr "O adiantamento não pode superar a receita líquida total."
+
+#: planning/cash_forms.py:161
+msgid "The advance and remaining income must be in the same month."
+msgstr "O adiantamento e o restante da receita devem estar no mesmo mês."
+
+#: planning/cash_forms.py:163
+msgid "The advance must not be later than the remaining payment."
+msgstr "O adiantamento não pode ser posterior ao pagamento restante."
+
+#: planning/cash_forms.py:165
+msgid "Enter the amount of this advance."
+msgstr "Informe o valor deste adiantamento."
+
+#: planning/cash_forms.py:177
+#: templates/transactions/_category_allocation_row.html:9
+msgid "Remainder"
+msgstr "Restante"
+
+#: planning/cash_forms.py:193
+msgid "Advance"
+msgstr "Adiantamento"
+
+#: planning/cash_views.py:125
+msgid "This plan has too many input details to save. Reduce the assumptions or selected replacement sources."
+msgstr "Este plano tem detalhes demais para salvar. Reduza as premissas ou as fontes selecionadas para substituição."
+
+#: planning/cash_views.py:214
+msgid "Account balances, reserves and exchange evidence"
+msgstr "Saldos, reservas e evidências de câmbio das contas"
+
+#: planning/cash_views.py:215
+msgid "Selected accounts"
+msgstr "Contas selecionadas"
+
+#: planning/cash_views.py:215 templates/planning/_cash_results.html:93
+msgid "Opening cash"
+msgstr "Caixa inicial"
+
+#: planning/cash_views.py:216 templates/planning/_cash_sources.html:7
+msgid "Existing reservations"
+msgstr "Reservas existentes"
+
+#: planning/cash_views.py:217
+msgid "Plan end"
+msgstr "Fim do plano"
+
+#: planning/cash_views.py:218 templates/partials/chart_selection.html:3
+msgid "Missing exchange rates"
+msgstr "Cotações ausentes"
+
+#: planning/cash_views.py:219 templates/planning/_cash_results.html:44
+msgid "Invoice debt at plan end"
+msgstr "Dívida de faturas no fim do plano"
+
+#: planning/cash_views.py:219
+msgid "First planned month"
+msgstr "Primeiro mês planejado"
+
+#: planning/cash_views.py:226
+msgid "Reserve"
+msgstr "Reserva"
+
+#: planning/cash_views.py:226
+msgid "Reference rate"
+msgstr "Taxa de referência"
+
+#: planning/cash_views.py:233
+msgid "None"
+msgstr "Nenhum"
+
+#: planning/cash_views.py:253
+msgid "This plan has an unsupported snapshot. Start a new plan."
+msgstr "Este plano tem uma captura não suportada. Comece um novo plano."
+
+#: planning/cash_views.py:272
+msgid "This saved plan is no longer available. Your inputs have not been saved."
+msgstr "Este plano salvo não está mais disponível. Seus campos não foram salvos."
+
+#: planning/cash_views.py:318
+msgid "Some replaced income sources disappeared. Explicitly release those references before applying the update."
+msgstr "Algumas receitas substituídas desapareceram. Libere explicitamente essas referências antes de aplicar a atualização."
+
+#: planning/cash_views.py:320
+msgid "Some monthly targets fall outside the new period. Explicitly remove them before applying the update."
+msgstr "Alguns ajustes mensais estão fora do novo período. Remova-os explicitamente antes de aplicar a atualização."
+
+#: planning/cash_views.py:355
+msgid "The date, months or accounts changed. Review updated sources before calculating this scope."
+msgstr "A data, os meses ou as contas mudaram. Revise os dados atualizados antes de calcular este escopo."
+
+#: planning/cash_views.py:381 planning/cash_views.py:382
+msgid "Name this plan before saving."
+msgstr "Dê um nome ao plano antes de salvar."
+
+#: planning/cash_views.py:392
+msgid "This plan was changed in another tab. Your inputs are preserved here; reopen the saved plan before overwriting it."
+msgstr "Este plano foi alterado em outra aba. Seus campos foram preservados aqui; reabra o plano salvo antes de sobrescrevê-lo."
+
+#: planning/cash_views.py:398
+msgid "Cash plan saved. No financial records were changed."
+msgstr "Plano de caixa salvo. Nenhum registro financeiro foi alterado."
+
+#: planning/cash_views.py:413
+msgid "Net income"
+msgstr "Receita líquida"
+
+#: planning/cash_views.py:413 templates/planning/_cash_results.html:61
+#: templates/planning/_cash_results.html:76
+#: templates/planning/_cash_results.html:99
+msgid "Extra expenses"
+msgstr "Despesas extras"
+
+#: planning/cash_views.py:413
+msgid "Reserve additions"
+msgstr "Acréscimos à reserva"
+
 #: planning/forms.py:58
 msgid "Select a cash source"
 msgstr "Selecione uma fonte de caixa"
+
+#: planning/forms.py:79 planning/forms.py:91 planning/models.py:29
+#: templates/analytics/_outlook.html:15
+#: templates/dashboard/_reports_charts.html:153
+#: templates/dashboard/_reports_charts.html:272
+#: templates/investments/_investments_charts.html:164
+#: templates/investments/_investments_charts.html:312
+#: templates/partials/form_ui_strings.html:6
+#: templates/partials/month_filter.html:3
+#: templates/planning/_cash_results.html:57 templates/planning/index.html:9
+#: templates/sandbox/_simulation_result.html:17
+#: templates/sandbox/simulation.html:49
+msgid "Month"
+msgstr "Mês"
 
 #: planning/forms.py:97
 msgid "Includes subcategories. Overlapping budgets in the same month and currency are not allowed."
@@ -3283,6 +3069,10 @@ msgstr "Inclui subcategorias. Orçamentos sobrepostos no mesmo mês e moeda não
 #: planning/forms.py:103
 msgid "Select a category"
 msgstr "Selecione uma categoria"
+
+#: planning/forms.py:118 templates/planning/_goal_summary.html:8
+msgid "Goal amount"
+msgstr "Valor da meta"
 
 #: planning/forms.py:119
 msgid "Optional deadline. Progress comes only from balances explicitly reserved for this goal."
@@ -3295,6 +3085,10 @@ msgstr "Reservar um saldo agora"
 #: planning/forms.py:131 planning/forms.py:180
 msgid "Cash source"
 msgstr "Fonte de caixa"
+
+#: planning/forms.py:133 planning/forms.py:181 planning/models.py:86
+msgid "Reserved amount"
+msgstr "Valor reservado"
 
 #: planning/forms.py:135 planning/forms.py:181
 msgid "Amount in the source currency. This names part of the existing balance; it does not transfer money."
@@ -3320,6 +3114,10 @@ msgstr "Compara duas despesas registradas com intervalo de 20–45 dias; um mode
 msgid "Uses recorded future bank movements and unpaid confirmed-mode invoices. Unrecorded income and cash-pot withdrawals are not assumed."
 msgstr "Usa movimentos bancários futuros registrados e faturas não pagas no modo confirmado. Não presume receitas não registradas nem resgates de caixas."
 
+#: planning/models.py:31
+msgid "Budget limit"
+msgstr "Limite do orçamento"
+
 #: planning/models.py:46
 msgid "Select a month between 1901 and 9988."
 msgstr "Selecione um mês entre 1901 e 9988."
@@ -3339,6 +3137,11 @@ msgstr "Já existe um orçamento para esta categoria, uma categoria superior ou 
 #: planning/models.py:69
 msgid "Target currency"
 msgstr "Moeda da meta"
+
+#: planning/models.py:70 templates/planning/_goal_summary.html:10
+#: templates/planning/goals.html:12 templates/planning/goals.html:25
+msgid "Target date"
+msgstr "Data da meta"
 
 #: planning/models.py:115
 msgid "Select a goal that belongs to you."
@@ -3421,130 +3224,272 @@ msgstr "Esta fonte de caixa está indisponível. Selecione uma conta bancária o
 msgid "The reservation exceeds the positive balance left after other active goals. Available: %(currency)s %(amount)s."
 msgstr "A reserva excede o saldo positivo restante após outras metas ativas. Disponível: %(currency)s %(amount)s."
 
-#: planning/services.py:381
+#: planning/services.py:388
 msgid "Transaction checks use the latest 1,000 expenses in the last 90 days."
 msgstr "A verificação de transações usa as 1.000 despesas mais recentes dos últimos 90 dias."
 
-#: planning/services.py:396
+#: planning/services.py:403
 msgid "Possible duplicate transaction"
 msgstr "Possível transação duplicada"
 
-#: planning/services.py:397
+#: planning/services.py:404
 #, python-format
 msgid "Same description, payment instrument, currency and amount within %(days)s days. Review both records before changing anything."
 msgstr "Mesma descrição, instrumento de pagamento, moeda e valor em um intervalo de %(days)s dias. Revise os dois registros antes de alterar qualquer coisa."
 
-#: planning/services.py:406
+#: planning/services.py:413
 msgid "Possible subscription increase"
 msgstr "Possível aumento de assinatura"
 
-#: planning/services.py:407
+#: planning/services.py:414
 #, python-format
 msgid "Two similar expenses, 20–45 days apart, increased by %(percent)s%% (%(currency)s %(before)s → %(after)s). This pattern does not prove a subscription; fixed templates have no price history."
 msgstr "Duas despesas semelhantes, com intervalo de 20–45 dias, aumentaram %(percent)s%% (%(currency)s %(before)s → %(after)s). Esse padrão não comprova uma assinatura; modelos fixos não têm histórico de preços."
 
-#: planning/services.py:411
+#: planning/services.py:418
 msgid "Transaction checks show up to 100 suggestions. Review these records before requesting more."
 msgstr "A verificação de transações exibe até 100 sugestões. Revise esses registros antes de solicitar mais."
 
-#: planning/services.py:416
+#: planning/services.py:423
 msgid "Recorded spending exceeds budget"
 msgstr "Gastos registrados excedem o orçamento"
 
-#: planning/services.py:416
+#: planning/services.py:423
 msgid "Forecast spending exceeds budget"
 msgstr "Gastos previstos excedem o orçamento"
 
-#: planning/services.py:418
+#: planning/services.py:425
 #, python-format
 msgid "%(category)s: recorded %(currency)s %(actual)s; month forecast %(forecast)s; limit %(limit)s. The forecast includes only known transactions in their reference month."
 msgstr "%(category)s: registrado %(currency)s %(actual)s; previsão do mês %(forecast)s; limite %(limit)s. A previsão inclui apenas transações conhecidas em seu mês de referência."
 
-#: planning/services.py:459
+#: planning/services.py:466
 msgid "Projected bank cash shortage"
 msgstr "Falta prevista de caixa bancário"
 
-#: planning/services.py:460
+#: planning/services.py:467
 #, python-format
 msgid "%(account)s reaches %(currency)s %(balance)s on %(date)s using its current balance, recorded bank movements and unpaid confirmed-mode invoices through %(end)s. Unrecorded income, future cash-pot withdrawals and reserved goals are not assumed."
 msgstr "%(account)s chega a %(currency)s %(balance)s em %(date)s usando o saldo atual, os movimentos bancários registrados e as faturas não pagas no modo confirmado até %(end)s. Não presume receitas não registradas, resgates futuros de caixas nem reservas de metas."
 
-#: planning/views.py:77
+#: planning/views.py:78
 msgid "Budget saved."
 msgstr "Orçamento salvo."
 
-#: planning/views.py:80
+#: planning/views.py:81
 msgid "Edit category budget"
 msgstr "Editar orçamento por categoria"
 
-#: planning/views.py:80 templates/planning/index.html:39
+#: planning/views.py:81 templates/planning/_budgets.html:3
 msgid "New category budget"
 msgstr "Novo orçamento por categoria"
 
-#: planning/views.py:88 templates/planning/index.html:43
+#: planning/views.py:89 templates/planning/_budgets.html:7
 msgid "Copy previous month"
 msgstr "Copiar mês anterior"
 
-#: planning/views.py:91
+#: planning/views.py:92
 #, python-format
 msgid "Copied %(copied)s limits; skipped %(skipped)s existing or overlapping limits."
 msgstr "%(copied)s limites copiados; %(skipped)s limites existentes ou sobrepostos ignorados."
 
-#: planning/views.py:101
+#: planning/views.py:102
 msgid "Budget removed."
 msgstr "Orçamento removido."
 
-#: planning/views.py:126
+#: planning/views.py:127
 msgid "Goal saved."
 msgstr "Meta salva."
 
-#: planning/views.py:126
+#: planning/views.py:127
 msgid "Goal saved. Reserve an existing balance to record progress."
 msgstr "Meta salva. Reserve um saldo existente para registrar progresso."
 
-#: planning/views.py:128 templates/planning/goal_detail.html:6
+#: planning/views.py:129 templates/planning/goal_detail.html:6
 msgid "Edit goal"
 msgstr "Editar meta"
 
-#: planning/views.py:128 templates/planning/goals.html:4
+#: planning/views.py:129 templates/planning/goals.html:4
 msgid "New goal"
 msgstr "Nova meta"
 
-#: planning/views.py:151
+#: planning/views.py:152
 msgid "Balance reserved for this goal."
 msgstr "Saldo reservado para esta meta."
 
-#: planning/views.py:153
+#: planning/views.py:154
 msgid "Edit goal reservation"
 msgstr "Editar reserva da meta"
 
-#: planning/views.py:153 templates/planning/goal_detail.html:9
+#: planning/views.py:154 templates/planning/goal_detail.html:9
 msgid "Reserve a balance"
 msgstr "Reservar saldo"
 
-#: planning/views.py:162
+#: planning/views.py:163
 msgid "Reservation released."
 msgstr "Reserva liberada."
 
-#: planning/views.py:175
+#: planning/views.py:176
 msgid "Goal archived and reservations released."
 msgstr "Meta arquivada e reservas liberadas."
 
-#: planning/views.py:175
+#: planning/views.py:176
 msgid "Goal restored."
 msgstr "Meta restaurada."
 
-#: planning/views.py:195
+#: planning/views.py:196
 msgid "Signal settings saved."
 msgstr "Configurações de sinais salvas."
 
-#: planning/views.py:197
+#: planning/views.py:198
 msgid "Local signal settings"
 msgstr "Configurações de sinais locais"
 
-#: planning/views.py:205
+#: planning/views.py:206
 msgid "Select a valid review action."
 msgstr "Selecione uma ação de revisão válida."
+
+#: sandbox/cash_captures.py:56 sandbox/cash_captures.py:61
+msgid "This captured source is invalid for your account. Reopen the plan."
+msgstr "Esta captura de dados é inválida para sua conta. Reabra o plano."
+
+#: sandbox/cash_captures.py:58
+msgid "This captured source has expired. Reopen the plan or update its sources."
+msgstr "Esta captura de fontes expirou. Reabra o plano ou atualize as fontes."
+
+#: sandbox/cash_flow.py:55 sandbox/cash_flow.py:62
+msgid "Enter a valid finite amount with at most two decimal places."
+msgstr "Informe um valor finito válido com até duas casas decimais."
+
+#: sandbox/cash_flow.py:70
+msgid "Enter a complete ISO date."
+msgstr "Informe uma data ISO completa."
+
+#: sandbox/cash_flow.py:72 sandbox/cash_flow.py:180
+msgid "Dates must be between 1901 and 9988."
+msgstr "As datas devem estar entre 1901 e 9988."
+
+#: sandbox/cash_flow.py:112 sandbox/cash_flow.py:261
+msgid "A financial source has inconsistent ownership. Review it before planning."
+msgstr "Uma fonte financeira tem propriedade inconsistente. Revise-a antes de planejar."
+
+#: sandbox/cash_flow.py:167
+msgid "Choose between 1 and 12 months."
+msgstr "Escolha entre 1 e 12 meses."
+
+#: sandbox/cash_flow.py:169
+msgid "Sign in to read your financial sources."
+msgstr "Entre para consultar suas fontes financeiras."
+
+#: sandbox/cash_flow.py:176
+msgid "Choose a supported currency."
+msgstr "Escolha uma moeda suportada."
+
+#: sandbox/cash_flow.py:188 sandbox/cash_flow.py:192
+msgid "Select valid owned accounts."
+msgstr "Selecione contas próprias válidas."
+
+#: sandbox/cash_flow.py:212 sandbox/planning.py:120
+msgid "Redemption IOF"
+msgstr "IOF do resgate"
+
+#: sandbox/cash_flow.py:384 sandbox/cash_flow.py:433
+#, python-format
+msgid "%(card)s unpaid invoice"
+msgstr "Fatura não paga de %(card)s"
+
+#: sandbox/cash_flow.py:440 transactions/projection_plan.py:54
+#: transactions/projection_plan.py:77
+msgid "This plan has too many cash events. Reduce its accounts or duration."
+msgstr "Este plano tem eventos de caixa demais. Reduza as contas ou a duração."
+
+#: sandbox/cash_flow.py:459
+msgid "Dated opening balance"
+msgstr "Saldo inicial com data"
+
+#: sandbox/cash_flow.py:622
+msgid "A plan supports at most 100 adjustments of each kind."
+msgstr "Um plano aceita no máximo 100 ajustes de cada tipo."
+
+#: sandbox/cash_flow.py:626 sandbox/cash_flow.py:636
+msgid "Invalid scenario adjustment."
+msgstr "Ajuste de cenário inválido."
+
+#: sandbox/cash_flow.py:629
+msgid "Adjustment identifiers must be unique."
+msgstr "Os identificadores dos ajustes devem ser únicos."
+
+#: sandbox/cash_flow.py:639
+msgid "Scenario adjustments must fall after the opening balance date and within the plan."
+msgstr "Os ajustes do cenário devem ocorrer após a data do saldo inicial e dentro do plano."
+
+#: sandbox/cash_flow.py:672
+msgid "Unsupported cash-plan snapshot."
+msgstr "Captura de plano de caixa não suportada."
+
+#: sandbox/cash_flow.py:675
+msgid "Invalid cash-plan adjustments."
+msgstr "Ajustes do plano de caixa inválidos."
+
+#: sandbox/cash_flow.py:679 sandbox/cash_flow.py:682
+msgid "Invalid cash-plan period."
+msgstr "Período do plano de caixa inválido."
+
+#: sandbox/cash_flow.py:685
+msgid "Invalid cash-plan sources."
+msgstr "Fontes do plano de caixa inválidas."
+
+#: sandbox/cash_flow.py:688
+msgid "Cash-plan source identities must be unique."
+msgstr "Os identificadores das fontes do plano de caixa devem ser únicos."
+
+#: sandbox/cash_flow.py:691
+msgid "An excluded source no longer belongs to this snapshot. Review the source update."
+msgstr "Uma fonte excluída não pertence mais a esta captura. Revise a atualização dos dados."
+
+#: sandbox/cash_flow.py:694
+msgid "A confirmed payment cannot be removed by a scenario adjustment."
+msgstr "Um pagamento confirmado não pode ser removido por um ajuste de cenário."
+
+#: sandbox/cash_flow.py:702
+msgid "Choose only captured income sources to replace."
+msgstr "Escolha somente receitas capturadas para substituir."
+
+#: sandbox/cash_flow.py:716
+msgid "A source falls outside the captured cash period."
+msgstr "Uma fonte está fora do período de caixa capturado."
+
+#: sandbox/cash_flow.py:722
+msgid "Choose a month inside the cash plan."
+msgstr "Escolha um mês dentro do plano de caixa."
+
+#: sandbox/cash_flow.py:739
+msgid "Some captured amounts have no exchange rate. Totals are partial."
+msgstr "Alguns valores capturados não têm taxa de câmbio. Os totais são parciais."
+
+#: sandbox/cash_flow.py:741
+msgid "Some accounts have an undated opening balance."
+msgstr "Algumas contas têm saldo inicial sem data."
+
+#: sandbox/cash_flow.py:745
+msgid "Some invoice debt was still open at the plan end. Its later confirmed payments remain outside this cash period."
+msgstr "Havia dívida de fatura em aberto no fim do plano. Os pagamentos confirmados posteriores permanecem fora deste período de caixa."
+
+#: sandbox/cash_flow.py:801
+msgid "This scenario does not cover all recorded invoice obligations."
+msgstr "Este cenário não cobre todas as obrigações de fatura registradas."
+
+#: sandbox/cash_flow.py:804
+msgid "The monthly consumption adjustment has no payment date. Daily cash availability is incomplete."
+msgstr "O ajuste mensal de consumo não tem data de pagamento. A disponibilidade diária de caixa está incompleta."
+
+#: sandbox/cash_flow.py:808
+msgid "An overdue invoice has no confirmed future payment date. Daily cash availability is incomplete."
+msgstr "Uma fatura vencida não tem data futura de pagamento confirmada. A disponibilidade diária de caixa está incompleta."
+
+#: sandbox/cash_flow.py:844
+msgid "The projected balance exceeds the supported amount."
+msgstr "O saldo projetado supera o valor suportado."
 
 #: sandbox/forms.py:39
 msgid "Planning month"
@@ -3617,10 +3562,6 @@ msgstr "Taxa anual efetiva (%)"
 msgid "Starting month"
 msgstr "Mês inicial"
 
-#: sandbox/forms.py:159 templates/sandbox/compare.html:17
-msgid "Months"
-msgstr "Meses"
-
 #: sandbox/forms.py:160 templates/sandbox/_simulation_result.html:12
 #: templates/sandbox/compare.html:20
 msgid "Initial balance"
@@ -3670,14 +3611,14 @@ msgstr "Plano mensal"
 msgid "Yield simulation"
 msgstr "Simulação de rendimento"
 
+#: sandbox/models.py:11
+msgid "Cash flow plan"
+msgstr "Plano de fluxo de caixa"
+
 #: sandbox/planning.py:23
 #, python-format
 msgid "A snapshot supports at most %(limit)s commitments. Your previous snapshot has been kept."
 msgstr "Uma captura comporta no máximo %(limit)s compromissos. Sua captura anterior foi mantida."
-
-#: sandbox/planning.py:120
-msgid "Redemption IOF"
-msgstr "IOF do resgate"
 
 #: sandbox/planning.py:153
 msgid "A selected commitment has no exchange rate. Enter a BRL scenario amount or exclude it."
@@ -3713,18 +3654,18 @@ msgstr "Este rascunho está muito grande. Reduza a quantidade ou o tamanho dos d
 msgid "Draft saved. Your financial records have not changed."
 msgstr "Rascunho salvo. Seus registros financeiros não mudaram."
 
-#: sandbox/views.py:277
+#: sandbox/views.py:280
 #, python-format
 msgid "Copy of %(name)s"
 msgstr "Cópia de %(name)s"
 
-#: sandbox/views.py:293
+#: sandbox/views.py:296
 msgid "Only the first three selected drafts are shown."
 msgstr "Somente os três primeiros rascunhos selecionados são exibidos."
 
 #: templates/accounts/login.html:12 templates/accounts/login.html:17
-#: templates/accounts/login.html:41 templates/accounts/signup.html:19
-#: templates/accounts/signup.html:50 templates/pages/landing.html:17
+#: templates/accounts/login.html:35 templates/accounts/signup.html:19
+#: templates/accounts/signup.html:44 templates/pages/landing.html:17
 #: templates/partials/navbar_public.html:23
 msgid "Log in"
 msgstr "Entrar"
@@ -3733,12 +3674,12 @@ msgstr "Entrar"
 msgid "Log in to see your dashboard."
 msgstr "Entre para acessar seu Dashboard."
 
-#: templates/accounts/login.html:47
+#: templates/accounts/login.html:41
 msgid "Don't have an account?"
 msgstr "Ainda não tem uma conta?"
 
-#: templates/accounts/login.html:48 templates/accounts/signup.html:11
-#: templates/accounts/signup.html:44 templates/partials/navbar_public.html:28
+#: templates/accounts/login.html:42 templates/accounts/signup.html:11
+#: templates/accounts/signup.html:38 templates/partials/navbar_public.html:28
 msgid "Sign up"
 msgstr "Cadastre-se"
 
@@ -3746,48 +3687,38 @@ msgstr "Cadastre-se"
 msgid "Choose how Tuxedo Finance presents consolidated totals for your account."
 msgstr "Escolha como o Tuxedo Finance apresenta os totais consolidados da sua conta."
 
-#: templates/accounts/settings.html:25
+#: templates/accounts/settings.html:19
 msgid "Choose how complete dates are displayed throughout the application."
 msgstr "Escolha como as datas completas são exibidas em todo o aplicativo."
 
-#: templates/accounts/settings.html:31
+#: templates/accounts/settings.html:25
 msgid "Save settings"
 msgstr "Salvar configurações"
 
-#: templates/accounts/settings.html:35 templates/banking/_detail_panel.html:67
+#: templates/accounts/settings.html:29 templates/banking/_detail_panel.html:67
 #: templates/banking/confirm_delete.html:19
 #: templates/banking/credit_delete.html:12
-#: templates/banking/credit_form.html:20 templates/banking/form.html:109
+#: templates/banking/credit_form.html:20 templates/banking/form.html:111
 #: templates/banking/invoice_detail.html:45
 #: templates/banking/payment_delete.html:14
 #: templates/categories/confirm_delete.html:29
 #: templates/categories/confirm_delete_all.html:30
-#: templates/categories/form.html:42 templates/categories/import.html:23
+#: templates/categories/form.html:36 templates/categories/import.html:24
 #: templates/ingestion/confirmation.html:13 templates/ingestion/index.html:11
 #: templates/ingestion/mapping.html:17 templates/ingestion/review.html:40
 #: templates/ingestion/undo.html:8 templates/investments/confirm_delete.html:33
-#: templates/investments/form.html:100
+#: templates/investments/form.html:102
 #: templates/investments/guided_form.html:36
 #: templates/investments/position_update.html:14
 #: templates/investments/price_confirm_delete.html:10
 #: templates/investments/price_form.html:13
 #: templates/investments/settings/confirm_delete_entity.html:17
-#: templates/investments/setup_form.html:65 templates/planning/form.html:57
+#: templates/investments/setup_form.html:63 templates/planning/form.html:58
 #: templates/sandbox/confirm_delete.html:9
 #: templates/transactions/confirm_delete.html:29
-#: templates/transactions/form.html:105 templates/transactions/split.html:28
+#: templates/transactions/form.html:104 templates/transactions/split.html:28
 msgid "Cancel"
 msgstr "Cancelar"
-
-#: templates/accounts/settings.html:41 templates/assistant/connections.html:8
-msgid "Manage the ChatGPT account linked to your local Tuxedo Finance user."
-msgstr "Gerencie a conta ChatGPT vinculada ao seu usuário local do Tuxedo Finance."
-
-#: templates/accounts/settings.html:42 templates/assistant/_content.html:24
-#: templates/assistant/_content.html:72 templates/assistant/connections.html:3
-#: templates/assistant/connections.html:7
-msgid "Assistant settings"
-msgstr "Configurações do assistente"
 
 #: templates/accounts/signup.html:11
 msgid "Registration closed"
@@ -3805,7 +3736,7 @@ msgstr "Novas contas não estão sendo aceitas no momento. Entre em contato com 
 msgid "Create your account"
 msgstr "Crie sua conta"
 
-#: templates/accounts/signup.html:49
+#: templates/accounts/signup.html:43
 msgid "Already have an account?"
 msgstr "Já tem uma conta?"
 
@@ -3813,15 +3744,75 @@ msgstr "Já tem uma conta?"
 msgid "Expenses by category"
 msgstr "Despesas por categoria"
 
-#: templates/analytics/_categories.html:30
+#: templates/analytics/_categories.html:13
+msgid "Planned for this month"
+msgstr "Planejado para este mês"
+
+#: templates/analytics/_categories.html:13
+msgid "Recorded through today"
+msgstr "Registrado até hoje"
+
+#: templates/analytics/_categories.html:13
+msgid "Recorded in this month"
+msgstr "Registrado neste mês"
+
+#: templates/analytics/_categories.html:14
+msgid "Bars and percentages show each category’s share of positive category totals. Amounts remain net of category credits."
+msgstr "As barras e os percentuais mostram a participação de cada categoria nos totais positivos. Os valores continuam líquidos dos créditos por categoria."
+
+#: templates/analytics/_categories.html:32
+#, python-format
+msgid "Other categories (%(count)s)"
+msgstr "Outras categorias (%(count)s)"
+
+#: templates/analytics/_categories.html:36
+#: templates/analytics/_categories.html:41
+msgid "Net category total"
+msgstr "Total líquido por categoria"
+
+#: templates/analytics/_categories.html:36
+msgid "Negative category totals (credits)"
+msgstr "Totais negativos por categoria (créditos)"
+
+#: templates/analytics/_categories.html:37
+#: templates/dashboard/_reports_charts.html:151
+#: templates/dashboard/_reports_charts.html:270
+#: templates/dashboard/_reports_charts.html:364
+#: templates/dashboard/_reports_charts.html:471
+#: templates/investments/_investments_charts.html:155
+#: templates/investments/_investments_charts.html:311
+msgid "View chart data"
+msgstr "Ver dados do gráfico"
+
+#: templates/analytics/_categories.html:38
+msgid "Category expense data"
+msgstr "Dados das despesas por categoria"
+
+#: templates/analytics/_categories.html:38
+msgid "Category amounts and positive-total shares"
+msgstr "Valores por categoria e participação nos totais positivos"
+
+#: templates/analytics/_categories.html:38
+msgid "Net spending"
+msgstr "Gasto líquido"
+
+#: templates/analytics/_categories.html:38
+msgid "Share of positive totals"
+msgstr "Participação nos totais positivos"
+
+#: templates/analytics/_categories.html:40
+msgid "Other categories"
+msgstr "Outras categorias"
+
+#: templates/analytics/_categories.html:45
 msgid "No categorized expenses are planned for this month."
 msgstr "Nenhuma despesa categorizada está planejada para este mês."
 
-#: templates/analytics/_categories.html:31
+#: templates/analytics/_categories.html:46
 msgid "No categorized expenses through today."
 msgstr "Nenhuma despesa categorizada até hoje."
 
-#: templates/analytics/_categories.html:32
+#: templates/analytics/_categories.html:47
 msgid "No categorized expenses were recorded for this month."
 msgstr "Nenhuma despesa categorizada foi registrada neste mês."
 
@@ -3867,414 +3858,6 @@ msgstr "Finanças"
 msgid "Month-end positions use dated local prices when available and remaining acquisition cost otherwise. Recorded cash flows stay separate."
 msgstr "As posições no fim do mês usam cotações locais por data quando disponíveis e o custo de aquisição remanescente nos demais casos. Os fluxos de caixa registrados permanecem separados."
 
-#: templates/assistant/_actions.html:7
-msgid "Confirm to save this change in Tuxedo Finance."
-msgstr "Confirme para salvar esta alteração no Tuxedo Finance."
-
-#: templates/assistant/_actions.html:9
-msgid "Confirm action"
-msgstr "Confirmar ação"
-
-#: templates/assistant/_actions.html:10
-msgid "Discard"
-msgstr "Descartar"
-
-#: templates/assistant/_composer.html:4
-msgid "Thinking…"
-msgstr "Pensando…"
-
-#: templates/assistant/_composer.html:4
-msgid "Writing a response…"
-msgstr "Escrevendo uma resposta…"
-
-#: templates/assistant/_composer.html:4
-msgid "Response complete."
-msgstr "Resposta concluída."
-
-#: templates/assistant/_composer.html:5
-msgid "Response stopped. Partial text is kept locally."
-msgstr "Resposta interrompida. O texto parcial fica salvo localmente."
-
-#: templates/assistant/_composer.html:6
-msgid "The response could not be completed. Refresh the conversation before sending again."
-msgstr "Não foi possível concluir a resposta. Atualize a conversa antes de enviar novamente."
-
-#: templates/assistant/_composer.html:7
-msgid "Your session or selected account changed. Reopen the conversation."
-msgstr "Sua sessão ou conta selecionada mudou. Reabra a conversa."
-
-#: templates/assistant/_composer.html:8
-msgid "Your plan is temporarily unavailable or its usage limit was reached. Try again later."
-msgstr "Seu plano está temporariamente indisponível ou atingiu o limite de uso. Tente novamente mais tarde."
-
-#: templates/assistant/_composer.html:11
-msgid "Saving chat settings…"
-msgstr "Salvando configurações do chat…"
-
-#: templates/assistant/_composer.html:12
-msgid "Chat settings saved."
-msgstr "Configurações do chat salvas."
-
-#: templates/assistant/_composer.html:13
-msgid "Could not save chat settings. Try again."
-msgstr "Não foi possível salvar as configurações do chat. Tente novamente."
-
-#: templates/assistant/_composer.html:21 templates/assistant/_composer.html:23
-msgid "Chat settings"
-msgstr "Configurações do chat"
-
-#: templates/assistant/_composer.html:26
-msgid "Available effort levels depend on the model. Default keeps the model’s own setting."
-msgstr "Os níveis de esforço dependem do modelo. O padrão mantém a configuração do próprio modelo."
-
-#: templates/assistant/_composer.html:27
-msgid "Effort reset to the model default."
-msgstr "Esforço redefinido para o padrão do modelo."
-
-#: templates/assistant/_composer.html:29 templates/assistant/_dock.html:28
-msgid "Try again"
-msgstr "Tentar novamente"
-
-#: templates/assistant/_composer.html:34 templates/assistant/_composer.html:46
-msgid "Send message"
-msgstr "Enviar mensagem"
-
-#: templates/assistant/_composer.html:35
-msgid "Stop response"
-msgstr "Interromper resposta"
-
-#: templates/assistant/_composer.html:40
-msgid "Enter to send · Shift+Enter for a new line"
-msgstr "Enter envia · Shift+Enter quebra linha"
-
-#: templates/assistant/_composer.html:45
-msgid "Chat is disabled on this installation."
-msgstr "O chat está desativado nesta instalação."
-
-#: templates/assistant/_composer.html:45
-msgid "Review assistant settings to send messages."
-msgstr "Confira as configurações do assistente para enviar mensagens."
-
-#: templates/assistant/_composer.html:45
-msgid "Connect a provider to send messages."
-msgstr "Conecte um provedor para enviar mensagens."
-
-#: templates/assistant/_composer.html:46
-msgid "Sending is unavailable."
-msgstr "O envio está indisponível."
-
-#: templates/assistant/_content.html:3 templates/assistant/_content.html:65
-msgid "Copy as Markdown"
-msgstr "Copiar em Markdown"
-
-#: templates/assistant/_content.html:3 templates/assistant/_copy.html:5
-msgid "Download Markdown"
-msgstr "Baixar Markdown"
-
-#: templates/assistant/_content.html:4
-msgid "Copying…"
-msgstr "Copiando…"
-
-#: templates/assistant/_content.html:4
-msgid "Copied."
-msgstr "Copiado."
-
-#: templates/assistant/_content.html:4
-msgid "Could not copy. Download the Markdown file instead."
-msgstr "Não foi possível copiar. Baixe o arquivo Markdown."
-
-#: templates/assistant/_content.html:7 templates/investments/_sections.html:5
-#: templates/investments/list.html:21
-msgid "History"
-msgstr "Histórico"
-
-#: templates/assistant/_content.html:9
-msgid "Conversation history"
-msgstr "Histórico de conversas"
-
-#: templates/assistant/_content.html:14
-msgid "No conversations yet."
-msgstr "Nenhuma conversa ainda."
-
-#: templates/assistant/_content.html:17
-msgid "Conversation history pages"
-msgstr "Páginas do histórico de conversas"
-
-#: templates/assistant/_content.html:18
-#: templates/banking/_invoice_cards.html:14
-#: templates/banking/_invoice_results.html:21
-#: templates/banking/_loyalty_results.html:26
-#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
-#: templates/ingestion/index.html:15 templates/ingestion/review.html:42
-#: templates/investments/_investment_movements.html:103
-#: templates/investments/_price_results.html:6
-#: templates/transactions/list.html:204
-msgid "Previous"
-msgstr "Anterior"
-
-#: templates/assistant/_content.html:20
-#: templates/banking/_invoice_cards.html:14
-#: templates/banking/_invoice_results.html:21
-#: templates/banking/_loyalty_results.html:26
-#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
-#: templates/ingestion/index.html:15 templates/ingestion/review.html:42
-#: templates/investments/_investment_movements.html:119
-#: templates/investments/_price_results.html:6
-#: templates/transactions/list.html:217
-msgid "Next"
-msgstr "Próxima"
-
-#: templates/assistant/_content.html:25
-msgid "The assistant can consult relevant saved financial records to answer. Your question, necessary history and consulted records are sent to OpenAI; history stays on this installation."
-msgstr "O assistente pode consultar registros financeiros salvos relevantes para responder. Sua pergunta, o histórico necessário e os registros consultados são enviados à OpenAI; o histórico fica nesta instalação."
-
-#: templates/assistant/_content.html:31
-msgid "Context"
-msgstr "Contexto"
-
-#: templates/assistant/_content.html:41
-msgid "Conversation options"
-msgstr "Opções da conversa"
-
-#: templates/assistant/_content.html:44
-msgid "Copy conversation as Markdown"
-msgstr "Copiar conversa em Markdown"
-
-#: templates/assistant/_content.html:48
-msgid "Delete this conversation and its messages? Financial records will be kept."
-msgstr "Excluir esta conversa e suas mensagens? Os registros financeiros serão mantidos."
-
-#: templates/assistant/_content.html:49
-msgid "Confirm deletion"
-msgstr "Confirmar exclusão"
-
-#: templates/assistant/_content.html:58
-msgid "Messages"
-msgstr "Mensagens"
-
-#: templates/assistant/_content.html:71
-msgid "How can I help?"
-msgstr "Como posso ajudar?"
-
-#: templates/assistant/_content.html:71
-msgid "Chat disabled on this installation"
-msgstr "Chat desativado nesta instalação"
-
-#: templates/assistant/_content.html:71
-msgid "Your selected ChatGPT account is kept. Enable the assistant connection in this installation’s configuration to send messages."
-msgstr "A conta ChatGPT selecionada continua vinculada. Habilite a conexão do assistente na configuração desta instalação para enviar mensagens."
-
-#: templates/assistant/_content.html:71 templates/assistant/connections.html:46
-msgid "Sign in again"
-msgstr "Entrar novamente"
-
-#: templates/assistant/_content.html:71
-msgid "Renew the selected account connection in assistant settings."
-msgstr "Renove a conexão da conta selecionada nas configurações do assistente."
-
-#: templates/assistant/_content.html:71
-msgid "Models unavailable"
-msgstr "Modelos indisponíveis"
-
-#: templates/assistant/_content.html:71
-msgid "Could not load models for this account. Refresh the conversation or review its connection."
-msgstr "Não foi possível carregar os modelos desta conta. Atualize a conversa ou revise a conexão."
-
-#: templates/assistant/_content.html:71
-msgid "Provider not connected"
-msgstr "Provedor não conectado"
-
-#: templates/assistant/_content.html:71
-msgid "Connect your ChatGPT account in assistant settings to send messages. Your conversation history stays local."
-msgstr "Conecte sua conta ChatGPT nas configurações do assistente para enviar mensagens. O histórico de conversas permanece local."
-
-#: templates/assistant/_dock.html:5
-msgid "Loading conversation…"
-msgstr "Carregando conversa…"
-
-#: templates/assistant/_dock.html:5
-msgid "Loading cancelled."
-msgstr "Carregamento cancelado."
-
-#: templates/assistant/_dock.html:6
-msgid "Could not load the assistant. Try again or open the full page."
-msgstr "Não foi possível carregar o assistente. Tente novamente ou abra a página completa."
-
-#: templates/assistant/_dock.html:7
-msgid "Your session changed. Open the assistant page to continue."
-msgstr "Sua sessão mudou. Abra a página do assistente para continuar."
-
-#: templates/assistant/_dock.html:8 templates/assistant/_dock.html:17
-msgid "Open Tuxedo assistant"
-msgstr "Abrir assistente Tuxedo"
-
-#: templates/assistant/_dock.html:12
-msgid "Restore assistant"
-msgstr "Restaurar assistente"
-
-#: templates/assistant/_dock.html:13
-msgid "Restore chat"
-msgstr "Restaurar chat"
-
-#: templates/assistant/_dock.html:15 templates/assistant/_dock.html:23
-msgid "Close assistant"
-msgstr "Fechar assistente"
-
-#: templates/assistant/_dock.html:20
-msgid "Local history"
-msgstr "Histórico local"
-
-#: templates/assistant/_dock.html:21
-msgid "Chat window"
-msgstr "Janela do chat"
-
-#: templates/assistant/_dock.html:22
-msgid "Minimize assistant"
-msgstr "Minimizar assistente"
-
-#: templates/assistant/_dock.html:29
-msgid "Open full page"
-msgstr "Abrir página completa"
-
-#: templates/assistant/_dock.html:31
-msgid "Cancel loading"
-msgstr "Cancelar carregamento"
-
-#: templates/assistant/connection_callback.html:3
-#: templates/assistant/connection_callback.html:6
-msgid "ChatGPT authorization"
-msgstr "Autorização do ChatGPT"
-
-#: templates/assistant/connection_callback.html:7
-msgid "Authorization received. Return to the original Tuxedo Finance settings tab and confirm the account link."
-msgstr "Autorização recebida. Volte à aba original das configurações do Tuxedo Finance e confirme o vínculo da conta."
-
-#: templates/assistant/connection_callback.html:7
-msgid "Authorization could not be completed. Return to the original settings tab and start again."
-msgstr "Não foi possível concluir a autorização. Volte à aba original das configurações e comece novamente."
-
-#: templates/assistant/connection_callback.html:8
-msgid "No account is linked until you confirm it in the original authenticated session. No model request was sent."
-msgstr "Nenhuma conta será vinculada até sua confirmação na sessão autenticada original. Nenhuma solicitação a modelos foi enviada."
-
-#: templates/assistant/connections.html:11
-msgid "Chat enabled"
-msgstr "Chat habilitado"
-
-#: templates/assistant/connections.html:11
-msgid "Chat disabled"
-msgstr "Chat desativado"
-
-#: templates/assistant/connections.html:12
-msgid "Your database and history stay on this installation. To answer a message, the assistant sends your question, necessary conversation history and relevant saved financial records to OpenAI. Changes require your confirmation."
-msgstr "Seu banco de dados e histórico ficam nesta instalação. Para responder a uma mensagem, o assistente envia sua pergunta, o histórico necessário da conversa e os registros financeiros salvos relevantes à OpenAI. Alterações exigem sua confirmação."
-
-#: templates/assistant/connections.html:13
-msgid "Choose an available model in the assistant before sending a message. Requests use your ChatGPT plan."
-msgstr "Escolha um modelo disponível no assistente antes de enviar a mensagem. As solicitações usam seu plano ChatGPT."
-
-#: templates/assistant/connections.html:13
-msgid "Chat is disabled in this installation’s configuration. Linked accounts and conversation history are kept."
-msgstr "O chat está desativado na configuração desta instalação. As contas vinculadas e o histórico de conversas são mantidos."
-
-#: templates/assistant/connections.html:14
-msgid "Real sign-in is disabled on this installation. Existing account links are kept."
-msgstr "O login real está desativado nesta instalação. Os vínculos existentes são mantidos."
-
-#: templates/assistant/connections.html:16
-msgid "Continue with ChatGPT"
-msgstr "Continuar com ChatGPT"
-
-#: templates/assistant/connections.html:18
-msgid "Sign-in opens in a new tab. Use the computer running Tuxedo Finance, then return here to confirm the account. Your Tuxedo Finance login stays unchanged."
-msgstr "O login abre em uma nova aba. Use o computador que executa o Tuxedo Finance e volte aqui para confirmar a conta. Seu login no Tuxedo Finance permanece igual."
-
-#: templates/assistant/connections.html:21
-msgid "Pending authorization"
-msgstr "Autorização pendente"
-
-#: templates/assistant/connections.html:23
-#: templates/assistant/connections.html:32
-msgid "Confirm account link"
-msgstr "Confirmar vínculo da conta"
-
-#: templates/assistant/connections.html:25
-#: templates/assistant/connections.html:42
-msgid "Registration"
-msgstr "Registro da conexão"
-
-#: templates/assistant/connections.html:26
-msgid "Only confirm the ChatGPT account you intended to use for assistant messages."
-msgstr "Confirme apenas a conta ChatGPT que você pretende usar nas mensagens do assistente."
-
-#: templates/assistant/connections.html:26
-msgid "Only confirm the ChatGPT account you intended to link. This does not enable model requests."
-msgstr "Confirme apenas a conta ChatGPT que você pretendia vincular. Isso não habilita solicitações a modelos."
-
-#: templates/assistant/connections.html:28
-msgid "Waiting for authorization"
-msgstr "Aguardando autorização"
-
-#: templates/assistant/connections.html:29
-msgid "Return to this tab and refresh after completing the browser authorization."
-msgstr "Volte a esta aba e atualize após concluir a autorização no navegador."
-
-#: templates/assistant/connections.html:33
-msgid "Cancel authorization"
-msgstr "Cancelar autorização"
-
-#: templates/assistant/connections.html:38
-msgid "Linked accounts"
-msgstr "Contas vinculadas"
-
-#: templates/assistant/connections.html:41
-msgid "Selected account"
-msgstr "Conta selecionada"
-
-#: templates/assistant/connections.html:43
-msgid "Account authorized."
-msgstr "Conta autorizada."
-
-#: templates/assistant/connections.html:43
-msgid "Account authorized. Chat is disabled on this installation."
-msgstr "Conta autorizada. O chat está desativado nesta instalação."
-
-#: templates/assistant/connections.html:43
-msgid "Identity verified; permission to use the ChatGPT plan was not granted."
-msgstr "Identidade verificada; a permissão para usar o plano ChatGPT não foi concedida."
-
-#: templates/assistant/connections.html:43
-msgid "Sign in again to renew this connection."
-msgstr "Entre novamente para renovar esta conexão."
-
-#: templates/assistant/connections.html:43
-msgid "Disconnected. The registration is retained for a later sign-in."
-msgstr "Desconectada. O registro é mantido para um próximo login."
-
-#: templates/assistant/connections.html:45
-msgid "Use this account"
-msgstr "Usar esta conta"
-
-#: templates/assistant/connections.html:47
-msgid "Disconnect account"
-msgstr "Desconectar conta"
-
-#: templates/assistant/connections.html:47
-msgid "Remove the local credentials for this connection? Conversations and financial records are kept."
-msgstr "Remover as credenciais locais desta conexão? As conversas e os registros financeiros serão mantidos."
-
-#: templates/assistant/connections.html:47
-msgid "Confirm disconnection"
-msgstr "Confirmar desconexão"
-
-#: templates/assistant/connections.html:50
-msgid "No ChatGPT account is linked."
-msgstr "Nenhuma conta ChatGPT está vinculada."
-
-#: templates/assistant/index.html:7
-msgid "Conversations stored on this installation."
-msgstr "Conversas armazenadas nesta instalação."
-
 #: templates/banking/_account_list.html:2
 #, python-format
 msgid "Accounts at %(bank)s"
@@ -4282,9 +3865,9 @@ msgstr "Contas em %(bank)s"
 
 #: templates/banking/_account_row.html:6
 #: templates/banking/_credit_cards.html:10
-#: templates/dashboard/_reports_charts.html:496
+#: templates/dashboard/_reports_charts.html:518
 #: templates/dashboard/index.html:24 templates/transactions/list.html:43
-#: templates/transactions/list.html:232
+#: templates/transactions/list.html:235
 msgid "New transaction"
 msgstr "Nova transação"
 
@@ -4336,6 +3919,9 @@ msgstr "Falta cobrir: %(amount)s"
 
 #: templates/banking/_account_row.html:22
 #: templates/banking/_cash_pot_row.html:9
+#: templates/planning/_cash_results.html:66
+#: templates/planning/_cash_results.html:81
+#: templates/planning/_cash_results.html:117 templates/sandbox/compare.html:22
 msgid "Available"
 msgstr "Disponível"
 
@@ -4356,8 +3942,9 @@ msgstr "Cartões de débito"
 #: templates/banking/_credit_cards.html:11
 #: templates/banking/_detail_panel.html:12
 #: templates/banking/_detail_panel.html:23
+#: templates/banking/_detail_panel.html:98
 #: templates/banking/_loyalty_entries.html:8
-#: templates/banking/_loyalty_results.html:17
+#: templates/banking/_loyalty_results.html:11
 #: templates/banking/_rate_results.html:8
 #: templates/banking/confirm_delete.html:17
 #: templates/banking/credit_delete.html:12
@@ -4375,7 +3962,7 @@ msgstr "Cartões de débito"
 #: templates/investments/settings/index.html:42
 #: templates/sandbox/drafts.html:11
 #: templates/transactions/confirm_delete.html:25
-#: templates/transactions/list.html:189
+#: templates/transactions/list.html:192
 msgid "Delete"
 msgstr "Excluir"
 
@@ -4594,12 +4181,12 @@ msgid "Edit redemption"
 msgstr "Editar resgate"
 
 #: templates/banking/_detail_panel.html:66
-#: templates/banking/credit_form.html:20 templates/banking/form.html:108
-#: templates/categories/form.html:38 templates/investments/form.html:99
+#: templates/banking/credit_form.html:20 templates/banking/form.html:109
+#: templates/categories/form.html:32 templates/investments/form.html:100
 #: templates/investments/guided_form.html:36
 #: templates/investments/price_form.html:13
-#: templates/investments/setup_form.html:64 templates/planning/form.html:56
-#: templates/transactions/form.html:101
+#: templates/investments/setup_form.html:62 templates/planning/form.html:57
+#: templates/transactions/form.html:99
 msgid "Save"
 msgstr "Salvar"
 
@@ -4625,6 +4212,10 @@ msgstr "Adicionar pontos"
 msgid "Recent balance movements"
 msgstr "Movimentações recentes do saldo"
 
+#: templates/banking/_detail_panel.html:98
+msgid "Transfer actions"
+msgstr "Ações da transferência"
+
 #: templates/banking/_invoice_cards.html:9 templates/banking/invoices.html:37
 #, python-format
 msgid "%(count)s invoice"
@@ -4646,9 +4237,31 @@ msgstr "Nenhum cartão de crédito cadastrado."
 #: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
 #: templates/investments/_investment_movements.html:96
 #: templates/investments/_price_results.html:6
-#: templates/transactions/list.html:200
+#: templates/transactions/list.html:203
 msgid "Pagination"
 msgstr "Paginação"
+
+#: templates/banking/_invoice_cards.html:14
+#: templates/banking/_invoice_results.html:21
+#: templates/banking/_loyalty_results.html:26
+#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
+#: templates/ingestion/index.html:15 templates/ingestion/review.html:42
+#: templates/investments/_investment_movements.html:103
+#: templates/investments/_price_results.html:6
+#: templates/transactions/list.html:207
+msgid "Previous"
+msgstr "Anterior"
+
+#: templates/banking/_invoice_cards.html:14
+#: templates/banking/_invoice_results.html:21
+#: templates/banking/_loyalty_results.html:26
+#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
+#: templates/ingestion/index.html:15 templates/ingestion/review.html:42
+#: templates/investments/_investment_movements.html:119
+#: templates/investments/_price_results.html:6
+#: templates/transactions/list.html:220
+msgid "Next"
+msgstr "Próxima"
 
 #: templates/banking/_invoice_results.html:8
 #: templates/banking/_invoice_results.html:14
@@ -4661,8 +4274,8 @@ msgid "Due"
 msgstr "Vencimento"
 
 #: templates/banking/_invoice_results.html:14
-#: templates/banking/invoice_detail.html:29 templates/dashboard/index.html:140
-#: templates/planning/_budget_row.html:6 templates/planning/index.html:41
+#: templates/banking/invoice_detail.html:29 templates/dashboard/index.html:141
+#: templates/planning/_budget_row.html:6 templates/planning/_budgets.html:5
 msgid "Remaining"
 msgstr "Restante"
 
@@ -4694,6 +4307,11 @@ msgstr "Escolha uma forma de pagamento e informe o valor pago."
 msgid "Points history"
 msgstr "Histórico de pontos"
 
+#: templates/banking/_loyalty_results.html:11
+#, python-format
+msgid "Options for %(program)s"
+msgstr "Opções de %(program)s"
+
 #: templates/banking/_loyalty_results.html:13
 msgid "Linked cards"
 msgstr "Cartões vinculados"
@@ -4701,11 +4319,6 @@ msgstr "Cartões vinculados"
 #: templates/banking/_loyalty_results.html:16
 msgid "Redeem points"
 msgstr "Resgatar pontos"
-
-#: templates/banking/_loyalty_results.html:17
-#, python-format
-msgid "Options for %(program)s"
-msgstr "Opções de %(program)s"
 
 #: templates/banking/_loyalty_results.html:20
 msgid "Recent entries"
@@ -4738,6 +4351,40 @@ msgstr "Adicione taxas históricas antes de consolidar contas em moedas diferent
 #: templates/banking/_redemption_fields.html:2
 msgid "Redemption details"
 msgstr "Detalhes do resgate"
+
+#: templates/banking/_transfer_effect.html:3
+#: templates/investments/_financial_effect.html:3
+#: templates/transactions/_financial_effect.html:3
+#: templates/transactions/effect.html:3 templates/transactions/list.html:184
+msgid "Financial effect"
+msgstr "Efeito financeiro"
+
+#: templates/banking/_transfer_effect.html:7
+#: templates/investments/_financial_effect.html:9
+msgid "Debit from"
+msgstr "Débito em"
+
+#: templates/banking/_transfer_effect.html:8
+#: templates/investments/_financial_effect.html:10
+msgid "Credit to"
+msgstr "Crédito em"
+
+#: templates/banking/_transfer_effect.html:12
+msgid "This preview has not saved a transfer. Save checks both accounts and records the paired movements together."
+msgstr "Esta prévia não salvou uma transferência. Salvar verifica as duas contas e registra o par de movimentações junto."
+
+#: templates/banking/_transfer_effect.html:12
+#: templates/investments/_financial_effect.html:17
+msgid "This explanation uses the current saved operation. It is not an immutable history of previous edits."
+msgstr "Esta explicação usa a operação atualmente salva. Ela não é um histórico imutável das edições anteriores."
+
+#: templates/banking/_transfer_effect.html:14
+msgid "Review the debit and credit before saving. This preview does not create movements."
+msgstr "Revise o débito e o crédito antes de salvar. Esta prévia não cria movimentações."
+
+#: templates/banking/_transfer_effect.html:16
+msgid "A transfer moves money between your accounts. It is neither income nor an expense, and this app does not execute the transfer at your bank."
+msgstr "Uma transferência movimenta dinheiro entre suas contas. Ela não é receita nem despesa, e este aplicativo não executa a transferência no banco."
 
 #: templates/banking/confirm_delete.html:4
 #, python-format
@@ -4794,7 +4441,7 @@ msgstr[1] "%(count)s ativos"
 #: templates/investments/_investment_movements.html:31
 #: templates/investments/list.html:28 templates/investments/prices.html:13
 #: templates/planning/goals.html:9 templates/planning/signals.html:9
-#: templates/transactions/list.html:111 templates/transactions/list.html:227
+#: templates/transactions/list.html:111 templates/transactions/list.html:230
 msgid "Clear filters"
 msgstr "Limpar filtros"
 
@@ -4898,6 +4545,12 @@ msgstr "Crédito excedente na fatura"
 msgid "The unused credit stays on this invoice. It is not transferred to another month."
 msgstr "O crédito excedente permanece nesta fatura. Ele não é transferido para outro mês."
 
+#: templates/banking/invoice_detail.html:28
+#: templates/banking/invoice_detail.html:47
+#: templates/planning/_cash_results.html:97
+msgid "Confirmed payments"
+msgstr "Pagamentos confirmados"
+
 #: templates/banking/invoice_detail.html:31
 msgid "The invoice changed after payment. Review this overpayment:"
 msgstr "A fatura mudou após o pagamento. Revise este valor pago a mais:"
@@ -4988,11 +4641,11 @@ msgstr "Excluir pagamento confirmado"
 msgid "Removing this confirmation reverses its bank movement and restores the invoice obligation."
 msgstr "Remover esta confirmação reverte seu movimento bancário e restabelece a obrigação da fatura."
 
-#: templates/base.html:114
+#: templates/base.html:118
 msgid "You have unsaved changes or a simulation result. Leave this page?"
 msgstr "Você tem alterações não salvas ou um resultado de simulação. Sair desta página?"
 
-#: templates/base.html:116
+#: templates/base.html:120
 msgid "Previous screen restored. Unsaved fields have not been submitted; recalculate simulations to update their results."
 msgstr "Tela anterior restaurada. Os campos não salvos não foram enviados; recalcule as simulações para atualizar os resultados."
 
@@ -5094,7 +4747,7 @@ msgstr "Importar categorias"
 msgid "Import categories from a CSV exported by Tuxedo Finance. Existing category names will be skipped."
 msgstr "Importe categorias de um CSV exportado pelo Tuxedo Finance. Nomes de categorias existentes serão ignorados."
 
-#: templates/categories/import.html:20
+#: templates/categories/import.html:21
 msgid "Import"
 msgstr "Importar"
 
@@ -5224,6 +4877,7 @@ msgstr "Próximo mês"
 #: templates/dashboard/_installment_month_navigation.html:32
 #: templates/dashboard/_instrument_month_navigation.html:27
 #: templates/dashboard/_instrument_month_navigation.html:32
+#: templates/investments/_investments_charts.html:165
 msgid "Current month"
 msgstr "Mês atual"
 
@@ -5329,37 +4983,37 @@ msgstr "Receitas e despesas descrevem a atividade econômica; o caixa disponíve
 #: templates/dashboard/_report_window_navigation.html:10
 #: templates/dashboard/_report_window_navigation.html:13
 #: templates/investments/_investments_charts.html:40
-#: templates/investments/_investments_charts.html:188
+#: templates/investments/_investments_charts.html:190
 msgid "Previous window"
 msgstr "Período anterior"
 
 #: templates/dashboard/_report_window_navigation.html:22
 #: templates/investments/_investments_charts.html:49
-#: templates/investments/_investments_charts.html:197
+#: templates/investments/_investments_charts.html:199
 msgid "Anchored on today"
 msgstr "Com base em hoje"
 
 #: templates/dashboard/_report_window_navigation.html:23
 #: templates/investments/_investments_charts.html:50
-#: templates/investments/_investments_charts.html:198
+#: templates/investments/_investments_charts.html:200
 msgid "Past window"
 msgstr "Período passado"
 
 #: templates/dashboard/_report_window_navigation.html:24
 #: templates/investments/_investments_charts.html:51
-#: templates/investments/_investments_charts.html:199
+#: templates/investments/_investments_charts.html:201
 msgid "Future window"
 msgstr "Período futuro"
 
 #: templates/dashboard/_report_window_navigation.html:32
 #: templates/investments/_investments_charts.html:59
-#: templates/investments/_investments_charts.html:207
+#: templates/investments/_investments_charts.html:209
 msgid "Next window"
 msgstr "Próximo período"
 
 #: templates/dashboard/_report_window_navigation.html:46
 #: templates/investments/_investments_charts.html:72
-#: templates/investments/_investments_charts.html:220
+#: templates/investments/_investments_charts.html:222
 msgid "Back to today"
 msgstr "Voltar para hoje"
 
@@ -5368,8 +5022,8 @@ msgid "Balance now"
 msgstr "Saldo atual"
 
 #: templates/dashboard/_reports_charts.html:39
-msgid "Projected (month)"
-msgstr "Projetado (mês)"
+msgid "Monthly result (inflows − outflows)"
+msgstr "Resultado mensal (entradas − saídas)"
 
 #: templates/dashboard/_reports_charts.html:41
 msgid "Net change (12 months)"
@@ -5386,183 +5040,246 @@ msgstr "Gráfico de linha do saldo da conta ao fim de cada mês"
 #: templates/dashboard/_reports_charts.html:123
 #: templates/dashboard/_reports_charts.html:125
 #: templates/dashboard/_reports_charts.html:135
-#: templates/dashboard/_reports_charts.html:152
+#: templates/dashboard/_reports_charts.html:160
 msgid "projected"
 msgstr "projetado"
 
 #: templates/dashboard/_reports_charts.html:148
-#: templates/dashboard/_reports_charts.html:259
-#: templates/dashboard/_reports_charts.html:450
+#: templates/dashboard/_reports_charts.html:267
+#: templates/dashboard/_reports_charts.html:469
 msgid "Scroll horizontally to see the full chart."
 msgstr "Role na horizontal para ver o gráfico completo."
 
-#: templates/dashboard/_reports_charts.html:166
+#: templates/dashboard/_reports_charts.html:152
+msgid "Balance evolution data"
+msgstr "Dados da evolução do saldo"
+
+#: templates/dashboard/_reports_charts.html:153
+msgid "Month-end account balances"
+msgstr "Saldos das contas no fim do mês"
+
+#: templates/dashboard/_reports_charts.html:153
+#: templates/dashboard/_reports_charts.html:272
+#: templates/investments/_investments_charts.html:164
+#: templates/investments/_investments_charts.html:312
+msgid "Basis"
+msgstr "Base"
+
+#: templates/dashboard/_reports_charts.html:153
+msgid "Closing balance"
+msgstr "Saldo final"
+
+#: templates/dashboard/_reports_charts.html:174
 msgid "Monthly cash flow"
 msgstr "Fluxo de caixa mensal"
 
-#: templates/dashboard/_reports_charts.html:168
+#: templates/dashboard/_reports_charts.html:176
 msgid "What comes in and what goes out each month, side by side."
 msgstr "O que entra e o que sai a cada mês, lado a lado."
 
-#: templates/dashboard/_reports_charts.html:191
+#: templates/dashboard/_reports_charts.html:199
 msgid "Grouped bar chart of income, expenses, investments, and withdrawals per month"
 msgstr "Gráfico de barras agrupadas de receitas, despesas, investimentos e resgates por mês"
 
-#: templates/dashboard/_reports_charts.html:270
+#: templates/dashboard/_reports_charts.html:271
+msgid "Monthly cash flow data"
+msgstr "Dados do fluxo de caixa mensal"
+
+#: templates/dashboard/_reports_charts.html:272
+msgid "Monthly flows and result"
+msgstr "Movimentações e resultado mensal"
+
+#: templates/dashboard/_reports_charts.html:272
+msgid "Invested"
+msgstr "Aportado"
+
+#: templates/dashboard/_reports_charts.html:272
+msgid "Withdrawn"
+msgstr "Resgatado"
+
+#: templates/dashboard/_reports_charts.html:272
+msgid "Monthly result"
+msgstr "Resultado mensal"
+
+#: templates/dashboard/_reports_charts.html:286
 msgid "How much is on installments"
 msgstr "Quanto está parcelado"
 
-#: templates/dashboard/_reports_charts.html:283
+#: templates/dashboard/_reports_charts.html:299
 msgid "Donut chart of expenses split into installments, fixed recurrences, and one-off purchases"
 msgstr "Gráfico de rosca das despesas divididas entre parcelas, recorrências fixas e compras avulsas"
 
-#: templates/dashboard/_reports_charts.html:343
+#: templates/dashboard/_reports_charts.html:359
 msgid "No expenses in this window"
 msgstr "Nenhuma despesa neste período"
 
-#: templates/dashboard/_reports_charts.html:344
+#: templates/dashboard/_reports_charts.html:360
 msgid "No transactions were recorded in this window, so there are no installments to break down. Try a different month or the Last 12 months option."
 msgstr "Nenhuma transação foi registrada neste período, portanto não há parcelas para detalhar. Tente outro mês ou a opção Últimos 12 meses."
 
-#: templates/dashboard/_reports_charts.html:358
+#: templates/dashboard/_reports_charts.html:365
+msgid "Recurring expense data"
+msgstr "Dados das despesas recorrentes"
+
+#: templates/dashboard/_reports_charts.html:365
+msgid "Expenses in the selected recurrence period"
+msgstr "Despesas no período de recorrência selecionado"
+
+#: templates/dashboard/_reports_charts.html:365
+msgid "Share"
+msgstr "Participação"
+
+#: templates/dashboard/_reports_charts.html:377
 msgid "Income and expenses by account or card"
 msgstr "Receitas e despesas por conta ou cartão"
 
-#: templates/dashboard/_reports_charts.html:373
+#: templates/dashboard/_reports_charts.html:392
 msgid "Grouped bar chart of income and expenses per account or card"
 msgstr "Gráfico de barras agrupadas de receitas e despesas por conta ou cartão"
 
-#: templates/dashboard/_reports_charts.html:414
+#: templates/dashboard/_reports_charts.html:433
 #, python-format
 msgid "Expenses for %(label)s: %(currency)s %(total)s."
 msgstr "Despesas de %(label)s: %(currency)s %(total)s."
 
-#: templates/dashboard/_reports_charts.html:429
+#: templates/dashboard/_reports_charts.html:448
 #, python-format
 msgid "Income for %(label)s: %(currency)s %(total)s."
 msgstr "Receitas de %(label)s: %(currency)s %(total)s."
 
-#: templates/dashboard/_reports_charts.html:484
+#: templates/dashboard/_reports_charts.html:472
+msgid "Account and card activity data"
+msgstr "Dados de atividade de contas e cartões"
+
+#: templates/dashboard/_reports_charts.html:472
+msgid "Shown instruments in the selected period"
+msgstr "Instrumentos exibidos no período selecionado"
+
+#: templates/dashboard/_reports_charts.html:472
+msgid "Instrument"
+msgstr "Instrumento"
+
+#: templates/dashboard/_reports_charts.html:506
 msgid "Total spent"
 msgstr "Total gasto"
 
-#: templates/dashboard/_reports_charts.html:485
+#: templates/dashboard/_reports_charts.html:507
 msgid "Total received"
 msgstr "Total recebido"
 
-#: templates/dashboard/_reports_charts.html:487
+#: templates/dashboard/_reports_charts.html:509
 #, python-format
 msgid "Showing the %(shown)s largest of %(used)s instruments used."
 msgstr "Exibindo os %(shown)s maiores entre %(used)s instrumentos utilizados."
 
-#: templates/dashboard/_reports_charts.html:494
+#: templates/dashboard/_reports_charts.html:516
 msgid "No income or expenses recorded"
 msgstr "Nenhuma receita ou despesa registrada"
 
-#: templates/dashboard/_reports_charts.html:495
+#: templates/dashboard/_reports_charts.html:517
 msgid "Record a transaction to compare income and expenses by account or card."
 msgstr "Registre uma transação para comparar receitas e despesas por conta ou cartão."
 
-#: templates/dashboard/index.html:32
+#: templates/dashboard/index.html:33
 msgid "Awaiting your review"
 msgstr "Aguardando sua revisão"
 
-#: templates/dashboard/index.html:32
+#: templates/dashboard/index.html:33
 msgid "Imports"
 msgstr "Importações"
 
-#: templates/dashboard/index.html:39
+#: templates/dashboard/index.html:40
 msgid "Not included in consolidated totals because an exchange rate to the configured currency is missing:"
 msgstr "Não incluído nos totais consolidados porque falta uma taxa de câmbio para a moeda configurada:"
 
-#: templates/dashboard/index.html:47
+#: templates/dashboard/index.html:48
 msgid "Month performance"
 msgstr "Desempenho do mês"
 
-#: templates/dashboard/index.html:54
+#: templates/dashboard/index.html:55
 msgid "Income through today"
 msgstr "Receitas até hoje"
 
-#: templates/dashboard/index.html:55
+#: templates/dashboard/index.html:56
 msgid "Expenses through today"
 msgstr "Despesas até hoje"
 
-#: templates/dashboard/index.html:56
+#: templates/dashboard/index.html:57
 msgid "Invested through today"
 msgstr "Investido até hoje"
 
-#: templates/dashboard/index.html:57
+#: templates/dashboard/index.html:58
 msgid "Withdrawn through today"
 msgstr "Resgatado até hoje"
 
-#: templates/dashboard/index.html:58
+#: templates/dashboard/index.html:59
 msgid "remaining planned"
 msgstr "planejado para o restante"
 
-#: templates/dashboard/index.html:70
+#: templates/dashboard/index.html:71
 msgid "Planned income"
 msgstr "Receitas planejadas"
 
-#: templates/dashboard/index.html:70
+#: templates/dashboard/index.html:71
 msgid "Planned expenses"
 msgstr "Despesas planejadas"
 
-#: templates/dashboard/index.html:70
+#: templates/dashboard/index.html:71
 msgid "Planned investments"
 msgstr "Investimentos planejados"
 
-#: templates/dashboard/index.html:70
+#: templates/dashboard/index.html:71
 msgid "Planned withdrawals"
 msgstr "Resgates planejados"
 
-#: templates/dashboard/index.html:89
+#: templates/dashboard/index.html:90
 msgid "Bank accounts today"
 msgstr "Contas bancárias hoje"
 
-#: templates/dashboard/index.html:90
+#: templates/dashboard/index.html:91
 msgid "Live native balances, independent of the selected month."
 msgstr "Saldos nativos atuais, independentemente do mês selecionado."
 
-#: templates/dashboard/index.html:95
+#: templates/dashboard/index.html:96
 msgid "View Banking"
 msgstr "Ver bancos"
 
-#: templates/dashboard/index.html:108
+#: templates/dashboard/index.html:109
 #, python-format
 msgid "%(hidden)s more account"
 msgid_plural "%(hidden)s more accounts"
 msgstr[0] "%(hidden)s conta adicional"
 msgstr[1] "%(hidden)s contas adicionais"
 
-#: templates/dashboard/index.html:110
+#: templates/dashboard/index.html:111
 msgid "No bank accounts yet."
 msgstr "Ainda não há contas bancárias."
 
-#: templates/dashboard/index.html:121
+#: templates/dashboard/index.html:122
 msgid "Outstanding invoices"
 msgstr "Faturas pendentes"
 
-#: templates/dashboard/index.html:122
+#: templates/dashboard/index.html:123
 msgid "Unpaid and partially paid card invoices, independent of the selected month."
 msgstr "Faturas de cartão não pagas e parcialmente pagas, independentemente do mês selecionado."
 
-#: templates/dashboard/index.html:127
+#: templates/dashboard/index.html:128
 msgid "All invoices"
 msgstr "Todas as faturas"
 
-#: templates/dashboard/index.html:137
+#: templates/dashboard/index.html:138
 #, python-format
 msgid "Due %(due_date)s"
 msgstr "Vence em %(due_date)s"
 
-#: templates/dashboard/index.html:144
+#: templates/dashboard/index.html:145
 #, python-format
 msgid "%(hidden)s more invoice"
 msgid_plural "%(hidden)s more invoices"
 msgstr[0] "%(hidden)s fatura adicional"
 msgstr[1] "%(hidden)s faturas adicionais"
 
-#: templates/dashboard/index.html:146
+#: templates/dashboard/index.html:147
 msgid "No open invoices."
 msgstr "Nenhuma fatura em aberto."
 
@@ -5601,7 +5318,7 @@ msgid "Monthly evolution"
 msgstr "Evolução mensal"
 
 #: templates/dashboard/wealth.html:9
-#: templates/investments/_investments_charts.html:162
+#: templates/investments/_investments_charts.html:164
 msgid "Evidence"
 msgstr "Evidência"
 
@@ -5914,6 +5631,46 @@ msgstr "Remova apenas transações, pagamentos e transferências não alterados 
 msgid "Undo this import"
 msgstr "Desfazer esta importação"
 
+#: templates/investments/_financial_effect.html:6
+msgid "Operation"
+msgstr "Operação"
+
+#: templates/investments/_financial_effect.html:7
+msgid "Operation value"
+msgstr "Valor da operação"
+
+#: templates/investments/_financial_effect.html:11
+msgid "Points consumed"
+msgstr "Pontos consumidos"
+
+#: templates/investments/_financial_effect.html:13
+msgid "The deposit increases the investment position. Account funding creates the shown bank debit; points funding consumes loyalty units. Neither is a spending transaction."
+msgstr "O aporte aumenta a posição de investimento. O financiamento por conta cria o débito bancário mostrado; por pontos, consome unidades de fidelidade. Nenhum deles é uma transação de consumo."
+
+#: templates/investments/_financial_effect.html:14
+msgid "The withdrawal reduces the investment position and credits the selected account. The cash received is not classified as income."
+msgstr "O resgate reduz a posição de investimento e credita a conta selecionada. O dinheiro recebido não é classificado como receita."
+
+#: templates/investments/_financial_effect.html:15
+msgid "Yield increases the investment position internally. It creates no bank movement."
+msgstr "O rendimento aumenta a posição de investimento internamente. Ele não cria movimentação bancária."
+
+#: templates/investments/_financial_effect.html:16
+msgid "Fees do not change the shown bank amount. For unit-based assets, the fee allocation choice controls whether they enter acquisition cost or sale results."
+msgstr "As taxas não alteram o valor bancário mostrado. Para ativos por unidade, a alocação das taxas define se entram no custo de aquisição ou no resultado da venda."
+
+#: templates/investments/_financial_effect.html:17
+msgid "This preview has not saved an operation. Save recalculates and validates the current position before recording it."
+msgstr "Esta prévia não salvou uma operação. Salvar recalcula e valida a posição atual antes de registrá-la."
+
+#: templates/investments/_financial_effect.html:19
+msgid "Review the position change and the account or points effect before saving. The preview validates your entries without creating an operation."
+msgstr "Revise a alteração da posição e o efeito na conta ou nos pontos antes de salvar. A prévia valida os campos sem criar uma operação."
+
+#: templates/investments/_financial_effect.html:21
+msgid "This app records your operation; it does not trade assets or move money at your bank."
+msgstr "Este aplicativo registra sua operação; ele não negocia ativos nem movimenta dinheiro no banco."
+
 #: templates/investments/_flow_help.html:2
 #, python-format
 msgid "What you deposited, earned, and withdrew each month — both in %(CURRENCY_SYMBOL)s, converted at the rate that was current on each entry’s date."
@@ -6080,52 +5837,83 @@ msgstr "Posições no fim do mês avaliadas pela última cotação observada at�
 msgid "Line chart of the cumulative investment total in base currency over the last 12 months"
 msgstr "Gráfico de linha do total acumulado dos investimentos na moeda base nos últimos 12 meses"
 
-#: templates/investments/_investments_charts.html:157
 #: templates/investments/_investments_charts.html:158
+#: templates/investments/_investments_charts.html:159
 msgid "Recorded performance history"
 msgstr "Histórico de desempenho registrado"
 
-#: templates/investments/_investments_charts.html:159
+#: templates/investments/_investments_charts.html:160
 msgid "Month-end value and cumulative results in the base currency. Realized results use the sale-date conversion; yields keep their declared entry value. Missing evidence is marked as incomplete, and these amounts do not imply a percentage return."
 msgstr "Valor no fim do mês e resultados acumulados na moeda-base. Resultados realizados usam a conversão na data da venda; rendimentos mantêm seu valor de entrada declarado. Evidências ausentes são indicadas como incompletas, e esses valores não implicam um retorno percentual."
 
-#: templates/investments/_investments_charts.html:162
+#: templates/investments/_investments_charts.html:161
+#: templates/investments/_investments_charts.html:163
+msgid "Investment evolution and results"
+msgstr "Evolução e resultados dos investimentos"
+
+#: templates/investments/_investments_charts.html:164
 msgid "Position value"
 msgstr "Valor da posição"
 
-#: templates/investments/_investments_charts.html:162
+#: templates/investments/_investments_charts.html:164
 #: templates/investments/_position_details.html:6
 msgid "Remaining acquisition cost"
 msgstr "Custo de aquisição remanescente"
 
-#: templates/investments/_investments_charts.html:162
+#: templates/investments/_investments_charts.html:164
 #: templates/investments/_performance.html:6
 #: templates/investments/_position_details.html:8
 msgid "Realized result"
 msgstr "Resultado realizado"
 
-#: templates/investments/_investments_charts.html:162
+#: templates/investments/_investments_charts.html:164
 #: templates/investments/_position_details.html:9
 msgid "Unrealized result"
 msgstr "Resultado não realizado"
 
-#: templates/investments/_investments_charts.html:163
+#: templates/investments/_investments_charts.html:165
+msgid "Future date, recorded evidence"
+msgstr "Data futura, evidência registrada"
+
+#: templates/investments/_investments_charts.html:165
+msgid "Historical reconstruction"
+msgstr "Reconstrução histórica"
+
+#: templates/investments/_investments_charts.html:165
+#: templates/investments/_investments_charts.html:312
+#: templates/partials/chart_period_status.html:2
 #: templates/planning/index.html:16
 msgid "Recorded"
 msgstr "Registrado"
 
-#: templates/investments/_investments_charts.html:163
+#: templates/investments/_investments_charts.html:165
 #: templates/sandbox/drafts.html:11
 msgid "Incomplete"
 msgstr "Incompleto"
 
-#: templates/investments/_investments_charts.html:176
+#: templates/investments/_investments_charts.html:178
 msgid "Monthly flow"
 msgstr "Fluxo mensal"
 
-#: templates/investments/_investments_charts.html:244
+#: templates/investments/_investments_charts.html:246
 msgid "Grouped bar chart of deposits, yields, and withdrawals per month in base currency"
 msgstr "Gráfico de barras agrupadas de aportes, rendimentos e resgates por mês na moeda base"
+
+#: templates/investments/_investments_charts.html:312
+msgid "Investment flow data"
+msgstr "Dados das movimentações de investimentos"
+
+#: templates/investments/_investments_charts.html:312
+msgid "Recorded investment operations by month"
+msgstr "Operações de investimento registradas por mês"
+
+#: templates/investments/_investments_charts.html:312
+msgid "Future-dated records"
+msgstr "Registros com data futura"
+
+#: templates/investments/_investments_charts.html:312
+msgid "Current-month records"
+msgstr "Registros do mês atual"
 
 #: templates/investments/_performance.html:2
 #: templates/investments/_performance.html:3
@@ -6313,6 +6101,10 @@ msgstr "Seções de investimentos"
 msgid "My investments"
 msgstr "Minhas aplicações"
 
+#: templates/investments/_sections.html:5 templates/investments/list.html:21
+msgid "History"
+msgstr "Histórico"
+
 #: templates/investments/_sections.html:6
 msgid "Prices"
 msgstr "Preços"
@@ -6428,7 +6220,7 @@ msgid "Choose an asset and operation type to see only the fields you need."
 msgstr "Escolha um ativo e o tipo de operação para ver apenas os campos necessários."
 
 #: templates/investments/form.html:18 templates/investments/guided_form.html:9
-#: templates/investments/setup_form.html:26
+#: templates/investments/setup_form.html:24
 msgid "Investment details"
 msgstr "Dados do investimento"
 
@@ -6441,7 +6233,7 @@ msgid "Funding or destination"
 msgstr "Origem dos recursos ou destino"
 
 #: templates/investments/form.html:84 templates/investments/guided_form.html:34
-#: templates/transactions/form.html:82
+#: templates/transactions/form.html:79
 msgid "Advanced options"
 msgstr "Opções avançadas"
 
@@ -6460,7 +6252,7 @@ msgid "Existing holdings"
 msgstr "Posição inicial"
 
 #: templates/investments/guided_form.html:35
-#: templates/investments/setup_form.html:36
+#: templates/investments/setup_form.html:34
 msgid "Existing holdings are recorded without a bank debit. Leave the opening at zero to record the first operation later."
 msgstr "Os valores existentes são registrados sem débito bancário. Deixe o saldo inicial zerado para registrar a primeira operação depois."
 
@@ -6755,11 +6547,11 @@ msgstr "Ativos arquivados"
 msgid "Archived assets still count toward positions and reports. Restore an asset to record new operations."
 msgstr "Ativos arquivados continuam sendo considerados nas posições e nos relatórios. Restaure um ativo para registrar novas operações."
 
-#: templates/investments/setup_form.html:35
+#: templates/investments/setup_form.html:33
 msgid "Valuation and opening position"
 msgstr "Avaliação e posição inicial"
 
-#: templates/investments/setup_form.html:55
+#: templates/investments/setup_form.html:53
 msgid "Institution and purpose"
 msgstr "Instituição e finalidade"
 
@@ -6876,6 +6668,14 @@ msgstr "Estime o salário líquido e planeje despesas mensais sem salvar o cená
 msgid "Main navigation"
 msgstr "Navegação principal"
 
+#: templates/partials/chart_period_status.html:2
+msgid "Projected"
+msgstr "Projetado"
+
+#: templates/partials/chart_period_status.html:2
+msgid "Recorded + remaining plan"
+msgstr "Registrado + restante planejado"
+
 #: templates/partials/chart_selection.html:3
 msgid "Composition details"
 msgstr "Detalhes da composição"
@@ -6901,10 +6701,6 @@ msgid "Composition unavailable. Refresh the page and try again."
 msgstr "Composição indisponível. Atualize a página e tente novamente."
 
 #: templates/partials/chart_selection.html:3
-msgid "Missing exchange rates"
-msgstr "Cotações ausentes"
-
-#: templates/partials/chart_selection.html:3
 msgid "Selected total"
 msgstr "Total selecionado"
 
@@ -6913,19 +6709,23 @@ msgstr "Total selecionado"
 msgid "Selected"
 msgstr "Selecionado"
 
-#: templates/partials/chart_selection.html:8
+#: templates/partials/chart_selection.html:4
+msgid "Inspect a value: press Ctrl over a mark or while it has keyboard focus; on touch, hold the mark. The panel shows the contributing records."
+msgstr "Inspecione um valor: pressione Ctrl sobre uma marca ou enquanto ela estiver em foco pelo teclado; no toque, mantenha a marca pressionada. O painel mostra os registros que compõem o valor."
+
+#: templates/partials/chart_selection.html:9
 msgid "Net change in selected period"
 msgstr "Variação do saldo no período"
 
-#: templates/partials/chart_selection.html:9
+#: templates/partials/chart_selection.html:10
 msgid "Balance before first month"
 msgstr "Saldo anterior ao mês inicial"
 
-#: templates/partials/chart_selection.html:10
+#: templates/partials/chart_selection.html:11
 msgid "Balance at end of last month"
 msgstr "Saldo ao final do último mês"
 
-#: templates/partials/chart_selection.html:11
+#: templates/partials/chart_selection.html:12
 msgid "Drag to select a period. Shift-click adds or removes an item. Press Ctrl over a point to open its composition, then release Ctrl to scroll the panel. Close it with the Close composition button, another Ctrl press, Escape, a click outside the panel or scrolling outside it. Keyboard: Enter or Space selects, Shift adds, Ctrl focuses composition, Tab reaches its close button and operation links. Leaving the panel dismisses it. Touch: tap to select, hold to inspect."
 msgstr "Arraste para selecionar um período. Shift + clique adiciona ou remove um item. Pressione Ctrl sobre um ponto para abrir sua composição e solte Ctrl para rolar o painel. Feche com o botão Fechar composição, pressione Ctrl novamente ou Escape, clique fora do painel ou role fora dele. Teclado: Enter ou Espaço seleciona, Shift adiciona, Ctrl move o foco para a composição, Tab acessa o botão de fechar e os links das operações. Sair do painel o fecha. Toque: toque para selecionar, mantenha pressionado para consultar."
 
@@ -6964,6 +6764,11 @@ msgstr "Finance"
 #: templates/partials/footer.html:6
 msgid "All rights reserved."
 msgstr "Todos os direitos reservados."
+
+#: templates/partials/form_error_summary.html:3
+#: templates/partials/form_error_summary.html:4
+msgid "Review the highlighted fields"
+msgstr "Revise os campos destacados"
 
 #: templates/partials/form_ui_strings.html:3
 msgid "Choose date"
@@ -7093,16 +6898,16 @@ msgid "Coming next"
 msgstr "Próximas implementações"
 
 #: templates/partials/project_menu.html:37
-msgid "A personal Tuxedo assistant to ask questions, review your finances, and plan."
-msgstr "Um assistente pessoal Tuxedo para tirar dúvidas, revisar suas finanças e planejar."
-
-#: templates/partials/project_menu.html:38
 msgid "Market quotes and historical prices with source and valuation date."
 msgstr "Cotações e histórico de preços com fonte e data de avaliação."
 
-#: templates/partials/project_menu.html:39
-msgid "An integrated assistant for portfolio research and planning."
-msgstr "Um assistente integrado para pesquisa de carteira e planejamento."
+#: templates/partials/setup_guidance.html:4
+msgid "Prepare your first entry"
+msgstr "Prepare seu primeiro lançamento"
+
+#: templates/partials/setup_guidance.html:5
+msgid "Add the missing records below, then return to your entry. Your balances and transactions start with the information you provide."
+msgstr "Adicione os cadastros que faltam abaixo e retorne ao lançamento. Seus saldos e transações começam com as informações que você fornecer."
 
 #: templates/partials/theme_toggle.html:14
 msgid "Toggle color theme"
@@ -7146,6 +6951,255 @@ msgstr "Previsão do mês"
 msgid "Remove limit"
 msgstr "Remover limite"
 
+#: templates/planning/_budgets.html:3
+msgid "Category budgets"
+msgstr "Orçamentos por categoria"
+
+#: templates/planning/_budgets.html:3
+#, python-format
+msgid "%(count)s limit"
+msgid_plural "%(count)s limits"
+msgstr[0] "%(count)s limite"
+msgstr[1] "%(count)s limites"
+
+#: templates/planning/_budgets.html:3
+msgid "Recorded spending against your limits."
+msgstr "Gastos registrados em relação aos seus limites."
+
+#: templates/planning/_budgets.html:5
+msgid "Recorded spending"
+msgstr "Gastos registrados"
+
+#: templates/planning/_budgets.html:5
+msgid "Limit"
+msgstr "Limite"
+
+#: templates/planning/_budgets.html:6
+msgid "No category budgets for this month. Add a limit or copy the previous month."
+msgstr "Nenhum orçamento por categoria para este mês. Adicione um limite ou copie o mês anterior."
+
+#: templates/planning/_budgets.html:9
+msgid "About spending and forecasts"
+msgstr "Sobre gastos e previsões"
+
+#: templates/planning/_budgets.html:10
+msgid "Recorded spending includes due occurrences up to today; the forecast includes only known transactions for the whole month. Transfers and investments do not consume category limits. Uncategorised loyalty purchases are outside these limits."
+msgstr "Os gastos registrados incluem ocorrências até hoje; a previsão inclui apenas transações conhecidas para o mês inteiro. Transferências e investimentos não consomem limites por categoria. Compras de pontos sem categoria ficam fora desses limites."
+
+#: templates/planning/_budgets.html:11
+msgid "Credit expenses follow the invoice reference month used by the dashboard. The cash outlook follows payment dates, so the two views answer different questions."
+msgstr "As despesas no crédito seguem o mês de referência da fatura usado no dashboard. A previsão de caixa segue as datas de pagamento; as duas visões respondem a perguntas diferentes."
+
+#: templates/planning/_budgets.html:12
+msgid "Currency conversions use your registered reference rates at month end, or today for the current and future months. These are comparison values, not the effective exchange rate of an operation."
+msgstr "As conversões de moeda usam suas taxas de referência registradas no fim do mês, ou hoje para o mês atual e os futuros. São valores de comparação, não o câmbio efetivo de uma operação."
+
+#: templates/planning/_cash_results.html:4
+msgid "Results are out of date"
+msgstr "Resultados desatualizados"
+
+#: templates/planning/_cash_results.html:5
+msgid "Complete or correct the inputs to calculate this projection."
+msgstr "Complete ou corrija os campos para calcular esta projeção."
+
+#: templates/planning/_cash_results.html:13
+msgid "Your next months"
+msgstr "Seus próximos meses"
+
+#: templates/planning/_cash_results.html:18
+#, python-format
+msgid "Available at the end of %(month)s"
+msgstr "Disponível no fim de %(month)s"
+
+#: templates/planning/_cash_results.html:22
+msgid "Closing cash"
+msgstr "Caixa final"
+
+#: templates/planning/_cash_results.html:26
+msgid "Lowest daily cash in months with dates"
+msgstr "Menor caixa diário nos meses com datas"
+
+#: templates/planning/_cash_results.html:26
+#: templates/planning/_cash_results.html:105
+msgid "Lowest daily cash"
+msgstr "Menor caixa diário"
+
+#: templates/planning/_cash_results.html:33
+#: templates/planning/_cash_results.html:105
+msgid "First projected cash shortage"
+msgstr "Primeira insuficiência de caixa projetada"
+
+#: templates/planning/_cash_results.html:36
+msgid "Months needing attention"
+msgstr "Meses que exigem atenção"
+
+#: templates/planning/_cash_results.html:40
+msgid "Some months use a monthly spending amount or an overdue invoice without a payment day. Their daily lowest cash is not shown."
+msgstr "Alguns meses usam um valor mensal de gastos ou uma fatura vencida sem dia de pagamento. O menor saldo diário desses meses não é exibido."
+
+#: templates/planning/_cash_results.html:47
+msgid "Later recorded payments stay outside this period."
+msgstr "Pagamentos registrados com data posterior permanecem fora deste período."
+
+#: templates/planning/_cash_results.html:54
+msgid "Month by month"
+msgstr "Mês a mês"
+
+#: templates/planning/_cash_results.html:54
+msgid "All amounts in"
+msgstr "Todos os valores em"
+
+#: templates/planning/_cash_results.html:58
+#: templates/planning/_cash_results.html:73
+#: templates/sandbox/_simulation_result.html:17
+msgid "Opening"
+msgstr "Saldo inicial"
+
+#: templates/planning/_cash_results.html:60
+#: templates/planning/_cash_results.html:75
+#: templates/planning/cash_flow.html:87 templates/planning/cash_flow.html:89
+msgid "Monthly spending"
+msgstr "Gastos do mês"
+
+#: templates/planning/_cash_results.html:62
+#: templates/planning/_cash_results.html:77
+#: templates/planning/_cash_results.html:100
+msgid "Other inflows"
+msgstr "Outras entradas"
+
+#: templates/planning/_cash_results.html:63
+#: templates/planning/_cash_results.html:78
+#: templates/planning/_cash_results.html:101
+msgid "Other outflows"
+msgstr "Outras saídas"
+
+#: templates/planning/_cash_results.html:64
+#: templates/planning/_cash_results.html:79
+#: templates/sandbox/_simulation_result.html:17
+msgid "Closing"
+msgstr "Saldo final"
+
+#: templates/planning/_cash_results.html:65
+#: templates/planning/_cash_results.html:80
+msgid "Reserve requested"
+msgstr "Reserva solicitada"
+
+#: templates/planning/_cash_results.html:72
+msgid "Attention"
+msgstr "Atenção"
+
+#: templates/planning/_cash_results.html:88
+msgid "Explain each month"
+msgstr "Explicar cada mês"
+
+#: templates/planning/_cash_results.html:95
+msgid "Recorded pending spending"
+msgstr "Gastos pendentes registrados"
+
+#: templates/planning/_cash_results.html:96
+msgid "Scenario adjustment"
+msgstr "Ajuste do cenário"
+
+#: templates/planning/_cash_results.html:98
+msgid "Monthly spending used"
+msgstr "Gastos do mês usados"
+
+#: templates/planning/_cash_results.html:102
+msgid "Transfer/reference FX difference (included above)"
+msgstr "Diferença entre transferência e câmbio de referência (já incluída acima)"
+
+#: templates/planning/_cash_results.html:103
+msgid "Known invoice obligations"
+msgstr "Obrigações conhecidas de faturas"
+
+#: templates/planning/_cash_results.html:106
+msgid "Reserve without coverage"
+msgstr "Reserva sem cobertura"
+
+#: templates/planning/_cash_results.html:107
+msgid "Known commitments not covered by this scenario"
+msgstr "Compromissos conhecidos não cobertos por este cenário"
+
+#: templates/planning/_cash_results.html:111
+msgid "Next month opens with closing cash, before subtracting reserves. Consolidated amounts do not guarantee funds in each paying account; transfers may be needed."
+msgstr "O mês seguinte começa com o caixa final, antes de descontar reservas. Valores consolidados não garantem saldo em cada conta pagadora; transferências podem ser necessárias."
+
+#: templates/planning/_cash_results.html:116
+msgid "Month-end cash and available money"
+msgstr "Caixa e dinheiro disponível no fim do mês"
+
+#: templates/planning/_cash_results.html:117
+msgid "Cash"
+msgstr "Caixa"
+
+#: templates/planning/_cash_results.html:118
+msgid "Projected cash and available money at each month end. Equivalent values are in the monthly table."
+msgstr "Caixa e dinheiro disponível projetados no fim de cada mês. Os valores equivalentes estão na tabela mensal."
+
+#: templates/planning/_cash_results.html:123
+msgid "Range"
+msgstr "Faixa"
+
+#: templates/planning/_cash_results.html:126
+msgid "Dates, explanations and sources"
+msgstr "Datas, explicações e fontes"
+
+#: templates/planning/_cash_results.html:127
+msgid "Recorded sources remain visible even when replaced. A missing payment date leaves the daily trajectory incomplete."
+msgstr "As fontes registradas continuam visíveis mesmo quando substituídas. A ausência de uma data de pagamento deixa a trajetória diária incompleta."
+
+#: templates/planning/_cash_results.html:128
+msgid "Dated cash sources"
+msgstr "Fontes de caixa por data"
+
+#: templates/planning/_cash_results.html:130
+msgid "Flow"
+msgstr "Movimentação"
+
+#: templates/planning/_cash_results.html:130
+msgid "Cash at day end"
+msgstr "Caixa no fim do dia"
+
+#: templates/planning/_cash_results.html:135
+msgid "Hypothesis"
+msgstr "Hipótese"
+
+#: templates/planning/_cash_results.html:136
+msgid "Consumption"
+msgstr "Consumo"
+
+#: templates/planning/_cash_results.html:136
+msgid "Extra expense"
+msgstr "Despesa extra"
+
+#: templates/planning/_cash_results.html:138
+msgid "Incomplete dates"
+msgstr "Datas incompletas"
+
+#: templates/planning/_cash_results.html:141
+msgid "No dated movements in this period."
+msgstr "Nenhuma movimentação com data neste período."
+
+#: templates/planning/_cash_results.html:147
+msgid "Original captured sources"
+msgstr "Fontes capturadas originalmente"
+
+#: templates/planning/_cash_results.html:150
+msgid "Explicitly replaced"
+msgstr "Substituída explicitamente"
+
+#: templates/planning/_cash_sources.html:5
+msgid "Opening bank cash"
+msgstr "Caixa bancário inicial"
+
+#: templates/planning/_cash_sources.html:11
+msgid "Sources captured on"
+msgstr "Fontes capturadas em"
+
+#: templates/planning/_cash_sources.html:12
+msgid "Reference exchange rates are frozen at the opening balance date."
+msgstr "As taxas de câmbio de referência ficam congeladas na data do saldo inicial."
+
 #: templates/planning/_goal_summary.html:3
 msgid "Backed progress"
 msgstr "Progresso respaldado"
@@ -7178,24 +7232,179 @@ msgstr "Progresso parcial: faltam taxas de câmbio de referência para"
 msgid "Planning sections"
 msgstr "Seções de planejamento"
 
-#: templates/planning/_navigation.html:3 templates/planning/index.html:8
-msgid "This month"
-msgstr "Este mês"
+#: templates/planning/_navigation.html:3 templates/planning/cash_flow.html:2
+msgid "Cash flow"
+msgstr "Fluxo de caixa"
 
-#: templates/planning/_navigation.html:4 templates/planning/goals.html:2
+#: templates/planning/_navigation.html:4
+msgid "Budgets"
+msgstr "Orçamentos"
+
+#: templates/planning/_navigation.html:5 templates/planning/goals.html:2
 #: templates/planning/goals.html:4
 msgid "Goals"
 msgstr "Metas"
 
 #: templates/planning/_navigation.html:6
+msgid "Simulations"
+msgstr "Simulações"
+
+#: templates/planning/_navigation.html:7
 msgid "Alerts"
 msgstr "Alertas"
 
-#: templates/planning/form.html:21
+#: templates/planning/cash_flow.html:8
+msgid "How much is left, and when?"
+msgstr "Quanto sobra e quando?"
+
+#: templates/planning/cash_flow.html:9
+msgid "Adjust the next months from a captured bank balance. Saving a plan never moves your money."
+msgstr "Ajuste os próximos meses a partir de um saldo bancário capturado. Salvar um plano nunca movimenta seu dinheiro."
+
+#: templates/planning/cash_flow.html:12 templates/planning/cash_invalid.html:2
+msgid "New cash plan"
+msgstr "Novo plano de caixa"
+
+#: templates/planning/cash_flow.html:13 templates/planning/tools.html:13
+#: templates/sandbox/_navigation.html:7 templates/sandbox/drafts.html:2
+#: templates/sandbox/drafts.html:6 templates/sandbox/drafts.html:8
+msgid "Saved drafts"
+msgstr "Rascunhos salvos"
+
+#: templates/planning/cash_flow.html:18
+msgid "Add a bank account to project real cash. Hypothetical entries can still be explored without creating financial records."
+msgstr "Adicione uma conta bancária para projetar o caixa real. Você ainda pode explorar hipóteses sem criar registros financeiros."
+
+#: templates/planning/cash_flow.html:19
+msgid "Set up bank accounts"
+msgstr "Configurar contas bancárias"
+
+#: templates/planning/cash_flow.html:24
+msgid "The saved plan or captured sources changed since you left. Earlier fields were not restored. Review the current plan before editing."
+msgstr "O plano salvo ou os dados capturados mudaram desde sua saída. Os campos anteriores não foram restaurados. Revise o plano atual antes de editar."
+
+#: templates/planning/cash_flow.html:25
+msgid "Inputs changed — results are out of date."
+msgstr "Os campos mudaram — os resultados estão desatualizados."
+
+#: templates/planning/cash_flow.html:26
+msgid "Recalculating…"
+msgstr "Recalculando…"
+
+#: templates/planning/cash_flow.html:27
+msgid "Could not update. Check the inputs and use Recalculate."
+msgstr "Não foi possível atualizar. Confira os campos e use Recalcular."
+
+#: templates/planning/cash_flow.html:35
+#, python-format
+msgid "This saved plan uses sources captured on %(day)s. Records changed after that day are not included."
+msgstr "Este plano salvo usa fontes capturadas em %(day)s. Registros alterados depois desse dia não estão incluídos."
+
+#: templates/planning/cash_flow.html:36
+msgid "Check for changes"
+msgstr "Verificar alterações"
+
+#: templates/planning/cash_flow.html:40
+msgid "Period and accounts"
+msgstr "Período e contas"
+
+#: templates/planning/cash_flow.html:46
+msgid "Update sources"
+msgstr "Atualizar dados"
+
+#: templates/planning/cash_flow.html:51
+msgid "Review source changes"
+msgstr "Revisar alterações nas fontes"
+
+#: templates/planning/cash_flow.html:52
+msgid "Your assumptions stay in this plan. Applying this capture does not save it."
+msgstr "Suas premissas permanecem neste plano. Aplicar esta captura não salva o plano."
+
+#: templates/planning/cash_flow.html:54
+msgid "No source changes found."
+msgstr "Nenhuma alteração nas fontes encontrada."
+
+#: templates/planning/cash_flow.html:58
+msgid "Before"
+msgstr "Antes"
+
+#: templates/planning/cash_flow.html:59
+msgid "After"
+msgstr "Depois"
+
+#: templates/planning/cash_flow.html:63
+msgid "Added"
+msgstr "Adicionado"
+
+#: templates/planning/cash_flow.html:64
+msgid "Changed"
+msgstr "Alterado"
+
+#: templates/planning/cash_flow.html:65
+msgid "Removed"
+msgstr "Removido"
+
+#: templates/planning/cash_flow.html:70
+msgid "Release the replacement links to removed income sources. Keep my hypothetical income."
+msgstr "Liberar os vínculos de substituição com receitas removidas. Manter minha receita hipotética."
+
+#: templates/planning/cash_flow.html:74
+msgid "Monthly targets outside the new period"
+msgstr "Ajustes mensais fora do novo período"
+
+#: templates/planning/cash_flow.html:77
+msgid "Remove these out-of-period monthly targets from this plan."
+msgstr "Remover deste plano os ajustes mensais fora do período."
+
+#: templates/planning/cash_flow.html:80
+msgid "Apply reviewed sources"
+msgstr "Aplicar dados revisados"
+
+#: templates/planning/cash_flow.html:88
+msgid "Card invoices due in the month plus spending paid without a card. Leave a month empty to use recorded amounts; 0 replaces them explicitly. Confirmed payments, transfers, investments and reserves are not replaced. A monthly amount has no payment day, so daily balances for that month are not shown."
+msgstr "Faturas de cartão que vencem no mês mais gastos pagos sem cartão. Deixe um mês vazio para usar os valores registrados; 0 os substitui explicitamente. Pagamentos confirmados, transferências, investimentos e reservas não são substituídos. Um valor mensal não tem dia de pagamento, por isso os saldos diários desse mês não são exibidos."
+
+#: templates/planning/cash_flow.html:91
+msgid "Card invoices + spending without a card. Empty uses recorded amounts."
+msgstr "Faturas de cartão + gastos sem cartão. Vazio usa os valores registrados."
+
+#: templates/planning/cash_flow.html:101
+msgid "Enter the full net amount. For a split salary, add its advance; the remainder is calculated."
+msgstr "Informe o valor líquido total. Para salário dividido, informe o adiantamento; o restante é calculado."
+
+#: templates/planning/cash_flow.html:101
+msgid "Optional CLT calculator"
+msgstr "Calculadora CLT opcional"
+
+#: templates/planning/cash_flow.html:103
+msgid "Reserves reduce available money, not cash. They do not change real goal allocations."
+msgstr "Reservas reduzem o dinheiro disponível, não o caixa. Elas não alteram reservas reais de metas."
+
+#: templates/planning/cash_flow.html:109
+msgid "Add another row"
+msgstr "Adicionar outra linha"
+
+#: templates/planning/cash_flow.html:122
+msgid "Recalculate"
+msgstr "Recalcular"
+
+#: templates/planning/cash_flow.html:123
+msgid "Save cash plan"
+msgstr "Salvar plano de caixa"
+
+#: templates/planning/cash_flow.html:125
+msgid "Editing saved plan"
+msgstr "Editando plano salvo"
+
+#: templates/planning/cash_invalid.html:2
+msgid "Review cash plan"
+msgstr "Revisar plano de caixa"
+
+#: templates/planning/form.html:22
 msgid "Initial reservation (optional)"
 msgstr "Reserva inicial (opcional)"
 
-#: templates/planning/form.html:22
+#: templates/planning/form.html:23
 msgid "Create only the target, or name part of an existing balance now. Cash sources show the balance still available for active goals."
 msgstr "Crie apenas a meta ou reserve parte de um saldo existente agora. As fontes de saldo mostram o valor ainda disponível para metas ativas."
 
@@ -7287,11 +7496,15 @@ msgstr "Nenhuma meta encontrada. Crie um objetivo e depois reserve um saldo real
 msgid "Goals name part of an existing reserve. Planning uses the greater of the account reserve and active goal reservations, so the same reserve is not deducted twice. Progress never creates money or assumes investment returns."
 msgstr "As metas identificam parte de uma reserva existente. O planejamento usa o maior valor entre a reserva da conta e as reservas de metas ativas, para não descontar a mesma reserva duas vezes. O progresso nunca cria dinheiro nem presume retornos de investimento."
 
-#: templates/planning/index.html:2 templates/planning/index.html:6
+#: templates/planning/index.html:2 templates/planning/index.html:7
 msgid "Plan this month"
 msgstr "Planejar este mês"
 
 #: templates/planning/index.html:9
+msgid "This month"
+msgstr "Este mês"
+
+#: templates/planning/index.html:10
 msgid "Show month"
 msgstr "Mostrar mês"
 
@@ -7358,49 +7571,6 @@ msgstr "Orçamentos são limites por categoria, não reservas adicionais. Gastos
 #: templates/planning/index.html:35
 msgid "Review included balances"
 msgstr "Revisar saldos incluídos"
-
-#: templates/planning/index.html:39
-msgid "Category budgets"
-msgstr "Orçamentos por categoria"
-
-#: templates/planning/index.html:39
-#, python-format
-msgid "%(count)s limit"
-msgid_plural "%(count)s limits"
-msgstr[0] "%(count)s limite"
-msgstr[1] "%(count)s limites"
-
-#: templates/planning/index.html:39
-msgid "Recorded spending against your limits."
-msgstr "Gastos registrados em relação aos seus limites."
-
-#: templates/planning/index.html:41
-msgid "Recorded spending"
-msgstr "Gastos registrados"
-
-#: templates/planning/index.html:41
-msgid "Limit"
-msgstr "Limite"
-
-#: templates/planning/index.html:42
-msgid "No category budgets for this month. Add a limit or copy the previous month."
-msgstr "Nenhum orçamento por categoria para este mês. Adicione um limite ou copie o mês anterior."
-
-#: templates/planning/index.html:45
-msgid "About spending and forecasts"
-msgstr "Sobre gastos e previsões"
-
-#: templates/planning/index.html:46
-msgid "Recorded spending includes due occurrences up to today; the forecast includes only known transactions for the whole month. Transfers and investments do not consume category limits. Uncategorised loyalty purchases are outside these limits."
-msgstr "Os gastos registrados incluem ocorrências até hoje; a previsão inclui apenas transações conhecidas para o mês inteiro. Transferências e investimentos não consomem limites por categoria. Compras de pontos sem categoria ficam fora desses limites."
-
-#: templates/planning/index.html:47
-msgid "Credit expenses follow the invoice reference month used by the dashboard. The cash outlook follows payment dates, so the two views answer different questions."
-msgstr "As despesas no crédito seguem o mês de referência da fatura usado no dashboard. A previsão de caixa segue as datas de pagamento; as duas visões respondem a perguntas diferentes."
-
-#: templates/planning/index.html:48
-msgid "Currency conversions use your registered reference rates at month end, or today for the current and future months. These are comparison values, not the effective exchange rate of an operation."
-msgstr "As conversões de moeda usam suas taxas de referência registradas no fim do mês, ou hoje para o mês atual e os futuros. São valores de comparação, não o câmbio efetivo de uma operação."
 
 #: templates/planning/signals.html:3 templates/planning/signals.html:6
 msgid "Local alerts"
@@ -7481,12 +7651,6 @@ msgstr "Sinais locais"
 #: templates/planning/tools.html:12
 msgid "Review explained suggestions without changing their financial sources."
 msgstr "Revise sugestões explicadas sem alterar seus registros financeiros de origem."
-
-#: templates/planning/tools.html:13 templates/sandbox/_navigation.html:7
-#: templates/sandbox/drafts.html:2 templates/sandbox/drafts.html:6
-#: templates/sandbox/drafts.html:8
-msgid "Saved drafts"
-msgstr "Rascunhos salvos"
 
 #: templates/planning/tools.html:13
 msgid "Resume or remove a saved scenario."
@@ -7642,16 +7806,8 @@ msgid "Monthly simulated balances and cash flows"
 msgstr "Saldos e movimentações mensais simulados"
 
 #: templates/sandbox/_simulation_result.html:17
-msgid "Opening"
-msgstr "Saldo inicial"
-
-#: templates/sandbox/_simulation_result.html:17
 msgid "Contribution"
 msgstr "Aporte"
-
-#: templates/sandbox/_simulation_result.html:17
-msgid "Closing"
-msgstr "Saldo final"
 
 #: templates/sandbox/_simulation_result.html:22
 msgid "Complete the required inputs to calculate. Incomplete drafts have no projected result."
@@ -7662,7 +7818,7 @@ msgid "Calculation base (BRL)"
 msgstr "Base de cálculo (R$)"
 
 #: templates/sandbox/_tax_band_table.html:4 templates/sandbox/compare.html:21
-#: templates/sandbox/simulation.html:30
+#: templates/sandbox/simulation.html:31
 msgid "Rate"
 msgstr "Taxa"
 
@@ -7854,6 +8010,10 @@ msgid "Available after plan"
 msgstr "Disponível após o plano"
 
 #: templates/sandbox/compare.html:22
+msgid "Cash at plan end"
+msgstr "Caixa no fim do plano"
+
+#: templates/sandbox/compare.html:22
 msgid "Incomplete — open this draft to review its inputs."
 msgstr "Incompleto — abra este rascunho para revisar os dados."
 
@@ -7887,7 +8047,7 @@ msgstr "Comparar %(name)s"
 msgid "Ready to calculate"
 msgstr "Pronto para calcular"
 
-#: templates/sandbox/drafts.html:11
+#: templates/sandbox/drafts.html:11 templates/transactions/list.html:184
 msgid "Duplicate"
 msgstr "Duplicar"
 
@@ -7908,86 +8068,132 @@ msgstr "Simulação de salário"
 msgid "Compare one gross salary with the expenses expected for a selected month."
 msgstr "Compare um salário bruto com as despesas previstas para um mês selecionado."
 
-#: templates/sandbox/simulation.html:12
+#: templates/sandbox/simulation.html:13
 msgid "Starting point"
 msgstr "Ponto de partida"
 
-#: templates/sandbox/simulation.html:20
+#: templates/sandbox/simulation.html:21
 msgid "Duration shortcuts"
 msgstr "Atalhos de duração"
 
-#: templates/sandbox/simulation.html:22
+#: templates/sandbox/simulation.html:23
 msgid "6 months"
 msgstr "6 meses"
 
-#: templates/sandbox/simulation.html:23
+#: templates/sandbox/simulation.html:24
 msgid "1 year"
 msgstr "1 ano"
 
-#: templates/sandbox/simulation.html:24
+#: templates/sandbox/simulation.html:25
 msgid "2 years"
 msgstr "2 anos"
 
-#: templates/sandbox/simulation.html:25
+#: templates/sandbox/simulation.html:26
 msgid "5 years"
 msgstr "5 anos"
 
-#: templates/sandbox/simulation.html:36
+#: templates/sandbox/simulation.html:37
 msgid "Use an effective rate for the selected period. Contributions and withdrawals happen at month end."
 msgstr "Informe uma taxa efetiva para o período selecionado. Aportes e resgates ocorrem no fim de cada mês."
 
-#: templates/sandbox/simulation.html:38
+#: templates/sandbox/simulation.html:39
 msgid "Monthly movements"
 msgstr "Movimentações mensais"
 
-#: templates/sandbox/simulation.html:45 templates/sandbox/simulation.html:48
+#: templates/sandbox/simulation.html:46 templates/sandbox/simulation.html:49
 msgid "Change individual months"
 msgstr "Alterar meses específicos"
 
-#: templates/sandbox/simulation.html:46
+#: templates/sandbox/simulation.html:47
 msgid "Leave a cell empty to use the monthly default above. Zero explicitly replaces that default."
 msgstr "Deixe uma célula vazia para usar o padrão mensal acima. Zero substitui explicitamente esse padrão."
 
-#: templates/sandbox/simulation.html:47
+#: templates/sandbox/simulation.html:48
 msgid "Update month rows"
 msgstr "Atualizar linhas dos meses"
 
-#: templates/sandbox/simulation.html:48
+#: templates/sandbox/simulation.html:49
 msgid "Contribution override"
 msgstr "Aporte específico"
 
-#: templates/sandbox/simulation.html:48
+#: templates/sandbox/simulation.html:49
 msgid "Withdrawal override"
 msgstr "Resgate específico"
 
-#: templates/sandbox/simulation.html:53
+#: templates/sandbox/simulation.html:54
 msgid "Calculate"
 msgstr "Calcular"
 
-#: templates/sandbox/simulation.html:54
+#: templates/sandbox/simulation.html:55
 msgid "Updating simulation…"
 msgstr "Atualizando simulação…"
 
-#: templates/sandbox/simulation.html:54
+#: templates/sandbox/simulation.html:55
 msgid "Simulation updated."
 msgstr "Simulação atualizada."
 
-#: templates/sandbox/simulation.html:54
+#: templates/sandbox/simulation.html:55
 msgid "Automatic calculation unavailable. Use Calculate."
 msgstr "Cálculo automático indisponível. Use Calcular."
 
-#: templates/sandbox/simulation.html:58
+#: templates/sandbox/simulation.html:59
 msgid "Save this scenario"
 msgstr "Salvar este cenário"
-
-#: templates/transactions/_category_allocation_row.html:9
-msgid "Remainder"
-msgstr "Restante"
 
 #: templates/transactions/_category_allocation_row.html:13
 #: transactions/forms.py:288
 msgid "Remove category"
 msgstr "Remover categoria"
+
+#: templates/transactions/_financial_effect.html:7 transactions/forms.py:61
+#: transactions/forms.py:313
+msgid "Transaction date"
+msgstr "Data da transação"
+
+#: templates/transactions/_financial_effect.html:8
+msgid "Payment instrument"
+msgstr "Meio de pagamento"
+
+#: templates/transactions/_financial_effect.html:10
+msgid "First tracked reference month"
+msgstr "Primeiro mês de referência acompanhado"
+
+#: templates/transactions/_financial_effect.html:11
+msgid "First tracked invoice due date"
+msgstr "Primeiro vencimento de fatura acompanhado"
+
+#: templates/transactions/_financial_effect.html:14
+msgid "This purchase changes invoice spending and debt. Bank cash changes only at invoice settlement, according to each invoice’s recorded automatic or confirmed-payment mode. Recording it does not pay the bank."
+msgstr "Esta compra altera os gastos e a dívida da fatura. O caixa bancário muda somente na liquidação, conforme o modo automático ou de pagamento confirmado de cada fatura. Registrá-la não paga o banco."
+
+#: templates/transactions/_financial_effect.html:15
+msgid "This income increases the selected account’s cash on its transaction date. Future dates remain planned until effective."
+msgstr "Esta receita aumenta o caixa da conta selecionada na data da transação. Datas futuras permanecem planejadas até se tornarem efetivas."
+
+#: templates/transactions/_financial_effect.html:16
+msgid "This expense reduces the selected account’s cash on its transaction date. Future dates remain planned until effective."
+msgstr "Esta despesa reduz o caixa da conta selecionada na data da transação. Datas futuras permanecem planejadas até se tornarem efetivas."
+
+#: templates/transactions/_financial_effect.html:17
+msgid "This preview does not save a transaction or make a payment. Save validates the entry again before recording it."
+msgstr "Esta prévia não salva uma transação nem realiza um pagamento. Salvar valida o lançamento novamente antes de registrá-lo."
+
+#: templates/transactions/_financial_effect.html:18
+msgid "This is a monthly recurring source. Its recorded amount repeats through the selected end month, or continues without a fixed end."
+msgstr "Esta é uma fonte recorrente mensal. Seu valor se repete até o mês final selecionado ou continua sem prazo definido."
+
+#: templates/transactions/_financial_effect.html:19
+#, python-format
+msgid "The full purchase is divided into %(count)s installments. Tracking starts at installment %(first)s; earlier installments stay outside local balances."
+msgstr "A compra total é dividida em %(count)s parcelas. O acompanhamento começa na parcela %(first)s; as anteriores ficam fora dos saldos locais."
+
+#: templates/transactions/_financial_effect.html:21
+msgid "Complete the amount, date and payment instrument to see the effect."
+msgstr "Preencha o valor, a data e o meio de pagamento para ver o efeito."
+
+#: templates/transactions/_financial_effect.html:22
+msgid "Account and PIX entries affect cash on their date. Credit purchases affect invoices first; payment affects cash later."
+msgstr "Lançamentos em conta e PIX afetam o caixa na data. Compras no crédito afetam primeiro a fatura; o pagamento afeta o caixa depois."
 
 #: templates/transactions/_form_script.html:67
 msgid "This purchase is added to the selected card invoice."
@@ -8027,6 +8233,22 @@ msgstr "Excluir transação"
 msgid "Are you sure you want to delete <span class=\"font-semibold text-forest dark:text-cream\">%(title)s</span>? This action cannot be undone."
 msgstr "Tem certeza de que deseja excluir <span class=\"font-semibold text-forest dark:text-cream\">%(title)s</span>? Esta ação não pode ser desfeita."
 
+#: templates/transactions/effect.html:8
+msgid "This explanation uses the current saved source. It is not a bank confirmation or an immutable history of previous edits."
+msgstr "Esta explicação usa a fonte atualmente salva. Ela não é uma confirmação bancária nem um histórico imutável das edições anteriores."
+
+#: templates/transactions/effect.html:11
+msgid "Review account"
+msgstr "Revisar conta"
+
+#: templates/transactions/effect.html:12
+msgid "Review invoices"
+msgstr "Revisar faturas"
+
+#: templates/transactions/form.html:11 templates/transactions/form.html:16
+msgid "Duplicate transaction"
+msgstr "Duplicar transação"
+
 #: templates/transactions/form.html:11 templates/transactions/form.html:16
 msgid "Edit Transaction"
 msgstr "Editar transação"
@@ -8035,46 +8257,61 @@ msgstr "Editar transação"
 msgid "New Transaction"
 msgstr "Nova transação"
 
-#: templates/transactions/form.html:21 templates/transactions/split.html:11
+#: templates/transactions/form.html:19
+msgid "Review the copied description, amount and category. Choose a new date and payment instrument. Recurrences, installments, category splits and payment history are not copied."
+msgstr "Revise a descrição, o valor e a categoria copiados. Escolha uma nova data e um instrumento de pagamento. Recorrências, parcelas, divisões por categoria e histórico de pagamentos não são copiados."
+
+#: templates/transactions/form.html:20
+#, python-format
+msgid "The original is split across %(count)s category. This copy uses only its main category; add the split again if needed."
+msgid_plural "The original is split across %(count)s categories. This copy uses only its main category; add the split again if needed."
+msgstr[0] "A original está dividida em %(count)s categoria. Esta cópia usa somente a categoria principal; refaça a divisão se necessário."
+msgstr[1] "A original está dividida em %(count)s categorias. Esta cópia usa somente a categoria principal; refaça a divisão se necessário."
+
+#: templates/transactions/form.html:24 templates/transactions/split.html:11
 msgid "Enter a positive amount with at most two decimal places."
 msgstr "Informe um valor positivo com no máximo duas casas decimais."
 
-#: templates/transactions/form.html:22 templates/transactions/split.html:12
+#: templates/transactions/form.html:25 templates/transactions/split.html:12
 #, python-brace-format
 msgid "This category can use up to {amount}."
 msgstr "Esta categoria pode usar até {amount}."
 
-#: templates/transactions/form.html:23 templates/transactions/split.html:13
+#: templates/transactions/form.html:26 templates/transactions/split.html:13
 #: transactions/forms.py:297
 msgid "Use at least two categories, or clear the split."
 msgstr "Use pelo menos duas categorias ou limpe a divisão."
 
-#: templates/transactions/form.html:24 templates/transactions/split.html:14
+#: templates/transactions/form.html:27 templates/transactions/split.html:14
 msgid "The total must allow at least one cent per category."
 msgstr "O total deve permitir ao menos um centavo por categoria."
 
-#: templates/transactions/form.html:25 templates/transactions/split.html:15
+#: templates/transactions/form.html:28 templates/transactions/split.html:15
 #: transactions/forms.py:309
 msgid "Category amounts must add up to the transaction total."
 msgstr "Os valores por categoria devem somar o total da transação."
 
-#: templates/transactions/form.html:26 templates/transactions/split.html:16
+#: templates/transactions/form.html:29 templates/transactions/split.html:16
 msgid "You can divide between up to 20 categories."
 msgstr "Você pode dividir entre até 20 categorias."
 
-#: templates/transactions/form.html:50 templates/transactions/split.html:5
+#: templates/transactions/form.html:47 templates/transactions/split.html:5
 msgid "The remainder is divided automatically. Edit an amount to keep it fixed, or clear it to distribute it again."
 msgstr "O restante é dividido automaticamente. Edite um valor para fixá-lo ou limpe o campo para voltar à divisão automática."
 
-#: templates/transactions/form.html:54 templates/transactions/split.html:7
+#: templates/transactions/form.html:51 templates/transactions/split.html:7
 msgid "Category amounts must equal the total. Installments distribute exact cents across their original categories; recurring entries repeat the same split. The payment remains a single event."
 msgstr "Os valores por categoria devem somar o total. As parcelas distribuem os centavos exatos entre as categorias originais; registros recorrentes repetem a mesma divisão. O pagamento permanece um único evento."
 
-#: templates/transactions/form.html:72
+#: templates/transactions/form.html:69
 msgid "Already paying this purchase?"
 msgstr "Já está pagando esta compra?"
 
-#: templates/transactions/form.html:108 templates/transactions/split.html:26
+#: templates/transactions/form.html:101
+msgid "Save and record another"
+msgstr "Salvar e registrar outra"
+
+#: templates/transactions/form.html:107 templates/transactions/split.html:26
 msgid "Add category"
 msgstr "Adicionar categoria"
 
@@ -8121,6 +8358,11 @@ msgstr "Exportar mês selecionado"
 #: templates/transactions/list.html:57
 msgid "Title, notes, category, bank, account or card"
 msgstr "Título, observações, categoria, banco, conta ou cartão"
+
+#: templates/transactions/list.html:65 templates/transactions/list.html:74
+#: transactions/forms.py:52
+msgid "Transaction type"
+msgstr "Tipo de transação"
 
 #: templates/transactions/list.html:74
 msgid "Counts follow your search and dates, before category and recurrence filters."
@@ -8191,28 +8433,32 @@ msgstr "Gerenciada pelo resgate de pontos"
 msgid "View redemption"
 msgstr "Ver resgate"
 
-#: templates/transactions/list.html:182
+#: templates/transactions/list.html:184
+msgid "More transaction actions"
+msgstr "Mais ações da transação"
+
+#: templates/transactions/list.html:185
 msgid "Split"
 msgstr "Divisão"
 
-#: templates/transactions/list.html:211
+#: templates/transactions/list.html:214
 #, python-format
 msgid "Page %(page_number)s of %(total_pages)s"
 msgstr "Página %(page_number)s de %(total_pages)s"
 
-#: templates/transactions/list.html:225
+#: templates/transactions/list.html:228
 msgid "No matching transactions"
 msgstr "Nenhuma transação encontrada"
 
-#: templates/transactions/list.html:226
+#: templates/transactions/list.html:229
 msgid "Try different filters or clear them to see all your transactions."
 msgstr "Tente outros filtros ou limpe-os para ver todas as suas transações."
 
-#: templates/transactions/list.html:230
+#: templates/transactions/list.html:233
 msgid "No transactions yet"
 msgstr "Ainda não há transações"
 
-#: templates/transactions/list.html:231
+#: templates/transactions/list.html:234
 msgid "Record your first transaction to start tracking your cash flow."
 msgstr "Registre sua primeira transação para começar a acompanhar seu fluxo de caixa."
 
@@ -8229,13 +8475,21 @@ msgstr "Salvar divisão"
 msgid "Clear split"
 msgstr "Limpar divisão"
 
-#: transactions/admin.py:42
+#: transactions/admin.py:43
 msgid "Payment label"
 msgstr "Identificação do pagamento"
 
 #: transactions/forms.py:29
 msgid "Allocate the full amount between categories. This remains one transaction and one payment."
 msgstr "Distribua o valor total entre categorias. Isso continua sendo uma única transação e um único pagamento."
+
+#: transactions/forms.py:50
+msgid "Title"
+msgstr "Título"
+
+#: transactions/forms.py:54
+msgid "Payment channel"
+msgstr "Canal de pagamento"
 
 #: transactions/forms.py:55
 msgid "Bank account (Account or PIX)"
@@ -8253,6 +8507,18 @@ msgstr "Cartão de crédito"
 msgid "First installment tracked"
 msgstr "Primeira parcela no controle"
 
+#: transactions/forms.py:60
+msgid "Bill choice"
+msgstr "Escolha da fatura"
+
+#: transactions/forms.py:62
+msgid "Fixed / recurring transaction"
+msgstr "Transação fixa / recorrente"
+
+#: transactions/forms.py:63
+msgid "Repeat until"
+msgstr "Repetir até"
+
 #: transactions/forms.py:67
 msgid "Earlier installments stay outside local invoices and balances. The amount remains the full purchase total."
 msgstr "As parcelas anteriores ficam fora das faturas e dos saldos locais. O valor continua sendo o total original da compra."
@@ -8268,6 +8534,10 @@ msgstr "Último mês opcional da recorrência, inclusive."
 #: transactions/forms.py:101
 msgid "Invoices follow the selected card settlement settings. Automatic mode records settlement on the due date; confirmed mode changes cash only after a confirmed payment. The app does not pay the bank."
 msgstr "As faturas seguem as configurações de pagamento do cartão selecionado. O modo automático registra a liquidação no vencimento; o modo confirmado altera o saldo somente após a confirmação de um pagamento. O aplicativo não paga o banco."
+
+#: transactions/forms.py:104
+msgid "Automatic (from card cycle)"
+msgstr "Automática (pelo ciclo do cartão)"
 
 #: transactions/forms.py:105 transactions/models.py:33
 msgid "Current bill"
@@ -8385,7 +8655,7 @@ msgstr "Escolha uma categoria compatível com o tipo de transação."
 msgid "This recurring transaction would generate more than %(limit)s monthly occurrences. Review its start and end dates."
 msgstr "Esta transação recorrente geraria mais de %(limit)s ocorrências mensais. Revise as datas de início e término."
 
-#: transactions/services.py:244
+#: transactions/projection_plan.py:123
 #, python-format
 msgid "%(card_name)s invoice %(reference_month)s"
 msgstr "Fatura de %(card_name)s de %(reference_month)s"
@@ -8415,28 +8685,668 @@ msgctxt "transaction recurrence filter"
 msgid "One-off"
 msgstr "Avulsas"
 
-#: transactions/views/editing.py:38
+#: transactions/views/editing.py:71
 msgid "The transaction change was saved. Ledger synchronization remains stopped until the other excessive recurring schedules are reviewed."
 msgstr "A alteração da transação foi salva. A sincronização dos lançamentos continua interrompida até que as demais recorrências excessivas sejam revisadas."
 
-#: transactions/views/editing.py:64
+#: transactions/views/editing.py:97
 msgid "Category split saved."
 msgstr "Divisão por categorias salva."
 
-#: transactions/views/editing.py:198
+#: transactions/views/editing.py:215
+msgid "Transaction saved."
+msgstr "Transação salva."
+
+#: transactions/views/editing.py:272
 #, python-format
 msgid "Transaction \"%(title)s\" created."
 msgstr "Transação \"%(title)s\" criada."
 
-#: transactions/views/editing.py:232
+#: transactions/views/editing.py:349
 #, python-format
 msgid "Transaction \"%(title)s\" updated."
 msgstr "Transação \"%(title)s\" atualizada."
 
-#: transactions/views/editing.py:261
+#: transactions/views/editing.py:378
 #, python-format
 msgid "Transaction \"%(title)s\" deleted."
 msgstr "Transação \"%(title)s\" excluída."
+
+#~ msgid "Category limits are in"
+#~ msgstr "Os limites por categoria ficam em"
+
+#~ msgid "Reserved"
+#~ msgstr "Reservado"
+
+#~ msgid "Captured cash → projected closing → available"
+#~ msgstr "Caixa capturado → fechamento projetado → disponível"
+
+#~ msgid "Projection from captured sources and your assumptions"
+#~ msgstr "Projeção a partir dos dados capturados e das suas premissas"
+
+#~ msgid "Inspect month"
+#~ msgstr "Analisar mês"
+
+#~ msgid "Next month opens with closing cash, before subtracting reserves."
+#~ msgstr "O próximo mês começa com o caixa final, antes de descontar as reservas."
+
+#~ msgid "Recorded pending consumption"
+#~ msgstr "Consumo pendente registrado"
+
+#~ msgid "Consumption payments used"
+#~ msgstr "Pagamentos de consumo utilizados"
+
+#~ msgid "Dashed lines connect projected month-end amounts. They do not describe daily cash availability."
+#~ msgstr "As linhas tracejadas conectam os valores projetados no fim de cada mês. Elas não representam a disponibilidade diária de caixa."
+
+#~ msgid "Monthly cash reconciliation"
+#~ msgstr "Conciliação mensal do caixa"
+
+#~ msgid "Monthly cash table, scroll horizontally"
+#~ msgstr "Tabela mensal do caixa, com rolagem horizontal"
+
+#~ msgid "Payments"
+#~ msgstr "Pagamentos"
+
+#~ msgid "Captured sources and period"
+#~ msgstr "Dados capturados e período"
+
+#~ msgid "Pending consumption payments"
+#~ msgstr "Pagamentos de consumo pendentes"
+
+#~ msgid "Leave empty to use recorded payments. Zero explicitly replaces them. Confirmed payments, transfers, investments and reserves stay separate."
+#~ msgstr "Deixe vazio para usar os pagamentos registrados. Zero os substitui explicitamente. Pagamentos confirmados, transferências, investimentos e reservas ficam separados."
+
+#~ msgid "Use net income directly. To split a salary, enter the full net amount and its advance; the remaining payment is calculated automatically."
+#~ msgstr "Use a receita líquida diretamente. Para dividir um salário, informe o líquido total e o adiantamento; o pagamento restante é calculado automaticamente."
+
+#~ msgid "Earlier installments are outside this period and are not added again."
+#~ msgstr "Parcelas anteriores estão fora deste período e não são adicionadas novamente."
+
+#~ msgid "A one-time reserve remains separate in later months. A monthly addition accumulates. Neither changes total cash."
+#~ msgstr "Uma reserva pontual permanece separada nos meses seguintes. Um acréscimo mensal se acumula. Nenhum deles altera o caixa total."
+
+#~ msgid "Budget month"
+#~ msgstr "Mês do orçamento"
+
+#~ msgid "Review the entered amounts and dates before saving. The preview does not save a transaction or make a payment."
+#~ msgstr "Revise os valores e as datas antes de salvar. A prévia não salva uma transação nem realiza um pagamento."
+
+#~ msgid "Settlement"
+#~ msgstr "Liquidação"
+
+#~ msgid "Automatic accounting"
+#~ msgstr "Registro automático"
+
+#~ msgid "Confirmed payments from"
+#~ msgstr "Pagamentos confirmados a partir de"
+
+#~ msgid "Yes"
+#~ msgstr "Sim"
+
+#~ msgid "No"
+#~ msgstr "Não"
+
+#~ msgid "Transaction"
+#~ msgstr "Transação"
+
+#~ msgid "Current amount"
+#~ msgstr "Valor atual"
+
+#, python-format
+#~ msgid "%(field)s · before"
+#~ msgstr "%(field)s · antes"
+
+#~ msgid "Not set"
+#~ msgstr "Não definida"
+
+#, python-format
+#~ msgid "%(field)s · after"
+#~ msgstr "%(field)s · depois"
+
+#~ msgid "Scope"
+#~ msgstr "Alcance da alteração"
+
+#~ msgid "Updates the source transaction and its scheduled occurrences."
+#~ msgstr "Atualiza a transação de origem e suas ocorrências programadas."
+
+#~ msgid "Delete transaction"
+#~ msgstr "Excluir transação"
+
+#~ msgid "Removes this source transaction and all of its scheduled occurrences from the application. No money is moved at the bank."
+#~ msgstr "Remove esta transação de origem e todas as suas ocorrências programadas da aplicação. Nenhum dinheiro é movimentado no banco."
+
+#~ msgid "Previous category"
+#~ msgstr "Categoria anterior"
+
+#~ msgid "This proposal expired. Ask Tuxedo to prepare a new one."
+#~ msgstr "Esta proposta expirou. Peça ao Tuxedo para preparar uma nova."
+
+#~ msgid "The financial records changed. Ask Tuxedo to prepare a new proposal."
+#~ msgstr "Os registros financeiros mudaram. Peça ao Tuxedo para preparar uma nova proposta."
+
+#~ msgid "Your session changed. Reopen the conversation before continuing."
+#~ msgstr "Sua sessão mudou. Reabra a conversa antes de continuar."
+
+#~ msgid "This proposal could not be applied. Review its details or ask Tuxedo for a new one."
+#~ msgstr "Não foi possível aplicar esta proposta. Revise os detalhes ou peça uma nova ao Tuxedo."
+
+#~ msgid "Invalid assistant context."
+#~ msgstr "Contexto do assistente inválido."
+
+#~ msgid "Real sign-in is disabled on this installation. No account was contacted."
+#~ msgstr "O login real está desativado nesta instalação. Nenhuma conta foi contatada."
+
+#~ msgid "This authorization is unavailable. Start again from the original settings tab."
+#~ msgstr "Esta autorização está indisponível. Comece novamente pela aba original das configurações."
+
+#~ msgid "Finish or cancel an existing authorization before starting another."
+#~ msgstr "Conclua ou cancele uma autorização existente antes de iniciar outra."
+
+#~ msgid "The local credential vault is unavailable. Check its key and permissions before trying again."
+#~ msgstr "O cofre local de credenciais está indisponível. Verifique a chave e as permissões antes de tentar novamente."
+
+#~ msgid "The connection could not be updated. Your financial data and conversations were kept."
+#~ msgstr "Não foi possível atualizar a conexão. Seus dados financeiros e conversas foram mantidos."
+
+#~ msgid "Account linked locally. Review its authorization status below."
+#~ msgstr "Conta vinculada localmente. Confira abaixo o estado da autorização."
+
+#~ msgid "Authorization cancelled."
+#~ msgstr "Autorização cancelada."
+
+#~ msgid "Account selected. Review its authorization status below."
+#~ msgstr "Conta selecionada. Confira abaixo o estado da autorização."
+
+#~ msgid "Account disconnected and renewable access revoked."
+#~ msgstr "Conta desconectada e acesso renovável revogado."
+
+#~ msgid "Local credentials removed. Remote revocation was not confirmed; review app access in ChatGPT settings."
+#~ msgstr "Credenciais locais removidas. A revogação remota não foi confirmada; revise o acesso do aplicativo nas configurações do ChatGPT."
+
+#~ msgid "Accounts and loyalty"
+#~ msgstr "Contas e fidelidade"
+
+#~ msgid "Saved scenarios"
+#~ msgstr "Cenários salvos"
+
+#~ msgid "Reviewed statements"
+#~ msgstr "Extratos revisados"
+
+#~ msgid "This assistant context is no longer available."
+#~ msgstr "Este contexto do assistente não está mais disponível."
+
+#~ msgid "Assistant context is unavailable on this page."
+#~ msgstr "O contexto do assistente está indisponível nesta página."
+
+#~ msgid "Unsupported assistant context filter."
+#~ msgstr "Filtro de contexto do assistente não suportado."
+
+#~ msgid "Invalid assistant context filter."
+#~ msgstr "Filtro de contexto do assistente inválido."
+
+#~ msgid "Invalid assistant context date."
+#~ msgstr "Data de contexto do assistente inválida."
+
+#~ msgid "Invalid assistant context currency."
+#~ msgstr "Moeda de contexto do assistente inválida."
+
+#~ msgid "Open the assistant again from an available workspace."
+#~ msgstr "Abra o assistente novamente em uma área disponível."
+
+#~ msgid "This assistant context expired or is invalid. Open it again from the workspace."
+#~ msgstr "Este contexto do assistente expirou ou é inválido. Abra-o novamente na área da aplicação."
+
+#~ msgid "This assistant context belongs to another session."
+#~ msgstr "Este contexto do assistente pertence a outra sessão."
+
+#, python-format
+#~ msgid "Only the first %(limit)s matching sources are shown."
+#~ msgstr "Apenas as primeiras %(limit)s fontes correspondentes são exibidas."
+
+#~ msgid "Stored records only. Financial projections were not refreshed."
+#~ msgstr "Apenas registros armazenados. As projeções financeiras não foram atualizadas."
+
+#~ msgid "Detailed calculations for this filtered page are not included in this context."
+#~ msgstr "Os cálculos detalhados desta página filtrada não estão incluídos neste contexto."
+
+#~ msgid "An account balance was omitted because its stored ownership is inconsistent."
+#~ msgstr "O saldo de uma conta foi omitido porque sua titularidade armazenada é inconsistente."
+
+#~ msgid "An account has an unknown opening date."
+#~ msgstr "Uma conta tem data de abertura desconhecida."
+
+#~ msgid "Recurring template"
+#~ msgstr "Modelo recorrente"
+
+#~ msgid "Installment source"
+#~ msgstr "Origem parcelada"
+
+#~ msgid "Dated source"
+#~ msgstr "Origem datada"
+
+#, python-format
+#~ msgid "%(meaning)s; future date"
+#~ msgstr "%(meaning)s; data futura"
+
+#, python-format
+#~ msgid "%(type)s source: %(title)s · %(date)s · %(meaning)s"
+#~ msgstr "Origem de %(type)s: %(title)s · %(date)s · %(meaning)s"
+
+#~ msgid "Source amounts are not realized cash flows, category split totals, account balances or installment-month totals."
+#~ msgstr "Os valores de origem não são fluxos de caixa realizados, totais divididos entre categorias, saldos de contas nem totais mensais de parcelas."
+
+#~ msgid "This page is available as an owned source. Its detailed figures are not automatically copied."
+#~ msgstr "Esta página está disponível como fonte dos seus dados. Seus valores detalhados não são copiados automaticamente."
+
+#~ msgid "Amounts retain their native currencies; no currency conversion was performed."
+#~ msgstr "Os valores mantêm suas moedas originais; nenhuma conversão de moeda foi realizada."
+
+#~ msgid "In progress"
+#~ msgstr "Em andamento"
+
+#~ msgid "Stopped"
+#~ msgstr "Interrompida"
+
+#~ msgid "Not completed"
+#~ msgstr "Não concluída"
+
+#~ msgid "Partial response"
+#~ msgstr "Resposta parcial"
+
+#~ msgid "References"
+#~ msgstr "Referências"
+
+#~ msgid "Completed"
+#~ msgstr "Concluída"
+
+#~ msgid "Discarded"
+#~ msgstr "Descartada"
+
+#~ msgid "Review before confirming"
+#~ msgstr "Revise antes de confirmar"
+
+#~ msgid "Proposed action"
+#~ msgstr "Ação proposta"
+
+#~ msgid "View transactions"
+#~ msgstr "Ver transações"
+
+#~ msgid "View saved record"
+#~ msgstr "Ver registro salvo"
+
+#~ msgid "The record changed, but financial projections need review."
+#~ msgstr "O registro foi alterado, mas as projeções financeiras precisam de revisão."
+
+#~ msgid "New conversation"
+#~ msgstr "Nova conversa"
+
+#~ msgid "You"
+#~ msgstr "Você"
+
+#~ msgid "Tuxedo assistant"
+#~ msgstr "Assistente Tuxedo"
+
+#~ msgid "Conversation title"
+#~ msgstr "Título da conversa"
+
+#~ msgid "Model"
+#~ msgstr "Modelo"
+
+#~ msgid "Reasoning effort"
+#~ msgstr "Esforço de raciocínio"
+
+#~ msgid "Choose a model"
+#~ msgstr "Escolha um modelo"
+
+#~ msgid "Minimal"
+#~ msgstr "Mínimo"
+
+#~ msgid "Low"
+#~ msgstr "Baixo"
+
+#~ msgid "Medium"
+#~ msgstr "Médio"
+
+#~ msgid "High"
+#~ msgstr "Alto"
+
+#~ msgid "Extra high"
+#~ msgstr "Muito alto"
+
+#~ msgid "Maximum"
+#~ msgstr "Máximo"
+
+#~ msgid "Model default"
+#~ msgstr "Padrão do modelo"
+
+#~ msgid "This effort is not available for the selected model."
+#~ msgstr "Este esforço não está disponível para o modelo selecionado."
+
+#~ msgid "Message"
+#~ msgstr "Mensagem"
+
+#~ msgid "Write a message…"
+#~ msgstr "Escreva uma mensagem…"
+
+#~ msgid "Use page data"
+#~ msgstr "Usar dados da página"
+
+#~ msgid "Monthly salary simulation"
+#~ msgstr "Simulação mensal de salário"
+
+#, python-format
+#~ msgid "Monthly planning — %(month)s"
+#~ msgstr "Planejamento mensal — %(month)s"
+
+#~ msgid "This assistant context is no longer available. Open it again from the workspace."
+#~ msgstr "Este contexto do assistente não está mais disponível. Abra-o novamente na aplicação."
+
+#~ msgid "Only the latest 200 messages are displayed."
+#~ msgstr "Apenas as 200 mensagens mais recentes são exibidas."
+
+#~ msgid "Chat is disabled on this installation. No message was sent or saved."
+#~ msgstr "O chat está desativado nesta instalação. Nenhuma mensagem foi enviada ou salva."
+
+#~ msgid "No AI provider is connected. No message was sent or saved."
+#~ msgstr "Nenhum provedor de IA está conectado. Nenhuma mensagem foi enviada ou salva."
+
+#~ msgid "The message could not be sent. Review the form and try again."
+#~ msgstr "Não foi possível enviar a mensagem. Revise o formulário e tente novamente."
+
+#~ msgid "Manage the ChatGPT account linked to your local Tuxedo Finance user."
+#~ msgstr "Gerencie a conta ChatGPT vinculada ao seu usuário local do Tuxedo Finance."
+
+#~ msgid "Assistant settings"
+#~ msgstr "Configurações do assistente"
+
+#~ msgid "Confirm to save this change in Tuxedo Finance."
+#~ msgstr "Confirme para salvar esta alteração no Tuxedo Finance."
+
+#~ msgid "Confirm action"
+#~ msgstr "Confirmar ação"
+
+#~ msgid "Discard"
+#~ msgstr "Descartar"
+
+#~ msgid "Thinking…"
+#~ msgstr "Pensando…"
+
+#~ msgid "Writing a response…"
+#~ msgstr "Escrevendo uma resposta…"
+
+#~ msgid "Response complete."
+#~ msgstr "Resposta concluída."
+
+#~ msgid "Response stopped. Partial text is kept locally."
+#~ msgstr "Resposta interrompida. O texto parcial fica salvo localmente."
+
+#~ msgid "The response could not be completed. Refresh the conversation before sending again."
+#~ msgstr "Não foi possível concluir a resposta. Atualize a conversa antes de enviar novamente."
+
+#~ msgid "Your session or selected account changed. Reopen the conversation."
+#~ msgstr "Sua sessão ou conta selecionada mudou. Reabra a conversa."
+
+#~ msgid "Your plan is temporarily unavailable or its usage limit was reached. Try again later."
+#~ msgstr "Seu plano está temporariamente indisponível ou atingiu o limite de uso. Tente novamente mais tarde."
+
+#~ msgid "Saving chat settings…"
+#~ msgstr "Salvando configurações do chat…"
+
+#~ msgid "Chat settings saved."
+#~ msgstr "Configurações do chat salvas."
+
+#~ msgid "Could not save chat settings. Try again."
+#~ msgstr "Não foi possível salvar as configurações do chat. Tente novamente."
+
+#~ msgid "Chat settings"
+#~ msgstr "Configurações do chat"
+
+#~ msgid "Available effort levels depend on the model. Default keeps the model’s own setting."
+#~ msgstr "Os níveis de esforço dependem do modelo. O padrão mantém a configuração do próprio modelo."
+
+#~ msgid "Effort reset to the model default."
+#~ msgstr "Esforço redefinido para o padrão do modelo."
+
+#~ msgid "Try again"
+#~ msgstr "Tentar novamente"
+
+#~ msgid "Send message"
+#~ msgstr "Enviar mensagem"
+
+#~ msgid "Stop response"
+#~ msgstr "Interromper resposta"
+
+#~ msgid "Enter to send · Shift+Enter for a new line"
+#~ msgstr "Enter envia · Shift+Enter quebra linha"
+
+#~ msgid "Chat is disabled on this installation."
+#~ msgstr "O chat está desativado nesta instalação."
+
+#~ msgid "Review assistant settings to send messages."
+#~ msgstr "Confira as configurações do assistente para enviar mensagens."
+
+#~ msgid "Connect a provider to send messages."
+#~ msgstr "Conecte um provedor para enviar mensagens."
+
+#~ msgid "Sending is unavailable."
+#~ msgstr "O envio está indisponível."
+
+#~ msgid "Copy as Markdown"
+#~ msgstr "Copiar em Markdown"
+
+#~ msgid "Download Markdown"
+#~ msgstr "Baixar Markdown"
+
+#~ msgid "Copying…"
+#~ msgstr "Copiando…"
+
+#~ msgid "Copied."
+#~ msgstr "Copiado."
+
+#~ msgid "Could not copy. Download the Markdown file instead."
+#~ msgstr "Não foi possível copiar. Baixe o arquivo Markdown."
+
+#~ msgid "Conversation history"
+#~ msgstr "Histórico de conversas"
+
+#~ msgid "No conversations yet."
+#~ msgstr "Nenhuma conversa ainda."
+
+#~ msgid "Conversation history pages"
+#~ msgstr "Páginas do histórico de conversas"
+
+#~ msgid "The assistant can consult relevant saved financial records to answer. Your question, necessary history and consulted records are sent to OpenAI; history stays on this installation."
+#~ msgstr "O assistente pode consultar registros financeiros salvos relevantes para responder. Sua pergunta, o histórico necessário e os registros consultados são enviados à OpenAI; o histórico fica nesta instalação."
+
+#~ msgid "Context"
+#~ msgstr "Contexto"
+
+#~ msgid "Conversation options"
+#~ msgstr "Opções da conversa"
+
+#~ msgid "Copy conversation as Markdown"
+#~ msgstr "Copiar conversa em Markdown"
+
+#~ msgid "Delete this conversation and its messages? Financial records will be kept."
+#~ msgstr "Excluir esta conversa e suas mensagens? Os registros financeiros serão mantidos."
+
+#~ msgid "Confirm deletion"
+#~ msgstr "Confirmar exclusão"
+
+#~ msgid "Messages"
+#~ msgstr "Mensagens"
+
+#~ msgid "How can I help?"
+#~ msgstr "Como posso ajudar?"
+
+#~ msgid "Chat disabled on this installation"
+#~ msgstr "Chat desativado nesta instalação"
+
+#~ msgid "Your selected ChatGPT account is kept. Enable the assistant connection in this installation’s configuration to send messages."
+#~ msgstr "A conta ChatGPT selecionada continua vinculada. Habilite a conexão do assistente na configuração desta instalação para enviar mensagens."
+
+#~ msgid "Sign in again"
+#~ msgstr "Entrar novamente"
+
+#~ msgid "Renew the selected account connection in assistant settings."
+#~ msgstr "Renove a conexão da conta selecionada nas configurações do assistente."
+
+#~ msgid "Models unavailable"
+#~ msgstr "Modelos indisponíveis"
+
+#~ msgid "Could not load models for this account. Refresh the conversation or review its connection."
+#~ msgstr "Não foi possível carregar os modelos desta conta. Atualize a conversa ou revise a conexão."
+
+#~ msgid "Provider not connected"
+#~ msgstr "Provedor não conectado"
+
+#~ msgid "Connect your ChatGPT account in assistant settings to send messages. Your conversation history stays local."
+#~ msgstr "Conecte sua conta ChatGPT nas configurações do assistente para enviar mensagens. O histórico de conversas permanece local."
+
+#~ msgid "Loading conversation…"
+#~ msgstr "Carregando conversa…"
+
+#~ msgid "Loading cancelled."
+#~ msgstr "Carregamento cancelado."
+
+#~ msgid "Could not load the assistant. Try again or open the full page."
+#~ msgstr "Não foi possível carregar o assistente. Tente novamente ou abra a página completa."
+
+#~ msgid "Your session changed. Open the assistant page to continue."
+#~ msgstr "Sua sessão mudou. Abra a página do assistente para continuar."
+
+#~ msgid "Open Tuxedo assistant"
+#~ msgstr "Abrir assistente Tuxedo"
+
+#~ msgid "Restore assistant"
+#~ msgstr "Restaurar assistente"
+
+#~ msgid "Restore chat"
+#~ msgstr "Restaurar chat"
+
+#~ msgid "Close assistant"
+#~ msgstr "Fechar assistente"
+
+#~ msgid "Local history"
+#~ msgstr "Histórico local"
+
+#~ msgid "Chat window"
+#~ msgstr "Janela do chat"
+
+#~ msgid "Minimize assistant"
+#~ msgstr "Minimizar assistente"
+
+#~ msgid "Open full page"
+#~ msgstr "Abrir página completa"
+
+#~ msgid "Cancel loading"
+#~ msgstr "Cancelar carregamento"
+
+#~ msgid "ChatGPT authorization"
+#~ msgstr "Autorização do ChatGPT"
+
+#~ msgid "Authorization received. Return to the original Tuxedo Finance settings tab and confirm the account link."
+#~ msgstr "Autorização recebida. Volte à aba original das configurações do Tuxedo Finance e confirme o vínculo da conta."
+
+#~ msgid "Authorization could not be completed. Return to the original settings tab and start again."
+#~ msgstr "Não foi possível concluir a autorização. Volte à aba original das configurações e comece novamente."
+
+#~ msgid "No account is linked until you confirm it in the original authenticated session. No model request was sent."
+#~ msgstr "Nenhuma conta será vinculada até sua confirmação na sessão autenticada original. Nenhuma solicitação a modelos foi enviada."
+
+#~ msgid "Chat enabled"
+#~ msgstr "Chat habilitado"
+
+#~ msgid "Chat disabled"
+#~ msgstr "Chat desativado"
+
+#~ msgid "Your database and history stay on this installation. To answer a message, the assistant sends your question, necessary conversation history and relevant saved financial records to OpenAI. Changes require your confirmation."
+#~ msgstr "Seu banco de dados e histórico ficam nesta instalação. Para responder a uma mensagem, o assistente envia sua pergunta, o histórico necessário da conversa e os registros financeiros salvos relevantes à OpenAI. Alterações exigem sua confirmação."
+
+#~ msgid "Choose an available model in the assistant before sending a message. Requests use your ChatGPT plan."
+#~ msgstr "Escolha um modelo disponível no assistente antes de enviar a mensagem. As solicitações usam seu plano ChatGPT."
+
+#~ msgid "Chat is disabled in this installation’s configuration. Linked accounts and conversation history are kept."
+#~ msgstr "O chat está desativado na configuração desta instalação. As contas vinculadas e o histórico de conversas são mantidos."
+
+#~ msgid "Real sign-in is disabled on this installation. Existing account links are kept."
+#~ msgstr "O login real está desativado nesta instalação. Os vínculos existentes são mantidos."
+
+#~ msgid "Continue with ChatGPT"
+#~ msgstr "Continuar com ChatGPT"
+
+#~ msgid "Sign-in opens in a new tab. Use the computer running Tuxedo Finance, then return here to confirm the account. Your Tuxedo Finance login stays unchanged."
+#~ msgstr "O login abre em uma nova aba. Use o computador que executa o Tuxedo Finance e volte aqui para confirmar a conta. Seu login no Tuxedo Finance permanece igual."
+
+#~ msgid "Pending authorization"
+#~ msgstr "Autorização pendente"
+
+#~ msgid "Confirm account link"
+#~ msgstr "Confirmar vínculo da conta"
+
+#~ msgid "Registration"
+#~ msgstr "Registro da conexão"
+
+#~ msgid "Only confirm the ChatGPT account you intended to use for assistant messages."
+#~ msgstr "Confirme apenas a conta ChatGPT que você pretende usar nas mensagens do assistente."
+
+#~ msgid "Only confirm the ChatGPT account you intended to link. This does not enable model requests."
+#~ msgstr "Confirme apenas a conta ChatGPT que você pretendia vincular. Isso não habilita solicitações a modelos."
+
+#~ msgid "Waiting for authorization"
+#~ msgstr "Aguardando autorização"
+
+#~ msgid "Return to this tab and refresh after completing the browser authorization."
+#~ msgstr "Volte a esta aba e atualize após concluir a autorização no navegador."
+
+#~ msgid "Cancel authorization"
+#~ msgstr "Cancelar autorização"
+
+#~ msgid "Selected account"
+#~ msgstr "Conta selecionada"
+
+#~ msgid "Account authorized."
+#~ msgstr "Conta autorizada."
+
+#~ msgid "Account authorized. Chat is disabled on this installation."
+#~ msgstr "Conta autorizada. O chat está desativado nesta instalação."
+
+#~ msgid "Identity verified; permission to use the ChatGPT plan was not granted."
+#~ msgstr "Identidade verificada; a permissão para usar o plano ChatGPT não foi concedida."
+
+#~ msgid "Sign in again to renew this connection."
+#~ msgstr "Entre novamente para renovar esta conexão."
+
+#~ msgid "Disconnected. The registration is retained for a later sign-in."
+#~ msgstr "Desconectada. O registro é mantido para um próximo login."
+
+#~ msgid "Use this account"
+#~ msgstr "Usar esta conta"
+
+#~ msgid "Disconnect account"
+#~ msgstr "Desconectar conta"
+
+#~ msgid "Remove the local credentials for this connection? Conversations and financial records are kept."
+#~ msgstr "Remover as credenciais locais desta conexão? As conversas e os registros financeiros serão mantidos."
+
+#~ msgid "Confirm disconnection"
+#~ msgstr "Confirmar desconexão"
+
+#~ msgid "No ChatGPT account is linked."
+#~ msgstr "Nenhuma conta ChatGPT está vinculada."
+
+#~ msgid "Conversations stored on this installation."
+#~ msgstr "Conversas armazenadas nesta instalação."
+
+#~ msgid "A personal Tuxedo assistant to ask questions, review your finances, and plan."
+#~ msgstr "Um assistente pessoal Tuxedo para tirar dúvidas, revisar suas finanças e planejar."
+
+#~ msgid "An integrated assistant for portfolio research and planning."
+#~ msgstr "Um assistente integrado para pesquisa de carteira e planejamento."
+
+#~ msgid "Projected (month)"
+#~ msgstr "Projetado (mês)"
 
 #~ msgid "Independent loyalty programs"
 #~ msgstr "Programas de fidelidade independentes"
@@ -8461,9 +9371,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Balance immediately before the first ledger movement."
 #~ msgstr "Saldo imediatamente anterior à primeira movimentação."
-
-#~ msgid "Opening balance date"
-#~ msgstr "Data do saldo inicial"
 
 #~ msgid "Graphite"
 #~ msgstr "Grafite"
@@ -8516,9 +9423,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Information available for consultation"
 #~ msgstr "Informações disponíveis para consulta"
 
-#~ msgid "Financial cutoff"
-#~ msgstr "Data de corte financeiro"
-
 #~ msgid "Reporting currency"
 #~ msgstr "Moeda de consolidação"
 
@@ -8543,9 +9447,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Open bank"
 #~ msgstr "Abrir banco"
-
-#~ msgid "All categories"
-#~ msgstr "Todas as categorias"
 
 #~ msgid "Welcome back"
 #~ msgstr "Bem-vindo de volta"
@@ -8690,9 +9591,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Charts"
 #~ msgstr "Gráficos"
 
-#~ msgid "Operations"
-#~ msgstr "Operações"
-
 #~ msgid "Long-term positions and the cash you keep earning until bills are due."
 #~ msgstr "Posições de longo prazo e o dinheiro que continua rendendo até o vencimento das contas."
 
@@ -8740,9 +9638,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Overview"
 #~ msgstr "Visão geral"
 
-#~ msgid "Show active goals"
-#~ msgstr "Mostrar metas ativas"
-
 #~ msgid "Review reservations"
 #~ msgstr "Revisar reservas"
 
@@ -8757,9 +9652,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Create a target and optionally reserve an existing balance in the same step."
 #~ msgstr "Crie uma meta e, se desejar, reserve um saldo existente na mesma etapa."
-
-#~ msgid "Review goals"
-#~ msgstr "Revisar metas"
 
 #~ msgid "Review local signals"
 #~ msgstr "Revisar sinais locais"
@@ -8778,9 +9670,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Planning / Sandbox"
 #~ msgstr "Planejamento / Sandbox"
-
-#~ msgid "Budgets"
-#~ msgstr "Orçamentos"
 
 #~ msgid "Activity"
 #~ msgstr "Movimentações"
@@ -8930,9 +9819,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Bank cash"
 #~ msgstr "Saldo em contas"
 
-#~ msgid "Cash pots"
-#~ msgstr "Cofrinhos"
-
 #~ msgid "Incomplete conversion:"
 #~ msgstr "Conversão incompleta:"
 
@@ -8954,14 +9840,8 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "New"
 #~ msgstr "Novo"
 
-#~ msgid "Unchanged"
-#~ msgstr "Sem alteração"
-
 #~ msgid "Manual amount retained"
 #~ msgstr "Valor manual mantido"
-
-#~ msgid "No commitments in this period."
-#~ msgstr "Nenhum compromisso neste período."
 
 #~ msgid "Apply snapshot"
 #~ msgstr "Aplicar captura"
@@ -8975,15 +9855,9 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Use"
 #~ msgstr "Usar"
 
-#~ msgid "Scenario amount (BRL)"
-#~ msgstr "Valor no cenário (BRL)"
-
 #, python-format
 #~ msgid "Scenario amount for %(label)s"
 #~ msgstr "Valor no cenário para %(label)s"
-
-#~ msgid "No commitments in this month."
-#~ msgstr "Nenhum compromisso neste mês."
 
 #~ msgid "A 12-month snapshot by payment date, including installments, recurring expenses and card costs. Account exclusions do not hide bills. Nothing is posted to your accounts."
 #~ msgstr "Um registro de 12 meses por data de pagamento, incluindo parcelas, despesas recorrentes e custos do cartão. Excluir contas do planejamento não oculta contas a pagar. Nenhum lançamento é feito nas suas contas."
@@ -9012,9 +9886,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "This is an estimate using the selected inputs. The automatic CLT calculation does not replace professional advice or a collective agreement."
 #~ msgstr "Esta é uma estimativa baseada nos dados informados. O cálculo automático CLT não substitui orientação profissional nem convenção coletiva."
 
-#~ msgid "Monthly result"
-#~ msgstr "Resultado mensal"
-
 #~ msgid "Amount received in a regular month after INSS, IRRF and the informed payroll deductions."
 #~ msgstr "Valor recebido em um mês comum após INSS, IRRF e os descontos informados."
 
@@ -9032,9 +9903,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Income tax withheld after applying the most favorable monthly deduction method."
 #~ msgstr "Imposto de renda retido após aplicar o método mensal de dedução mais vantajoso."
-
-#~ msgid "Other deductions"
-#~ msgstr "Outros descontos em folha"
 
 #~ msgid "Transport, food, health and other payroll deductions entered in the form."
 #~ msgstr "Descontos de transporte, alimentação, saúde e outros informados no formulário."
@@ -9242,9 +10110,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "This currency is used for consolidated dashboard and report totals. Native account and transaction amounts are never changed."
 #~ msgstr "Esta moeda é usada nos totais consolidados do painel e dos relatórios. Os valores nativos de contas e transações nunca são alterados."
-
-#~ msgid "Set aside account"
-#~ msgstr "Reservar saldo da conta"
 
 #~ msgid "Top-level category"
 #~ msgstr "Categoria principal"
@@ -9699,9 +10564,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Component included in the detailed tax calculation for the selected PJ regime."
 #~ msgstr "Componente incluído na memória tributária detalhada do regime PJ selecionado."
-
-#~ msgid "Normalized net income"
-#~ msgstr "Renda líquida normalizada"
 
 #~ msgid "Annual net divided by twelve; this is the base used by percentage plan items."
 #~ msgstr "Líquido anual dividido por doze; é a base dos itens percentuais do plano."

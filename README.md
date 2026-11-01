@@ -40,11 +40,11 @@ targets the **v1.0.0** release.
 | **Plan** | Set monthly category limits, back goals with existing balances, compare salary/yield scenarios and review local alerts. |
 | **Analytics** | Explore financial and investment charts, category expenses, account/card activity and cash-flow projections. |
 
-The optional [Tuxedo assistant](docs/apps/assistant.md) can consult saved
-finances, simulate scenarios and prepare supported changes for your confirmation.
-Its ChatGPT connection is off by default. When enabled, relevant records and
-necessary conversation history are sent to OpenAI. Open Finance remains on the
-[roadmap](docs/roadmap.md#personal-open-finance-study).
+The product assistant and its ChatGPT connection have been removed from the
+current source checkout. Existing local records and credential files are
+preserved; removal does not revoke external permissions. See the
+[retained-data boundary](docs/operations.md#assistant-data-and-integrations).
+Open Finance remains on the [roadmap](docs/roadmap.md#personal-open-finance-study).
 
 <a id="-quick-start"></a>
 

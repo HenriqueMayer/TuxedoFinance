@@ -11,6 +11,7 @@
     discardDomHistory();
     window.addEventListener('popstate', discardDomHistory, true);
     const revision = document.head.querySelector('meta[name="tuxedo-assets"]')?.content;
+    const shell = document.head.querySelector('meta[name="tuxedo-shell"]')?.content;
     let pendingHistory = null;
     function abortPendingHistory() {
         const previous = pendingHistory;
@@ -27,6 +28,7 @@
         // beforeSend occurs after xhr.open and HTMX's noHeaders processing.
         // Keep the current document's version through body-only swaps.
         event.detail.xhr.setRequestHeader('X-Tuxedo-Assets', revision);
+        if (shell) event.detail.xhr.setRequestHeader('X-Tuxedo-Shell', shell);
     });
     document.addEventListener('htmx:historyCacheMiss', event => {
         if (event.defaultPrevented) return;
@@ -40,6 +42,7 @@
         }, {once: true});
         // HTMX's history GET bypasses beforeSend and must request full HTML.
         if (revision) xhr.setRequestHeader('X-Tuxedo-Assets', revision);
+        if (shell) xhr.setRequestHeader('X-Tuxedo-Shell', shell);
     });
     document.addEventListener('htmx:historyCacheMissLoad', event => {
         const {xhr, path} = event.detail;
@@ -53,5 +56,5 @@
             location.replace(destination.href);
         }
     });
-    window.TuxedoRuntimeAssets = { revision };
+    window.TuxedoRuntimeAssets = { revision, shell };
 }());

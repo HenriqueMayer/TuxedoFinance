@@ -3,7 +3,7 @@
     <form autocomplete="off" method="post" action="{{ workspace_url }}" hx-post="{{ workspace_url }}" hx-target="#sandbox-workspace" hx-swap="outerHTML show:none" hx-vals='{"response_mode":"fragment"}' hx-request='{"noHeaders":false}' hx-boost="false" class="workspace-form space-y-8" novalidate>
         {% csrf_token %}
 
-        {% if form.non_field_errors %}<div class="rounded-2xl border border-expense/40 bg-expense/10 p-4 text-sm text-expense dark:text-expense-light" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        {% include 'partials/form_error_summary.html' with form=form %}
 
         <section class="surface-panel finance-entry-form" aria-labelledby="salary-input-title">
             <div class="flex items-center gap-3">

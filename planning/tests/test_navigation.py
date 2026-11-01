@@ -46,14 +46,15 @@ class PlanningNavigationTests(PlanningFixture):
         primary = parser.groups['data-planning-navigation']
         self.assertEqual(len(primary), 1)
         self.assertEqual([link['href'] for link in primary[0]], [
-            reverse(name) for name in ('planning:index', 'planning:goals', 'sandbox:index', 'planning:signals')
+            reverse(name) for name in ('planning:index', 'planning:budgets', 'planning:goals', 'sandbox:index', 'planning:signals')
         ])
         return parser.groups
 
     def test_month_goal_and_alert_editors_keep_the_owning_primary_destination(self):
         for route, args, active in [
             ('planning:index', None, 'planning:index'),
-            ('planning:budget_create', None, 'planning:index'),
+            ('planning:budgets', None, 'planning:budgets'),
+            ('planning:budget_create', None, 'planning:budgets'),
             ('planning:goals', None, 'planning:goals'),
             ('planning:goal_create', None, 'planning:goals'),
             ('planning:goal_detail', [self.goal_record.pk], 'planning:goals'),

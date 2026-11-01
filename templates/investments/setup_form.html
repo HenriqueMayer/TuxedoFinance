@@ -18,9 +18,7 @@
         {% if form.instance.is_archived %}
             <p class="subtle-copy">{% translate 'This asset is archived. Restore it in Investment Settings to record new operations.' %}</p>
         {% endif %}
-        {% if form.non_field_errors %}
-            {% for error in form.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
-        {% endif %}
+        {% include 'partials/form_error_summary.html' with form=form %}
         {% if form.valuation_mode %}
         <fieldset class="finance-entry-group">
             <legend class="section-title">{% translate 'Investment details' %}</legend>

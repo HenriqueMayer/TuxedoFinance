@@ -1,11 +1,12 @@
 from django.contrib import admin
+from core.admin import FinancialInspectionAdmin
 from django.utils.translation import gettext_lazy as _
 
 from transactions.models import Transaction
 
 
 @admin.register(Transaction)
-class TransactionAdmin(admin.ModelAdmin):
+class TransactionAdmin(FinancialInspectionAdmin):
     list_display = (
         'title',
         'transaction_type',

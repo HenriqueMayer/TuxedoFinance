@@ -27,6 +27,23 @@ The subsequent [Python organization lot](reviews/python-organization-2026-10-18.
 retained the same 723-case inventory and measured 95% with that policy after
 moving tests into app-owned packages.
 
+The **2026-10-31** project-evolution verification (executed on 2026-11-01 UTC)
+passed **1,364 Django tests**. One branch-coverage run retained the existing CI
+collection scope and passed its 70% floor with **95.35% combined coverage**.
+An application-only diagnostic measured **91.21% combined**, **93.12% statement**
+and **85.34% branch** coverage across 194 application files, excluding tests,
+migrations and `manage.py`. This is not a second gate.
+
+The diagnostic copied the collected `CoverageData`, enumerated every Python
+module in the twelve application packages and added unexecuted files with
+`touch_files()` before applying the report's app include/test-migration omit
+rules. It therefore includes unexecuted modules, unlike a filter over executed
+files alone. The original aggregate data stayed byte-identical; Python source
+hashes also stayed unchanged throughout collection. Scope metadata and JSON
+reports are in ignored `.local/reviews/2026-10-31-evolution/`. See the
+[implementation review](reviews/project-evolution-2026-10-31.md) for command
+outcomes and remaining integration limits.
+
 ## Policy
 
 CI enforces a repository-wide **70% combined line and branch coverage** floor

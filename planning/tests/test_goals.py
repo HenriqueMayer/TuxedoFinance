@@ -92,7 +92,20 @@ class GoalTests(PlanningFixture):
         allocation = self.reserve(amount='100')
         self.assertEqual(reserved_by_source(self.user, self.today - timedelta(days=1)), {'accounts': {}, 'cash_pots': {}})
         GoalAllocation.objects.filter(pk=allocation.pk).update(created_at=timezone.now() - timedelta(days=10))
+        # The parent goal must also have existed at the historical cutoff.
+        FinancialGoal.objects.filter(pk=allocation.goal_id).update(created_at=timezone.now() - timedelta(days=10))
         self.assertEqual(reserved_by_source(self.user, self.today - timedelta(days=1))['accounts'], {self.account.pk: Decimal('100')})
+
+    def test_historical_progress_excludes_future_goals_and_details(self):
+        old_goal = self.goal('Existing goal')
+        FinancialGoal.objects.filter(pk=old_goal.pk).update(created_at=timezone.now() - timedelta(days=10))
+        self.reserve(old_goal, amount='100')
+        self.reserve(self.goal('Later goal'), amount='200')
+        rows = goal_progress(self.user, as_of=self.today - timedelta(days=1))
+        self.assertEqual([row['goal'].pk for row in rows], [old_goal.pk])
+        self.assertEqual(rows[0]['declared'], Decimal('0'))
+        self.assertEqual(rows[0]['progress'], Decimal('0'))
+        self.assertEqual(rows[0]['allocations'], [])
 
     def test_proportional_backing_preserves_source_cents(self):
         for name in ['One', 'Two', 'Three']:

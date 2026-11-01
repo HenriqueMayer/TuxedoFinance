@@ -20,13 +20,7 @@ the shared partials/form_field.html renderer (PRD §9.4).
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ return_url }}">
 
-        {% if form.non_field_errors %}
-            <div class="space-y-1.5">
-                {% for error in form.non_field_errors %}
-                    <p class="text-sm text-expense dark:text-expense-light">{{ error }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
+        {% include 'partials/form_error_summary.html' with form=form %}
 
         {% include 'partials/form_field.html' with field=form.name %}
         {% include 'partials/form_field.html' with field=form.transaction_type %}

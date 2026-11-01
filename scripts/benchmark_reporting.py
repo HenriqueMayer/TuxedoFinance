@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Measure full Django reads and ledger sync using disposable synthetic data."""
 import argparse
+from copy import deepcopy
+from hashlib import sha256
 import json
 import math
 import os
@@ -20,6 +22,8 @@ else:
     from docker_smoke import isolated_environment
 
 ROOT = Path(__file__).resolve().parent.parent
+OPERATIONS = ('sync', 'dashboard', 'reports', 'monthly_partial', 'charts_partial', 'daily_mutation',
+              'cash_capture', 'cash_plan')
 
 
 def benchmark_environment(directory):
@@ -31,7 +35,7 @@ def benchmark_environment(directory):
                 DJANGO_SETTINGS_MODULE='core.settings', PYTHONDONTWRITEBYTECODE='1')
 
 
-def measure(count, samples):
+def measure(count, samples, operations=None):
     """Own a fresh installation, even when called without the CLI launcher."""
     from django.conf import settings
 
@@ -39,15 +43,19 @@ def measure(count, samples):
         raise RuntimeError('Run the benchmark in a fresh process, outside an existing Django installation.')
     with tempfile.TemporaryDirectory(prefix='tuxedo-report-benchmark-') as directory:
         (Path(directory) / '.env').touch()
-        os.environ.update(benchmark_environment(directory))
+        environment = benchmark_environment(directory)
+        # Direct callers have the same isolation as CLI subprocesses: updating
+        # alone would retain removed installation/private-directory settings.
+        os.environ.clear()
+        os.environ.update(environment)
         try:
-            _measure(count, samples, Path(directory))
+            _measure(count, samples, Path(directory), operations)
         finally:
             from django.db import connections
             connections.close_all()
 
 
-def _measure(count, samples, directory):
+def _measure(count, samples, directory, operations=None):
     import platform
     import sqlite3
     import warnings
@@ -61,7 +69,7 @@ def _measure(count, samples, directory):
         raise RuntimeError('The benchmark database must belong to its disposable directory.')
     from django.contrib.auth import get_user_model
     from django.core.management import call_command
-    from django.db import connection
+    from django.db import connection, transaction
     from django.test import Client
     from django.utils import timezone
 
@@ -69,6 +77,8 @@ def _measure(count, samples, directory):
     from categories.models import Category
     from transactions.models import Transaction
     from transactions.services import sync_user_ledger
+    from sandbox.cash_flow import capture_snapshot
+    from core.assets import frontend_revision
 
     call_command('migrate', verbosity=0, interactive=False)
     today = timezone.localdate()
@@ -81,6 +91,7 @@ def _measure(count, samples, directory):
     card = CreditCard.objects.create(user=user, account=account, name='Synthetic card',
                                      closing_day=20, due_day=28)
     category = Category.objects.filter(user=user).first()
+    daily_category = Category.objects.create(user=user, name='Synthetic daily expenses', transaction_type='EXPENSE')
     records = []
     for index in range(count):
         fixed = index < min(12, count)
@@ -98,16 +109,49 @@ def _measure(count, samples, directory):
     initial_sync_ms = (time.perf_counter() - seed_start) * 1000
     client = Client()
     client.force_login(user)
+    client.defaults.update(HTTP_X_TUXEDO_ASSETS=frontend_revision(), HTTP_X_TUXEDO_SHELL='private')
 
-    def read(path):
+    def read(path, **headers):
         with warnings.catch_warnings():
             warnings.filterwarnings('ignore', message='No directory at: .*staticfiles/')
-            response = client.get(path)
+            response = client.get(path, **headers)
         if response.status_code != 200:
             raise RuntimeError(f'{path} returned {response.status_code}')
         return response
 
-    def profile(operation):
+    def daily_mutation():
+        # Exercise the ordinary validated POST and its ledger synchronization,
+        # then roll back only this synthetic sample. Each repeat starts from
+        # exactly the same fixture instead of growing the benchmark history.
+        cookies = deepcopy(client.cookies)
+        try:
+            with transaction.atomic():
+                response = client.post('/transactions/create/', {
+                    'title': 'Synthetic daily entry', 'amount': '10.01',
+                    'transaction_type': 'EXPENSE', 'payment_channel': 'ACCOUNT',
+                    'bank_account': account.pk, 'category': daily_category.pk,
+                    'date': today.isoformat(),
+                })
+                if response.status_code != 302:
+                    raise RuntimeError(f'Daily transaction POST returned {response.status_code}')
+                transaction.set_rollback(True)
+        finally:
+            # Success-message cookies otherwise accumulate despite DB rollback.
+            client.cookies = cookies
+
+    def cash_plan():
+        # A new plan captures read-only sources. Any capture bookkeeping is
+        # rolled back so every sample starts from the same synthetic fixture.
+        cookies = deepcopy(client.cookies)
+        try:
+            with transaction.atomic():
+                read('/planning/?new=1')
+                transaction.set_rollback(True)
+        finally:
+            client.cookies = cookies
+
+    def profile(operation, label):
+        print(f'  {label}: warm timing, query capture, allocation sample', file=sys.stderr, flush=True)
         operation()  # Warm templates, Python imports and filesystem caches.
         elapsed = []
         for _ in range(samples):
@@ -134,13 +178,22 @@ def _measure(count, samples, directory):
                 'queries': len(captured), 'writes': writes,
                 'peak_python_mib': round(peak / 1024 ** 2, 3)}
 
+    operations = OPERATIONS if operations is None else operations
+    actions = {
+        'sync': lambda: sync_user_ledger(user),
+        'dashboard': lambda: read('/dashboard/'),
+        'reports': lambda: read('/analytics/'),
+        'monthly_partial': lambda: read('/analytics/', HTTP_HX_REQUEST='true', HTTP_HX_TARGET='finance-monthly-analysis'),
+        'charts_partial': lambda: read('/analytics/', HTTP_HX_REQUEST='true', HTTP_HX_TARGET='reports-charts'),
+        'daily_mutation': daily_mutation,
+        'cash_capture': lambda: capture_snapshot(user, today),
+        'cash_plan': cash_plan,
+    }
     report = {
         'transactions': count,
         'movements': BankMovement.objects.filter(user=user).count(),
         'initial_sync_ms': round(initial_sync_ms, 3),
-        'sync': profile(lambda: sync_user_ledger(user)),
-        'dashboard': profile(lambda: read('/dashboard/')),
-        'reports': profile(lambda: read('/analytics/')),
+        **{name: profile(actions[name], name) for name in operations},
         'environment': {'python': platform.python_version(), 'django': django.get_version(),
                         'sqlite': sqlite3.sqlite_version, 'platform': platform.platform(),
                         'as_of': today.isoformat(), 'debug': True},
@@ -153,26 +206,34 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--counts', nargs='+', type=int, default=[0, 1000, 10000])
     parser.add_argument('--samples', type=int, default=20)
+    parser.add_argument('--operations', nargs='+', choices=OPERATIONS, default=list(OPERATIONS))
     parser.add_argument('--output', type=Path, help='Optional JSON result; creates the parent directory if needed.')
+    parser.add_argument('--source-revision', help='Exact archived revision when the source tree has no .git directory.')
     args = parser.parse_args(argv)
     if args.samples < 3 or any(count < 0 for count in args.counts):
         parser.error('Use at least 3 samples and nonnegative record counts.')
     reports = []
     for count in args.counts:
         print(f'Measuring {count} synthetic transactions ({args.samples} warm samples)...', file=sys.stderr, flush=True)
-        worker = 'from scripts.benchmark_reporting import measure; import sys; measure(int(sys.argv[1]), int(sys.argv[2]))'
-        result = subprocess.run([sys.executable, '-B', '-c', worker, str(count), str(args.samples)],
+        worker = 'from scripts.benchmark_reporting import measure; import sys; measure(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3].split(","))'
+        result = subprocess.run([sys.executable, '-B', '-c', worker, str(count), str(args.samples), ','.join(args.operations)],
                                 cwd=ROOT, env=isolated_environment(),
-                                check=True, capture_output=True, text=True)
+                                check=True, stdout=subprocess.PIPE, text=True)
         reports.append(json.loads(result.stdout))
-    revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-    dirty = bool(subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip())
-    report = {'revision': revision, 'working_tree_dirty': dirty, 'cases': reports,
+    revision = args.source_revision or subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    dirty = None if args.source_revision else bool(subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip())
+    report = {'revision': revision, 'working_tree_dirty': dirty, 'cases': reports, 'operations': args.operations,
+              'harness_sha256': sha256(Path(__file__).read_bytes()).hexdigest(),
               'method': 'Five years of synthetic BRL expenses: up to 12 fixed recurrences, '
                         '10% of remaining sources in six credit installments, one bank account. '
                         'Full authenticated Django test-client GETs include ledger reconciliation and template rendering. '
+                        'Partial requests target the monthly or charts island with current asset/shell headers. '
+                        'The daily mutation uses the ordinary transaction POST; its outer synthetic transaction '
+                        'is rolled back and client cookies restored after each sample so source counts remain fixed. '
                         'Timing excludes seeding, initial sync, SQL capture and tracemalloc; each fixture uses a new process/database. '
                         'Memory is peak Python allocation for a separate warm call, not process RSS. '
+                        'An explicit source_revision denotes an immutable git archive instrumented with this harness; '
+                        'working_tree_dirty is then not applicable. '
                         'This is not an HTTP, browser, concurrency, cold-cache or production benchmark.'}
     encoded = json.dumps(report, indent=2) + '\n'
     if args.output:

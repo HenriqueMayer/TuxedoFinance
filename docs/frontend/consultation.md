@@ -162,3 +162,10 @@ an unused invalid year draft when resetting.
 No JavaScript keeps the native month input and ordinary submit fallback.
 
 Dashboard and Reports retain their existing period controls and presentation.
+
+
+Cash-plan automatic calculations are POST previews, not GET consultation
+filters. Follow the [owning form contract](forms.md#captured-cash-plan-preview).
+Their calculations are read-only; Save and source-refresh acceptance are
+explicit actions. The independent budget-month GET retains only its results
+region and must not replace unsaved cash assumptions.

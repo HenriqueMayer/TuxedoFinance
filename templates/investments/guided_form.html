@@ -4,7 +4,7 @@
     <h1 class="page-title">{% translate 'Add investment' %}</h1>
     <form autocomplete="off" method="post" hx-boost="false" id="guided-investment-form" novalidate class="workspace-form surface-panel finance-entry-form space-y-5">
         {% csrf_token %}<input type="hidden" name="next" value="{{ return_url }}">
-        {% for error in form.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+        {% include 'partials/form_error_summary.html' with form=form %}
         <fieldset class="finance-entry-group">
             <legend class="section-title">{% translate 'Investment details' %}</legend>
         <div class="finance-entry-grid">

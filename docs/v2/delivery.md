@@ -1,0 +1,139 @@
+# Delivery plan for 2.0.0
+
+**Status:** Planned. This plan orders the work of the [2.0.0 plan](README.md).
+It authorizes no commit, push, merge, release or publication. Effort classes
+are estimates from the architecture audit: S is up to one week, M is one to
+three weeks and L is more than three weeks of one implementer with review.
+They depend on the number of changed modules and call sites, data migration and
+interface work. There are no dates.
+
+## Method
+
+- The main session is the orchestrator ([role](../development-agents.md#orchestrator)).
+  It splits each phase into work packages, starts agents, checks evidence and
+  integrates the result.
+- Each work package has one implementation owner and a fixed list of editable
+  paths. Two agents never edit the same file at the same time. Packages run in
+  parallel only when their paths are disjoint.
+- The orchestrator is the only writer of shared files: `locale/`,
+  `static/css/app.css`, `CHANGELOG.md`, `docs/README.md` and the
+  [2.0.0 plan](README.md) documents.
+- Agents work in the main working tree. Worktree isolation is not used, because
+  combining worktrees needs Git merges, and Git writes need an explicit owner
+  request.
+- Each brief contains: role, goal, editable paths, references, acceptance
+  criteria, verification commands with isolated settings, the writing rules,
+  and these prohibitions: no Git writes, no installation database or server, no
+  external network calls (except the owner-authorized live probes of phase 5).
+- After implementation, separate agents verify the package: QA always, Finance
+  for financial meaning, Security for authentication, ownership, keys and
+  external calls. The implementation agent does not verify its own work.
+- At the end of each phase, the orchestrator runs the complete Django suite and
+  the affected browser specs, repeats the benchmark when performance can
+  change, writes a dated review and reports to the owner.
+
+## Owner checkpoints
+
+| Checkpoint | When | Owner action |
+|---|---|---|
+| C0 | Before phase 0 | Commit the current working tree and start the v2 branch from the updated `main`. Change or accept assumptions A1–A20. |
+| C1 | End of phase 4 | Review the new Plan area: screenshots in both themes, desktop and phone, and the acceptance journeys. Accept or request changes. |
+| C2 | Phase 5, before live probes | Provide API keys in a local settings page and authorize one synthetic probe for each provider. |
+| C3 | End of phase 6 | Decide about release and publication. |
+
+Other phases continue when their gate is green. The owner can stop the work at
+any time.
+
+## Phases and work packages
+
+### Phase 0: baseline and guards (S)
+
+| WP | Role | Editable paths | Acceptance |
+|---|---|---|---|
+| 0.1 | QA with Backend domain | New `transactions/tests/test_schedule_characterization.py` | Characterization tests record the current expansion results for the matrix in [R1](architecture.md#r1-one-occurrence-engine). |
+| 0.2 | Tech lead | New `tests/tooling/test_import_layers.py` | The layer test passes with an allowlist of the current violations. |
+| 0.3 | QA | New `core/tests/test_get_writes.py` | The test lists the GET views that write today, as an allowlist. |
+| 0.4 | Performance | `.local/` results only | Benchmark baseline for Home, Analytics and the Plan page at 1,000 and 10,000 sources. |
+
+Gate: all new tests pass; no product behavior changes.
+
+### Phase 1: engine and synchronization (M)
+
+| WP | Role | Editable paths | Depends on | Acceptance |
+|---|---|---|---|---|
+| 1.1 | Backend domain | `transactions/schedule.py` (new), `transactions/projection_plan.py`, `transactions/projection.py`, callers of the old expansion helpers | 0.1 | R1 complete. Characterization results are identical. Derived labels are stored without language. |
+| 1.2 | Backend web | `transactions/services.py` (synchronization entry points), the 8 GET views that synchronize, new `LedgerSyncState` migration, new `reconcile_ledger` command | 0.3 | R3 step A complete. The GET-write allowlist gets smaller. |
+| 1.3 | Backend web | `core/settings.py` (time zone), the "today" helper and its callers | — | R10 complete. Tests use a fixed clock. |
+
+Gate: Django suite; characterization tests; benchmark compared with 0.4.
+
+### Phase 2: read layer and spending basis (M–L)
+
+| WP | Role | Editable paths | Depends on | Acceptance |
+|---|---|---|---|---|
+| 2.1 | Tech lead with Backend domain | New `queries/` app | 1.1 | R2 core: `balances`, `availability`, `spending`, `invoices`, `card_debt`, `commitments`, `forecast`. Equality tests on the demo and benchmark fixtures. |
+| 2.2 | Backend web with Frontend and Charts | `dashboard/` views and services, Analytics templates | 2.1 | Home and Analytics read through R2. R9: payment basis by default; Analytics option for the statement basis. |
+| 2.3 | Backend domain | `banking/settlements.py`, invoice views, synchronization | 2.1, 1.2 | R3 step B: financial GETs issue no writes. The GET-write allowlist is empty, except documented private captures. |
+| 2.4 | Tech lead | Moves listed in [R7](architecture.md#r7-app-boundaries) | 2.1 | The import-layer allowlist gets smaller. |
+
+Gate: Django suite; equality tests; no-write test; benchmark; affected browser
+specs for Home and Analytics.
+
+### Phase 3: recurring commitments and reconciliation (L)
+
+| WP | Role | Editable paths | Depends on | Acceptance |
+|---|---|---|---|---|
+| 3.1 | Backend domain with Finance | `transactions/models.py`, migrations, `transactions/schedule.py`, services | 1.1 | R4 models and engine. Results without new rows are identical. |
+| 3.2 | Frontend with JavaScript and UX | Transaction templates, forms and views for the new actions | 3.1 | Change amount from a month, skip, adjust and confirm, with keyboard browser tests and native fallbacks. |
+| 3.3 | Backend domain with Frontend; Security review | `banking/` models, services, views and templates for checkpoints | 2.1 | R8: checkpoint, difference, confirmed adjustment, removal. No automatic adjustment. |
+
+Gate: migrations check; Django suite; browser specs; Finance review of worked
+examples.
+
+### Phase 4: Plan area (L)
+
+| WP | Role | Editable paths | Depends on | Acceptance |
+|---|---|---|---|---|
+| 4.1 | Backend domain with Finance | `planning/models.py`, migrations, `planning/services.py`, `queries` (`plan_month`, `goals`) | 2.1, 3.1 | R5 models and services. Results match journeys J1–J5. |
+| 4.2 | Backend domain | `sandbox/models.py`, migrations, `sandbox/scenarios/` | 2.1 | R6 registry and archive; fixtures for every payload version. |
+| 4.3 | Frontend with JavaScript, UX and Charts | `planning/` views, URLs, forms and templates; Plan CSS and JavaScript | 4.1, 4.2 | This month, Edit plan, Next months, Goals, calculators, attention settings and redirects as in [Plan area](plan-area.md). Journeys J1–J8 pass as browser tests. |
+| 4.4 | Backend web with Frontend | Transactions review list; Home summary | 2.2, 4.1 | Duplicate and price-increase checks in Transactions; Left to spend and attention summary on Home. |
+| 4.5 | Backend web | Old Plan and sandbox views and templates | 4.3 | Old code paths removed; every old route redirects. |
+
+Gate: Django suite; journeys J1–J8; complete Plan and Home browser specs;
+checkpoint C1.
+
+### Phase 5: assistant (L)
+
+| WP | Role | Editable paths | Depends on | Acceptance |
+|---|---|---|---|---|
+| 5.1 | Security with Backend web | `assistant/` models, migrations `0007`+, settings views, key storage, `accounts` settings link | — | Settings and key storage as specified. The key appears in no output. |
+| 5.2 | Integrations | `assistant/providers/` | 5.1 | Gateway and three adapters pass the conformance suite. The Anthropic adapter work loads the `claude-api` skill first. |
+| 5.3 | Integrations with Security and Finance | `assistant/tools.py`, orchestrator, prompts v7 | 2.1, 4.1, 5.2 | Read-only tools, write guard, audit records and persona v7. |
+| 5.4 | Frontend with JavaScript | `assistant/` views, templates, JavaScript and CSS | 5.3 | Full page, streaming, no-JavaScript path, history, export and entry points. |
+| 5.5 | Security with QA | Tests only | 5.1–5.4 | Threat-model regressions pass. |
+| 5.6 | Integrations | `.local/` evidence only | 5.5, C2 | One synthetic live probe for each provider; offline-case evaluation in a dated review. |
+
+Gate: conformance suite; security regressions; live probes; checkpoint C2.
+
+### Phase 6: documentation and release preparation (M)
+
+| WP | Role | Editable paths | Acceptance |
+|---|---|---|---|
+| 6.1 | Documentation with UX | Requirements, interface map, operation catalogue, app guides, frontend guides, Design Lab, static preview | The documentation describes 2.0.0 behavior. `scripts/check_docs.py` passes. |
+| 6.2 | Orchestrator | `locale/`, `static/css/app.css` | Brazilian Portuguese catalogue complete; CSS built. |
+| 6.3 | QA with Operations and Performance | `.local/` evidence; Docker fixture and upgrade baselines | Complete Django suite with coverage; complete browser catalogue; preview tests; Docker build and upgrade from v1.0.0; benchmark; dated review. |
+| 6.4 | Operations | `pyproject.toml`, `uv.lock`, README badges, `CHANGELOG.md` | Version 2.0.0 prepared and `scripts/check_version.py` passes. Publication only after checkpoint C3. |
+
+## Risks
+
+| Risk | Control |
+|---|---|
+| Financial numbers change without intent | Characterization and equality tests before each caller moves; Finance review of worked examples. |
+| Agents edit the same file | Fixed editable paths; the orchestrator owns shared files. |
+| Scope growth | Work only inside the confirmed decisions; new ideas go to the 2.x list. |
+| Slower pages | Benchmark at each phase against the 2026-11-01 baseline. |
+| Provider API changes | Conformance suite with synthetic transcripts; live probes before release. |
+| Loss of user data on upgrade | Additive migrations; Docker upgrade test from v1.0.0; backup before upgrade in the release notes. |
+| Cost of agent runs | Small briefs; agents read only their scope; the orchestrator reuses audit results. |
+| Base is not committed | Checkpoint C0 before phase 0. |

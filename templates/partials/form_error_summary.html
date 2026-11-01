@@ -1,0 +1,18 @@
+{% load i18n assets %}
+{% if form.errors or formset.total_error_count %}
+<section class="form-error-summary" data-form-error-summary tabindex="-1" role="alert" aria-label="{% translate 'Review the highlighted fields' %}">
+    <h2 class="section-title">{% translate 'Review the highlighted fields' %}</h2>
+    <ul>
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        {% for field in form %}{% for error in field.errors %}
+        <li>{% if field.is_hidden %}{{ error }}{% else %}<a data-error-field="{{ field.html_name }}" href="#{% if field.field.widget.is_segmented_choice %}{{ field.auto_id }}-field{% else %}{{ field.id_for_label }}{% endif %}">{{ field.label }}: {{ error }}</a>{% endif %}</li>
+        {% endfor %}{% endfor %}
+        {% for error in formset.non_form_errors %}<li>{{ error }}</li>{% endfor %}
+        {% for row in formset %}
+            {% for error in row.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            {% for field in row %}{% for error in field.errors %}<li>{% if field.is_hidden %}{{ error }}{% else %}<a data-error-field="{{ field.html_name }}" href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a>{% endif %}</li>{% endfor %}{% endfor %}
+        {% endfor %}
+    </ul>
+</section>
+<script src="{% asset 'js/form-error-summary.js' %}" defer></script>
+{% endif %}

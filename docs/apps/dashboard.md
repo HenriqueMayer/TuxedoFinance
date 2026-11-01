@@ -90,7 +90,7 @@ The summary has three cards:
 
 - **Balance now:** bank cash through today, even when browsing another chart
   window. Investments are not included in this available bank balance.
-- **Projected (month):** the anchor month's inflows minus outflows, using
+- **Monthly result (inflows − outflows):** the anchor month's result, using
   `income + recorded withdrawals - expenses - investment deposits`. The card
   identifies that month and does not add an opening balance. Card expenses retain
   their statement-month attribution, consistent with the monthly flow chart.
@@ -98,6 +98,20 @@ The summary has three cards:
   balance for the whole displayed window. Its question-mark disclosure states
   the exact window and explains that it can include historical and projected
   months. The calculation and missing-exchange-rate warning are preserved.
+
+Each financial chart has a native **View chart data** disclosure with the same
+series, dates and currency as its marks. Month-end balance and monthly result
+are separate columns in separate tables. Rows label recorded, projected and
+current-month mixed evidence. Composition instructions are visible beside the
+chart, in addition to their accessible description.
+
+Category bars use each positive category total divided by the sum of positive
+category totals, without inflating the largest bar to 100%. The six shown
+categories retain signed net amounts; **Other categories** reconciles omitted
+amounts and shares separately. Negative category totals remain visible as
+credits and never receive a negative bar. The equivalent table and net total
+make this denominator explicit. The aggregate remainder has no arbitrary
+category-source shortcut.
 
 Question-mark help follows the shared [tooltip contract](../frontend/navigation.md#question-mark-help):
 hover or keyboard focus opens one readable box; pointer exit, outside click and

@@ -1,0 +1,16 @@
+/* Shared recovery and source-effect evidence retain native form semantics. */
+.form-error-summary { border:1px solid #b42318; border-radius:1rem; padding:1rem; background:#fff7f5; color:#812015; }
+.form-error-summary ul { margin:.75rem 0 0; padding-left:1.25rem; list-style:disc; }
+.form-error-summary a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-underline-offset:.2em; }
+.form-error-summary a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.dark .form-error-summary { color:#ffb4aa; background:#321e1d; border-color:#ff8a80; }
+.financial-effect { padding:1rem 0; border-block:1px solid rgb(26 46 38 / .16); font-size:.875rem; line-height:1.6; }
+.financial-effect p { margin-top:.65rem; }
+.financial-effect-values { display:grid; gap:.75rem 1.5rem; margin-top:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+.financial-effect-values dt { opacity:.75; }
+.financial-effect-values dd { font-weight:600; overflow-wrap:anywhere; }
+.dark .financial-effect { border-color:rgb(245 240 230 / .2); }
+.setup-guidance { padding:1rem; border:1px solid rgb(184 138 89 / .4); border-radius:1rem; }
+.setup-guidance ol { list-style:decimal; padding-left:1.25rem; }
+.setup-guidance a { display:inline-flex; min-height:44px; align-items:center; text-decoration:underline; }
+.entry-secondary-actions { padding-top:.25rem; }

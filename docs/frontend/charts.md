@@ -43,6 +43,25 @@ window-wide change keeps its existing calculation and missing-rate warning.
 `help_id` plus `help_text` or a trusted `help_template`. The full-window explanation follows HTMX changes
 to the displayed dates. Reports no longer show a best-month summary card.
 
+The anchor metric is labeled **Monthly result (inflows − outflows)**, separately
+from **Closing balance**. Native **View chart data** disclosures expose each
+chart's exact series and currency, including zero and negative values. Their
+scroll regions are named and keyboard-focusable; header scopes, captions and
+the same period filters survive without JavaScript. Month rows identify
+recorded, projected or mixed current-month values. Investment tables describe
+historical reconstruction and future-dated recorded evidence explicitly;
+recorded investment flows do not imply automatic future yield.
+
+Category bars are proportional to each positive category total's share of all
+positive category totals. Preserve signed net values and explain credits rather
+than drawing negative percentage bars. The six named categories and a separate
+**Other categories** remainder reconcile to the visible net total. The remainder
+must not select an arbitrary category or a whole-ledger composition endpoint.
+
+The shared composition partial exposes a visible Ctrl/keyboard/touch-hold hint
+beside every chart. It supplements the accessible instructions without changing
+the persistent inspection-panel interaction below.
+
 Balance evolution and Monthly cash flow reuse `_report_window_navigation.html`.
 Both expose Back to today when `charts_offset != 0`; keep that action below the
 arrows and period label so the arrow row does not move when it appears. Reset to

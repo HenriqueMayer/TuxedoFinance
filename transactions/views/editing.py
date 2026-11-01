@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Owned transaction editing and atomic category-allocation submissions."""
 
+from datetime import date
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -10,19 +12,50 @@ from django.db import transaction as db_transaction
 from django.forms import inlineformset_factory
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from django.views.decorators.http import require_safe
 from django.views.generic import CreateView, DeleteView, UpdateView
 from django.views.generic.edit import ModelFormMixin
 
 from banking.models import BankAccount, CreditCard, DebitCard
-from core.navigation import ReturnContextMixin, return_url
+from core.navigation import ReturnContextMixin, return_url, with_return_url
+from core.onboarding import setup_steps
 from transactions.forms import (
     BaseTransactionSplitFormSet, TransactionForm, TransactionSplitForm,
 )
 from transactions.models import Transaction, TransactionSplit
 from transactions.services import sync_user_ledger
-from transactions.projection import ProjectionLimitExceeded, validate_occurrences
+from transactions.projection import ProjectionLimitExceeded, occurrence_window, validate_occurrences
+
+
+def financial_effect(item):
+    """Explain validated source semantics without synchronizing or posting rows."""
+    billed_month = item.billed_month
+    payment_date = item.date
+    if item.is_credit_card:
+        # Opening installment imports skip earlier invoices. Reuse the same
+        # first tracked month as projection, rather than showing a skipped bill.
+        billed_month, _count = occurrence_window(item, date.max)
+        payment_date = item.credit_card.due_date_for(billed_month) if billed_month else None
+    return {
+        'item': item, 'currency': item.native_currency,
+        'account': item.payment_account, 'billed_month': billed_month,
+        'payment_date': payment_date,
+    }
+
+
+@login_required
+@require_safe
+def transaction_effect(request, pk):
+    item = get_object_or_404(Transaction.objects.select_related(
+        'category', 'bank_account__bank', 'debit_card__account__bank',
+        'credit_card__account__bank'), pk=pk, user=request.user)
+    return render(request, 'transactions/effect.html', {
+        'effect': financial_effect(item), 'transaction': item,
+        'return_url': return_url(request, reverse('transactions:list')),
+    })
 
 
 def _excessive_schedule(item):
@@ -113,11 +146,40 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['split_formset'] = self.split_formset
+        context['effect'] = getattr(self, 'reviewed_effect', None)
+        context['effect_is_preview'] = bool(context['effect'])
         return context
+
+    def get_success_url(self):
+        if 'save_another' not in self.request.POST:
+            return super().get_success_url()
+        # Continue with explicit classification/instrument context only. New
+        # title, amount and date remain empty; no source/projection is copied.
+        from urllib.parse import urlencode
+        item = self.object
+        params = {'transaction_type': item.transaction_type, 'category': item.category_id}
+        if item.bank_account_id:
+            params['account'] = item.bank_account_id
+            params['channel'] = item.payment_channel
+        elif item.debit_card_id:
+            params['debit_card'] = item.debit_card_id
+        elif item.credit_card_id:
+            params['credit_card'] = item.credit_card_id
+        return with_return_url(reverse('transactions:create') + '?' + urlencode(params), self.get_return_url())
+
+    def is_effect_preview(self):
+        # Automatic effect previews are read-only by request header, whatever
+        # submit name they carry; they must never reach the save path.
+        return self.request.headers.get('X-Effect-Preview') == '1'
+
+    def render_effect(self, effect):
+        return render(self.request, 'transactions/_financial_effect.html', {
+            'effect': effect, 'effect_is_preview': bool(effect), 'effect_incomplete': effect is None,
+        })
 
     def form_valid(self, form):
         # Adding a row is a native POST round trip, never a financial save.
-        if 'add_split' in self.request.POST:
+        if 'add_split' in self.request.POST and not self.is_effect_preview():
             return self.form_invalid(form)
         split_enabled = form.manage_splits and form.cleaned_data['split_categories']
         if split_enabled:
@@ -129,6 +191,11 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
             form.instance.category = allocations[0]['category']
         else:
             allocations = []
+        if self.is_effect_preview():
+            return self.render_effect(financial_effect(form.instance))
+        if 'review_effect' in self.request.POST:
+            self.reviewed_effect = financial_effect(form.instance)
+            return self.render_to_response(self.get_context_data(form=form))
         original_pk = form.instance.pk
         try:
             response = self.save_with_ledger(form, allocations)
@@ -142,9 +209,13 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
             return self.form_invalid(form)
         if response.status_code < 300:
             return response
-        success = self.get_success_message(form.cleaned_data)
-        if success:
-            messages.success(self.request, success)
+        # One confirmation per save: the effect review link joins the success
+        # message instead of adding a second notice to every repeated entry.
+        effect_url = with_return_url(reverse('transactions:effect', args=[self.object.pk]), self.get_return_url())
+        success = self.get_success_message(form.cleaned_data) or _('Transaction saved.')
+        messages.success(self.request, format_html(
+            '{} <a class="underline" href="{}">{}</a>', success, effect_url, _('Review financial effect'),
+        ))
         if getattr(self, 'projection_pending', False):
             _pending_projection_notice(self.request)
         return response
@@ -188,6 +259,9 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
     def form_invalid(self, form):
         if form.manage_splits and form.data.get('split_categories'):
             self.split_formset.is_valid()
+        if self.is_effect_preview():
+            # Incomplete input shows no effect; field errors stay for the explicit submit.
+            return self.render_effect(None)
         return super().form_invalid(form)
 
 
@@ -197,11 +271,22 @@ class TransactionCreateView(TransactionFormMixin, SuccessMessageMixin, CreateVie
 
     success_message = gettext_lazy('Transaction "%(title)s" created.')
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['setup_steps'] = setup_steps(self.request.user, self.request.get_full_path())
+        return context
+
     def get_initial(self):
         initial = super().get_initial()
         kind = self.request.GET.get('transaction_type', '')
         if kind in Transaction.TransactionType.values:
             initial['transaction_type'] = kind
+            category_id = self.request.GET.get('category', '')
+            if category_id.isdigit():
+                from categories.models import Category
+                category = Category.objects.filter(user=self.request.user, pk=category_id).first()
+                if category and category.transaction_type in (None, '', kind):
+                    initial['category'] = category
         if kind != Transaction.TransactionType.INCOME:
             for name, model, channel in (
                 ('credit_card', CreditCard, Transaction.PaymentChannel.CREDIT_CARD),
@@ -221,10 +306,42 @@ class TransactionCreateView(TransactionFormMixin, SuccessMessageMixin, CreateVie
             ).first()
             if account:
                 initial.update({
-                    'payment_channel': Transaction.PaymentChannel.ACCOUNT,
+                    'payment_channel': (Transaction.PaymentChannel.PIX
+                                        if self.request.GET.get('channel') == 'PIX' and account.pix_enabled
+                                        else Transaction.PaymentChannel.ACCOUNT),
                     'bank_account': account,
                 })
         return initial
+
+
+class TransactionDuplicateView(TransactionCreateView):
+    """Copy descriptive fields only; a new date and payment are deliberate inputs."""
+
+    def get_source(self):
+        if not hasattr(self, '_source'):
+            self._source = get_object_or_404(self.get_queryset().filter(
+                reward_redemption__isnull=True), pk=self.kwargs['pk'])
+        return self._source
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            self.get_source()
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_initial(self):
+        source = self.get_source()
+        # Never copy the model instance, related payments, split IDs, import
+        # provenance or generated source links. Scheduling resets to one-off.
+        return {name: getattr(source, name) for name in (
+            'title', 'amount', 'transaction_type', 'category', 'notes')}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        source = self.get_source()
+        context['duplicate_source'] = source
+        # A split source becomes a single-category copy; say so explicitly.
+        context['duplicate_split_count'] = source.splits.count()
+        return context
 
 class TransactionUpdateView(TransactionFormMixin, SuccessMessageMixin, UpdateView):
     """Update one of the logged-in user's own transactions (FR08)."""

@@ -8,7 +8,7 @@
     var demo = document.getElementById('demo');
     var selectedWorkspace = 'dashboard';
     var aliases = { reports: 'analytics', 'dashboard-preview': 'dashboard' };
-    var landingAnchors = ['top', 'demo', 'assistant', 'how-it-works'];
+    var landingAnchors = ['top', 'demo', 'how-it-works'];
     var workspaceParents = { 'analytics-investments': 'analytics', 'new-entry': 'transactions' };
     var pendingNavigation = null;
     var lastFocusedWorkspace = null;
@@ -179,36 +179,6 @@
             event.preventDefault();
             window.clearTimeout(searchTimer);
             filterTransactions();
-        });
-    }
-
-    var chatExamples = Array.from(document.querySelectorAll('[data-chat-example]'));
-    var chatViews = Array.from(document.querySelectorAll('[data-chat-view]'));
-    var confirmButton = document.getElementById('demo-confirm');
-    var confirmation = document.getElementById('demo-confirmation');
-
-    function showChatExample(example) {
-        if (!['overview', 'simulate', 'budget'].includes(example)) return;
-        chatExamples.forEach(function (button) {
-            button.setAttribute('aria-pressed', String(button.dataset.chatExample === example));
-        });
-        chatViews.forEach(function (view) { view.hidden = view.id !== 'chat-' + example; });
-        if (confirmation) confirmation.hidden = true;
-        if (confirmButton) confirmButton.hidden = false;
-    }
-
-    if (chatViews.length) {
-        showChatExample('overview');
-        chatExamples.forEach(function (button) {
-            button.addEventListener('click', function () { showChatExample(button.dataset.chatExample); });
-        });
-        if (confirmButton && confirmation) confirmButton.addEventListener('click', function () {
-            // This labelled scripted review changes only this demo's visible state.
-            // It never submits a financial action, persists a record or calls a model.
-            confirmation.hidden = false;
-            confirmButton.hidden = true;
-            confirmation.tabIndex = -1;
-            confirmation.focus({ preventScroll: true });
         });
     }
 

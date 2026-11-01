@@ -282,3 +282,33 @@ bank/account text use a protected text surface, so arbitrary custom colors and
 gradients cannot become the sole background behind essential labels. Decorative
 colors identify the card; they do not communicate financial status or replace
 the native selected record.
+
+
+## Captured cash-plan preview
+
+The [cash-planning workspace](../apps/planning.md#calculation-and-persistence)
+allows automatic read-only POST calculations after editing. Persistence and
+real operations remain explicitly submitted. Abort superseded requests and
+apply only the newest response; mark stale results immediately when inputs
+change. Preserve native Recalculate, shared dates/choices, error links, focused
+inputs, caret, scroll and open disclosures. Refresh sources requires review;
+saving checks the draft version. Never silently replace a saved capture.
+
+
+## Error recovery and recording review
+
+`partials/form_error_summary.html` lists native field anchors and non-field
+errors while individual messages remain at the inputs. Enhancement opens owning
+disclosures and focuses the shared picker or native control. Invalid POSTs keep
+entered values and ownership validation on the server.
+
+Transaction Save and record another clears title, amount and date, retaining
+only compatible category/channel/instrument context explicitly selected by the
+user. Duplication copies descriptive fields into a new form and requires a new
+date and selected payment instrument. It never copies provenance, confirmed
+payments or generated-operation links. Validated native previews do not save or
+synchronize; `data-unsaved-preview` retains departure protection. The recorded
+effect remains reachable from the single success message after saving. The
+transaction preview submit follows all primary actions in document order.
+Automatic transaction effect previews are read-only by request header, update
+only the live effect region and never move focus.

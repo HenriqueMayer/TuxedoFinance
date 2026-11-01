@@ -11,6 +11,11 @@ and [interface map](../interface-map.md) for present behavior.
 
 | Record | Scope and status |
 |---|---|
+| [Planning and recording review fixes — 2026-11-01](review-fixes-2026-11-01.md) | Faster stored cash captures, summary-first month table, monthly spending definition, budget bookmark redirect, single save notices and scoped browser/performance evidence; one documented GET contract change. |
+| [Assistant removal — 2026-11-01](assistant-removal-2026-11-01.md) | Product chat, subscription integration and interactive examples removed; historical data compatibility, shared privacy and financial workflows retained. |
+| [Project evolution — 2026-10-31](project-evolution-2026-10-31.md) | Monthly cash planning, posting integrity, recording/review flows, chart evidence and development coordination; current validation and remaining limits are recorded explicitly. |
+| [Performance evolution — 2026-10-31](performance-evolution-2026-10-31.md) | Archived baseline versus implementation: 20 serial samples per operation and fixture, with timing, SQL, writes, Python memory and explicit limits. |
+| [Development-agent discovery — 2026-10-31](development-agents-2026-10-31.md) | Fifteen repository adapters discovered in a fresh Codex session; one QA role invoked and catalogue reading verified, with explicit ephemeral-client limitation. |
 | [Node.js tooling baseline — 2026-10-22](node-toolchain-2026-10-22.md) | Shared patched Node.js 22.23.4 pin for application/Docker CI, clean frontend installation and isolated local compatibility checks; no publication. |
 | [Portfolio product presentation — 2026-10-22](preview-portfolio-2026-10-22.md) | Editorial introduction, native HTML/SVG workspace examples, scripted assistant demonstrations and isolated bilingual/theme/keyboard verification; approved for GitHub Pages publication. |
 | [Release interception regression — 2026-10-22](release-interception-2026-10-22.md) | Reproduced redirected-GET stall, persistent test interception, preserved assistant invariants and focused 1.0.0 release evidence with explicit publication limits. |

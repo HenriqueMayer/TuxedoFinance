@@ -17,7 +17,7 @@ separate configuration from operation entry and read-only consultation:
 | `forms/filters.py` | Read-only chart, operation and observed-price criteria. |
 | `forms/prices.py` | Dated local price registration. |
 | `views/portfolio.py` | Current position lists/details and historical chart presentation. |
-| `views/operations.py` | Operation history, create/update/delete and non-persistent yield preview. |
+| `views/operations.py` | Operation history, create/update/delete and non-persistent yield/effect previews. |
 | `views/setup.py` | Guided registration and the product/asset configuration lifecycle. |
 | `views/prices.py` | Owned local price consultation and editing. |
 | `services.py` | Atomic investment/banking synchronization, yield calculations and aggregation entry points. |
@@ -85,6 +85,16 @@ reveals the applicable funding source or withdrawal destination. JavaScript
 only enhances disclosure; without it, all fields remain available and the same
 server-side ownership and financial validation remains authoritative.
 
+The native **Review financial effect** submit validates the complete operation
+and shows its asset value separately from the actual account cash leg or points
+consumed. It does not persist the operation, FX evidence, bank movement or
+loyalty entry. Save recalculates and revalidates under the normal atomic write
+boundary. A preview remains an unsaved operation for departure warnings. The
+post-save message links to the current saved effect on the existing editor;
+that explanation is not an immutable audit snapshot. Yield explicitly has no
+bank movement and fee allocation never changes the shown cash amount.
+`tests/test_financial_effect.py` covers the no-write boundary and saved review.
+
 | Kind | Banking requirement | Position effect |
 |---|---|---|
 | `DEPOSIT` | Exactly one source account or loyalty program; creates a linked bank movement or points debit. | Adds acquired quantity/cost basis. |
@@ -146,6 +156,12 @@ out-of-order edits. Invalid legacy sequences produce explicit history errors
 rather than invented holdings or returns.
 
 ## Valuation
+
+Analytics exposes the exact Decimal-derived monthly values in native tables
+beside the charts. Balance/performance rows distinguish historical
+reconstruction from the current month and future-dated recorded evidence;
+flow rows describe recorded operations, without implying forecast yield.
+These tables preserve the charts' scope, period and completeness indicators.
 
 `PriceObservation` stores one positive unit price per owned asset/date, with an
 optional local source label. It is available only for unit-priced assets. The
@@ -398,12 +414,11 @@ then opens the existing financial form with owned, compatible shortcut context.
 Partial valuations, missing prices and unknown opening dates remain visible;
 remaining acquisition cost is labelled as cost rather than a market quote.
 
-External market feeds, broker synchronization and assistant investment
-operations remain outside the implemented local scope. The assistant can already
-[consult owned investment evidence](../assistant/consultation.md); reading a
-position does not authorize a contribution, withdrawal or price update. Local
-dated quotes and position performance are implemented under Unreleased; they do
-not turn simulations into postings.
+External market feeds and broker synchronization remain outside the implemented
+local scope. The product assistant and its investment consultations have been
+removed. Contributions, withdrawals and price updates use ordinary owned
+application forms. Local dated quotes and position performance do not turn
+simulations into postings.
 
 ## Position actions and return context
 

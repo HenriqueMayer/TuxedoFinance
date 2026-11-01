@@ -75,9 +75,12 @@ class ContextualTransactionTests(TestCase):
                 form_html = re.search(r'<form\b[^>]*hx-boost="false"[^>]*>(.*?)</form>',
                                       main_html, re.S).group(1)
                 buttons = re.findall(r'<button\b[^>]*type="submit"[^>]*>.*?</button>', form_html, re.S)
-                self.assertEqual(len(buttons), 2)
+                self.assertEqual(len(buttons), 4)
                 self.assertRegex(buttons[0], r'>\s*Save\s*</button>')
-                self.assertIn('name="add_split"', buttons[1])
+                self.assertIn('name="save_another"', buttons[1])
+                self.assertIn('name="add_split"', buttons[2])
+                # Effect review is secondary and follows every primary action.
+                self.assertIn('name="review_effect"', buttons[3])
                 self.assertContains(response, 'id="category-split-actions"')
 
     def edit_data(self, item):

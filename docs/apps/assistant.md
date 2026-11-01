@@ -1,6 +1,8 @@
 # `assistant`
 
-**Current status:** Local conversations, OpenAI authorization and gated model
+> **Retired on 2026-11-01.** The product assistant, chat UI/routes, OAuth connection and subscription inference have been removed. This document preserves the former design and its links for historical reference; present-tense descriptions below are not current capabilities or activation instructions. Existing installation databases, vault material, environment files and backups are preserved. Removal does not revoke external account permissions. See [retained data and recovery](../operations.md#assistant-data-and-integrations).
+
+**Historical status before removal:** Local conversations, OpenAI authorization and gated model
 catalogue/streaming implementation under Unreleased after `0.10.0`.
 Authorization and inference are independently disabled by default.
 Owner-approved native sign-in and local account confirmation were
@@ -113,6 +115,13 @@ every customer record was fetched or a replacement for server-side ownership.
 Targeted tools can consult saved records beyond the page currently open without
 copying the whole database into each request. Their separate evidence and
 calculation contract lives in the [consultation guide](../assistant/consultation.md).
+
+Saved cash-flow plans have a narrower integration: the consultation list can
+show an owned draft's metadata and application link, but detailed captured
+cash-flow payloads are not implemented in the assistant. Its monthly simulation
+tool still uses the salary calculator. The active cash-plan workspace calculates
+and opens those drafts independently; see the
+[saved cash-plan boundary](../assistant/consultation.md#saved-cash-plan-boundary).
 The retained optional initial-page collector has these narrower surfaces:
 
 | Optional initial-page snapshot surface | Collected evidence |

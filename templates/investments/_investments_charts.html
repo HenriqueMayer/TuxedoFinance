@@ -152,15 +152,17 @@
             {% endlocalize %}
         </div>
     {% include 'partials/chart_selection.html' with selection=total_selection %}
+    <a href="#investment-performance-table" class="quiet-action">{% translate 'View chart data' %}</a>
     </section>
 
     <section class="surface-panel space-y-4" aria-label="{% translate 'Recorded performance history' %}">
         <h2 class="section-title">{% translate 'Recorded performance history' %}</h2>
         <p class="subtle-copy">{% translate 'Month-end value and cumulative results in the base currency. Realized results use the sale-date conversion; yields keep their declared entry value. Missing evidence is marked as incomplete, and these amounts do not imply a percentage return.' %}</p>
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead><tr class="border-b border-forest/10 text-left dark:border-cream/10"><th class="py-3 pr-4">{% translate 'Month' %}</th><th class="py-3 pr-4">{% translate 'Position value' %}</th><th class="py-3 pr-4">{% translate 'Remaining acquisition cost' %}</th><th class="py-3 pr-4">{% translate 'Realized result' %}</th><th class="py-3 pr-4">{% translate 'Unrealized result' %}</th><th class="py-3">{% translate 'Evidence' %}</th></tr></thead>
-                <tbody>{% for row in performance_rows %}<tr class="border-b border-forest/10 dark:border-cream/10"><th class="whitespace-nowrap py-3 pr-4 text-left font-normal">{{ row.date|date:'M Y' }}</th><td class="number py-3 pr-4">{{ row.total|floatformat:2 }}</td><td class="number py-3 pr-4">{{ row.cost_total|floatformat:2 }}</td><td class="number py-3 pr-4">{{ row.realized_total|floatformat:2 }}</td><td class="number py-3 pr-4">{{ row.unrealized_total|floatformat:2 }}</td><td class="py-3">{% if row.snapshot.performance_complete %}{% translate 'Recorded' %}{% else %}{% translate 'Incomplete' %}{% endif %}</td></tr>{% endfor %}</tbody>
+        <div class="chart-data-scroll" tabindex="0" role="region" aria-label="{% translate 'Investment evolution and results' %}">
+            <table id="investment-performance-table" class="chart-data-table">
+                <caption>{% translate 'Investment evolution and results' %} · {{ CURRENCY_CODE }}</caption>
+                <thead><tr><th scope="col">{% translate 'Month' %}</th><th scope="col">{% translate 'Basis' %}</th><th scope="col">{% translate 'Position value' %}</th><th scope="col">{% translate 'Remaining acquisition cost' %}</th><th scope="col">{% translate 'Realized result' %}</th><th scope="col">{% translate 'Unrealized result' %}</th><th scope="col">{% translate 'Evidence' %}</th></tr></thead>
+                <tbody>{% for row in performance_rows %}<tr><th scope="row">{{ row.date|date:'M Y' }}</th><td>{% if row.date > today %}{% translate 'Future date, recorded evidence' %}{% elif row.date.year == today.year and row.date.month == today.month %}{% translate 'Current month' %}{% else %}{% translate 'Historical reconstruction' %}{% endif %}</td><td>{{ row.total|floatformat:2 }}</td><td>{{ row.cost_total|floatformat:2 }}</td><td>{{ row.realized_total|floatformat:2 }}</td><td>{{ row.unrealized_total|floatformat:2 }}</td><td>{% if row.snapshot.performance_complete %}{% translate 'Recorded' %}{% else %}{% translate 'Incomplete' %}{% endif %}</td></tr>{% endfor %}</tbody>
             </table>
         </div>
     </section>
@@ -306,5 +308,8 @@
             {% endlocalize %}
         </div>
     {% include 'partials/chart_selection.html' with selection=flow_selection %}
+    <details id="investment-flow-data-table" class="explanation-disclosure chart-data-disclosure"><summary>{% translate 'View chart data' %}</summary>
+        <div class="chart-data-scroll" tabindex="0" role="region" aria-label="{% translate 'Investment flow data' %}"><table class="chart-data-table"><caption>{% translate 'Recorded investment operations by month' %} · {{ CURRENCY_CODE }}</caption><thead><tr><th scope="col">{% translate 'Month' %}</th><th scope="col">{% translate 'Basis' %}</th><th scope="col">{% translate 'Deposits' %}</th><th scope="col">{% translate 'Withdrawals' %}</th><th scope="col">{% translate 'Yields' %}</th></tr></thead><tbody>{% for row in flow_rows %}<tr><th scope="row">{{ row.date|date:'F Y' }}</th><td>{% if row.date > today %}{% translate 'Future-dated records' %}{% elif row.date.year == today.year and row.date.month == today.month %}{% translate 'Current-month records' %}{% else %}{% translate 'Recorded' %}{% endif %}</td><td>{{ row.deposits|floatformat:2 }}</td><td>{{ row.withdrawals|floatformat:2 }}</td><td>{{ row.yields|floatformat:2 }}</td></tr>{% endfor %}</tbody></table></div>
+    </details>
     </section>
 </div>

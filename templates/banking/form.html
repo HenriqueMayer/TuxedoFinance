@@ -13,11 +13,11 @@
             <p class="subtle-copy mt-2">{% translate 'Enter the value of one unit of the source currency in the target currency.' %}</p>
         {% endif %}
     </div>
-    <form autocomplete="off" method="post" hx-boost="false" class="workspace-form surface-panel finance-entry-form space-y-5"{% if form.is_card_form %} data-card-appearance-form{% endif %} novalidate>
+    <form autocomplete="off" method="post" hx-boost="false" class="workspace-form surface-panel finance-entry-form space-y-5"{% if form.is_card_form %} data-card-appearance-form{% endif %}{% if transfer_effect %} data-unsaved-preview{% endif %} novalidate>
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ return_url|default_if_none:cancel_url }}">
         {% for hidden in form.hidden_fields %}{{ hidden }}{% for error in hidden.errors %}<p role="alert">{{ error }}</p>{% endfor %}{% endfor %}
-        {% for error in form.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+        {% include 'partials/form_error_summary.html' with form=form %}
         {% if form_variant == 'exchange_rate' %}<p class="bank-rate-example">{% translate 'Example: 1 USD = 5.12 BRL. Select USD as the source, BRL as the target and enter 5.12 as the value.' %}</p>{% endif %}
         {% if form_variant == 'loyalty_entry' %}
             <fieldset class="finance-entry-group"><legend class="section-title">{% translate 'Entry details' %}</legend>
@@ -104,8 +104,10 @@
                 {% include 'partials/form_field.html' with field=field %}
             {% endfor %}
         {% endif %}
+        {% if form.source_account %}{% include 'banking/_transfer_effect.html' %}{% endif %}
         <div class="form-actions">
             <button type="submit" class="action-primary">{% translate "Save" %}</button>
+            {% if form.source_account %}<button type="submit" name="action" value="preview" class="action-secondary">{% translate 'Review financial effect' %}</button>{% endif %}
             <a href="{{ cancel_url }}" class="quiet-action">{% translate "Cancel" %}</a>
         </div>
     </form>

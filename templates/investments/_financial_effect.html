@@ -1,0 +1,22 @@
+{% load i18n %}
+<section id="investment-financial-effect" class="financial-effect" aria-labelledby="investment-effect-title" data-financial-effect>
+    <h2 id="investment-effect-title" class="section-title">{% translate 'Financial effect' %}</h2>
+    {% if effect_operation %}
+    <dl class="financial-effect-values">
+        <div><dt>{% translate 'Operation' %}</dt><dd>{{ effect_operation.get_kind_display }} · {{ effect_operation.asset }}</dd></div>
+        <div><dt>{% translate 'Operation value' %}</dt><dd>{{ effect_operation.currency }} {{ effect_operation.gross_value|floatformat:2 }}</dd></div>
+        <div><dt>{% translate 'Date' %}</dt><dd>{{ effect_operation.date|date:USER_DATE_FORMAT }}</dd></div>
+        {% if effect_operation.source_account %}<div><dt>{% translate 'Debit from' %}</dt><dd>{{ effect_operation.source_account }} · {{ effect_operation.source_account.currency }} {{ effect_operation.cash_amount|floatformat:2 }}</dd></div>{% endif %}
+        {% if effect_operation.destination_account %}<div><dt>{% translate 'Credit to' %}</dt><dd>{{ effect_operation.destination_account }} · {{ effect_operation.destination_account.currency }} {{ effect_operation.cash_amount|floatformat:2 }}</dd></div>{% endif %}
+        {% if effect_operation.source_program %}<div><dt>{% translate 'Points consumed' %}</dt><dd>{{ effect_operation.source_program }} · {{ effect_operation.source_points }} {{ effect_operation.source_program.unit_name }}</dd></div>{% endif %}
+    </dl>
+    {% if effect_operation.kind == 'DEPOSIT' %}<p class="subtle-copy">{% translate 'The deposit increases the investment position. Account funding creates the shown bank debit; points funding consumes loyalty units. Neither is a spending transaction.' %}</p>
+    {% elif effect_operation.kind == 'WITHDRAWAL' %}<p class="subtle-copy">{% translate 'The withdrawal reduces the investment position and credits the selected account. The cash received is not classified as income.' %}</p>
+    {% else %}<p class="subtle-copy">{% translate 'Yield increases the investment position internally. It creates no bank movement.' %}</p>{% endif %}
+    {% if effect_operation.fees %}<p class="subtle-copy">{% translate 'Fees do not change the shown bank amount. For unit-based assets, the fee allocation choice controls whether they enter acquisition cost or sale results.' %}</p>{% endif %}
+    {% if effect_is_preview %}<p class="subtle-copy">{% translate 'This preview has not saved an operation. Save recalculates and validates the current position before recording it.' %}</p>{% else %}<p class="subtle-copy">{% translate 'This explanation uses the current saved operation. It is not an immutable history of previous edits.' %}</p>{% endif %}
+    {% else %}
+    <p class="subtle-copy">{% translate 'Review the position change and the account or points effect before saving. The preview validates your entries without creating an operation.' %}</p>
+    {% endif %}
+    <p class="subtle-copy">{% translate 'This app records your operation; it does not trade assets or move money at your bank.' %}</p>
+</section>

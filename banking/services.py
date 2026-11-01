@@ -315,6 +315,73 @@ def create_transfer(
     return transfer
 
 
+def _locked_transfer(user, pk):
+    transfer = BankTransfer.objects.select_for_update().get(user=user, pk=pk)
+    movements = list(transfer.movements.select_for_update().order_by('pk'))
+    if (transfer.statement_provenance.exists()
+            or any(movement.statement_matches.exists() for movement in movements)):
+        raise ValidationError(gettext('This transfer is linked to a bank statement. Resolve its import or reconciliation before correcting it.'))
+    if (transfer.source_account.user_id != user.pk or transfer.destination_account.user_id != user.pk
+            or len(movements) != 2 or {row.direction for row in movements} != {'CREDIT', 'DEBIT'}
+            or any(row.user_id != user.pk or row.account.user_id != user.pk
+                   or row.kind != BankMovement.Kind.TRANSFER for row in movements)):
+        raise ValidationError(gettext('The transfer movement pair is inconsistent. Review its sources before correcting it.'))
+    return transfer, movements
+
+
+@transaction.atomic
+def update_transfer(*, user, transfer, source_account, destination_account,
+                    source_amount, destination_amount, date, notes=''):
+    """Correct both cash legs together; notes alone retain captured FX evidence."""
+    current, movements = _locked_transfer(user, transfer.pk)
+    account_ids = {source_account.pk, destination_account.pk}
+    accounts = {row.pk: row for row in BankAccount.objects.select_for_update().filter(
+        user=user, pk__in=account_ids,
+    ).order_by('pk')}
+    if set(accounts) != account_ids:
+        raise ValidationError(gettext('One or more transfer accounts no longer exist.'))
+    changed = (current.source_account_id, current.destination_account_id,
+               current.source_amount, current.destination_amount, current.date) != (
+                   source_account.pk, destination_account.pk, source_amount, destination_amount, date)
+    current.source_account = accounts[source_account.pk]
+    current.destination_account = accounts[destination_account.pk]
+    current.source_amount, current.destination_amount = source_amount, destination_amount
+    current.date, current.notes = date, notes
+    current.full_clean()
+    if changed:
+        current.fx_source_rate = None
+        current.fx_rate = None
+        current.fx_source_currency = current.fx_target_currency = ''
+        current.fx_effective_date = None
+        current.fx_snapshot_status = BankTransfer.FxSnapshotStatus.UNKNOWN
+        if current.source_account.currency != current.destination_account.currency:
+            current.fx_rate = (Decimal(destination_amount) / Decimal(source_amount)).quantize(Decimal('0.00000001'))
+            current.fx_source_currency = current.source_account.currency
+            current.fx_target_currency = current.destination_account.currency
+            current.fx_effective_date = date
+            current.fx_snapshot_status = BankTransfer.FxSnapshotStatus.CAPTURED
+    current.full_clean()
+    current.save()
+    for movement in movements:
+        debit = movement.direction == BankMovement.Direction.DEBIT
+        movement.account = current.source_account if debit else current.destination_account
+        movement.amount = source_amount if debit else destination_amount
+        movement.effective_date = date
+        movement.description = notes[:BankMovement._meta.get_field('description').max_length]
+        movement.full_clean()
+        movement.save()
+    return current
+
+
+@transaction.atomic
+def delete_transfer(*, user, transfer):
+    """Undo both legs, or leave the complete operation untouched on failure."""
+    current, movements = _locked_transfer(user, transfer.pk)
+    for movement in movements:
+        movement.delete()
+    current.delete()
+
+
 def latest_exchange_rate(user, from_currency, to_currency, as_of=None):
     if from_currency == to_currency:
         return None

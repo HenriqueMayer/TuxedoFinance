@@ -209,7 +209,14 @@ class DashboardPeriodPerformanceTests(DashboardFixture):
 
         self.assertEqual(len(summary['expense_categories']), 6)
         self.assertEqual(summary['expense_categories'][0]['name'], 'Category 7')
-        self.assertEqual(summary['expense_categories'][0]['bar_width'], 100.0)
+        self.assertEqual(summary['expense_categories'][0]['bar_width'], 25.0)
+        self.assertEqual(summary['expense_categories'][0]['bar_width'], summary['expense_categories'][0]['share'])
+        self.assertEqual(summary['expense_category_total'], Decimal('280.00'))
+        self.assertEqual(summary['expense_categories_other'], {
+            'total': Decimal('10.00'), 'positive_total': Decimal('10.00'), 'share': 3.6, 'count': 1,
+        })
+        self.assertEqual(sum((row['total'] for row in summary['expense_categories']), Decimal('0'))
+                         + summary['expense_categories_other']['total'], summary['expense_category_total'])
         self.assertNotIn(
             'Category 1', [row['name'] for row in summary['expense_categories']]
         )

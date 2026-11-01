@@ -1,0 +1,60 @@
+/* Cash planning uses the shared editorial surfaces and native controls. */
+.cash-workspace { max-width: 100%; }
+.cash-editor-grid { display: grid; gap: 1.5rem; align-items: start; }
+.cash-editor-grid > *, .cash-results-column, .cash-assumptions { min-width: 0; }
+.cash-target-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.cash-adjustment { border-top: 1px solid var(--color-forest, #213c35); padding-top: 1rem; }
+.cash-adjustment legend { font-size: .8rem; padding-right: .5rem; }
+.cash-key-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.cash-key-metrics dt { font-size: .75rem; }
+.cash-key-metrics dd { font-size: clamp(1rem, 2vw, 1.6rem); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cash-reconciliation > div { display: flex; justify-content: space-between; gap: 1rem; margin: .45rem 0; }
+.cash-reconciliation dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cash-table-scroll { overflow: auto; max-width: 100%; max-height: 30rem; overscroll-behavior: contain; }
+.cash-table-scroll table { min-width: 42rem; }
+.cash-table-scroll td, .cash-table-scroll th { font-variant-numeric: tabular-nums; padding: .7rem; }
+.cash-table-scroll td:not(:nth-child(2)) { white-space: nowrap; }
+.cash-chart { width: 100%; height: auto; overflow: visible; }
+.cash-chart text { fill: currentColor; font-size: 12px; }
+.cash-bar { fill: currentColor; }
+.cash-bar-negative { fill: #b42318; }
+.dark .cash-bar-negative { fill: #ff8a80; }
+.cash-zero { stroke: currentColor; opacity: .25; }
+.cash-chart-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .8rem; }
+.cash-chart-legend span::before { content: '● '; }
+.cash-series-closing { color: #2c6979; }
+.cash-series-available { color: #446b36; }
+.dark .cash-series-closing { color: #8ccbd5; }
+.dark .cash-series-available { color: #a4cf8d; }
+.cash-save { display: grid; gap: 1rem; }
+.cash-source-list li, .cash-source-changes li { padding: .5rem 0; overflow-wrap: anywhere; }
+[data-cash-stale] > section:first-child { outline: 1px dashed currentColor; outline-offset: 3px; }
+@media (min-width: 1100px) { .cash-editor-grid { grid-template-columns: minmax(19rem, .8fr) minmax(0, 1.5fr); } .cash-save { grid-template-columns: 1fr auto; align-items: end; } }
+@media (max-width: 480px) { .cash-key-metrics { grid-template-columns: 1fr; } .cash-key-metrics > div { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; } }
+
+.cash-table-scroll th { white-space: nowrap; }
+@media (max-width: 1099px) {
+    .cash-results-column, #cash-results { display: contents; }
+    #cash-preview-status { order: -3; }
+    #cash-results > section:first-child { order: -2; }
+    .cash-assumptions { order: -1; }
+}
+@media (max-width: 600px) { .cash-chart text { font-size: 24px; } }
+
+/* The month table is the primary result; phones read each month as a card. */
+.cash-heading-with-help { display: flex; align-items: center; gap: .5rem; }
+.cash-table-caption { caption-side: top; text-align: left; font-weight: 600; padding: 0 0 .5rem; }
+.cash-month-table th[scope="row"] { white-space: nowrap; }
+.cash-capture-age { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: space-between; }
+@media (max-width: 640px) {
+    .cash-table-scroll:has(.cash-month-table) { max-height: none; overflow: visible; }
+    .cash-table-scroll .cash-month-table { min-width: 0; width: 100%; }
+    .cash-month-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .cash-month-table tr { display: block; padding: .75rem 0; border-top: 1px solid rgb(26 46 38 / .16); }
+    .dark .cash-month-table tr { border-color: rgb(245 240 230 / .2); }
+    .cash-month-table th[scope="row"] { display: block; padding: 0 0 .35rem; white-space: normal; }
+    .cash-month-table td { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; }
+    .cash-month-table td::before { content: attr(data-label); opacity: .75; white-space: normal; }
+    /* Zero secondary flows add length without information on a phone card. */
+    .cash-month-table td.cash-zero-cell { display: none; }
+}

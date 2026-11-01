@@ -29,7 +29,7 @@ async function seed(page, info) {
     const category = await page.locator('#id_category option').filter({ hasText: 'Daily food' }).getAttribute('value');
     const transport = await page.locator('#id_category option').filter({ hasText: /^\s*Transport\s*$/ }).getAttribute('value');
     const account = await page.locator('#id_bank_account option').filter({ hasText: 'Daily account' }).getAttribute('value');
-    await page.goto('/planning/');
+    await page.goto('/planning/budgets/');
     const month = await page.locator('#id_month').inputValue();
     await post(page, '/transactions/create/', { title: 'Groceries', transaction_type: 'EXPENSE',
         amount: '50', category, payment_channel: 'ACCOUNT', bank_account: account, date: `${month}-01`, installments: '1' });
@@ -105,7 +105,7 @@ test(`simple finance workspaces keep data, keyboard, filters and context (${widt
         await expect(row).toBeInViewport();
         await page.screenshot({ path: info.outputPath(`investments-${width}-${theme}.png`), fullPage: true });
 
-        await page.goto('/planning/');
+        await page.goto('/planning/budgets/');
         await expect(page.locator('[data-monthly-available]')).toContainText(/BRL 750[,.]00/);
         await expect(page.locator('.monthly-outlook .status-badge')).toHaveText(portuguese ? 'Projeção' : 'Projection');
         // The excluded 100 cash pot joins the account's 200 reserve; its real
@@ -166,7 +166,7 @@ test(`simple finance workspaces keep data, keyboard, filters and context (${widt
         await expect(page.locator('#id_target_amount')).toBeFocused();
         await page.goto('/planning/tools/');
         await expect(page).toHaveURL(/\/sandbox\/$/);
-        await expect(page.locator('[data-planning-navigation] > a')).toHaveCount(4);
+        await expect(page.locator('[data-planning-navigation] > a')).toHaveCount(5);
         const simulationLinks = page.locator('[data-simulation-navigation] > a');
         await expect(simulationLinks).toHaveCount(3);
         await simulationLinks.first().focus();
@@ -190,7 +190,7 @@ test('simple finance workspaces retain native filters, monthly errors and budget
         await page.locator('#position-scope').selectOption('cash');
         await page.getByRole('button', { name: 'Search', exact: true }).press('Enter');
         await expect(page.locator('#investment-position-list article:visible')).toHaveCount(1);
-        await page.goto('/planning/?month=invalid');
+        await page.goto('/planning/budgets/?month=invalid');
         await expect(page.locator('#id_month')).toHaveAttribute('aria-invalid', 'true');
         await expect(page.locator('#id_month')).toHaveValue('invalid');
         await page.locator('#id_month').fill(month);

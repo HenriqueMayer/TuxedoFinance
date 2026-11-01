@@ -20,7 +20,8 @@ declaration stays in the entry so its delivered relative URL remains stable.
 | Transaction consultation geometry and selected states | [`transaction-consultation.css`](css/workspaces/transaction-consultation.css), [`transaction-consultation-state.css`](css/workspaces/transaction-consultation-state.css) |
 | Investment and planning workspaces | [`finance.css`](css/workspaces/finance.css) |
 | Reporting surfaces and chart readability | [`reporting.css`](css/reporting.css) |
-| Local assistant launcher, panel and native page | [`assistant.css`](css/assistant.css) |
+| Shared error recovery, effect previews and missing-setup guidance | [`entry-review.css`](css/entry-review.css) |
+| Chart instructions, equivalent tables and category remainder | [`report-evidence.css`](css/report-evidence.css) |
 | Shared authenticated title, overview and summary density | [`workspace-density.css`](css/shared/workspace-density.css) |
 
 Imports are ordered, rather than alphabetical. Layered shared components precede

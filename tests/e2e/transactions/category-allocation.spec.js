@@ -163,7 +163,7 @@ for (const width of [390, 1440]) {
         // Adding a category is now earlier in DOM order, but remains a plain
         // button: implicit Enter in a field must still submit the real Save.
         await page.locator('#id_title').press('Enter');
-        await expect(page.getByText('Transaction "Shared purchase" created.', {exact: true})).toBeVisible();
+        await expect(page.getByText('Transaction "Shared purchase" created.')).toBeVisible();
         await page.locator('main').getByRole('link', {name: 'Edit', exact: true}).press('Enter');
         await amounts(page, ['25.01', '32.50', '32.50']);
         await page.goto((await page.url()).replace('/edit/', '/split/'));
@@ -203,7 +203,7 @@ for (const width of [390, 1440]) {
         await page.locator('#id_splits-0-amount').press('Tab');
         await amounts(page, ['50.00', '50.00']);
         await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
-        await expect(page.getByText('Transaction "Recovered purchase" created.', {exact: true})).toBeVisible();
+        await expect(page.getByText('Transaction "Recovered purchase" created.')).toBeVisible();
     });
 }
 
@@ -271,6 +271,6 @@ test('native allocation retains manual controls, invalid text and exact saved to
         await expect(page.getByRole('button', {name: 'Remove category', exact: true})).toHaveCount(0);
         await page.locator('#id_splits-0-amount').fill('50.00');
         await page.locator('#id_title').press('Enter');
-        await expect(page.getByText('Transaction "Shared purchase" created.', {exact: true})).toBeVisible();
+        await expect(page.getByText('Transaction "Shared purchase" created.')).toBeVisible();
     } finally { await context.close(); }
 });

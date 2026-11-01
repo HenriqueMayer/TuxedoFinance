@@ -12,10 +12,11 @@ from banking.models import (
     LoyaltyEntry,
     RewardRedemption,
 )
-from banking.services import ConversionContext, MissingExchangeRate, account_balances, get_planning_availability
+from banking.services import ConversionContext, MissingExchangeRate, get_planning_availability
 from banking.credit_reporting import invoice_credit_occurrences
 from investments.models import Investment, InvestmentProduct
 from transactions.models import Transaction
+from dashboard.ledger_read import LedgerReadContext
 
 
 ZERO = Decimal('0.00')
@@ -78,24 +79,23 @@ def _convert_or_missing(user, amount, currency, as_of, missing, *, conversion=No
         return None
 
 
-def get_ledger_snapshot(user, as_of, *, conversion=None, projected=False, forecast_from=None):
+def get_ledger_snapshot(user, as_of, *, conversion=None, projected=False, forecast_from=None, ledger=None):
     """Return native account balances and the safely converted consolidation."""
     rows = []
     total = ZERO
     missing = set()
     conversion = _conversion_context(user, conversion)
     forecast_from = conversion.today if forecast_from is None else forecast_from
+    ledger = LedgerReadContext(user) if ledger is None else ledger.check_user(user)
     obligations = {}
     if projected and as_of >= forecast_from:
-        from banking.settlements import manual_invoice_obligations
-
-        for invoice in manual_invoice_obligations(user, forecast_from):
+        for invoice in ledger.manual_obligations(forecast_from):
             # An overdue manual bill remains an obligation in the forecast;
             # it never becomes a fabricated debit in today's recorded cash.
             if max(forecast_from, invoice.due_date) <= as_of:
                 obligations.setdefault(invoice.card.account_id, []).append(invoice)
     rates = {}
-    for row in account_balances(user, as_of):
+    for row in ledger.account_balances(as_of):
         account, native = row['account'], row['balance']
         recorded_native = native
         account_obligations = obligations.get(account.pk, [])
@@ -377,19 +377,20 @@ def _banking_expenses_for_month(user, year, month, cutoff=None, *, sources=None,
     return total, sorted(missing)
 
 
-def get_dashboard_summary(user, year=None, month=None, *, conversion=None, transactions=None):
+def get_dashboard_summary(user, year=None, month=None, *, conversion=None, transactions=None, ledger=None):
     conversion = _conversion_context(user, conversion)
+    ledger = LedgerReadContext(user) if ledger is None else ledger.check_user(user)
     today = timezone.localdate()
     year = year or today.year
     month = month or today.month
     transactions = _report_transactions(user, transactions)
     selected = _monthly_totals(user, transactions, year, month, conversion=conversion)
-    current = get_ledger_snapshot(user, today, conversion=conversion)
+    current = get_ledger_snapshot(user, today, conversion=conversion, ledger=ledger)
     current_previous_year, current_previous_month = add_months(
         today.year, today.month, -1
     )
     current_period_start = get_ledger_snapshot(
-        user, _month_end(current_previous_year, current_previous_month), conversion=conversion,
+        user, _month_end(current_previous_year, current_previous_month), conversion=conversion, ledger=ledger,
     )
     is_current_month = (year, month) == (today.year, today.month)
     is_future_month = (year, month) > (today.year, today.month)
@@ -415,7 +416,7 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
     remaining = _remaining_flow(selected, through_cutoff)
 
     category_cutoff = cutoff if period_kind != 'future' else None
-    expense_categories, category_missing = _expenses_by_category(
+    all_expense_categories, category_missing = _expenses_by_category(
         user,
         transactions,
         year,
@@ -423,13 +424,25 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
         1,
         cutoff=category_cutoff,
         conversion=conversion,
+        limit=None,
     )
+    expense_categories = all_expense_categories[:TOP_CATEGORIES]
+    remaining_categories = all_expense_categories[TOP_CATEGORIES:]
+    category_total = sum((row['total'] for row in all_expense_categories), ZERO)
+    category_positive_total = sum((max(ZERO, row['total']) for row in all_expense_categories), ZERO)
+    other_positive = sum((max(ZERO, row['total']) for row in remaining_categories), ZERO)
+    category_other = {
+        'total': sum((row['total'] for row in remaining_categories), ZERO),
+        'positive_total': other_positive,
+        'share': round(float(other_positive / category_positive_total) * 100, 1) if category_positive_total else 0,
+        'count': len(remaining_categories),
+    } if remaining_categories else None
 
     previous_year, previous_month = add_months(year, month, -1)
     period_start = get_ledger_snapshot(user, _month_end(previous_year, previous_month),
-        conversion=conversion, projected=True, forecast_from=today)
+        conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
     period_close = get_ledger_snapshot(user, _month_end(year, month),
-        conversion=conversion, projected=True, forecast_from=today)
+        conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
     period_start_total = period_start['total']
     projected_total = period_close['total']
 
@@ -444,7 +457,7 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
         totals = _monthly_totals(user, transactions, row_year, row_month, conversion=conversion)
         missing.update(totals['missing_currencies'])
         snapshot = get_ledger_snapshot(user, _month_end(row_year, row_month),
-            conversion=conversion, projected=True, forecast_from=today)
+            conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
         missing.update(snapshot['missing_currencies'])
         row_projected = snapshot['total']
         outlook.append(
@@ -514,24 +527,30 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
         # to their statement month; cash closing follows invoice due dates.
         'balance_month': projected_total - period_start_total,
         'expense_categories': expense_categories,
+        'expense_categories_other': category_other,
+        'expense_category_total': category_total,
+        'expense_category_positive_total': category_positive_total,
+        'expense_category_credit_total': category_total - category_positive_total,
         'missing_currencies': sorted(missing | set(selected['missing_currencies'])),
         'outlook': outlook,
     }
 
 
-def _category_rows(totals):
+def _category_rows(totals, *, limit=TOP_CATEGORIES):
     if not totals:
         return []
     ranked = sorted(totals.values(), key=lambda row: row['total'], reverse=True)
-    largest = max(ZERO, ranked[0]['total'])
     positive_total = sum((max(ZERO, row['total']) for row in ranked), ZERO)
-    for row in ranked[:TOP_CATEGORIES]:
-        row['bar_width'] = round(float(max(ZERO, row['total']) / largest) * 100, 2) if largest else 0
+    shown = ranked if limit is None else ranked[:limit]
+    for row in shown:
         row['share'] = round(float(max(ZERO, row['total']) / positive_total) * 100, 1) if positive_total else 0
-    return ranked[:TOP_CATEGORIES]
+        # Geometry and the displayed percentage share one denominator. Credits
+        # keep their signed amount but cannot become a positive spending bar.
+        row['bar_width'] = row['share']
+    return shown
 
 
-def _expenses_by_category(user, transactions, year, month, months, cutoff=None, *, conversion=None):
+def _expenses_by_category(user, transactions, year, month, months, cutoff=None, *, conversion=None, limit=TOP_CATEGORIES):
     conversion = _conversion_context(user, conversion)
     targets = _window(year, month, months)
     totals = {}
@@ -556,7 +575,7 @@ def _expenses_by_category(user, transactions, year, month, months, cutoff=None, 
                         {'id': category.pk, 'name': category.name, 'total': ZERO},
                     )
                     row['total'] += value
-    return _category_rows(totals), sorted(missing)
+    return _category_rows(totals, limit=limit), sorted(missing)
 
 
 def _instrument(item, income=False):
@@ -767,8 +786,9 @@ def get_income_by_category_for_account(user, key, year, month, *, conversion=Non
     )
 
 
-def get_account_evolution(user, offset=0, *, conversion=None, transactions=None):
+def get_account_evolution(user, offset=0, *, conversion=None, transactions=None, ledger=None):
     conversion = _conversion_context(user, conversion)
+    ledger = LedgerReadContext(user) if ledger is None else ledger.check_user(user)
     today = timezone.localdate()
     anchor_year, anchor_month = add_months(today.year, today.month, offset)
     start_year, start_month = add_months(
@@ -781,7 +801,7 @@ def get_account_evolution(user, offset=0, *, conversion=None, transactions=None)
         year, month = add_months(start_year, start_month, step)
         totals = _monthly_totals(user, transactions, year, month, conversion=conversion)
         snapshot = get_ledger_snapshot(user, _month_end(year, month),
-            conversion=conversion, projected=True, forecast_from=today)
+            conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
         missing.update(totals['missing_currencies'])
         missing.update(snapshot['missing_currencies'])
         months.append(
@@ -790,6 +810,7 @@ def get_account_evolution(user, offset=0, *, conversion=None, transactions=None)
                 'month': month,
                 'date': date(year, month, 1),
                 'is_current_month': (year, month) == (anchor_year, anchor_month),
+                'is_live_month': (year, month) == (today.year, today.month),
                 'is_future': (year, month) > (today.year, today.month),
                 **totals,
                 'closing_balance': snapshot['total'],
@@ -797,14 +818,14 @@ def get_account_evolution(user, offset=0, *, conversion=None, transactions=None)
         )
     opening_date = _month_end(*add_months(start_year, start_month, -1))
     opening = get_ledger_snapshot(user, opening_date,
-        conversion=conversion, projected=True, forecast_from=today)
+        conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
     missing.update(opening['missing_currencies'])
     current = next(row for row in months if row['is_current_month'])
     category_rows, category_missing = _expenses_by_category(
         user, transactions, start_year, start_month, EVOLUTION_MONTHS, conversion=conversion,
     )
     missing.update(category_missing)
-    balance_today = get_ledger_snapshot(user, today, conversion=conversion)
+    balance_today = get_ledger_snapshot(user, today, conversion=conversion, ledger=ledger)
     missing.update(balance_today['missing_currencies'])
     return {
         'months': months,

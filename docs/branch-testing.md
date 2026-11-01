@@ -1,22 +1,21 @@
 # Personal finance branch testing
 
-This walkthrough covers the `0.11.0` personal-finance and assistant release.
-The owner authorized merge into `main` and Docker publication on 2026-10-21;
+This walkthrough covers the current local-finance checkout. The earlier
 [release PR #36](https://github.com/HenriqueMayer/TuxedoFinance/pull/36) records
-automated validation and distribution status. This walkthrough records manual owner acceptance
-separately. Running it does not complete unchecked acceptance items, change the
-version or publish a container, tag or release. The
+its dated validation and publication decision; it does not authorize new changes.
+Manual owner acceptance is recorded separately. Running this guide does not
+complete unchecked acceptance items, change the version or publish a container,
+tag or release. The
 [PRD status table](product-requirements.md#current-delivery-status) distinguishes
-current interfaces from paused and gated capabilities.
+current interfaces from paused and removed capabilities.
 
 ## Preview a disposable copy
 
-From the checkout under review and with the locked dependencies installed,
-explicitly keep real assistant authorization and inference off:
+From the checkout under review and with the locked dependencies installed:
 
 ```bash
 uv sync --locked
-ASSISTANT_OPENAI_AUTH_ENABLED=False ASSISTANT_OPENAI_INFERENCE_ENABLED=False uv run python scripts/preview_branch.py
+uv run python scripts/preview_branch.py
 ```
 
 Open <http://127.0.0.1:8766/> and sign in with your existing user. The command
@@ -24,7 +23,7 @@ locates the installation's SQLite database using `TUXEDO_DATA_DIR` and the
 configured environment file. For a different source or a busy port:
 
 ```bash
-ASSISTANT_OPENAI_AUTH_ENABLED=False ASSISTANT_OPENAI_INFERENCE_ENABLED=False uv run python scripts/preview_branch.py --source-database /absolute/path/db.sqlite3 --port 8767
+uv run python scripts/preview_branch.py --source-database /absolute/path/db.sqlite3 --port 8767
 ```
 
 The helper uses SQLite's read-only online backup API, checks the copy's
@@ -47,7 +46,7 @@ To test on a phone, connect both devices to a trusted private network and supply
 this computer's LAN address, for example:
 
 ```bash
-ASSISTANT_OPENAI_AUTH_ENABLED=False ASSISTANT_OPENAI_INFERENCE_ENABLED=False uv run python scripts/preview_branch.py --bind 192.168.1.25
+uv run python scripts/preview_branch.py --bind 192.168.1.25
 ```
 
 Replace the example with the address assigned to your computer. Open
@@ -89,7 +88,9 @@ filters, help and departure behavior. In both themes on computer and phone:
    guided entry and full product/asset configuration; inspect archived entries,
    observed-price filters and operation context. Save a position emoji and
    verify that another position in the same asset is unaffected. In Plan, use
-   This month, Goals, Simulations and Alerts. Review budgets, backed goals and
+   Cash flow, Budgets, Goals, Simulations and Alerts. In Cash flow, check the
+   summary, month table, Monthly spending fields (card invoices plus spending
+   without a card) and explicit save. Review budgets, backed goals and
    signal settings; inside Simulations, check Salary, Yield and Saved drafts,
    including overrides and explicit save/duplicate/compare/delete actions.
 6. Use Tab/Shift+Tab, arrows, Enter and Space throughout. Focused fields,
@@ -162,57 +163,23 @@ created in the disposable preview without affecting the installation.
 Core financial workflows remain local. Financial records, price observations,
 private drafts and signal reviews stay in the installation database. No bank
 connection, external quote feed, AI service or presentation CDN is required.
-An explicitly enabled ChatGPT connection is optional and sends bounded necessary
-context externally; it is outside this provider-disabled walkthrough. Inter's
-font and license are included in `static/fonts/`.
+The product assistant/provider connection is removed. Inter's font and license
+are included in `static/fonts/`.
 
 - [ ] Owner completes the manual checks for the exact checkout and records any
-      remaining issues. Merge and Docker publication were separately authorized
-      on 2026-10-21; this item records only the walkthrough.
+      remaining issues. The separate merge/publication authorization on
+      2026-10-21 concerned that earlier release; this item records only the
+      walkthrough and does not authorize publication of later changes.
 
-## Assistant review
+<a id="assistant-review"></a>
 
-A disposable copy does not authorize connecting an account or sending copied
-financial information to a model. The preview helper inherits explicit process
-settings; keep real authorization and inference off during this walkthrough:
+## Assistant-removal verification
 
-```bash
-ASSISTANT_OPENAI_AUTH_ENABLED=False ASSISTANT_OPENAI_INFERENCE_ENABLED=False uv run python scripts/preview_branch.py
-```
-
-Check the unavailable-provider state, local history, Markdown copying and
-Minimize/Restore/Close on computer and phone in both themes. A retained selected
-account can remain visible as metadata while sending is disabled. Opening chat
-must preserve an edited financial form, workspace geometry and focus; logout or
-an account change must not reveal the previous user's transcript through history.
-
-Streaming, canonical simulation and confirmed-action interactions use synthetic
-fixtures through the isolated browser runner, without a linked account:
-
-```bash
-npm run test:e2e -- tests/e2e/assistant/connections.spec.js tests/e2e/shared/history-privacy.spec.js
-npm run test:e2e -- --assistant-fixtures \
-  tests/e2e/assistant/streaming.spec.js \
-  tests/e2e/assistant/chat-ux.spec.js \
-  tests/e2e/assistant/actions.spec.js \
-  tests/e2e/assistant/consultation.spec.js \
-  tests/e2e/assistant/copy-markdown.spec.js
-```
-
-Connection preparation cases require the ordinary disabled gates; do not select
-the synthetic ready-provider configuration for those cases.
-
-Those cases exercise model/effort preferences, thinking/writing/cancellation,
-targeted reads, monthly simulation, private exports and reviewed local changes.
-Reads/simulations must not save records; only the separate confirmation can
-create, categorize, edit or delete a transaction, create a goal or create a
-category budget: exactly six supported local actions. Repeat confirmation must
-not duplicate the write. ChatGPT is the only connected provider; there is no
-paid API-key fallback or Internet/news tool. Real model validation has a separate
-approved account/context/usage scope and does not follow from this manual
-acceptance checklist. The real Open Finance pilot remains paused. Its prepared
-operator-only probe makes no application database queries or ledger writes and
-does not enable a product bank connection.
+The product assistant has been removed. On an isolated installation, verify
+that the floating control and account connection links are absent, and former
+`/assistant/` routes are unavailable. Do not authorize an external account or
+run former provider fixtures as part of this walkthrough. Existing installation
+data is preserved according to [Operations](operations.md#assistant-data-and-integrations).
 
 ## Automated validation
 

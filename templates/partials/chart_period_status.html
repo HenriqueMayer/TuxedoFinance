@@ -1,0 +1,2 @@
+{% load i18n %}
+{% if row.is_future %}{% translate 'Projected' %}{% elif row.is_live_month %}{% translate 'Recorded + remaining plan' %}{% else %}{% translate 'Recorded' %}{% endif %}
