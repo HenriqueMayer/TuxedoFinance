@@ -65,11 +65,13 @@ class SignalTests(PlanningFixture):
         self.assertEqual(len(duplicate['sources']), 2)
         self.assertEqual(duplicate['key'], next(row for row in local_signals(self.user)['signals'] if row['kind'] == 'duplicates')['key'])
         before = list(Transaction.objects.values('pk', 'amount', 'updated_at'))
+        # Sign-in synchronizes the ledger; the review itself writes no movement.
         self.client.force_login(self.user)
+        movements = list(BankMovement.objects.values())
         response = self.client.post(reverse('planning:signal_decision'), {'key': duplicate['key'], 'action': 'ACK'})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(list(Transaction.objects.values('pk', 'amount', 'updated_at')), before)
-        self.assertFalse(BankMovement.objects.exists())
+        self.assertEqual(list(BankMovement.objects.values()), movements)
         reviewed = next(row for row in local_signals(self.user)['signals'] if row['kind'] == 'duplicates')
         self.assertEqual(reviewed['decision'].action, 'ACK')
         latest.title = 'A different record'

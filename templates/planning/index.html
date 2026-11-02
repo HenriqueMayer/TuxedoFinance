@@ -17,6 +17,7 @@
                 {% if outlook.supported %}
                 <p data-monthly-available class="money-highlight workspace-summary-value tabular-nums mt-2{% if outlook.projected_available < 0 %} text-expense dark:text-expense-light{% endif %}"><span class="workspace-summary-currency">{{ outlook.base_currency }}</span> {{ outlook.projected_available|floatformat:2 }}{% if not outlook.complete %} · {% translate 'Partial' %}{% endif %}</p>
                 <p class="subtle-copy workspace-summary-caption mt-2">{% if outlook.is_past %}{% translate 'Based on recorded balances at month end and your current reserve settings.' %}{% else %}{% translate 'Includes known income, expenses and unpaid invoices through month end. Reserved money stays separate.' %}{% endif %}</p>
+                {% elif outlook.limit == 'coverage' %}{% comment %}The stored derived rows end before this month; a write, sign-in or migrate extends them.{% endcomment %}<p role="status" class="subtle-copy mt-3">{% blocktranslate with month=outlook.last_forecast_month|date:'F Y' %}Cash projections are available through {{ month }}. Your next saved change or login extends them. You can still set limits for this month.{% endblocktranslate %}</p>
                 {% else %}<p role="status" class="subtle-copy mt-3">{% translate 'Cash projections cover the current month and the next eleven months. You can still set limits for this month.' %}</p>{% endif %}
             </div>
             {% if outlook.supported %}

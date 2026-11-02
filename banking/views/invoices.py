@@ -22,8 +22,8 @@ from banking.models import (
     CreditCard,
     InvoicePayment,
 )
-from transactions.services import ensure_ledger_current, sync_user_ledger
-from banking.settlements import save_invoice_payment, delete_invoice_payment
+from transactions.services import read_ledger_state, sync_user_ledger
+from banking.settlements import attach_invoice_states, save_invoice_payment, delete_invoice_payment
 from banking.credits import save_invoice_credit, delete_invoice_credit
 from .base import _canonical_id
 
@@ -34,8 +34,11 @@ class InvoiceListView(LoginRequiredMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        # ListView calls this only for GET and HEAD.
-        ensure_ledger_current(self.request.user)
+        # ListView calls this only for GET and HEAD. A page load reads the
+        # ledger state and never synchronizes (R3 step B).
+        read_ledger_state(self.request.user)
+        # None means that no status criterion selected the invoices.
+        self.matching_ids = None
         invoices = CardInvoice.objects.filter(user=self.request.user, card__user=self.request.user,
             card__account__user=self.request.user, card__account__bank__user=self.request.user
         ).select_related('card__account__bank').prefetch_related('payments')
@@ -51,19 +54,26 @@ class InvoiceListView(LoginRequiredMixin, ListView):
                 raise Http404
             get_object_or_404(Bank, user=self.request.user, pk=bank_id)
         self.filter_form = InvoiceFilterForm(self.request.GET or None, user=self.request.user)
+        status = None
         if self.filter_form.is_bound:
             if not self.filter_form.is_valid():
                 return invoices.none()
             data = self.filter_form.cleaned_data
+            status = data['status']
             if data['month']:
                 invoices = invoices.filter(reference_month=data['month'])
             if data['bank']:
                 invoices = invoices.filter(card__account__bank=data['bank'])
-            if data['status']:
-                invoices = invoices.filter(status=data['status'])
             if data['q']:
                 invoices = invoices.filter(Q(card__name__icontains=data['q']) | Q(card__account__name__icontains=data['q']) | Q(card__account__bank__name__icontains=data['q']))
-        return invoices.order_by('-reference_month', 'card__account__bank__name', 'card__name', 'pk')
+        invoices = invoices.order_by('-reference_month', 'card__account__bank__name', 'card__name', 'pk')
+        if status:
+            # The status is calculated as of today; the stored column is a
+            # cache of the last synchronization. ListView paginates the list.
+            invoices = [invoice for invoice in attach_invoice_states(invoices)
+                        if invoice.current_status == status]
+            self.matching_ids = [invoice.pk for invoice in invoices]
+        return invoices
 
     def get_context_data(self, **kwargs):
         # Active means applied, while raw bound input stays available for
@@ -73,7 +83,11 @@ class InvoiceListView(LoginRequiredMixin, ListView):
             if self.filter_form.is_bound and self.filter_form.is_valid() else 0)
         clear_url = (reverse('banking:card_invoices', args=[self.card.pk]) if self.card else reverse('banking:invoices'))
         origin = return_url(self.request, '')
-        return super().get_context_data(**kwargs) | {'selected_card': self.card,
+        context = super().get_context_data(**kwargs)
+        if self.context_object_name == 'invoices' and self.matching_ids is None:
+            # Calculate the state of the shown page only.
+            context['object_list'] = context['invoices'] = attach_invoice_states(context['object_list'])
+        return context | {'selected_card': self.card,
             'filter_form': self.filter_form, 'has_filters': any(self.request.GET.get(name) for name in self.filter_form.fields),
             'active_filter_count': active_filter_count, 'invoice_clear_url': with_return_url(clear_url, origin),
             'invoice_origin': origin}
@@ -99,9 +113,11 @@ class InvoiceCardListView(InvoiceListView):
 
     def get_queryset(self):
         invoices = super().get_queryset()
+        # A status criterion gives a list of the matching invoices; count them by id.
+        matching = Q(invoices__in=invoices) if self.matching_ids is None else Q(invoices__pk__in=self.matching_ids)
         cards = CreditCard.objects.filter(user=self.request.user, account__user=self.request.user,
             account__bank__user=self.request.user).select_related('account__bank').annotate(
-                invoice_count=Count('invoices', filter=Q(invoices__in=invoices)))
+                invoice_count=Count('invoices', filter=matching))
         if self.filter_form.is_bound:
             if not self.filter_form.is_valid():
                 return cards.none()
@@ -127,15 +143,16 @@ def _payment_errors(form, error):
 
 @login_required
 def invoice_detail(request, pk):
-    # A page load synchronizes at most once each financial day; a payment
-    # POST keeps the full synchronization before it reads the invoice.
+    # A page load only reads the ledger state; a payment POST keeps the full
+    # synchronization before it reads the invoice.
     if request.method in ('GET', 'HEAD'):
-        ensure_ledger_current(request.user)
+        read_ledger_state(request.user)
     else:
         sync_user_ledger(request.user)
     invoice = get_object_or_404(CardInvoice.objects.select_related('card__account__bank').prefetch_related('payments__account'),
         pk=pk, user=request.user, card__user=request.user,
         card__account__user=request.user, card__account__bank__user=request.user)
+    attach_invoice_states([invoice])
     form = InvoicePaymentForm(request.POST or None, user=request.user, invoice=invoice)
     if request.method == 'POST' and form.is_valid():
         try:

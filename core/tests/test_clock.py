@@ -4,6 +4,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """
 
 from datetime import date, datetime, timezone as datetime_timezone
+from decimal import Decimal
 import os
 from pathlib import Path
 import subprocess
@@ -145,7 +146,9 @@ class FinancialClockTests(SimpleTestCase):
             clock.local_date(datetime(2026, 10, 19, 0, 30))
 
     def test_invoice_due_date_stays_current_until_local_midnight(self):
-        invoice = CardInvoice(due_date=OCTOBER_18, status=CardInvoice.Status.SCHEDULED)
+        # Only a manual invoice can be overdue: an automatic invoice is paid on
+        # its due date. The status is calculated as of today.
+        invoice = CardInvoice(due_date=OCTOBER_18, amount=Decimal('10.00'), manual_settlement=True)
         with at(BEFORE_LOCAL_MIDNIGHT):
             # 21:30 on the due date in Sao Paulo: the invoice is not overdue yet.
             self.assertFalse(invoice.is_overdue)

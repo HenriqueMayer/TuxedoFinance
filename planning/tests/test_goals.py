@@ -7,12 +7,13 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from banking.models import BankAccount, BankMovement, ExchangeRate
-from banking.services import account_balance, get_planning_availability
+from banking.services import account_balance
 from investments.models import InvestmentProduct
 from planning.forms import GoalAllocationForm
 from planning.models import FinancialGoal, GoalAllocation
-from planning.services import goal_progress, reserved_by_source, save_allocation, set_goal_archived
+from planning.services import goal_progress, save_allocation, set_goal_archived
 from planning.tests.fixtures import PlanningFixture
+from queries.availability import get_planning_availability, reserved_by_source
 
 
 class GoalTests(PlanningFixture):

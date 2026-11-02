@@ -149,3 +149,13 @@ html:has(.finance-workspace) { scrollbar-gutter:stable; }
   .goal-row-deadline .goal-row-label { margin:0; }
   .dark .goal-row-label { color:#b8b8b8; }
 }
+/* Analytics spending basis (templates/analytics/_basis_control.html). On a
+   phone the group fills the row and shrinks before its help wraps to another
+   row; wrapped pt-BR labels stay centered, and the help icon is centered on
+   the 52px segment. In the wider header, equal fixed cells keep the control in
+   place when the bold checked label changes. */
+#analytics-basis-options { flex:1 1 14rem; }
+#analytics-basis-options .entry-segment-options { display:grid; width:100%; }
+#analytics-basis-options label { text-align:center; }
+#analytics-basis > .help-popover { margin-bottom:.875rem; }
+@media (min-width:640px) { #analytics-basis-options label { min-width:10.5rem; } }

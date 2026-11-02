@@ -1,0 +1,25 @@
+{% load i18n %}
+{% comment %}
+Spending basis of Analytics Finances (docs/apps/analytics.md#spending-basis).
+The form stays outside both HTMX islands, so island swaps never move or replace
+it. live-filters.js replaces #finance-analytics-results and keeps focus on the
+radio. The hidden cursor inputs carry the other query values, because the live
+form URL starts from an empty query. A disabled input is an absent parameter and
+is not submitted. There is no Clear slot: one choice is always checked.
+{% endcomment %}
+<form id="analytics-basis" method="get" action="{% url 'analytics:index' %}" autocomplete="off"
+      data-live-filters data-live-results="finance-analytics-results" data-analytics-criteria hx-boost="false"
+      class="flex flex-wrap items-end gap-3">
+    {% for field in basis_cursor_fields %}<input type="hidden" name="{{ field.name }}" value="{{ field.value|default:'' }}" data-analytics-cursor{% if field.value is None %} disabled{% endif %}>{% endfor %}
+    <fieldset id="analytics-basis-options" class="entry-choice-field">
+        <legend class="field-label">{% translate 'Count expenses by' %}</legend>
+        <div class="entry-segment-options">
+            <div><label for="analytics-basis-payment"><input id="analytics-basis-payment" type="radio" name="basis" value="payment" data-live-change data-live-default="payment"{% if spending_basis != 'statement' %} checked{% endif %}>{% translate 'Payment month' %}</label></div>
+            <div><label for="analytics-basis-statement"><input id="analytics-basis-statement" type="radio" name="basis" value="statement" data-live-change data-live-default="payment"{% if spending_basis == 'statement' %} checked{% endif %}>{% translate 'Statement month' %}</label></div>
+        </div>
+    </fieldset>
+    {% comment %}The help stays outside the legend: its noscript details fallback is not phrasing content.{% endcomment %}
+    {% translate 'Count expenses by' as basis_label %}
+    {% include 'partials/help_popover.html' with help_id='analytics-basis-help' help_label=basis_label help_template='analytics/_basis_help.html' %}
+    <button type="submit" class="quiet-action" data-live-submit>{% translate 'Apply' %}</button>
+</form>

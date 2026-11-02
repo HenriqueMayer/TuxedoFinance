@@ -7,15 +7,16 @@ from copy import deepcopy
 from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
-from accounts.demo_data import seed_demo_profile
+from demo.profile import seed_demo_profile
 from accounts.models import UserPreference
 from banking.models import Bank, BankAccount, BankMovement, BankTransfer, CardInvoice, CreditCard, DebitCard, ExchangeRate, InvoicePayment, LoyaltyEntry, LoyaltyProgram, RewardRedemption
-from banking.services import account_balance, get_planning_availability
+from banking.services import account_balance
 from categories.models import Category
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from investments.positions import get_portfolio_valuation
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings
-from planning.services import budget_progress, goal_progress, local_signals, reserved_by_source
+from planning.services import budget_progress, goal_progress, local_signals
+from queries.availability import get_planning_availability, reserved_by_source
 from sandbox.models import ScenarioDraft
 from sandbox.cash_flow import calculate_cash_flow
 from transactions.models import Transaction
@@ -143,8 +144,9 @@ class DemoProfileContentTests(TestCase):
                 self.assertTrue(expected['complete'])
                 account = user.bank_accounts.order_by('pk').first()
                 BankAccount.objects.filter(pk=account.pk).update(opening_balance=account.opening_balance + Decimal('500'))
-                counts = {model: model.objects.filter(user=user).count() for model in OWNED_MODELS}
+                # Sign-in synchronizes the ledger; count the records after it.
                 self.client.force_login(user)
+                counts = {model: model.objects.filter(user=user).count() for model in OWNED_MODELS}
                 response = self.client.get(reverse('planning:cash_draft', args=[draft.pk]))
                 self.assertEqual(response.status_code, 200)
                 self.assertTrue(response.context['valid'], response.context['errors'])

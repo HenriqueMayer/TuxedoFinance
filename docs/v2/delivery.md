@@ -2,7 +2,8 @@
 
 **Status:** Phase 0 complete on 2026-11-01 ([review](../reviews/v2-phase0-2026-11-01.md)).
 Phase 1 complete on 2026-11-02 ([review](../reviews/v2-phase1-2026-11-02.md)).
-Phase 2 started on 2026-11-02 at the owner's request. This plan orders the work of the
+Phase 2 complete on 2026-11-02 ([review](../reviews/v2-phase2-2026-11-02.md)).
+The owner then asked to stop; phases 3 and 4 wait for a new request. This plan orders the work of the
 [2.0.0 plan](README.md). It authorizes no commit, push, merge, release or
 publication. Effort classes
 are estimates from the architecture audit: S is up to one week, M is one to
@@ -100,6 +101,10 @@ the phase 0 base in the same session ([performance checks](architecture.md#perfo
 Gate: Django suite; equality tests; no-write test; benchmark; affected browser
 specs for Home and Analytics.
 
+Result on 2026-11-02: gate passed ([review](../reviews/v2-phase2-2026-11-02.md)).
+All four packages are integrated, each with independent QA. The orchestrator
+committed the phase locally at the owner's request; nothing was pushed.
+
 ### Phase 3: recurring commitments and reconciliation (L)
 
 | WP | Role | Editable paths | Depends on | Acceptance |
@@ -116,7 +121,7 @@ examples.
 | WP | Role | Editable paths | Depends on | Acceptance |
 |---|---|---|---|---|
 | 4.1 | Backend domain with Finance | `planning/models.py`, migrations, `planning/services.py`, `queries` (`plan_month`, `goals`) | 2.1, 3.1 | R5 models and services. Results match journeys J1–J5. |
-| 4.2 | Backend domain | `sandbox/models.py`, migrations, `sandbox/scenarios/` | 2.1 | R6 registry and archive; fixtures for every payload version. |
+| 4.2 | Backend domain | `sandbox/models.py`, migrations, `sandbox/scenarios/`, `planning/` (cash engine) | 2.1 | R6 registry and archive; fixtures for every payload version. Move the cash engine (`sandbox/cash_flow.py`: `capture_snapshot`, `calculate_cash_flow`, `compare_snapshots`, `plan_start`, `snapshot_start`, `plan_months`, `_owned_sources`) to `planning/`, for example `planning/cash_engine.py`, and replace `_owned_sources` with `queries.sources`. Keep `sandbox/cash_flow.py` as a re-export of the names that `scripts/benchmark_reporting.py` and the R1 snapshot keys use, until the phase-gate benchmark no longer runs on `d46f6bd`. The tests stay in `sandbox/tests/`. |
 | 4.3 | Frontend with JavaScript, UX and Charts | `planning/` views, URLs, forms and templates; Plan CSS and JavaScript | 4.1, 4.2 | This month, Edit plan, Next months, Goals, calculators, attention settings and redirects as in [Plan area](plan-area.md). Journeys J1–J8 pass as browser tests. |
 | 4.4 | Backend web with Frontend | Transactions review list; Home summary | 2.2, 4.1 | Duplicate and price-increase checks in Transactions; Left to spend and attention summary on Home. |
 | 4.5 | Backend web | Old Plan and sandbox views and templates | 4.3 | Old code paths removed; every old route redirects. The GET-write allowlist is empty. |

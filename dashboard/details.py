@@ -1,5 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Read-only composition of the exact financial window represented by a chart."""
+"""Read-only composition of the exact financial window represented by a chart.
+
+A chart token (``dashboard.selection.attach_details``) names a scope, a
+series and the months of one chart mark. The composition lists the records
+that make up that amount. Spending scopes read the occurrences of the token
+basis (``queries.types.Basis``) through the ``FinanceReader`` of the request:
+the records filed in the same basis month, with the same realized cutoff, as
+the chart amount. A token without ``basis`` comes from a page before package
+2.2, which counted on the statement basis.
+"""
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
@@ -14,45 +23,57 @@ from django.views.decorators.http import require_GET
 from django.views.decorators.cache import never_cache
 
 from accounts.models import UserPreference
-from banking.models import LoyaltyEntry
-from banking.credit_reporting import InvoiceCreditOccurrence
-from banking.services import ConversionContext, MissingExchangeRate
-from categories.models import Category
-from core import clock
-from dashboard.services import (_ReportSources, _transactions, _occurrence_category_values,
-    _month_end, add_months, _instrument, _banking_expenses_for_month, get_ledger_snapshot)
+from banking.services import MissingExchangeRate
+from dashboard.services import _reader, add_months, get_ledger_snapshot
 from investments.models import Investment, InvestmentProduct
 from investments.positions import get_portfolio_valuation
 from investments.services import historical_value_in_base
+from queries.occurrences import event_date
+from queries.spending import bank_cost_sources, instrument_key
+from queries.types import Basis
+from queries.valuation import category_values, month_end
+from transactions.models import Transaction
 
 
-def composition(user, query, *, conversion=None):
+def _date_format(user):
+    """Return the strftime pattern of the user's date preference, without creating a preference row."""
+    stored = UserPreference.objects.filter(user=user).values_list('date_format', flat=True).first()
+    choice = stored or UserPreference._meta.get_field('date_format').default
+    return '%m/%d/%Y' if choice == 'MDY' else '%d/%m/%Y'
+
+
+def composition(user, query, *, reader=None, conversion=None):
+    """Return the rows and sources of one chart mark (``query`` is the signed token payload).
+
+    ``reader`` is the ``FinanceReader`` of the request. A ``basis`` value that
+    is not a ``Basis`` raises ``ValueError``.
+    """
+    basis = Basis(query.get('basis', Basis.STATEMENT))
+    reader = _reader(user, reader=reader, conversion=conversion)
     period = query.get('period', 'ALL')
     if query.get('periods'):
         # Signed explicit months keep composition aligned with a shifted chart,
         # including future periods; do not fall back to today's trailing year.
         targets = [tuple(map(int, value.split('-'))) for value in query['periods']]
     elif period == 'ALL':
-        today = clock.today()
+        today = reader.today
         targets = [add_months(today.year, today.month, -step) for step in range(12)]
     else:
         year, month = map(int, period.split('-'))
         targets = [(year, month)]
-    last = _month_end(*max(targets))
+    last = month_end(date(*max(targets), 1))
+    # A month before year 1 has no occurrence; the other months still count.
+    months = [date(year, month, 1) for year, month in targets if year >= 1]
     cutoff = date.fromisoformat(query['cutoff']) if query.get('cutoff') else None
     missing = set()
     totals = defaultdict(lambda: Decimal('0'))
     sources = defaultdict(dict)
-    preference = UserPreference.for_user(user)
-    conversion = (
-        ConversionContext(user, base_currency=preference.base_currency)
-        if conversion is None else conversion.check_user(user)
-    )
-    base = conversion.base_currency
-    date_format = '%m/%d/%Y' if preference.date_format == 'MDY' else '%d/%m/%Y'
+    conversion = reader.conversion
+    base = reader.base_currency
+    date_format = _date_format(user)
 
-    def dated(label, event_date):
-        return f'{label} · {event_date.strftime(date_format)}'
+    def dated(label, when):
+        return f'{label} · {when.strftime(date_format)}'
 
     def add(label, value, key, name, url, action):
         if not value:
@@ -68,7 +89,7 @@ def composition(user, query, *, conversion=None):
     scope, series = query['scope'], query['series']
     title = _('Categories and subcategories')
     if scope == 'ledger':
-        snapshot = get_ledger_snapshot(user, last, conversion=conversion,
+        snapshot = get_ledger_snapshot(user, last, reader=reader,
             projected=query.get('projected', False),
             forecast_from=date.fromisoformat(query['forecast_from']) if query.get('forecast_from') else None)
         title = _('Balances by bank and account')
@@ -136,7 +157,8 @@ def composition(user, query, *, conversion=None):
                     value, f'investment:{operation.pk}', dated(operation.get_kind_display(), operation.date),
                     reverse('investments:update', args=[operation.pk]), _('Open investment operation'))
     else:
-        categories = {item.pk: item for item in Category.objects.filter(user=user)}
+        categories = reader.sources.categories
+
         def path(category_id):
             names, visited = [], set()
             while category_id in categories and category_id not in visited:
@@ -151,17 +173,21 @@ def composition(user, query, *, conversion=None):
         def selected(item):
             if item.transaction_type != ('INCOME' if income else 'EXPENSE'):
                 return False
-            if query.get('instrument') and _instrument(item, income=income)[0] != query['instrument']:
+            if query.get('instrument') and instrument_key(item, income=income) != query['instrument']:
                 return False
             recurrence = 'installment' if item.is_installment_plan else 'fixed' if item.is_fixed else 'one_off'
             return not (query.get('recurrence') and recurrence != query['recurrence'])
 
-        # One expansion over the chart months gives each selected source's
-        # occurrences and category allocations; a source without an amount in
-        # these months adds nothing.
-        occurrences = _ReportSources(_transactions(user)).occurrences(targets, include=selected, allocations=True)
+        # One read over the chart months gives each selected source's
+        # occurrences and category allocations in their basis months; a source
+        # without an amount in these months adds nothing.
+        occurrences = reader.report_sources.occurrences(
+            tuple(dict.fromkeys(months)), basis, include=selected, allocations=True,
+        ) if months else {}
         for item, months_of_item in occurrences.values():
-            if isinstance(item, InvoiceCreditOccurrence):
+            # The other report items are invoice credits (InvoiceCreditOccurrence).
+            credit = not isinstance(item, Transaction)
+            if credit:
                 url = item.source_url
                 action = _('Open invoice credit')
             elif item.reward_redemption_id:
@@ -170,38 +196,34 @@ def composition(user, query, *, conversion=None):
             else:
                 url = reverse('transactions:update', args=[item.pk])
                 action = _('Open transaction')
-            for year, month in targets:
-                entry = months_of_item.get((year, month))
+            for month in months:
+                entry = months_of_item.get(month)
                 if entry is None:
                     continue
                 occurrence, allocations = entry
-                if cutoff is not None and occurrence.economic_date > cutoff:
+                if cutoff is not None and event_date(occurrence, basis) > cutoff:
                     continue
-                for category, value in _occurrence_category_values(
-                    user, item, occurrence, allocations, year, month, missing, cutoff=cutoff, conversion=conversion,
+                for category, value in category_values(
+                    reader, item, occurrence, allocations, month, missing, basis=basis, through=cutoff,
                 ):
                     if query.get('category') and category.pk != query['category']:
                         continue
-                    source_key = item.source_key if isinstance(item, InvoiceCreditOccurrence) else f'transaction:{item.pk}'
+                    source_key = item.source_key if credit else f'transaction:{item.pk}'
                     add(path(category.pk), value, source_key,
                         dated(item.display_title, item.date), url, action)
         if scope == 'cashflow' and series == 'expenses':
-            for year, month in targets:
-                bank_sources = []
-                _total, absent = _banking_expenses_for_month(user, year, month,
-                    cutoff=cutoff, sources=bank_sources, conversion=conversion)
-                for item, value in bank_sources:
-                    if isinstance(item, LoyaltyEntry):
-                        name = _('Points purchase: %(name)s') % {'name': item.program.name}
-                        url = reverse('banking:entry_update', args=[item.pk])
+            for month in months:
+                for cost in bank_cost_sources(reader, month, basis, missing, through=cutoff):
+                    if cost.model == 'loyaltyentry':
+                        name = _('Points purchase: %(name)s') % {'name': str(cost.program_name)}
+                        url = reverse('banking:entry_update', args=[cost.record_id])
                         action = _('Open points entry')
                     else:
                         name = _('IOF on reward redemption')
-                        url = reverse('banking:redemption_update', args=[item.pk])
+                        url = reverse('banking:redemption_update', args=[cost.record_id])
                         action = _('Open reward redemption')
-                    add(str(_('Bank costs')), value, f'{item._meta.model_name}:{item.pk}',
-                        dated(name, item.date), url, action)
-                missing.update(absent)
+                    add(str(_('Bank costs')), cost.value.amount, f'{cost.model}:{cost.record_id}',
+                        dated(name, cost.date), url, action)
 
     def cents(value):
         return str(int(value.quantize(Decimal('.01')) * 100))

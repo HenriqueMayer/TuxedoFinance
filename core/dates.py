@@ -15,6 +15,24 @@ def date_order(user=None):
     return (UserPreference.objects.filter(user=user).values_list('date_format', flat=True).first() or 'DMY') if user is not None else 'DMY'
 
 
+def parse_month(value):
+    """Return the first day of a ``YYYY-MM`` month between 1901 and 9988.
+
+    Month fields and month query parameters use this machine format in every
+    language; the preferred date order does not apply to it.
+    """
+    try:
+        year, month = value.split('-')
+        if len(year) != 4 or len(month) != 2:
+            raise ValueError
+        result = date(int(year), int(month), 1)
+        if not 1901 <= result.year <= 9988:
+            raise ValueError
+        return result
+    except (ValueError, TypeError, AttributeError):
+        raise ValidationError(_('Enter a month as YYYY-MM, between 1901 and 9988.'))
+
+
 def parse_preferred_date(value, order='DMY'):
     """Accept ISO or one unambiguous user format, never guess the other order."""
     if isinstance(value, datetime):

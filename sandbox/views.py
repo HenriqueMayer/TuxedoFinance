@@ -16,8 +16,9 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import UserPreference
 from core import clock
+from core.dates import parse_month
 from sandbox.forms import (
-    DraftNameForm, SalarySandboxForm, YieldSimulationForm, parse_month,
+    DraftNameForm, SalarySandboxForm, YieldSimulationForm,
     variable_rows, variables_from_data,
 )
 from sandbox.models import ScenarioDraft

@@ -186,10 +186,15 @@ class LedgerProjectionAtomicityTests(ProjectionGuardFixture, TransactionTestCase
             ('CREDIT_CARD', {'bank_account': None, 'credit_card': self.credit}),
         ):
             with self.subTest(channel=channel):
-                excessive = self.save_source(
-                    title=f'Imported excessive {channel}', date=date.min,
-                    is_fixed=True, payment_channel=channel, **instrument,
-                )
+                # In autocommit, the on-commit synchronization of the save
+                # runs at once; it refuses the source and raises nothing.
+                with self.assertLogs('transactions.ledger_state', 'WARNING') as refused:
+                    excessive = self.save_source(
+                        title=f'Imported excessive {channel}', date=date.min,
+                        is_fixed=True, payment_channel=channel, **instrument,
+                    )
+                self.assertEqual(refused.output, ['WARNING:transactions.ledger_state:'
+                                                  'Ledger synchronization after a commit was refused: projection_limit'])
                 before = self.financial_state()
                 with CaptureQueriesContext(connection) as queries:
                     with self.assertRaises(ProjectionLimitExceeded):

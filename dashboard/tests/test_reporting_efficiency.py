@@ -15,47 +15,68 @@ from banking.services import ConversionContext
 from banking.settlements import save_invoice_payment
 from categories.models import Category
 from dashboard.details import composition
-from dashboard.services import (_expenses_by_category, _transactions, get_account_evolution,
-                                get_dashboard_summary, get_expenses_by_recurrence,
-                                get_instrument_activity, get_ledger_snapshot)
+from dashboard.services import (get_account_evolution, get_dashboard_summary, get_expenses_by_instrument,
+                                get_expenses_by_recurrence, get_income_by_account, get_instrument_activity,
+                                get_ledger_snapshot)
 from dashboard.tests.fixtures import DashboardFixture
+from dashboard.wealth import card_debt, wealth_snapshot
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
+from queries.reader import FinanceReader
+from queries.types import Basis, Breakdown, Period
 from transactions.models import Transaction, TransactionSplit
 from transactions.services import mark_ledger_stale, sync_user_ledger
 from transactions.tests.queries import writes
 
 
 class ReportingEfficiencyTests(DashboardFixture):
-    def test_shared_report_sources_reject_foreign_and_mixed_ownership(self):
+    def test_a_reader_of_another_user_is_refused(self):
         other = get_user_model().objects.create_user('foreign-reporting-owner')
-        own = self.transaction()
-        foreign = Transaction(user=other)
-        for service in (get_account_evolution, get_instrument_activity, get_expenses_by_recurrence, get_dashboard_summary):
-            for sources in ([foreign], [own, foreign]):
-                with self.subTest(service=service.__name__, mixed=len(sources) > 1):
-                    with self.assertRaisesRegex(ValueError, 'exactly one user'):
-                        service(self.user, transactions=sources)
+        self.transaction()
+        foreign = FinanceReader(other)
+        today = date(2026, 9, 15)
+        reads = {
+            'get_account_evolution': lambda reader: get_account_evolution(self.user, reader=reader),
+            'get_instrument_activity': lambda reader: get_instrument_activity(self.user, reader=reader),
+            'get_expenses_by_recurrence': lambda reader: get_expenses_by_recurrence(self.user, reader=reader),
+            'get_expenses_by_instrument': lambda reader: get_expenses_by_instrument(self.user, reader=reader),
+            'get_income_by_account': lambda reader: get_income_by_account(self.user, reader=reader),
+            'get_dashboard_summary': lambda reader: get_dashboard_summary(self.user, reader=reader),
+            'get_ledger_snapshot': lambda reader: get_ledger_snapshot(self.user, today, reader=reader),
+            'composition': lambda reader: composition(
+                self.user, {'scope': 'cashflow', 'series': 'expenses', 'period': '2026-09'}, reader=reader),
+            'card_debt': lambda reader: card_debt(self.user, today, reader=reader),
+            'wealth_snapshot': lambda reader: wealth_snapshot(self.user, today, reader=reader),
+        }
+        for name, read in reads.items():
+            with self.subTest(read=name):
+                with self.assertRaisesRegex(ValueError, 'exactly one user'):
+                    read(foreign)
+        with self.assertRaisesRegex(ValueError, 'exactly one user'):
+            get_dashboard_summary(self.user, conversion=ConversionContext(other, base_currency='BRL'))
 
     def test_reports_share_one_owned_source_read_across_chart_islands(self):
         self.transaction()
         self.client.get(reverse('analytics:index'))
-        # The first page load synchronized, so this one does not. All three
-        # chart islands share one categorized read and apply their own date
-        # scopes.
+        # Page loads never synchronize. All three chart islands share one
+        # categorized read and apply their own date scopes. The read of reward
+        # IOF has a transaction subquery, which is not a source read.
+        def source_reads(captured):
+            return [query for query in captured if 'FROM "transactions_transaction"' in query['sql']
+                    and 'FROM "banking_rewardredemption"' not in query['sql']]
+
         with CaptureQueriesContext(connection) as captured:
             response = self.client.get(reverse('analytics:index'))
-        source_reads = [query for query in captured if 'FROM "transactions_transaction"' in query['sql']]
-        self.assertEqual(len(source_reads), 1)
+        self.assertEqual(len(source_reads(captured)), 1)
         self.assertEqual(response.context['instrument_activity']['expense_total'], Decimal('100'))
         self.assertEqual(writes(captured), [])
-        # On a stale ledger, synchronization adds two reads: one guards
-        # recurrence before SQLite's writer; another reloads sources inside
-        # reconciliation.
+        # On a stale ledger, the read-only occurrence-limit check of
+        # read_ledger_state adds one read of the fixed sources. The page does
+        # not synchronize, so it writes nothing.
         mark_ledger_stale(self.user.pk)
         with CaptureQueriesContext(connection) as captured:
             self.client.get(reverse('analytics:index'))
-        source_reads = [query for query in captured if 'FROM "transactions_transaction"' in query['sql']]
-        self.assertEqual(len(source_reads), 3)
+        self.assertEqual(len(source_reads(captured)), 2)
+        self.assertEqual(writes(captured), [])
 
     def test_summary_preference_queries_do_not_grow_per_event(self):
         UserPreference.for_user(self.user)
@@ -94,9 +115,10 @@ class ReportingEfficiencyTests(DashboardFixture):
         TransactionSplit.objects.create(transaction=item, category=self.category, amount=Decimal('3.33'))
         TransactionSplit.objects.create(transaction=item, category=other, amount=Decimal('6.68'))
         context = ConversionContext(self.user, base_currency='BRL')
-        rows, missing = _expenses_by_category(self.user, _transactions(self.user), 2026, 9, 1, conversion=context)
-        self.assertEqual(missing, [])
-        self.assertEqual(sum((row['total'] for row in rows), Decimal('0')), Decimal('10.01')/Decimal('3'))
+        spent = FinanceReader(self.user, base_currency='BRL').spending(
+            Period.month(2026, 9), Basis.STATEMENT, Breakdown.CATEGORY)
+        self.assertEqual(spent.completeness.missing_currencies, ())
+        self.assertEqual(sum((row.total.amount for row in spent.rows), Decimal('0')), Decimal('10.01')/Decimal('3'))
         counts = (Transaction.objects.count(), BankMovement.objects.count())
         result = composition(self.user, {'scope': 'instruments', 'series': 'expenses', 'period': '2026-09'}, conversion=context)
         self.assertEqual({row['label'] for row in result['rows']}, {self.category.name, other.name})

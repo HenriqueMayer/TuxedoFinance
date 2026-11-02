@@ -9,10 +9,11 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from banking.models import Bank, BankAccount, BankMovement
-from banking.services import get_planning_availability, set_position_planning
 from dashboard.wealth import wealth_snapshot
 from investments.models import Asset, Investment, InvestmentProduct, PositionPlanningSetting
 from investments.positions import get_portfolio_valuation
+from investments.services import set_position_planning
+from queries.availability import get_planning_availability
 
 
 class PositionPlanningTests(TestCase):
@@ -49,7 +50,7 @@ class PositionPlanningTests(TestCase):
     def test_excluded_legacy_deficit_is_never_hidden(self):
         set_position_planning(self.user, self.product.pk, self.asset.pk, False)
         row = {'product': self.product, 'asset': self.asset, 'currency': 'BRL', 'balance': Decimal('-10')}
-        with patch('investments.services.get_monthly_cash_positions', return_value=[row]):
+        with patch('queries.availability.get_monthly_cash_positions', return_value=[row]):
             result = get_planning_availability(self.user)
         self.assertEqual(result['available_total'], Decimal('990'))
         self.assertEqual(result['reserved_total'], Decimal('0'))

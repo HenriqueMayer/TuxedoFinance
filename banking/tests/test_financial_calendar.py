@@ -109,7 +109,11 @@ class FinancialCalendarTests(TestCase):
         with timezone.override('America/Sao_Paulo'):
             self.assertEqual(timezone.localdate(), OCTOBER_18)
             self.assertTrue(self.invoice.is_overdue)
+        # The stored status is a cache and does not decide; a confirmed
+        # payment of the whole statement makes the calculated status Paid.
         self.invoice.status = CardInvoice.Status.PAID
+        self.assertTrue(self.invoice.is_overdue)
+        self.record_payment('100.00', OCTOBER_19)
         self.assertFalse(self.invoice.is_overdue)
 
     def test_full_clean_and_confirmed_save_accept_django_today_when_host_day_lags(self):

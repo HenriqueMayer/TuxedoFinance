@@ -2950,87 +2950,6 @@
     }
   },
   "dashboard.services.instrument_breakdowns": {
-    "get_expenses_by_category_for_instrument": {
-      "account:account_dollar": {
-        "2026-09": {"Software": {"bar_width": 100.0, "share": 100.0, "total": "100.0000000000"}},
-        "2026-10": {"Software": {"bar_width": 100.0, "share": 100.0, "total": "105.0000000000"}},
-        "2026-11": {
-          "Leisure": {"bar_width": 87.8, "share": 87.8, "total": "825.0000000000"},
-          "Software": {"bar_width": 12.2, "share": 12.2, "total": "115.0000000000"}
-        },
-        "2026-12": {"Software": {"bar_width": 100.0, "share": 100.0, "total": "115.0000000000"}}
-      },
-      "account:account_main": {
-        "2026-09": {
-          "Health": {"bar_width": 5.2, "share": 5.2, "total": "99.90"},
-          "Housing": {"bar_width": 92.8, "share": 92.8, "total": "1800.00"},
-          "Leisure": {"bar_width": 2.1, "share": 2.1, "total": "39.90"}
-        },
-        "2026-10": {
-          "Health": {"bar_width": 18.2, "share": 18.2, "total": "410.35"},
-          "Housing": {"bar_width": 80.0, "share": 80.0, "total": "1800.00"},
-          "Leisure": {"bar_width": 1.8, "share": 1.8, "total": "39.90"}
-        },
-        "2026-11": {
-          "Food": {"bar_width": 12.4, "share": 12.4, "total": "300.00"},
-          "Health": {"bar_width": 4.1, "share": 4.1, "total": "99.90"},
-          "Housing": {"bar_width": 74.4, "share": 74.4, "total": "1800.00"},
-          "Leisure": {"bar_width": 1.6, "share": 1.6, "total": "39.90"},
-          "Restaurants": {"bar_width": 5.5, "share": 5.5, "total": "132.10"},
-          "Transport": {"bar_width": 1.9, "share": 1.9, "total": "45.30"}
-        },
-        "2026-12": {
-          "Health": {"bar_width": 5.2, "share": 5.2, "total": "99.90"},
-          "Housing": {"bar_width": 92.8, "share": 92.8, "total": "1800.00"},
-          "Leisure": {"bar_width": 2.1, "share": 2.1, "total": "39.90"}
-        }
-      },
-      "cc:card_early_close": {
-        "2026-09": {
-          "Food": {"bar_width": 59.6, "share": 59.6, "total": "310.00"},
-          "Health": {"bar_width": 28.8, "share": 28.8, "total": "150.00"},
-          "Leisure": {"bar_width": 0.0, "share": 0.0, "total": "-10.00"},
-          "Transport": {"bar_width": 11.5, "share": 11.5, "total": "60.00"}
-        },
-        "2026-10": {
-          "Health": {"bar_width": 65.2, "share": 65.2, "total": "150.00"},
-          "Leisure": {"bar_width": 0.0, "share": 0.0, "total": "-320.00"},
-          "Software": {"bar_width": 8.7, "share": 8.7, "total": "19.90"},
-          "Transport": {"bar_width": 26.1, "share": 26.1, "total": "60.00"}
-        },
-        "2026-11": {
-          "Health": {"bar_width": 16.1, "share": 16.1, "total": "150.00"},
-          "IOF": {"bar_width": 0.4, "share": 0.4, "total": "3.80"},
-          "Leisure": {"bar_width": 74.9, "share": 74.9, "total": "696.67"},
-          "Software": {"bar_width": 2.1, "share": 2.1, "total": "19.90"},
-          "Transport": {"bar_width": 6.4, "share": 6.4, "total": "60.00"}
-        },
-        "2026-12": {
-          "Health": {"bar_width": 16.2, "share": 16.2, "total": "150.00"},
-          "Leisure": {"bar_width": 75.2, "share": 75.2, "total": "696.66"},
-          "Software": {"bar_width": 2.1, "share": 2.1, "total": "19.90"},
-          "Transport": {"bar_width": 6.5, "share": 6.5, "total": "60.00"}
-        }
-      },
-      "cc:card_late_due": {
-        "2026-09": {"Leisure": {"bar_width": 100.0, "share": 100.0, "total": "510.23"}},
-        "2026-10": {"Leisure": {"bar_width": 100.0, "share": 100.0, "total": "330.23"}},
-        "2026-11": {"Leisure": {"bar_width": 69.2, "share": 69.2, "total": "214.73"}, "Restaurants": {"bar_width": 30.8, "share": 30.8, "total": "95.50"}},
-        "2026-12": {"Leisure": {"bar_width": 100.0, "share": 100.0, "total": "430.23"}}
-      },
-      "cc:card_manual": {
-        "2026-09": {"Housing": {"bar_width": 100.0, "share": 100.0, "total": "350.00"}},
-        "2026-10": {"Housing": {"bar_width": 100.0, "share": 100.0, "total": "300.03"}},
-        "2026-11": {"Housing": {"bar_width": 100.0, "share": 100.0, "total": "299.99"}},
-        "2026-12": {"Housing": {"bar_width": 100.0, "share": 100.0, "total": "299.99"}}
-      },
-      "dc:debit_main": {
-        "2026-09": {"Restaurants": {"bar_width": 100.0, "share": 100.0, "total": "25.00"}},
-        "2026-10": {"Health": {"bar_width": 77.9, "share": 77.9, "total": "88.20"}, "Restaurants": {"bar_width": 22.1, "share": 22.1, "total": "25.00"}},
-        "2026-11": {"Restaurants": {"bar_width": 100.0, "share": 100.0, "total": "25.00"}},
-        "2026-12": {"Restaurants": {"bar_width": 100.0, "share": 100.0, "total": "25.00"}}
-      }
-    },
     "get_expenses_by_instrument": {
       "2026-09": {
         "instruments": [
@@ -3138,15 +3057,6 @@
         "shown": 1,
         "total": "25500.00",
         "used": 1
-      }
-    },
-    "get_income_by_category_for_account": {
-      "account:account_dollar": {"2026-09": {}, "2026-10": {}, "2026-11": {}, "2026-12": {}},
-      "account:account_main": {
-        "2026-09": {"Salary": {"bar_width": 92.6, "share": 92.6, "total": "7500.00"}, "Side income": {"bar_width": 7.4, "share": 7.4, "total": "600.00"}},
-        "2026-10": {"Salary": {"bar_width": 92.6, "share": 92.6, "total": "7500.00"}, "Side income": {"bar_width": 7.4, "share": 7.4, "total": "600.00"}},
-        "2026-11": {"Salary": {"bar_width": 80.6, "share": 80.6, "total": "7500.00"}, "Side income": {"bar_width": 19.4, "share": 19.4, "total": "1800.00"}},
-        "2026-12": {"Salary": {"bar_width": 92.6, "share": 92.6, "total": "7500.00"}, "Side income": {"bar_width": 7.4, "share": 7.4, "total": "600.00"}}
       }
     }
   },
@@ -3888,7 +3798,7 @@
       "redemption_account_iof": {"date": "2026-11-04", "iof_amount": "1.90", "iof_instrument": "account_main"},
       "redemption_card_iof": {"date": "2026-10-31", "iof_amount": "3.80", "iof_instrument": "card_early_close"}
     },
-    "sync_horizon": "2027-11-10",
+    "sync_horizon": "2027-11-30",
     "today": "2026-11-10",
     "transactions": {
       "account_fixed_open_day31": {
@@ -8713,12 +8623,12 @@
   },
   "transactions.projection": {
     "occurrence_window": {
-      "account_fixed_open_day31": {"sync_horizon": {"count": 22, "start": "2026-01-01"}, "unbounded": {"count": 95688, "start": "2026-01-01"}},
+      "account_fixed_open_day31": {"sync_horizon": {"count": 23, "start": "2026-01-01"}, "unbounded": {"count": 95688, "start": "2026-01-01"}},
       "account_fixed_until_day29": {"sync_horizon": {"count": 10, "start": "2026-03-01"}, "unbounded": {"count": 10, "start": "2026-03-01"}},
-      "account_income_fixed_day30": {"sync_horizon": {"count": 22, "start": "2026-01-01"}, "unbounded": {"count": 95688, "start": "2026-01-01"}},
+      "account_income_fixed_day30": {"sync_horizon": {"count": 23, "start": "2026-01-01"}, "unbounded": {"count": 95688, "start": "2026-01-01"}},
       "account_single_day31": {"sync_horizon": {"count": 1, "start": "2026-10-01"}, "unbounded": {"count": 1, "start": "2026-10-01"}},
       "account_single_split": {"sync_horizon": {"count": 1, "start": "2026-11-01"}, "unbounded": {"count": 1, "start": "2026-11-01"}},
-      "debit_fixed_february": {"sync_horizon": {"count": 21, "start": "2026-02-01"}, "unbounded": {"count": 95687, "start": "2026-02-01"}},
+      "debit_fixed_february": {"sync_horizon": {"count": 22, "start": "2026-02-01"}, "unbounded": {"count": 95687, "start": "2026-02-01"}},
       "debit_single_day29": {"sync_horizon": {"count": 1, "start": "2026-10-01"}, "unbounded": {"count": 1, "start": "2026-10-01"}},
       "early_fixed_split": {"sync_horizon": {"count": 14, "start": "2026-10-01"}, "unbounded": {"count": 95679, "start": "2026-10-01"}},
       "early_fixed_until": {"sync_horizon": {"count": 12, "start": "2026-01-01"}, "unbounded": {"count": 12, "start": "2026-01-01"}},
@@ -8744,10 +8654,10 @@
       "pix_single_income_future": {"sync_horizon": {"count": 1, "start": "2026-11-01"}, "unbounded": {"count": 1, "start": "2026-11-01"}},
       "redemption_account_iof.iof_transaction": {"sync_horizon": {"count": 1, "start": "2026-11-01"}, "unbounded": {"count": 1, "start": "2026-11-01"}},
       "redemption_card_iof.iof_transaction": {"sync_horizon": {"count": 1, "start": "2026-11-01"}, "unbounded": {"count": 1, "start": "2026-11-01"}},
-      "usd_fixed_day31": {"sync_horizon": {"count": 15, "start": "2026-08-01"}, "unbounded": {"count": 95681, "start": "2026-08-01"}},
+      "usd_fixed_day31": {"sync_horizon": {"count": 16, "start": "2026-08-01"}, "unbounded": {"count": 95681, "start": "2026-08-01"}},
       "usd_single_current_month": {"sync_horizon": {"count": 1, "start": "2026-11-01"}, "unbounded": {"count": 1, "start": "2026-11-01"}}
     },
-    "projection_horizon": {"2026-01-31+1": "2026-02-28", "2026-03-31+11": "2027-02-28", "today+0": "2026-11-10", "today+12": "2027-11-10"}
+    "projection_horizon": {"2026-01-31+1": "2026-02-28", "2026-03-31+11": "2027-02-28", "today+0": "2026-11-30", "today+12": "2027-11-30"}
   },
   "transactions.projection_plan.build_projection_plan": {
     "cutoff": "2026-10-15",
@@ -10898,6 +10808,14 @@
         "invoice": null,
         "kind": "EXPENSE"
       },
+      "transaction:account_fixed_open_day31:2027-11": {
+        "account": "account_main",
+        "amount": "1800.00",
+        "direction": "DEBIT",
+        "effective_date": "2027-11-30",
+        "invoice": null,
+        "kind": "EXPENSE"
+      },
       "transaction:account_fixed_until_day29:2026-03": {
         "account": "account_main",
         "amount": "99.90",
@@ -11154,6 +11072,14 @@
         "invoice": null,
         "kind": "INCOME"
       },
+      "transaction:account_income_fixed_day30:2027-11": {
+        "account": "account_main",
+        "amount": "7500.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-11-30",
+        "invoice": null,
+        "kind": "INCOME"
+      },
       "transaction:account_single_day31:2026-10": {
         "account": "account_main",
         "amount": "310.45",
@@ -11335,6 +11261,14 @@
         "amount": "25.00",
         "direction": "DEBIT",
         "effective_date": "2027-10-28",
+        "invoice": null,
+        "kind": "EXPENSE"
+      },
+      "transaction:debit_fixed_february:2027-11": {
+        "account": "account_main",
+        "amount": "25.00",
+        "direction": "DEBIT",
+        "effective_date": "2027-11-28",
         "invoice": null,
         "kind": "EXPENSE"
       },
@@ -11591,6 +11525,14 @@
         "amount": "20.00",
         "direction": "DEBIT",
         "effective_date": "2027-10-31",
+        "invoice": null,
+        "kind": "EXPENSE"
+      },
+      "transaction:usd_fixed_day31:2027-11": {
+        "account": "account_dollar",
+        "amount": "20.00",
+        "direction": "DEBIT",
+        "effective_date": "2027-11-30",
         "invoice": null,
         "kind": "EXPENSE"
       },

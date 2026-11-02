@@ -8,6 +8,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from categories.hierarchy import category_family
 from core.currencies import CURRENCIES
 
 ZERO = Decimal('0.00')
@@ -52,7 +53,6 @@ class CategoryBudget(OwnedPlan):
             elif self.month:
                 # Ancestors and descendants cover the same expenses; reject
                 # overlapping limits even when the categories are several levels apart.
-                from planning.services import category_family
                 overlapping = category_family(self.user, self.category_id)
                 if CategoryBudget.objects.filter(
                     user_id=self.user_id, month=self.month, currency=self.currency,

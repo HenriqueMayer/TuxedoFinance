@@ -51,12 +51,23 @@ async function setup(page, info, withExpense = false) {
 }
 
 async function assertState(page, values, enhanced = true) {
-    await expect(page).toHaveURL(url => Object.entries(values).every(([key, value]) => url.searchParams.get(key) === value));
+    // The spending basis is part of the state: absent means the payment default.
+    const {basis = null, ...cursors} = values;
+    await expect(page).toHaveURL(url => Object.entries(cursors).every(([key, value]) => url.searchParams.get(key) === value)
+        && url.searchParams.get('basis') === basis);
     // Native document navigation has no HTMX initialization or animation-frame
     // callbacks when JavaScript is disabled; inspect the complete GET directly.
     if (enhanced) {
+        await expect(page.locator('#finance-analytics-results')).not.toHaveAttribute('aria-busy', 'true');
         await settledIsland(page);
         await settledIsland(page, '#reports-charts');
+    }
+    await expect(page.locator(`#analytics-basis-${basis || 'payment'}`)).toBeChecked();
+    // The live basis form carries the island cursors of the committed location.
+    for (const [key, value] of Object.entries(cursors)) {
+        const field = page.locator(`#analytics-basis input[data-analytics-cursor][name="${key}"]`);
+        await expect(field).toHaveValue(value);
+        await expect(field).toBeEnabled();
     }
     await expect(page.locator('#selected-period-heading')).toHaveText(monthLabel(values.month));
     await expect(page.locator('#instrument-window')).toHaveText(monthLabel(values.instrument_month));
@@ -94,6 +105,13 @@ for (const theme of ['light', 'dark']) {
         await assertState(page, {...state, month: month(-1)});
         await page.goForward();
         await assertState(page, state);
+        // A live basis change keeps every island cursor; later island links
+        // keep the basis.
+        await page.locator('#analytics-basis-payment').focus();
+        await page.keyboard.press('ArrowRight');
+        state.basis = 'statement';
+        await assertState(page, state);
+        await expect(page.locator('#analytics-basis-statement')).toBeFocused();
         // Reverse the order: a reports refresh must be retained by the next
         // monthly response too, without relying on a complete page replacement.
         await page.locator('#report-balance-previous').press('Enter');
@@ -102,6 +120,12 @@ for (const theme of ['light', 'dark']) {
         await page.locator('#analytics-month-next').press('Enter');
         state.month = month(-1);
         await assertState(page, state);
+        await page.goBack();
+        await assertState(page, {...state, month: month(-2)});
+        await page.goBack();
+        await assertState(page, {...state, month: month(-2), charts_offset: '-1'});
+        await page.goBack();
+        await assertState(page, {...state, month: month(-2), charts_offset: '-1', basis: null});
     });
 }
 

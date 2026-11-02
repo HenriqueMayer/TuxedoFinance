@@ -10,16 +10,15 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from accounts.demo_data import _month, seed_demo_profile
+from demo.profile import _month, seed_demo_profile
 from accounts.models import UserPreference
 from banking.models import Bank, BankAccount, BankMovement, BankTransfer, CardInvoice, CreditCard, DebitCard, ExchangeRate, InvoicePayment, LoyaltyEntry, LoyaltyProgram, RewardRedemption
-from banking.services import get_planning_availability
 from categories.models import Category
 from categories.signals import DEFAULT_CATEGORY_NAMES
 from core import clock
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings
-from planning.services import reserved_by_source
+from queries.availability import get_planning_availability, reserved_by_source
 from sandbox.models import ScenarioDraft
 from transactions.models import Transaction
 from accounts.tests.snapshots import record_snapshot
@@ -110,7 +109,7 @@ class InsertDemoCommandTests(TestCase):
     def test_late_failure_rolls_back_the_entire_profile(self):
         before = record_snapshot()
         with patch(
-            'accounts.demo_data.seed_investments_and_drafts',
+            'demo.profile.seed_investments_and_drafts',
             side_effect=RuntimeError('forced late failure'),
         ):
             with self.assertRaisesRegex((RuntimeError, CommandError), 'forced late failure'):
@@ -153,7 +152,7 @@ class InsertDemoCommandTests(TestCase):
         # depend on the configured default.
         with self.settings(TIME_ZONE='America/Sao_Paulo'), \
                 patch('django.utils.timezone.now', return_value=instant), \
-                patch('accounts.demo_data.date', NextDayHostDate):
+                patch('demo.profile.date', NextDayHostDate):
             self.assertEqual(clock.today(), date(2026, 10, 21))
             self.assertEqual(NextDayHostDate.today(), date(2026, 10, 22))
             # December's demo would confirm its October 22 payment if it used

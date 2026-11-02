@@ -34,10 +34,10 @@ variable below, the test only reads that file.
 
 Sections added by package 1.1a (paths that phase 0 did not characterize):
 
-- ``dashboard.services.legacy_reward_iof``: the branch of
-  ``_banking_expenses_for_month`` for redemptions with IOF and without the
-  generated IOF transaction, also through ``_monthly_totals``,
-  ``get_dashboard_summary`` (Home) and the cash-flow chart composition.
+- ``dashboard.services.legacy_reward_iof``: the bank-cost branch for
+  redemptions with IOF and without the generated IOF transaction, also
+  through the monthly totals, ``get_dashboard_summary`` (Home) and the
+  cash-flow chart composition.
 - ``sandbox.cash_flow.legacy_reward_iof``: the same state in
   ``capture_snapshot``, which adds an unsaved card transaction for each card
   IOF, and a stored round trip through ``sandbox.cash_captures``.
@@ -49,8 +49,9 @@ Sections added by package 1.1a (paths that phase 0 did not characterize):
 - ``banking.views.workspace.BankDetailView``: the statement month and due
   date that the bank page calculates for each card-funded IOF.
 - ``dashboard.services.instrument_breakdowns``: ``get_expenses_by_instrument``
-  and ``get_income_by_account`` (``_instrument_breakdown``), and
-  ``_categories_for_instrument`` through its two public functions.
+  and ``get_income_by_account``. Package 2.2 removed the two category
+  subsections of this section with their functions, which had no product
+  caller.
 - ``bank_transfers``: bank transfers where expansion sites read them:
   stored movements after synchronization, the Home summary and account
   evolution balances, the ledger chart composition, wealth and the cash
@@ -70,6 +71,13 @@ Limits of these sections:
   search, the page split of the list and POST requests are not recorded.
 - Transfers are between bank accounts only. No transfer involves the main
   owner, a card, an investment or a cash pot.
+
+Since package 2.2 the per-month sections of ``dashboard.services`` and of
+``dashboard.services.legacy_reward_iof`` (``transaction_occurrence_date``,
+``monthly_totals``, ``expenses_by_category`` and
+``banking_expenses_for_month``) read a statement-basis
+``queries.reader.FinanceReader``. They keep the names of the dashboard
+helpers that they replace, and their values did not change.
 
 To record a reviewed, intended change, run
 ``manage.py test transactions.tests.test_schedule_characterization`` inside the
@@ -125,6 +133,10 @@ from dashboard import services as dashboard_services
 from dashboard.details import composition
 from dashboard.wealth import wealth_snapshot
 from planning import services as planning_services
+from queries.forecast import investment_flows
+from queries.reader import FinanceReader
+from queries.spending import bank_cost_sources, bank_costs, month_flows
+from queries.types import Basis, Breakdown, Period
 from planning.models import CategoryBudget
 from sandbox.cash_captures import load_capture, store_capture
 from sandbox.cash_flow import capture_snapshot
@@ -959,44 +971,65 @@ class Characterization:
         return {row['name']: {'bar_width': row['bar_width'], 'share': row['share'], 'total': row['total']}
                 for row in rows}
 
+    def occurrence_dates(self, reader):
+        """Return the economic date of each report item in each month of the window with an amount."""
+        sources = reader.report_sources
+        found = sources.occurrences(MONTHS, Basis.STATEMENT)
+        return {
+            self.source_label(item): {
+                _month_key(month): entry[0].economic_date
+                for month, entry in (found[position][1].items() if position in found else ())
+            }
+            for position, item in enumerate(sources.items)
+        }
+
+    def month_totals(self, reader, month, through=None):
+        """Return the flows of one month on the statement basis, with the keys of the old ``_monthly_totals``."""
+        flows = month_flows(reader, month, Basis.STATEMENT, through=through)
+        missing = set(flows.missing)
+        investments, withdrawals = investment_flows(reader, (month,), missing, through=through)
+        income, expenses = flows.income.amount, flows.expenses.amount
+        return {
+            'income': income, 'expenses': expenses, 'investments': investments, 'withdrawals': withdrawals,
+            'balance': income + withdrawals - expenses - investments, 'missing_currencies': sorted(missing),
+        }
+
+    def month_bank_costs(self, reader, month, through=None):
+        """Return the points purchases and legacy IOF of one month, with their sources."""
+        missing = set()
+        total = bank_costs(reader, month, Basis.STATEMENT, missing, through=through)
+        models = {'loyaltyentry': LoyaltyEntry, 'rewardredemption': RewardRedemption}
+        found = bank_cost_sources(reader, month, Basis.STATEMENT, set(), through=through)
+        return {
+            'missing_currencies': sorted(missing), 'total': total,
+            'sources': {self.labels(models[cost.model], cost.record_id): cost.value.amount for cost in found},
+        }
+
     def dashboard(self):
-        # Private helpers are read directly for every month of the window: the
-        # public summary covers only its selected month and six outlook months.
+        # The reads of every month of the window: the public summary covers
+        # only its selected month and six outlook months. Since package 2.2
+        # these sections read a statement-basis FinanceReader; their keys keep
+        # the names of the dashboard helpers that they replace.
         owner = self.owner
-        sources = dashboard_services._transactions(owner)
-        occurrence_dates = {}
-        for item in sources:
-            dates = {}
-            for month in MONTHS:
-                value = dashboard_services._transaction_occurrence_date(item, month.year, month.month)
-                if value is not None:
-                    dates[_month_key(month)] = value
-            occurrence_dates[self.source_label(item)] = dates
-        totals, categories, bank_costs = {}, {}, {}
+        reader = FinanceReader(owner)
+        totals, categories, costs = {}, {}, {}
         for month in MONTHS:
             cutoff = min(_month_end(month), TODAY) if month <= TODAY else None
             totals[_month_key(month)] = {
-                'full_month': dashboard_services._monthly_totals(owner, sources, month.year, month.month),
-                'through_cutoff': None if cutoff is None else dashboard_services._monthly_totals(
-                    owner, sources, month.year, month.month, cutoff=cutoff),
+                'full_month': self.month_totals(reader, month),
+                'through_cutoff': None if cutoff is None else self.month_totals(reader, month, cutoff),
             }
-            rows, missing = dashboard_services._expenses_by_category(
-                owner, sources, month.year, month.month, 1, limit=None)
+            spent = reader.spending(Period((month,)), Basis.STATEMENT, Breakdown.CATEGORY)
             categories[_month_key(month)] = {
-                'missing_currencies': missing, 'totals': {row['name']: row['total'] for row in rows},
+                'missing_currencies': list(spent.completeness.missing_currencies),
+                'totals': {str(row.label): row.total.amount for row in spent.rows},
             }
-            found = []
-            total, missing = dashboard_services._banking_expenses_for_month(
-                owner, month.year, month.month, sources=found)
-            bank_costs[_month_key(month)] = {
-                'missing_currencies': missing, 'total': total,
-                'sources': {self.labels.of(item): value for item, value in found},
-            }
+            costs[_month_key(month)] = self.month_bank_costs(reader, month)
         return {
-            'transaction_occurrence_date': occurrence_dates,
+            'transaction_occurrence_date': self.occurrence_dates(reader),
             'monthly_totals': totals,
             'expenses_by_category': categories,
-            'banking_expenses_for_month': bank_costs,
+            'banking_expenses_for_month': costs,
             'get_dashboard_summary': {
                 _month_key(month): self.summary(
                     dashboard_services.get_dashboard_summary(owner, month.year, month.month))
@@ -1018,6 +1051,11 @@ class Characterization:
             for month in SUMMARY_MONTHS
         }
 
+    def invoice_label(self, invoice):
+        # Since package 2.2 the summary rows are light invoice rows, not
+        # CardInvoice instances, so Labels.of cannot read their model.
+        return None if invoice is None else self.labels(CardInvoice, invoice.pk)
+
     def summary(self, result):
         flows = ('full_month', 'through_cutoff', 'remaining')
         return {
@@ -1025,7 +1063,7 @@ class Characterization:
                 self.labels.of(row['account']): {
                     'converted_balance': row['converted_balance'],
                     'invoice_obligations': {
-                        self.labels.of(item['invoice']): item['native_amount'] for item in row['invoice_obligations']
+                        self.invoice_label(item['invoice']): item['native_amount'] for item in row['invoice_obligations']
                     },
                     'native_balance': row['native_balance'],
                     'recorded_native_balance': row['recorded_native_balance'],
@@ -1041,8 +1079,8 @@ class Characterization:
             'expense_category_positive_total': result['expense_category_positive_total'],
             'expense_category_total': result['expense_category_total'],
             'missing_currencies': result['missing_currencies'],
-            'next_invoice': self.labels.of(result['next_invoice']),
-            'open_invoices': [self.labels.of(invoice) for invoice in result['open_invoices']],
+            'next_invoice': self.invoice_label(result['next_invoice']),
+            'open_invoices': [self.invoice_label(invoice) for invoice in result['open_invoices']],
             'outlook': {
                 _month_key(row['date']): {
                     field: row[field] for field in (
@@ -1333,10 +1371,11 @@ class Characterization:
 
     def legacy_iof_dashboard(self):
         # The legacy owner has no transaction and no points purchase, so every
-        # expense below comes from the legacy branch of _banking_expenses_for_month.
+        # expense below comes from the legacy IOF branch of the bank costs
+        # (queries.spending.bank_costs).
         owner = self.legacy_owner
         self.require_legacy_iof_state()
-        sources = dashboard_services._transactions(owner)
+        reader = FinanceReader(owner)
         months = {}
         for month in MONTHS:
             cutoff = min(_month_end(month), TODAY) if month <= TODAY else None
@@ -1345,16 +1384,9 @@ class Characterization:
                 if name == 'through_cutoff' and cutoff is None:
                     row[name] = None
                     continue
-                found = []
-                total, missing = dashboard_services._banking_expenses_for_month(
-                    owner, month.year, month.month, cutoff=limit, sources=found)
                 row[name] = {
-                    'banking_expenses_for_month': {
-                        'missing_currencies': missing, 'total': total,
-                        'sources': {self.labels.of(item): value for item, value in found},
-                    },
-                    'monthly_totals': dashboard_services._monthly_totals(
-                        owner, sources, month.year, month.month, cutoff=limit),
+                    'banking_expenses_for_month': self.month_bank_costs(reader, month, limit),
+                    'monthly_totals': self.month_totals(reader, month, limit),
                 }
             months[_month_key(month)] = row
         queries = {
@@ -1484,13 +1516,6 @@ class Characterization:
 
     def instrument_breakdowns(self):
         owner = self.owner
-        accounts = [f'account:{pk}' for pk in BankAccount.objects.filter(user=owner).order_by('pk')
-                    .values_list('pk', flat=True)]
-        instruments = accounts + [
-            f'{prefix}:{pk}'
-            for prefix, model in (('dc', DebitCard), ('cc', CreditCard))
-            for pk in model.objects.filter(user=owner).order_by('pk').values_list('pk', flat=True)
-        ]
         periods = [(month.year, month.month) for month in REPORT_MONTHS]
 
         def breakdown(result):
@@ -1510,21 +1535,9 @@ class Characterization:
                 'trailing_3_months': breakdown(read(owner, months=3)),
             }
 
-        def categories(read, keys):
-            return {
-                self.labels.key(key): {
-                    f'{year}-{month:02d}': self.category_rows(read(owner, key, year, month)) for year, month in periods
-                }
-                for key in keys
-            }
-
         return {
             'get_expenses_by_instrument': reports(dashboard_services.get_expenses_by_instrument),
             'get_income_by_account': reports(dashboard_services.get_income_by_account),
-            'get_expenses_by_category_for_instrument': categories(
-                dashboard_services.get_expenses_by_category_for_instrument, instruments),
-            'get_income_by_category_for_account': categories(
-                dashboard_services.get_income_by_category_for_account, accounts),
         }
 
     def transfers(self):

@@ -3,7 +3,8 @@
 This app owns the cash-planning interface, operational category budgets,
 financial goals, reservations and deterministic local review signals. The
 cash engine and private draft model live in `sandbox`; hypothetical plans do
-not become real budgets or ledger postings. Current product metadata is 1.0.0;
+not become real budgets or ledger postings. Package 4.2 of the 2.0.0 plan
+moves the cash engine (`sandbox/cash_flow.py`) to the planning layer (R7). Current product metadata is 1.0.0;
 this working-tree evolution is unreleased.
 
 ## Cash planning
@@ -121,6 +122,10 @@ The category includes its descendants. Overlapping ancestor/descendant budgets
 in the same month and currency are rejected, as is a duplicate category limit.
 Category type/hierarchy edits are also rejected if they invalidate saved limits
 or introduce overlapping covered branches.
+Both checks read the category tree through `categories.hierarchy`
+(`category_family` and `descendants`), so `planning.models` imports no planning
+service and stays in layer 5 of the
+[target layers](../v2/architecture.md#target-layers).
 Copy previous month adds compatible missing limits without overwriting the
 destination month's existing settings.
 
@@ -157,9 +162,9 @@ with row-lock support; SQLite still serializes writers. Goal currency is a
 reporting denomination, not a currency conversion or transfer of the source.
 
 An allocation is an earmark: it creates no movement, deposit, expense or new
-asset. Banking availability sets aside the greater of an account's manual
-reserve and its active named reservations, rather than adding both claims of
-the same money. Cash-pot reservations reduce planning availability in their
+asset. Planning availability (`queries.availability`) sets aside the greater
+of an account's manual reserve and its active named reservations
+(`reserved_by_source`), rather than adding both claims of the same money. Cash-pot reservations reduce planning availability in their
 own currency. Neither reservation reduces net worth.
 
 `goal_progress(user, *, as_of=None, include_archived=False)` separates declared
@@ -314,7 +319,7 @@ budget editors carry a validated local origin through Save/Cancel and errors.
 
 ## Daily monthly workspace
 
-`monthly_outlook(user, month)` separates recorded available cash at the cutoff
+`monthly_outlook(user, month, covered_through=None)` separates recorded available cash at the cutoff
 (minimum of today and month end) from projected month-end available cash. It
 reuses synchronized bank movements and the existing manual-invoice obligation
 calculation; unpaid manual invoices are forecast evidence, never fabricated bank
@@ -328,7 +333,15 @@ zero openings and operations in another product do not create a false warning.
 
 Projections cover the current month and the next eleven months, matching the
 ledger horizon. Later months still support category limits but show no cash
-forecast. Past months show recorded end balances. Availability/reservation flags
+forecast. The projection reads the stored derived rows, and a page load does
+not synchronize them, so a month also needs complete rows:
+`last_forecast_month(covered_through, today)` stops the projection at the last
+month that the recorded horizon covers ([horizon](transactions.md#horizon)).
+When the recorded horizon ends before the window, Budgets name the last month
+with a projection and say that the next saved change or login extends it. This
+happens only in a session longer than a month without writes, or after a
+refused synchronization. Budgets
+read the ledger state with `read_ledger_state`; the page never writes. Past months show recorded end balances. Availability/reservation flags
 and goal definitions are current settings, not an immutable history of past edits.
 Budget spending follows invoice reference months while cash follows payments;
 these are separate comparisons and budgets are not deducted as reservations.

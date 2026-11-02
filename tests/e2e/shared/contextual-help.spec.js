@@ -127,8 +127,9 @@ for (const dark of [false, true]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
         await openAnalyses(page);
         const flow = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Monthly flow', exact: true }) });
+        // The closed chart-data table repeats these labels; check the legend.
         for (const label of ['Deposits', 'Yields', 'Withdrawals']) {
-            await expect(flow.getByText(label, { exact: true })).toBeVisible();
+            await expect(flow.getByRole('list').getByText(label, { exact: true })).toBeVisible();
         }
         await page.getByRole('button', { name: 'Explain Investment evolution', exact: true }).press('Enter');
         const mobileBox = await page.locator('#investment-evolution-help').boundingBox();
@@ -148,7 +149,7 @@ test('contextual help remains available without JavaScript and on touch', async 
     try {
         const offline = await native.newPage();
         for (const [path, label, text] of [
-            ['/dashboard/', 'Month performance', 'available cash changes'],
+            ['/dashboard/', 'Month performance', 'a card purchase counts in the month its invoice is due'],
             ['/analytics/', 'Balance evolution', 'close of each month'],
             ['/analytics/', 'Income and expenses by account or card', 'release Ctrl to scroll the panel'],
             ['/analytics/investments/', 'Investment evolution', 'latest price observed by that date'],

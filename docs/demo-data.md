@@ -4,6 +4,7 @@
 presentations and exploration. Run it explicitly against the installation where
 you want the records. Setup, migrations, server startup and ordinary signup do
 not run it. The generator does not read or copy another user's financial records.
+The [`demo` app](apps/demo.md) owns the command and its generator.
 
 The command is available starting with v0.9.0 in source checkouts and published
 Docker images. For a Docker installation, run from its existing installation

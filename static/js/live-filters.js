@@ -132,6 +132,12 @@
         const results = document.getElementById(form.dataset.liveResults);
         if (!results) return;
         results.setAttribute('aria-busy', 'true');
+        // Workspace helpers with their own requests on the same results (such
+        // as Analytics islands) pause until the settled event of this request.
+        // A request that a newer request or typing cancels sends no settled
+        // event, so only forms without text search use these two events.
+        document.dispatchEvent(new CustomEvent('tuxedo:live-filters-request', {detail: {form, url, mode}}));
+        let ok = false;
         try {
             const response = await fetch(url.href, {
                 signal: state.controller.signal,
@@ -197,6 +203,7 @@
                 (replacement || form.querySelector('[data-live-search]'))?.focus({preventScroll: true});
             }
             window.scrollTo({top, left, behavior: 'instant'});
+            ok = true;
             document.dispatchEvent(new CustomEvent('tuxedo:live-filters-updated', {
                 detail: {form, url: finalUrl, results: document.getElementById(results.id), mode},
             }));
@@ -208,7 +215,10 @@
                 state.failed = true;
             }
         } finally {
-            if (generation === state.generation) document.getElementById(results.id)?.removeAttribute('aria-busy');
+            if (generation === state.generation) {
+                document.getElementById(results.id)?.removeAttribute('aria-busy');
+                document.dispatchEvent(new CustomEvent('tuxedo:live-filters-settled', {detail: {form, ok}}));
+            }
         }
     }
     function initialize(root = document) {

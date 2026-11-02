@@ -13,9 +13,9 @@ is expressed through owned banking accounts, cards, invoices, and movements.
 - Selection of PIX, debit card, credit card, or direct account as the settlement
   path. Own transfers are recorded separately in Banking.
 - Atomic synchronization of derived `BankMovement` and `CardInvoice` rows
-  through this app's `sync_user_ledger` service, and the
-  [synchronization state](#synchronization-state) that lets page loads
-  synchronize at most once each financial day.
+  through this app's `sync_user_ledger` service, the
+  [synchronization state](#synchronization-state), and the
+  [triggers](#triggers) that keep the rows current without page loads.
 
 `INVESTMENT` is removed from `TransactionType`. Investment deposits and
 withdrawals belong to the investments workflow and create banking movements
@@ -32,11 +32,13 @@ The month-filter helpers belong to `views.consultation`; tests should import
 them there rather than depending on incidental exports. `schedule.py` is the
 [occurrence engine](#occurrence-engine): the schedule rules, occurrence
 windows and statement totals, without database access. `projection.py` adds
-the synchronization horizon of the financial day and the translated
+the synchronization horizon, the forward limit of pages and the translated
 occurrence limit; `projection_plan.py` builds the ledger targets from engine
 occurrences. `services.py` retains the financial ledger synchronization
-boundary and its daily check.
-`ledger_state.py` marks the ledger stale when a ledger input changes, and
+boundary, the current-state check of the triggers and the read-only check of
+page loads.
+`ledger_state.py` marks the ledger stale when a ledger input changes and
+holds the synchronization triggers, and
 `management/commands/reconcile_ledger.py` repairs derived rows after changes
 that send no signal. `middleware.py` recovers refused projections through the
 authorized transaction list.
@@ -168,8 +170,9 @@ Synchronization derives recurrence and installment amounts from the original
 transaction without inserting recurrence or installment `Transaction` rows.
 An older positive IOF source missing its expense is materialized once before
 synchronization; the migration already backfills existing redemptions. It creates or updates
-movements and invoices through a projection horizon, normally twelve months
-beyond today. Future-effective rows may exist in the database, but balance
+movements and invoices through a projection horizon, normally the last day of
+the month twelve months after the synchronization date
+([horizon](#horizon)). Future-effective rows may exist in the database, but balance
 queries exclude them until their effective date. See
 [request-time synchronization](../architecture.md#request-time-synchronization).
 
@@ -196,8 +199,8 @@ its atomic block and after the derived rows:
 - A synchronization as of today (`core.clock.today()`) sets `synced_on` to
   today.
 - A synchronization as of another date, for example demo seeding with
-  `--as-of`, sets `synced_on` to null. The next page load then synchronizes as
-  of today.
+  `--as-of`, sets `synced_on` to null. The next [trigger](#triggers) then
+  synchronizes as of today.
 - The row is written only when its values change, so a repeated synchronization
   still issues no write.
 
@@ -210,41 +213,115 @@ unchanged inputs, for example a new due-date, settlement or label rule. The
 characterization snapshot
 (`transactions/tests/test_schedule_characterization.py`) shows such a change
 as a difference in the derived rows. After the deployment, each state recorded
-by the earlier rules is not current, so the next page load of each user
-synchronizes once. Without the increase, a user who loaded a page earlier that
-day keeps the earlier derived rows until the next financial day or the next
-input change.
+by other rules is outdated: `migrate` synchronizes each such user once
+([triggers](#triggers)). Version 2 (release 2.0.0) ends the
+[horizon](#horizon) on the last day of its month.
+
+### Horizon
+
+`projection_horizon(reference, months=12)` returns the last day of the month
+`months` after the month of `reference`. For example, 2026-11-02 gives
+2027-11-30, and 2026-01-31 with one month gives 2026-02-28. Synchronization
+projects through this date and the [occurrence limit](#recurrence-projection-and-recovery)
+counts through it. Card statements are in the window through the horizon
+month, so a month-end horizon changes only the non-card occurrences of that
+month. The horizon changes once each month, not each day.
+
+Pages forecast at most through the current month plus eleven months. They read
+stored rows, so a month also needs complete rows: its last day must be on or
+before the recorded `horizon_end`. `last_forecast_month(covered_through, today)`
+returns the earlier of these two months; `covered_through` comes from
+`read_ledger_state` (see [page loads](#page-loads)). A user who saves a change
+or signs in at least once a month always has the full window. Budgets
+([planning](planning.md#daily-monthly-workspace)), Home and Analytics
+([dashboard](dashboard.md#reports)) apply this limit.
 
 ### Page loads
 
-The views that synchronized on every GET now call
-`transactions.services.ensure_ledger_current(user)` for GET and HEAD: Home,
-Analytics with its HTMX parts, wealth, the bank list and bank detail, both
-invoice lists, invoice detail and Budgets. The function reads the state with
-one SELECT. It calls `sync_user_ledger(user)` only when one of these is true:
+Every page that reads derived rows calls
+`transactions.services.read_ledger_state(user)` for GET and HEAD: the bank
+list and bank detail, both invoice lists, invoice detail, Budgets, Home,
+Analytics with its HTMX parts and wealth. It reads the state with one SELECT
+and never writes. It returns a `LedgerReadState`:
+
+- `covered_through` is the recorded `horizon_end` when the state has the
+  current `LEDGER_RULES_VERSION`, otherwise None (no known limit);
+- `stale` is true when the state row is missing, `synced_on` is null or
+  `rules_version` is not current.
+
+When the state is stale, the function also runs the read-only occurrence-limit
+check of `sync_user_ledger`. A source that the next synchronization would
+refuse raises `ProjectionLimitExceeded`, and the page redirects to the
+[recovery list](#recurrence-projection-and-recovery). A stale ledger is not
+synchronized by a page load: the page shows the stored rows, and the
+[triggers](#triggers) synchronize. The invoice status and outstanding amounts
+that depend on the date are calculated when the page is read
+([invoice state](banking.md#invoice-state)), so a later day needs no write.
+
+Other request methods of these views, for example the payment POST of invoice
+detail and the POST of Budgets or wealth, keep the full synchronization. Write
+views keep their explicit `sync_user_ledger` calls. The
+[GET-write audit](../../core/tests/test_get_writes.py) checks GET and HEAD
+after an ORM change, and GET on a later day in a later month and with outdated
+rules: only the private cash-plan captures of the Plan area write.
+
+### Triggers
+
+`transactions.ledger_state` synchronizes the ledger at these events. The
+commit and sign-in triggers call `transactions.services.ensure_ledger_current(user)`.
+It reads the state with one SELECT and calls `sync_user_ledger(user)` only
+when one of these is true:
 
 - the state row is missing;
-- `synced_on` is not today in the financial time zone;
+- `synced_on` is null (the ledger is stale);
 - `rules_version` is not the current `LEDGER_RULES_VERSION`;
 - `horizon_end` is before `projection_horizon(today)`.
 
-A current ledger therefore costs one SELECT and no write. The first page load
-of a financial day still synchronizes once, because invoice states and the
-projection horizon depend on the date. Other request methods of these views,
-for example the payment POST of invoice detail, keep the full synchronization.
-Write views keep their explicit `sync_user_ledger` calls. The
-[GET-write audit](../../core/tests/test_get_writes.py) checks both the same-day
-and the later-day behavior.
+The day of `synced_on` is not a condition. No stored value that a page reads
+depends on it, and the horizon ends on a month end, so a ledger whose inputs do
+not change needs one synchronization each month, at the first write or sign-in
+of that month. The `migrate` trigger calls `sync_user_ledger`, because a state
+with another rules version is never current.
+
+- **After the commit of a ledger-input change.** The receivers of
+  [invalidation](#invalidation) register `synchronize_after_commit` with
+  `transaction.on_commit(..., robust=True)`. When a view synchronized
+  explicitly, the callback finds the ledger current and costs one SELECT. A
+  shell, script or admin save is synchronized this way. In autocommit mode,
+  for example a script without `transaction.atomic`, Django runs the callback
+  at once, so each watched save synchronizes. `TestCase` does not run
+  on-commit callbacks; tests synchronize their fixtures explicitly or use
+  `captureOnCommitCallbacks(execute=True)`.
+- **At sign-in** (`user_logged_in`). Django sessions last two weeks by
+  default (`SESSION_COOKIE_AGE`), so each active user signs in at least that
+  often. `Client.force_login` in tests sends this signal too.
+- **After `migrate`** (`post_migrate`). The receiver calls `sync_user_ledger`,
+  in user order, for each user whose state has another `rules_version`, older
+  or newer.
+  A missing state is not selected; the first write or sign-in synchronizes
+  it. The receiver does nothing for `flush` (no migration plan), for another
+  database, before the state table exists and while migrations remain
+  unapplied. With verbosity 1 or more, `migrate` shows one line with counts.
+
+A trigger never raises, because the change, the sign-in or the migration has
+already succeeded. When the occurrence limit refuses the synchronization, the
+trigger marks the ledger stale, so page loads redirect to recovery. The log
+shows only error codes (`transactions.ledger_state.error_code`) and, for
+`migrate`, usernames; never amounts or titles. A save whose `update_fields`
+contain only fields that synchronization does not read, for example the
+planning toggle of an account, neither marks nor synchronizes
+(`UNREAD_UPDATE_FIELDS`).
 
 ### Invalidation
 
-Because page loads no longer repair the ledger, each saved or deleted row of a
-ledger input must make the next page load synchronize.
+Because page loads do not repair the ledger, each saved or deleted row of a
+ledger input must make the ledger stale and synchronize it.
 `transactions.ledger_state` connects `post_save` and `post_delete` receivers
 in `TransactionsConfig.ready()`. Each receiver calls
 `mark_ledger_stale(instance.user_id)`. This is one UPDATE that sets `synced_on`
 to null. It runs in the database transaction of the change, so a rolled-back
-change leaves the state as it was.
+change leaves the state as it was. The receiver then registers the on-commit
+[trigger](#triggers).
 
 | Watched model | What synchronization reads |
 |---|---|
@@ -273,12 +350,12 @@ Limits:
 - A receiver marks the owner of the changed row. A legacy row that refers to
   an instrument of another user does not mark that user.
 - A new model that synchronization reads must be added to `WATCHED_MODELS`,
-  with a save and a delete case in
-  `transactions/tests/test_ledger_sync_state.py`. The test compares only its
-  own list of cases with `WATCHED_MODELS`; it cannot find an input model that
+  with a save and a delete case in `LedgerSyncStateFixture.changes()`
+  (`transactions/tests/ledger_fixtures.py`). The test compares only its own
+  list of cases with `WATCHED_MODELS`; it cannot find an input model that
   neither lists.
 - The marks are conservative: a change that does not alter derived rows, such
-  as a renamed account, also causes one synchronization on the next page load.
+  as a renamed account, also causes one synchronization after its commit.
 - SQLite's `IMMEDIATE` transaction serializes the synchronization and the
   state write. Other databases are not supported.
 
@@ -417,7 +494,7 @@ also shift the final billed month of an ended schedule. Projection preserves
 installment cents, effective dates and confirmed invoice payments.
 
 A fixed transaction may project at most **1,200 monthly occurrences** through
-the synchronization horizon, normally twelve months beyond today. Exactly
+the synchronization [horizon](#horizon). Exactly
 1,200 is accepted; 1,201 is rejected. This is a per-source bound on applicable
 effective or billed occurrences, not a minimum start date, an aggregate limit
 for the user, or permission to truncate a longer schedule. Model validation
@@ -428,8 +505,9 @@ for preflight, locked revalidation and rollback behavior.
 
 When an excessive existing source blocks a financial GET, recovery returns to
 Transactions with an explanatory message, including a full navigation for HTMX.
-A refused synchronization records no [state](#synchronization-state), so each
-later financial page load tries again until the owner repairs the source.
+A refused synchronization records no [state](#synchronization-state) and a
+refused [trigger](#triggers) marks the ledger stale, so each later financial
+page load runs the read-only check again until the owner repairs the source.
 The ordinary transaction list does not synchronize and remains available for
 review and editing. Ordinary source writes that fail the guard roll back;
 transaction forms retain their bound values and errors.

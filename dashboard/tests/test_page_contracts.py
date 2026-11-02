@@ -9,7 +9,7 @@ from django.utils import timezone
 from banking.models import BankAccount, CardInvoice, CreditCard
 from dashboard.services import add_months, get_account_evolution
 from transactions.models import Transaction
-from transactions.services import sync_user_ledger
+from transactions.services import _sync_user_ledger, read_ledger_state, sync_user_ledger
 from dashboard.tests.fixtures import DashboardFixture
 
 
@@ -63,6 +63,10 @@ class DashboardPageContractTests(DashboardFixture):
         self.assertContains(future, 'Back to this month')
 
     def test_index_limits_live_account_and_invoice_previews(self):
+        # The invoices are due next month: the list ends at the forecast
+        # window, so a far-future statement month would not show.
+        today = timezone.localdate()
+        next_month = date(*add_months(today.year, today.month, 1), 1)
         for index in range(5):
             BankAccount.objects.create(
                 user=self.user,
@@ -81,13 +85,14 @@ class DashboardPageContractTests(DashboardFixture):
             CardInvoice.objects.create(
                 user=self.user,
                 card=card,
-                reference_month=date(2099, 1, 1),
-                due_date=date(2099, 1, index + 1),
+                reference_month=next_month,
+                due_date=next_month.replace(day=index + 1),
                 amount='10.00',
             )
 
-        with patch('dashboard.views.ensure_ledger_current'):
-            response = self.client.get(reverse('dashboard:index'))
+        # Page loads do not synchronize (R3 step B), so these invoices
+        # without sources stay as stored.
+        response = self.client.get(reverse('dashboard:index'))
 
         self.assertContains(response, '1 more account')
         self.assertContains(response, '1 more invoice')
@@ -97,14 +102,20 @@ class DashboardPageContractTests(DashboardFixture):
         self.assertContains(response, 'href="/banking/invoices/" class="quiet-action shrink-0">All invoices</a>', count=1)
         self.assertContains(response, 'href="/banking/invoices/%s/?next=' % response.context['open_invoices_preview'][0].pk)
 
-    def test_views_sync_before_render_and_show_current_headings(self):
+    def test_views_read_the_ledger_state_before_render_and_show_current_headings(self):
+        # An ORM save of a source makes the ledger stale, and TestCase runs no
+        # on-commit synchronization. A page load reads the state only.
+        self.transaction().save()
         for name in ('dashboard:index', 'analytics:index'):
             with self.subTest(name=name), patch(
-                'dashboard.views.ensure_ledger_current'
-            ) as ledger_sync:
+                'dashboard.views.read_ledger_state', wraps=read_ledger_state
+            ) as ledger_read, patch(
+                'transactions.services._sync_user_ledger', wraps=_sync_user_ledger
+            ) as synchronization:
                 response = self.client.get(reverse(name))
                 self.assertEqual(response.status_code, 200)
-                ledger_sync.assert_called_once_with(self.user)
+                ledger_read.assert_called_once_with(self.user)
+                self.assertEqual(synchronization.call_count, 0)
 
         response = self.client.get(reverse('analytics:index'))
         self.assertContains(response, 'Balance evolution')

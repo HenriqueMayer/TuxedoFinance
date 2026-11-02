@@ -10,7 +10,7 @@
                     </div>
                 </div>
                 {% if expense_categories %}
-                    <p class="subtle-copy">{% if is_future_month %}{% translate 'Planned for this month' %}{% elif is_current_month %}{% translate 'Recorded through today' %}{% else %}{% translate 'Recorded in this month' %}{% endif %} · {{ CURRENCY_CODE }}</p>
+                    <p class="subtle-copy">{% if is_future_month %}{% translate 'Planned for this month' %}{% elif is_current_month %}{% translate 'Recorded through today' %}{% else %}{% translate 'Recorded in this month' %}{% endif %} · {{ CURRENCY_CODE }} · {% if spending_basis == 'statement' %}{% translate 'By statement month' %}{% else %}{% translate 'By payment month' %}{% endif %}</p>
                     <p class="subtle-copy">{% translate 'Bars and percentages show each category’s share of positive category totals. Amounts remain net of category credits.' %}</p>
                     {% comment %}One readable ledger column keeps category names and exact values legible inside the already split workspace layout.{% endcomment %}
                     <div data-chart-selection><ol data-selection-surface class="mt-5 grid gap-3">

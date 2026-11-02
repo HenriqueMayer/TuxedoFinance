@@ -9,11 +9,11 @@ from django.utils.translation import gettext_lazy as _
 
 from categories.models import Category
 from core import clock
-from core.dates import configure_date_fields
+from core.dates import configure_date_fields, parse_month
 from investments.appearance import icon_identity, position_appearance_map
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalSettings
-from planning.services import goal_sources, reserved_by_source, validate_allocation
-from sandbox.forms import parse_month
+from planning.services import goal_sources, validate_allocation
+from queries.availability import reserved_by_source
 
 INPUT_CLASSES = (
     'w-full rounded-xl border border-forest/20 bg-white px-4 py-3 text-sm text-forest '

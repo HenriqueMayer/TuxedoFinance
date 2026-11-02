@@ -207,7 +207,8 @@ test('category splits and contextual price links work without JavaScript', async
         await expect(page.locator('#id_title')).toHaveValue('Routine purchase');
         await expect(page.locator('main input[name="next"]')).toHaveValue(origin);
         await page.locator('#id_title').press('Enter');
-        await expect(page.getByText('Category amounts must add up to the transaction total.', { exact: true })).toBeVisible();
+        // The form error summary repeats the split error; check the error beside the splits.
+        await expect(page.locator('#category-split-fields').getByText('Category amounts must add up to the transaction total.', { exact: true })).toBeVisible();
         await expect(page.getByText('Transaction "Routine purchase" created.', { exact: true })).toHaveCount(0);
         await expect(page.locator('#id_splits-1-amount')).toHaveValue('29.10');
         await expect(page.locator('main input[name="next"]')).toHaveValue(origin);

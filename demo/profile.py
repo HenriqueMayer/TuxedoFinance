@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import translation
 
-from accounts.demo_investments import seed_investments_and_drafts
+from demo.investments import seed_investments_and_drafts
 from accounts.models import UserPreference
 from banking.models import (
     Bank, BankAccount, CreditCard, DebitCard, ExchangeRate, LoyaltyEntry,

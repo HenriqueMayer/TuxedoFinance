@@ -1,7 +1,4 @@
 {% load i18n %}
-<span class="help-paragraph">
-    {% translate "Your balance at the close of each month. Everything after" %}
-    {% now 'F Y' %}
-    {% translate "is projected from your fixed transactions and open installment plans." %}
-</span>
-<span class="help-paragraph">{% translate "Activity by statement month; bank closing balances follow payment due dates." %}</span>
+{% comment %}current_month_date comes from core.clock in the view. The now tag uses the active time zone, not the financial calendar.{% endcomment %}
+<span class="help-paragraph">{% blocktranslate with month=current_month_date|date:'F Y' %}Your balance at the close of each month. Everything after {{ month }} is projected from your fixed transactions and open installment plans.{% endblocktranslate %}</span>
+<span class="help-paragraph">{% translate "Bank closing balances follow payment due dates." %}</span>

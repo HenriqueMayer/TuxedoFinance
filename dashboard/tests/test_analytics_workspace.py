@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from dashboard.services import get_dashboard_summary
 from dashboard.tests.fixtures import DashboardFixture
+from queries.types import Basis
 
 
 @patch('django.utils.timezone.localdate', return_value=date(2026, 9, 20))
@@ -29,11 +30,19 @@ class AnalyticsWorkspaceTests(DashboardFixture):
         for month, category_total, period_kind in ((8, '10', 'past'), (9, '20', 'current'), (10, '40', 'future')):
             with self.subTest(month=month):
                 response = self.client.get(reverse('analytics:index'), {'month': f'2026-{month:02d}'})
-                summary = get_dashboard_summary(self.user, 2026, month)
+                # Analytics counts on the payment basis by default.
+                summary = get_dashboard_summary(self.user, 2026, month, basis=Basis.PAYMENT)
                 self.assertEqual(response.context['expense_categories'][0]['total'], Decimal(category_total))
                 self.assertEqual(response.context['period_kind'], period_kind)
-                for key in ('performance', 'outlook', 'period_cutoff', 'period_closing_balance'):
+                # The keys that the monthly island renders. The chart selection
+                # adds its index to each category row of the page.
+                for key in ('outlook', 'period_cutoff', 'period_kind'):
                     self.assertEqual(response.context[key], summary[key])
+                self.assertEqual(
+                    [{field: value for field, value in row.items() if field != 'selection_index'}
+                     for row in response.context['expense_categories']],
+                    summary['expense_categories'],
+                )
                 self.assertContains(response, 'id="category-heading"')
                 self.assertContains(response, 'id="outlook-heading"')
 

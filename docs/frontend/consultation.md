@@ -21,6 +21,15 @@ Filter/pagination links use `data-live-link="form-id"`; pill changes may use
 `data-live-set`/`data-live-value` to retain unsent search text. Do not attach a
 second HTMX auto-submit handler to the same form.
 
+The helper sends document events with `detail.form`. `tuxedo:live-filters-request`
+follows `aria-busy` on the results (`detail.url` and `detail.mode` give the
+request). `tuxedo:live-filters-settled` ends the current request, successful or
+not (`detail.ok`). A request that a newer request or new typing cancels sends
+no settled event, so use these events only for forms without text search.
+`tuxedo:live-filters-updated` follows a completed replacement. A workspace
+helper with its own requests on the same results uses the first two events to
+wait for the live request, as Analytics does for its islands.
+
 Keep the controls in the document, replace only results/metadata, abort stale
 requests, and initialize shared forms/help after replacement. Do not rewrite
 partial dates or composition input. Preserve caret, keyboard focus, nonzero
@@ -162,6 +171,15 @@ an unused invalid year draft when resetting.
 No JavaScript keeps the native month input and ordinary submit fallback.
 
 Dashboard and Reports retain their existing period controls and presentation.
+Analytics Finances adds one approved choice group: **Count expenses by**
+(`basis`: `payment`, `statement`) in its header. It is a native segmented radio
+group, as in Categories, with a real legend, one checked choice and native
+arrow/Space navigation. It has no text search and no Clear slot, because one
+choice is always checked. `data-live-default="payment"` keeps the default out
+of the URL. Its live results are the wrapper of both Analytics islands, so
+hidden inputs carry the island cursors. See
+[Analytics spending basis](../apps/analytics.md#spending-basis) for the island
+queue and history rules.
 
 
 Cash-plan automatic calculations are POST previews, not GET consultation

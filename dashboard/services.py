@@ -1,26 +1,37 @@
-"""Aggregations shared by the dashboard and reports views."""
+"""Dashboard and Analytics adapters over the read layer (docs/apps/dashboard.md#overview).
 
-from calendar import monthrange
+Since package 2.2 these functions calculate no spending, income or balance.
+They read ``queries.reader.FinanceReader`` and keep the dict shapes of the
+dashboard: presentation stays here (the top rows, shares, bar widths, the
+flags of each month and the period of the selected month).
+
+Terms:
+
+- The *basis* (``queries.types.Basis``) selects the month that receives a
+  card expense: the due month of its statement (``PAYMENT``) or its
+  statement month (``STATEMENT``). The views always give it: Home uses
+  ``PAYMENT`` (R9) and Analytics the parsed ``basis`` query. The public
+  functions default to ``STATEMENT``, the basis of their callers before
+  package 2.2.
+- A *reader* belongs to one request and one user. A function without
+  ``reader`` creates its own; a reader of another user raises ``ValueError``.
+
+Each reader read uses the ledger rows as they are. The views call the
+read-only ``transactions.services.read_ledger_state`` and never synchronize;
+the triggers of ``transactions.ledger_state`` keep the rows current.
+"""
+
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from functools import lru_cache
-from operator import is_
 
 from django.utils.translation import gettext_lazy as _
 
-from banking.models import (
-    CardInvoice,
-    LoyaltyEntry,
-    RewardRedemption,
-)
-from banking.services import ConversionContext, MissingExchangeRate, get_planning_availability
-from banking.credit_reporting import InvoiceCreditOccurrence, invoice_credit_occurrences
-from core import clock
-from investments.models import Investment, InvestmentProduct
-from transactions import schedule
-from transactions.models import Transaction
-from dashboard.ledger_read import LedgerReadContext
+from queries.forecast import investment_flows
+from queries.reader import FinanceReader
+from queries.spending import instrument_activity, month_flows
+from queries.types import Basis, Breakdown, Period
+from queries.valuation import month_end
 
 
 ZERO = Decimal('0.00')
@@ -31,6 +42,7 @@ TOP_CATEGORIES = 6
 TOP_INSTRUMENTS = 8
 DASHBOARD_PREVIEW_LIMIT = 5
 FLOW_KEYS = ('income', 'expenses', 'investments', 'withdrawals', 'balance')
+ONE_USER = 'Reporting reads belong to exactly one user.'
 
 
 def add_months(year, month, offset):
@@ -38,396 +50,40 @@ def add_months(year, month, offset):
     return index // 12, index % 12 + 1
 
 
-def _month_end(year, month):
-    return date(year, month, monthrange(year, month)[1])
+def _shift(month, offset):
+    """Return the first day of the month ``offset`` months after the month of ``month``."""
+    return date(*add_months(month.year, month.month, offset), 1)
 
 
-def _window(year, month, months):
-    return [add_months(year, month, offset) for offset in range(months)]
+def _reader(user, *, reader=None, conversion=None, today=None):
+    """Return the ``FinanceReader`` of ``user`` for one read.
 
-
-class _ReportItems(list):
-    """The transactions and invoice credits of one owned read (``_transactions``).
-
-    The report views give one list to all report readers of a request. The
-    list keeps one ``_ReportSources`` (``_report_sources``), so these readers
-    build the engine source of each transaction only once. A category reader
-    builds the source with split rows again at each read. When the items of
-    the list change, the next reader builds new sources. The readers do not
-    change the transactions: an engine source keeps the values that its
-    transaction had when the source was built.
+    - ``reader``: the reader of the request. It must belong to ``user``.
+    - ``conversion``: the ``ConversionContext`` of a caller without a reader;
+      a new reader uses its base currency.
+    - ``today``: the financial date of the read. When it differs from the date
+      of ``reader``, a new reader with the same base currency is returned.
     """
-
-    __slots__ = ('sources',)
-
-    def __init__(self, items=()):
-        super().__init__(items)
-        self.sources = None
-
-
-def _transactions(user):
-    return _ReportItems(list(
-        Transaction.objects.filter(user=user)
-        .select_related(
-            'category',
-            'bank_account__bank',
-            'debit_card__account__bank',
-            'credit_card__account__bank',
-        )
-        .prefetch_related('splits__category')
-    ) + invoice_credit_occurrences(user))
+    if conversion is not None:
+        conversion.check_user(user)
+    if reader is None:
+        base = None if conversion is None else conversion.base_currency
+        return FinanceReader(user, today=today, base_currency=base)
+    if reader.user.pk != user.pk:
+        raise ValueError(ONE_USER)
+    if today is not None and today != reader.today:
+        return FinanceReader(user, today=today, base_currency=reader.base_currency)
+    return reader
 
 
-def _report_transactions(user, sources=None):
-    if sources is None:
-        return _transactions(user)
-    # A list from _transactions keeps its engine sources for the next reader.
-    sources = sources if isinstance(sources, _ReportItems) else list(sources)
-    if any(item.user_id != user.pk for item in sources):
-        raise ValueError('Reporting sources belong to exactly one user.')
-    return sources
+def _months(year, month, months, today):
+    """Return the months of a report read: ``months`` months back from today, or one month."""
+    if year is None or month is None:
+        return Period.trailing(today.replace(day=1), months)
+    return Period.month(year, month)
 
 
-def _conversion_context(user, conversion=None):
-    return ConversionContext(user) if conversion is None else conversion.check_user(user)
-
-
-def _convert_or_missing(user, amount, currency, as_of, missing, *, conversion=None):
-    if not amount:
-        return ZERO
-    conversion = _conversion_context(user, conversion)
-    try:
-        return conversion.convert(amount, currency, as_of=as_of)
-    except MissingExchangeRate:
-        missing.add(currency)
-        return None
-
-
-def get_ledger_snapshot(user, as_of, *, conversion=None, projected=False, forecast_from=None, ledger=None):
-    """Return native account balances and the safely converted consolidation."""
-    rows = []
-    total = ZERO
-    missing = set()
-    conversion = _conversion_context(user, conversion)
-    forecast_from = conversion.today if forecast_from is None else forecast_from
-    ledger = LedgerReadContext(user) if ledger is None else ledger.check_user(user)
-    obligations = {}
-    if projected and as_of >= forecast_from:
-        for invoice in ledger.manual_obligations(forecast_from):
-            # An overdue manual bill remains an obligation in the forecast;
-            # it never becomes a fabricated debit in today's recorded cash.
-            if max(forecast_from, invoice.due_date) <= as_of:
-                obligations.setdefault(invoice.card.account_id, []).append(invoice)
-    rates = {}
-    for row in ledger.account_balances(as_of):
-        account, native = row['account'], row['balance']
-        recorded_native = native
-        account_obligations = obligations.get(account.pk, [])
-        native -= sum((invoice.remaining_amount_at_cutoff for invoice in account_obligations), ZERO)
-        # A zero net balance can still contain nonzero recorded cash and a
-        # manual obligation. Those composition sources continue to need FX.
-        if not (native or recorded_native or account_obligations):
-            rate = Decimal('1')
-        else:
-            if account.currency not in rates:
-                try:
-                    rates[account.currency] = conversion.convert(Decimal('1'), account.currency, as_of=as_of)
-                except MissingExchangeRate:
-                    rates[account.currency] = None
-                    missing.add(account.currency)
-            rate = rates[account.currency]
-        converted = None if rate is None else native * rate
-        if converted is not None:
-            total += converted
-        rows.append(
-            {
-                'account': account,
-                'label': f'{account.bank.name} > {account.name}',
-                'currency': account.currency,
-                'native_balance': native,
-                'converted_balance': converted,
-                'recorded_native_balance': recorded_native,
-                'recorded_converted_balance': None if rate is None else recorded_native * rate,
-                'invoice_obligations': [
-                    {'invoice': invoice, 'native_amount': invoice.remaining_amount_at_cutoff,
-                     'converted_amount': None if rate is None else invoice.remaining_amount_at_cutoff * rate}
-                    for invoice in account_obligations
-                ],
-                'opening_date_unknown': account.opening_date is None and bool(account.opening_balance),
-            }
-        )
-    return {
-        'as_of': as_of,
-        'total': total,
-        'accounts': rows,
-        'missing_currencies': sorted(missing),
-    }
-
-
-def _investment_cash_flows(user, window, cutoff=None, *, conversion=None):
-    conversion = _conversion_context(user, conversion)
-    wanted = set(window)
-    investments = ZERO
-    withdrawals = ZERO
-    missing = set()
-    first = date(*min(window), 1)
-    last = _month_end(*max(window))
-    operations = Investment.objects.filter(
-        user=user,
-        product__purpose=InvestmentProduct.Purpose.INVESTMENT,
-        kind__in=(Investment.Kind.DEPOSIT, Investment.Kind.WITHDRAWAL),
-        date__gte=first, date__lte=min(last, cutoff) if cutoff else last,
-    ).select_related('asset', 'source_account', 'destination_account')
-    for operation in operations:
-        if (operation.date.year, operation.date.month) not in wanted:
-            continue
-        if cutoff is not None and operation.date > cutoff:
-            continue
-        if operation.kind == Investment.Kind.DEPOSIT:
-            if not operation.cash_amount or not operation.source_account_id:
-                continue
-            value = _convert_or_missing(
-                user, operation.cash_amount, operation.source_account.currency,
-                operation.date, missing, conversion=conversion,
-            )
-            if value is not None:
-                investments += value
-            continue
-        if not operation.cash_amount or not operation.destination_account_id:
-            continue
-        value = _convert_or_missing(
-            user,
-            operation.cash_amount,
-            operation.destination_account.currency,
-            operation.date,
-            missing,
-            conversion=conversion,
-        )
-        if value is not None:
-            withdrawals += value
-    return investments, withdrawals, sorted(missing)
-
-
-def _activity_rate_date(year, month, occurrence, conversion, cutoff=None):
-    month_end = _month_end(year, month)
-    if cutoff is not None:
-        return min(month_end, cutoff)
-    # A full current-month total mixes realized and future occurrences. Keep
-    # already-realized values on today's evidence so subtraction cannot turn
-    # their FX revaluation into invented "remaining planned" activity.
-    if date(year, month, 1) <= conversion.today and occurrence <= conversion.today:
-        return min(month_end, conversion.today)
-    return month_end
-
-
-@dataclass(frozen=True, slots=True)
-class _CreditMonth:
-    """The one report occurrence of an invoice credit.
-
-    An invoice credit is not an engine source. It is a negative expense in its
-    statement month (``InvoiceCreditOccurrence.amount_for_month``), dated on
-    its posting date.
-    """
-
-    amount: Decimal
-    economic_date: date
-
-
-def _credit_month(item, year, month):
-    """Return the ``_CreditMonth`` of an invoice credit in a month, or None."""
-    amount = item.amount_for_month(year, month)
-    return _CreditMonth(amount, item.date) if amount else None
-
-
-class _ReportSources:
-    """The engine sources of the items of one report read (docs/apps/dashboard.md#occurrence-readers).
-
-    ``items`` are transactions and invoice credits (``InvoiceCreditOccurrence``)
-    in report order. Each transaction builds its engine source once
-    (``Transaction.schedule_source``), and each call of ``occurrences`` expands
-    the sources once over the months of a reader (``schedule.expand``).
-
-    Occurrences are indexed by the position of their item in ``items``, not by
-    the source id: a caller can give unsaved transactions, whose source id is
-    None. The readers keep their loops over items and then months, so sums keep
-    their order. Converted amounts can have many digits, and the rounding of
-    the Decimal context then depends on that order.
-    """
-
-    __slots__ = ('items', '_sources')
-
-    def __init__(self, items):
-        # A snapshot, so that each position keeps its item and engine source.
-        self.items = tuple(items)
-        self._sources = [None] * len(self.items)
-
-    def reads(self, items):
-        """Return whether ``items`` contains the same objects as the snapshot, in the same order."""
-        return len(items) == len(self.items) and all(map(is_, items, self.items))
-
-    def occurrences(self, months, *, include=None, allocations=False, among=None):
-        """Return the report occurrences of the items in ``months``.
-
-        ``months`` contains ``(year, month)`` pairs. ``include`` selects the
-        items to read; the other items are not expanded, as before the engine.
-        ``among`` is the result of an earlier call without ``include`` for
-        months that contain ``months``. Only its items can have an amount in
-        ``months``, so only they are read.
-
-        The result maps the position of each item that has an amount in
-        ``months`` to ``(item, {(year, month): (occurrence, allocations)})``,
-        in position order. ``occurrence`` is a ``schedule.Occurrence`` or a
-        ``_CreditMonth``; both have ``amount`` and ``economic_date``.
-        ``allocations`` lists the ``(Category, amount)`` pairs of the
-        occurrence when ``allocations=True``, and is None otherwise.
-        """
-        # A month before year 1 has no occurrence, because a source date is in
-        # year 1 or later. The engine window cannot start before year 1, so
-        # these months are left out; a window that reaches one still gives the
-        # amounts of its other months, as before the engine.
-        wanted = {target for target in months if target[0] >= 1}
-        result = {}
-        if not wanted:
-            return result
-        window = schedule.Window.months(date(*min(wanted), 1), date(*max(wanted), 1))
-        items, sources = self.items, self._sources
-        # A result has its positions in increasing order, so the items of
-        # ``among`` keep their list order.
-        for position in range(len(items)) if among is None else among:
-            item = items[position]
-            if include is not None and not include(item):
-                continue
-            if isinstance(item, InvoiceCreditOccurrence):
-                reference = item.credit.reference_month
-                key = (reference.year, reference.month)
-                occurrence = _credit_month(item, *key) if key in wanted else None
-                if occurrence is not None:
-                    result[position] = (item, {key: (
-                        occurrence, item.category_allocations_for_month(*key) if allocations else None,
-                    )})
-                continue
-            source = sources[position]
-            if source is None:
-                source = sources[position] = item.schedule_source()
-            found = schedule.expand((source,), window)
-            if not found:
-                continue
-            categories = None
-            if allocations:
-                # Split rows are read only for a source with an amount in the
-                # window. The allocations are in split order, as the rows are.
-                source = item.schedule_source(splits=True)
-                found = schedule.expand((source,), window, allocations=True)
-                categories = [row.category for row in item.splits.all()] if source.splits else [item.category]
-            months_of_item = None
-            for occurrence in found:
-                reference = occurrence.reference_month
-                key = (reference.year, reference.month)
-                if key not in wanted:
-                    continue
-                if months_of_item is None:
-                    months_of_item = {}
-                    result[position] = (item, months_of_item)
-                months_of_item[key] = (occurrence, None if categories is None else [
-                    (category, value) for category, (_category_id, value) in zip(categories, occurrence.allocations)
-                ])
-        return result
-
-
-def _report_sources(items):
-    """Return the ``_ReportSources`` of report items.
-
-    A ``_ReportItems`` list keeps its own, for all readers of that list.
-    """
-    if isinstance(items, _ReportItems):
-        sources = items.sources
-        if sources is None or not sources.reads(items):
-            sources = items.sources = _ReportSources(items)
-        return sources
-    return _ReportSources(items)
-
-
-@lru_cache(maxsize=64)
-def _month_window(year, month):
-    """Return the engine window of one month; a window is a frozen value, so calls can share it."""
-    return schedule.Window.months(date(year, month, 1))
-
-
-def _occurrence_value(user, item, occurrence, year, month, missing, *, cutoff=None, conversion=None):
-    """Return the amount of one report occurrence in the base currency.
-
-    Return None when the exchange rate is missing; ``missing`` then receives
-    the currency.
-    """
-    amount = occurrence.amount
-    account = item.payment_account
-    if account is None:
-        return amount
-    conversion = _conversion_context(user, conversion)
-    rate_date = _activity_rate_date(year, month, occurrence.economic_date, conversion, cutoff)
-    return _convert_or_missing(
-        user, amount, account.currency, rate_date, missing,
-        conversion=conversion,
-    )
-
-
-def _occurrences_total(user, item, months_of_item, targets, missing, *, conversion=None):
-    """Return the base-currency sum of the occurrences of ``item`` in ``targets``, in target order.
-
-    A month without an occurrence or without an exchange rate adds zero, as
-    the per-month sum before the engine did.
-    """
-    total = ZERO
-    for target in targets:
-        entry = months_of_item.get(target)
-        value = None if entry is None else _occurrence_value(
-            user, item, entry[0], *target, missing, conversion=conversion,
-        )
-        total += value or ZERO
-    return total
-
-
-def _occurrence_category_values(user, item, occurrence, allocations, year, month, missing, *,
-                                cutoff=None, conversion=None):
-    """Classify the existing occurrence; allocations never post extra cash."""
-    conversion = _conversion_context(user, conversion)
-    account = item.payment_account
-    rate_date = _activity_rate_date(year, month, occurrence.economic_date, conversion, cutoff)
-    values = []
-    for category, amount in allocations:
-        value = amount if account is None else _convert_or_missing(
-            user, amount, account.currency, rate_date, missing,
-            conversion=conversion,
-        )
-        if value is not None:
-            values.append((category, value))
-    # Preserve the converted occurrence total even when Decimal division leaves
-    # a last-place residual between individually converted category amounts.
-    if values:
-        total = _occurrence_value(user, item, occurrence, year, month, missing, cutoff=cutoff, conversion=conversion)
-        category, value = values[-1]
-        values[-1] = (category, value + total - sum((part for _, part in values), ZERO))
-    return values
-
-
-def _transaction_occurrence_date(transaction, year, month):
-    """Return the modeled economic date for an amount assigned to a month.
-
-    Return None when the transaction or invoice credit has no amount in that
-    month. For a transaction, this is ``Occurrence.economic_date``: the source
-    date for a single source and for installments, and the source day in the
-    event month for a fixed source. Readers of many sources or months use
-    ``_ReportSources``; this wrapper expands one source over one month.
-    """
-    if isinstance(transaction, InvoiceCreditOccurrence):
-        occurrence = _credit_month(transaction, year, month)
-        return None if occurrence is None else occurrence.economic_date
-    # Most calls ask for a month without an amount. The amount rule of the
-    # engine (schedule.amount_at) answers them without an engine source.
-    if not transaction.amount_for_month(year, month):
-        return None
-    found = schedule.expand((transaction.schedule_source(),), _month_window(year, month))
-    return found[0].economic_date if found else None
+# Monthly flows.
 
 
 def _empty_flow():
@@ -450,43 +106,17 @@ def _remaining_flow(full_month, through_cutoff):
     return remaining
 
 
-def _monthly_totals(user, transactions, year, month, cutoff=None, *, conversion=None, occurrences=None):
-    """Return the flows of one month.
+def _flows(reader, month, basis, *, through=None):
+    """Return the flows of one month: income, expenses (bank costs included), investments, withdrawals, balance.
 
-    ``occurrences`` is the result of ``_report_sources(transactions).occurrences``
-    for months that include this month; without it, this call expands the
-    sources over this month only.
+    ``balance`` is ``income + withdrawals - expenses - investments``, in this
+    operand order. ``missing_currencies`` lists the currencies without a rate
+    of these five values only.
     """
-    conversion = _conversion_context(user, conversion)
-    income = ZERO
-    expenses = ZERO
-    missing = set()
-    if occurrences is None:
-        occurrences = _report_sources(transactions).occurrences([(year, month)])
-    target = (year, month)
-    for item, months_of_item in occurrences.values():
-        entry = months_of_item.get(target)
-        if entry is None:
-            continue
-        occurrence = entry[0]
-        if cutoff is not None and occurrence.economic_date > cutoff:
-            continue
-        value = _occurrence_value(user, item, occurrence, year, month, missing, cutoff=cutoff, conversion=conversion)
-        if value is None:
-            continue
-        if item.transaction_type == Transaction.TransactionType.INCOME:
-            income += value
-        elif item.transaction_type == Transaction.TransactionType.EXPENSE:
-            expenses += value
-    banking_expenses, banking_missing = _banking_expenses_for_month(
-        user, year, month, cutoff=cutoff, conversion=conversion,
-    )
-    expenses += banking_expenses
-    missing.update(banking_missing)
-    investments, withdrawals, investment_missing = _investment_cash_flows(
-        user, [(year, month)], cutoff=cutoff, conversion=conversion,
-    )
-    missing.update(investment_missing)
+    flows = month_flows(reader, month, basis, through=through)
+    missing = set(flows.missing)
+    investments, withdrawals = investment_flows(reader, (month,), missing, through=through)
+    income, expenses = flows.income.amount, flows.expenses.amount
     return {
         'income': income,
         'expenses': expenses,
@@ -497,242 +127,82 @@ def _monthly_totals(user, transactions, year, month, cutoff=None, *, conversion=
     }
 
 
-def _banking_expenses_for_month(user, year, month, cutoff=None, *, sources=None, conversion=None):
-    """Return points purchases and reward IOF without duplicating transactions."""
-    conversion = _conversion_context(user, conversion)
-    total = ZERO
+def _month_rows(reader, start, count, basis):
+    """Return ``(month, flows, closing)`` for ``count`` months from ``start``, and their missing currencies.
+
+    ``closing`` is the projected balance at the month end. The missing
+    currencies are those of the flows and of the closings; the flows of each
+    row keep only their own.
+    """
+    rows = []
     missing = set()
-    purchases = LoyaltyEntry.objects.filter(
-        user=user,
-        kind=LoyaltyEntry.Kind.PURCHASE,
-        direction=LoyaltyEntry.Direction.CREDIT,
-        cash_amount__isnull=False,
-    ).select_related('funding_account', 'funding_credit_card__account')
-    if sources is not None:
-        purchases = purchases.select_related('program')
-    for entry in purchases:
-        if cutoff is not None and entry.date > cutoff:
-            continue
-        account = entry.funding_account or entry.funding_credit_card.account
-        # Each row has one date. CreditCard.statement_month applies the
-        # calendar rule of the occurrence engine (banking.card_calendar).
-        expense_month = (
-            entry.funding_credit_card.statement_month(entry.date)
-            if entry.funding_credit_card_id
-            else entry.date.replace(day=1)
-        )
-        if (expense_month.year, expense_month.month) != (year, month):
-            continue
-        value = _convert_or_missing(
-            user, entry.cash_amount, account.currency,
-            _activity_rate_date(year, month, entry.date, conversion, cutoff), missing,
-            conversion=conversion,
-        )
-        if value is not None:
-            total += value
-            if sources is not None and value:
-                sources.append((entry, value))
-
-    redemptions = RewardRedemption.objects.filter(
-        user=user, iof_amount__gt=ZERO, iof_transaction__isnull=True
-    ).select_related('iof_account', 'iof_credit_card__account')
-    if sources is not None:
-        redemptions = redemptions.select_related('program')
-    for redemption in redemptions:
-        if cutoff is not None and redemption.date > cutoff:
-            continue
-        account = redemption.iof_account or redemption.iof_credit_card.account
-        expense_month = (
-            redemption.iof_credit_card.statement_month(redemption.date)
-            if redemption.iof_credit_card_id
-            else redemption.date.replace(day=1)
-        )
-        if (expense_month.year, expense_month.month) != (year, month):
-            continue
-        value = _convert_or_missing(
-            user, redemption.iof_amount, account.currency,
-            _activity_rate_date(year, month, redemption.date, conversion, cutoff), missing,
-            conversion=conversion,
-        )
-        if value is not None:
-            total += value
-            if sources is not None and value:
-                sources.append((redemption, value))
-    return total, sorted(missing)
+    # One read of all months expands each source once over their reference
+    # months; the reads of each month below then use the month cache of the
+    # reader instead of a new expansion for each month.
+    reader.report_sources.occurrences(Period.window(start, count).months, basis)
+    for step in range(count):
+        month = _shift(start, step)
+        flows = _flows(reader, month, basis)
+        closing = reader.balances(month_end(month), projected=True)
+        missing.update(flows['missing_currencies'])
+        missing.update(closing.completeness.missing_currencies)
+        rows.append((month, flows, closing.total.amount))
+    return rows, missing
 
 
-def get_dashboard_summary(user, year=None, month=None, *, conversion=None, transactions=None, ledger=None):
-    conversion = _conversion_context(user, conversion)
-    ledger = LedgerReadContext(user) if ledger is None else ledger.check_user(user)
-    today = clock.today()
-    year = year or today.year
-    month = month or today.month
-    transactions = _report_transactions(user, transactions)
-    # One expansion serves the selected month, its cutoff and the outlook,
-    # which starts at the selected month.
-    sources = _report_sources(transactions)
-    occurrences = sources.occurrences(_window(year, month, OUTLOOK_MONTHS))
-    selected = _monthly_totals(user, transactions, year, month, conversion=conversion, occurrences=occurrences)
-    current = get_ledger_snapshot(user, today, conversion=conversion, ledger=ledger)
-    current_previous_year, current_previous_month = add_months(
-        today.year, today.month, -1
-    )
-    current_period_start = get_ledger_snapshot(
-        user, _month_end(current_previous_year, current_previous_month), conversion=conversion, ledger=ledger,
-    )
+def _period(today, year, month):
+    """Return the period keys of the selected month.
+
+    The cutoff is today for the current month, the month end for a past month
+    and None for a future month.
+    """
+    selected = date(year, month, 1)
     is_current_month = (year, month) == (today.year, today.month)
     is_future_month = (year, month) > (today.year, today.month)
-
     if is_future_month:
-        period_kind = 'future'
-        cutoff = None
-        through_cutoff = _empty_flow()
+        period_kind, cutoff = 'future', None
     elif is_current_month:
-        period_kind = 'current'
-        cutoff = today
-        through_cutoff = _monthly_totals(
-            user, transactions, year, month, cutoff=cutoff, conversion=conversion, occurrences=occurrences,
-        )
+        period_kind, cutoff = 'current', today
     else:
-        period_kind = 'past'
-        cutoff = _month_end(year, month)
         # An explicitly back-referenced credit can be posted after month end.
         # It adjusts the statement, but was not realized at this dated cutoff.
-        through_cutoff = _monthly_totals(
-            user, transactions, year, month, cutoff=cutoff, conversion=conversion, occurrences=occurrences,
-        )
-    remaining = _remaining_flow(selected, through_cutoff)
-
-    category_cutoff = cutoff if period_kind != 'future' else None
-    all_expense_categories, category_missing = _expenses_by_category(
-        user,
-        transactions,
-        year,
-        month,
-        1,
-        cutoff=category_cutoff,
-        conversion=conversion,
-        limit=None,
-        sources=sources,
-        among=occurrences,
-    )
-    expense_categories = all_expense_categories[:TOP_CATEGORIES]
-    remaining_categories = all_expense_categories[TOP_CATEGORIES:]
-    category_total = sum((row['total'] for row in all_expense_categories), ZERO)
-    category_positive_total = sum((max(ZERO, row['total']) for row in all_expense_categories), ZERO)
-    other_positive = sum((max(ZERO, row['total']) for row in remaining_categories), ZERO)
-    category_other = {
-        'total': sum((row['total'] for row in remaining_categories), ZERO),
-        'positive_total': other_positive,
-        'share': round(float(other_positive / category_positive_total) * 100, 1) if category_positive_total else 0,
-        'count': len(remaining_categories),
-    } if remaining_categories else None
-
-    previous_year, previous_month = add_months(year, month, -1)
-    period_start = get_ledger_snapshot(user, _month_end(previous_year, previous_month),
-        conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
-    period_close = get_ledger_snapshot(user, _month_end(year, month),
-        conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
-    period_start_total = period_start['total']
-    projected_total = period_close['total']
-
-    outlook = []
-    missing = set(current['missing_currencies'])
-    missing.update(current_period_start['missing_currencies'])
-    missing.update(period_start['missing_currencies'])
-    missing.update(period_close['missing_currencies'])
-    missing.update(category_missing)
-    for offset in range(OUTLOOK_MONTHS):
-        row_year, row_month = add_months(year, month, offset)
-        totals = _monthly_totals(user, transactions, row_year, row_month, conversion=conversion,
-                                 occurrences=occurrences)
-        missing.update(totals['missing_currencies'])
-        snapshot = get_ledger_snapshot(user, _month_end(row_year, row_month),
-            conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
-        missing.update(snapshot['missing_currencies'])
-        row_projected = snapshot['total']
-        outlook.append(
-            {
-                'year': row_year,
-                'month': row_month,
-                'date': date(row_year, row_month, 1),
-                'is_current_month': (row_year, row_month) == (today.year, today.month),
-                'is_selected_month': offset == 0,
-                **totals,
-                'projected_balance': row_projected,
-            }
-        )
-
-    invoices = list(
-        CardInvoice.objects.filter(user=user).exclude(status=CardInvoice.Status.PAID)
-        .select_related('card__account__bank')
-        .order_by('due_date', 'card__name')
-    )
-    account_preview = current['accounts'][:DASHBOARD_PREVIEW_LIMIT]
-    invoice_preview = invoices[:DASHBOARD_PREVIEW_LIMIT]
-    cash_change_through_cutoff = (
-        ZERO
-        if is_future_month
-        else (
-            current['total'] - period_start_total
-            if is_current_month
-            else projected_total - period_start_total
-        )
-    )
+        period_kind, cutoff = 'past', month_end(selected)
     return {
         'selected_year': year,
         'selected_month': month,
-        'selected_month_date': date(year, month, 1),
+        'selected_month_date': selected,
         'period_kind': period_kind,
         'period_cutoff': cutoff,
         'is_current_month': is_current_month,
         'is_future_month': is_future_month,
-        'current_balance': current['total'],
-        'planning_availability': get_planning_availability(user, today, conversion=conversion),
-        'period_opening_balance': period_start_total,
-        'period_closing_balance': projected_total,
-        'cash_change_through_cutoff': cash_change_through_cutoff,
-        'balance_change_full_month': projected_total - period_start_total,
-        'cash_change_full_month': projected_total - period_start_total,
-        'performance': {
-            'through_cutoff': through_cutoff,
-            'remaining': remaining,
-            'full_month': selected,
-        },
-        'projected_balance': projected_total,
-        'account_balances': current['accounts'],
-        'account_balances_preview': account_preview,
-        'account_balances_hidden': max(
-            0, len(current['accounts']) - len(account_preview)
-        ),
-        'open_invoices': invoices,
-        'open_invoices_preview': invoice_preview,
-        'open_invoices_hidden': max(0, len(invoices) - len(invoice_preview)),
-        'next_invoice': invoices[0] if invoices else None,
-        'income_month': selected['income'],
-        'expense_month': selected['expenses'],
-        'investment_month': selected['investments'],
-        'withdrawal_month': selected['withdrawals'],
-        # This card must reconcile with the two balance cards. `selected`
-        # remains the transaction/reporting flow, where card purchases belong
-        # to their statement month; cash closing follows invoice due dates.
-        'balance_month': projected_total - period_start_total,
-        'expense_categories': expense_categories,
-        'expense_categories_other': category_other,
-        'expense_category_total': category_total,
-        'expense_category_positive_total': category_positive_total,
-        'expense_category_credit_total': category_total - category_positive_total,
-        'missing_currencies': sorted(missing | set(selected['missing_currencies'])),
-        'outlook': outlook,
     }
 
 
-def _category_rows(totals, *, limit=TOP_CATEGORIES):
-    if not totals:
-        return []
-    ranked = sorted(totals.values(), key=lambda row: row['total'], reverse=True)
-    positive_total = sum((max(ZERO, row['total']) for row in ranked), ZERO)
-    shown = ranked if limit is None else ranked[:limit]
+def _performance(reader, period, basis):
+    month = period['selected_month_date']
+    full_month = _flows(reader, month, basis)
+    through_cutoff = _empty_flow() if period['is_future_month'] else _flows(
+        reader, month, basis, through=period['period_cutoff'],
+    )
+    return {
+        'through_cutoff': through_cutoff,
+        'remaining': _remaining_flow(full_month, through_cutoff),
+        'full_month': full_month,
+    }
+
+
+# Category rows.
+
+
+def _category_rows(spent, *, limit=TOP_CATEGORIES):
+    """Return the category rows of a ``Spending`` read with ``by=CATEGORY``, in ranked order.
+
+    A row is ``{id, name, total, share, bar_width}``. ``share`` is the share
+    of the positive category totals, in percent with one decimal place.
+    """
+    rows = [{'id': row.ref_id, 'name': str(row.label), 'total': row.total.amount} for row in spent.rows]
+    positive_total = sum((max(ZERO, row['total']) for row in rows), ZERO)
+    shown = rows if limit is None else rows[:limit]
     for row in shown:
         row['share'] = round(float(max(ZERO, row['total']) / positive_total) * 100, 1) if positive_total else 0
         # Geometry and the displayed percentage share one denominator. Credits
@@ -741,191 +211,330 @@ def _category_rows(totals, *, limit=TOP_CATEGORIES):
     return shown
 
 
-_EXPENSE = Transaction.TransactionType.EXPENSE
-_FLOWS = (Transaction.TransactionType.EXPENSE, Transaction.TransactionType.INCOME)
+def _month_categories(reader, period, basis):
+    """Return the category keys of the selected month and their missing currencies.
 
-
-def _is_expense(item):
-    return item.transaction_type == _EXPENSE
-
-
-def _is_flow(item):
-    return item.transaction_type in _FLOWS
-
-
-def _expenses_by_category(user, transactions, year, month, months, cutoff=None, *, conversion=None,
-                          limit=TOP_CATEGORIES, sources=None, among=None):
-    """Return the expense category rows of ``months`` months from ``(year, month)``.
-
-    ``sources`` is the ``_ReportSources`` of ``transactions`` when the caller
-    already built it, and ``among`` an earlier result of it for months that
-    contain these months (``_ReportSources.occurrences``).
+    The categories count only realized amounts through the cutoff of a
+    current or past month.
     """
-    conversion = _conversion_context(user, conversion)
-    targets = _window(year, month, months)
-    totals = {}
-    missing = set()
-    if sources is None:
-        sources = _report_sources(transactions)
-    occurrences = sources.occurrences(targets, include=_is_expense, allocations=True, among=among)
-    for item, months_of_item in occurrences.values():
-        for target_year, target_month in targets:
-            entry = months_of_item.get((target_year, target_month))
-            if entry is None:
-                continue
-            occurrence, allocations = entry
-            if cutoff is not None and occurrence.economic_date > cutoff:
-                continue
-            for category, value in _occurrence_category_values(
-                user, item, occurrence, allocations, target_year, target_month, missing,
-                cutoff=cutoff, conversion=conversion,
-            ):
-                if value:
-                    row = totals.setdefault(
-                        category.pk,
-                        {'id': category.pk, 'name': category.name, 'total': ZERO},
-                    )
-                    row['total'] += value
-    return _category_rows(totals, limit=limit), sorted(missing)
-
-
-def _instrument(item, income=False):
-    if income:
-        account = item.bank_account
-        return (
-            f'account:{account.pk}',
-            f'{account.bank.name} > {account.name}',
-        )
-    if item.credit_card_id:
-        card = item.credit_card
-        return (
-            f'cc:{card.pk}',
-            f'{card.account.bank.name} > {card.account.name} / {card.name}',
-        )
-    if item.debit_card_id:
-        card = item.debit_card
-        return (
-            f'dc:{card.pk}',
-            f'{card.account.bank.name} > {card.account.name} / {card.name}',
-        )
-    account = item.bank_account
-    return (
-        f'account:{account.pk}',
-        f'{account.bank.name} > {account.name}',
-    )
-
-
-def _instrument_display(item, income=False):
-    """Return compact labels for chart axes while keeping the stable full label."""
-    if income:
-        account = item.bank_account
-        return account.name, account.bank.name
-    if item.credit_card_id:
-        return item.credit_card.name, item.credit_card.account.bank.name
-    if item.debit_card_id:
-        return item.debit_card.name, item.debit_card.account.bank.name
-    account = item.bank_account
-    return account.name, account.bank.name
-
-
-def _instrument_breakdown(user, transaction_type, year=None, month=None, months=1, *, conversion=None):
-    conversion = _conversion_context(user, conversion)
-    transactions = _transactions(user)
-    if year is None or month is None:
-        today = clock.today()
-        targets = [add_months(today.year, today.month, -step) for step in range(months)]
-    else:
-        targets = [(year, month)]
-    rows = {}
-    missing = set()
-    occurrences = _report_sources(transactions).occurrences(
-        targets, include=lambda item: item.transaction_type == transaction_type,
-    )
-    # An item without an amount in the targets has a zero total and no row.
-    for item, months_of_item in occurrences.values():
-        value = _occurrences_total(user, item, months_of_item, targets, missing, conversion=conversion)
-        if not value:
-            continue
-        key, label = _instrument(
-            item, income=transaction_type == Transaction.TransactionType.INCOME
-        )
-        row = rows.setdefault(key, {'key': key, 'label': label, 'total': ZERO})
-        row['total'] += value
-    overall = sum((row['total'] for row in rows.values()), ZERO)
-    positive_total = sum((max(ZERO, row['total']) for row in rows.values()), ZERO)
-    ranked = sorted(rows.values(), key=lambda row: row['total'], reverse=True)
-    shown = ranked[:TOP_INSTRUMENTS]
-    for row in shown:
-        row['share'] = round(float(max(ZERO, row['total']) / positive_total) * 100, 1) if positive_total else 0
+    spent = reader.spending(Period((period['selected_month_date'],)), basis, Breakdown.CATEGORY,
+                            through=period['period_cutoff'])
+    rows = _category_rows(spent, limit=None)
+    shown, remaining = rows[:TOP_CATEGORIES], rows[TOP_CATEGORIES:]
+    category_total = spent.rows_total.amount
+    positive_total = sum((max(ZERO, row['total']) for row in rows), ZERO)
+    other_positive = sum((max(ZERO, row['total']) for row in remaining), ZERO)
+    other = {
+        'total': sum((row['total'] for row in remaining), ZERO),
+        'positive_total': other_positive,
+        'share': round(float(other_positive / positive_total) * 100, 1) if positive_total else 0,
+        'count': len(remaining),
+    } if remaining else None
     return {
-        'total': overall,
-        'instruments': shown,
-        'shown': len(shown),
-        'used': len(ranked),
-        'missing_currencies': sorted(missing),
+        'expense_categories': shown,
+        'expense_categories_other': other,
+        'expense_category_total': category_total,
+        'expense_category_positive_total': positive_total,
+        'expense_category_credit_total': category_total - positive_total,
+    }, set(spent.completeness.missing_currencies)
+
+
+def _outlook(reader, period, basis):
+    """Return the six outlook rows from the selected month and their missing currencies."""
+    today = reader.today
+    rows, missing = _month_rows(reader, period['selected_month_date'], OUTLOOK_MONTHS, basis)
+    return [
+        {
+            'year': month.year,
+            'month': month.month,
+            'date': month,
+            'is_current_month': (month.year, month.month) == (today.year, today.month),
+            'is_selected_month': offset == 0,
+            **flows,
+            'projected_balance': closing,
+        }
+        for offset, (month, flows, closing) in enumerate(rows)
+    ], missing
+
+
+# Live panels.
+
+
+@dataclass(frozen=True)
+class InvoiceLink:
+    """A manual card invoice that a projected balance subtracts.
+
+    ``str()`` is the label of ``CardInvoice``: ``<card name> - YYYY-MM``.
+    """
+
+    pk: int
+    card_name: str
+    reference_month: date
+    due_date: date
+
+    def __str__(self):
+        return f'{self.card_name} - {self.reference_month:%Y-%m}'
+
+
+@dataclass(frozen=True)
+class OpenInvoice:
+    """One row of the Home list of open invoices, from ``FinanceReader.invoices``.
+
+    ``card`` is the owned card instance of the reader. ``status`` is the
+    status as of the reader's today; ``confirmed_amount`` is the sum of the
+    payments through that date.
+    """
+
+    pk: int
+    card: object
+    reference_month: date
+    due_date: date
+    manual_settlement: bool
+    status: str
+    amount: Decimal
+    confirmed_amount: Decimal
+    remaining_amount: Decimal
+
+    def __str__(self):
+        return f'{self.card.name} - {self.reference_month:%Y-%m}'
+
+
+def _account_rows(reader, found):
+    """Return the account rows of a ``Balances`` read, each with its owned ``BankAccount`` instance."""
+    accounts = reader.sources.accounts_by_id
+    rows = []
+    for row in found.accounts:
+        account = accounts[row.account_id]
+        rows.append({
+            'account': account,
+            'label': f'{account.bank.name} > {account.name}',
+            'currency': row.currency,
+            'native_balance': row.native.amount,
+            'converted_balance': None if row.value is None else row.value.amount,
+            'recorded_native_balance': row.recorded_native.amount,
+            'recorded_converted_balance': None if row.recorded_value is None else row.recorded_value.amount,
+            'invoice_obligations': [
+                {
+                    'invoice': InvoiceLink(item.invoice_id, str(item.card_name), item.reference_month, item.due_date),
+                    'native_amount': item.native.amount,
+                    'converted_amount': None if item.value is None else item.value.amount,
+                }
+                for item in row.obligations
+            ],
+            'opening_date_unknown': row.opening_date_unknown,
+        })
+    return rows
+
+
+def _open_invoices(reader, through=None):
+    """Return the ``OpenInvoice`` rows of the unpaid invoices.
+
+    ``through`` is None (all rows), or the first day of the last statement
+    month to keep.
+    """
+    cards = reader.sources.credit_cards
+    return [
+        OpenInvoice(row.invoice_id, cards[row.card_id], row.reference_month, row.due_date, row.manual_settlement,
+                    row.status, row.amount.amount, row.paid.amount, row.remaining.amount)
+        for row in reader.invoices(open_only=True).rows
+        if through is None or row.reference_month.replace(day=1) <= through
+    ]
+
+
+def _availability(reader):
+    """Return the keys of ``templates/banking/_availability.html`` from ``FinanceReader.availability``."""
+    found = reader.availability()
+    return {
+        'as_of': found.as_of,
+        'base_currency': reader.base_currency,
+        'available_total': found.available_total.amount,
+        'bank_total': found.bank_total.amount,
+        'pot_total': found.pot_total.amount,
+        'reserved_total': found.reserved_total.amount,
+        'reserve_shortfall': found.reserve_shortfall.amount,
+        'missing_currencies': list(found.completeness.missing_currencies),
     }
 
 
-def get_expenses_by_instrument(user, year=None, month=None, months=1, *, conversion=None):
-    return _instrument_breakdown(
-        user, Transaction.TransactionType.EXPENSE, year, month, months, conversion=conversion,
-    )
+def live_panels(reader, *, current=None, statements_through=None):
+    """Return the Home panels that do not depend on the selected month.
+
+    These are the planning availability, the account balances today and the
+    open invoices as of today. ``current`` is the ``Balances`` read of today
+    when the caller has it. ``statements_through`` is None, or the first day
+    of the last statement month of the open invoices; the Home view gives the
+    last month of the forecast window.
+    """
+    current = reader.balances() if current is None else current
+    accounts = _account_rows(reader, current)
+    invoices = _open_invoices(reader, statements_through)
+    account_preview = accounts[:DASHBOARD_PREVIEW_LIMIT]
+    invoice_preview = invoices[:DASHBOARD_PREVIEW_LIMIT]
+    return {
+        'current_balance': current.total.amount,
+        'planning_availability': _availability(reader),
+        'account_balances': accounts,
+        'account_balances_preview': account_preview,
+        'account_balances_hidden': max(0, len(accounts) - len(account_preview)),
+        'open_invoices': invoices,
+        'open_invoices_preview': invoice_preview,
+        'open_invoices_hidden': max(0, len(invoices) - len(invoice_preview)),
+        'next_invoice': invoices[0] if invoices else None,
+    }
 
 
-def get_income_by_account(user, year=None, month=None, months=1, *, conversion=None):
-    return _instrument_breakdown(
-        user, Transaction.TransactionType.INCOME, year, month, months, conversion=conversion,
-    )
+# Page reads.
 
 
-def get_instrument_activity(user, year=None, month=None, months=1, *, window=None, conversion=None, transactions=None):
-    """Return the largest accounts/cards ranked by all money moved."""
-    conversion = _conversion_context(user, conversion)
-    transactions = _report_transactions(user, transactions)
-    if window is not None:
-        targets = list(window)
-    elif year is None or month is None:
-        today = clock.today()
-        targets = [add_months(today.year, today.month, -step) for step in range(months)]
+def month_performance(reader, year, month, *, basis):
+    """Return the Home month keys: the period, ``performance`` and its missing currencies.
+
+    ``performance`` has the flows of the full month, through the cutoff and
+    the remaining part. ``missing_currencies`` covers only these flows: the
+    other Home panels show native amounts or their own warning.
+    """
+    period = _period(reader.today, year, month)
+    performance = _performance(reader, period, Basis(basis))
+    missing = set(performance['full_month']['missing_currencies'])
+    missing.update(performance['through_cutoff']['missing_currencies'])
+    return {**period, 'performance': performance, 'missing_currencies': sorted(missing)}
+
+
+def month_analysis(reader, year, month, *, basis):
+    """Return the keys of the monthly Analytics island: the period, the categories and the outlook.
+
+    ``missing_currencies`` covers the categories, the outlook flows and the
+    projected balances of the outlook.
+    """
+    basis = Basis(basis)
+    period = _period(reader.today, year, month)
+    categories, missing = _month_categories(reader, period, basis)
+    outlook, outlook_missing = _outlook(reader, period, basis)
+    return {**period, **categories, 'outlook': outlook, 'missing_currencies': sorted(missing | outlook_missing)}
+
+
+def get_dashboard_summary(user, year=None, month=None, *, conversion=None, basis=Basis.STATEMENT, reader=None):
+    """Return all month keys of Home and Analytics and the live panels, in one dict.
+
+    This is the adapter for direct callers. The views read only the parts
+    that they render (``month_performance``, ``month_analysis`` and
+    ``live_panels``). ``missing_currencies`` is the union of all parts.
+    """
+    basis = Basis(basis)
+    reader = _reader(user, reader=reader, conversion=conversion)
+    today = reader.today
+    year = year or today.year
+    month = month or today.month
+    period = _period(today, year, month)
+    performance = _performance(reader, period, basis)
+    selected = performance['full_month']
+    categories, category_missing = _month_categories(reader, period, basis)
+    outlook, outlook_missing = _outlook(reader, period, basis)
+    current = reader.balances(today)
+    # The month end before the current month adds only its missing currencies.
+    current_period_start = reader.balances(month_end(_shift(today, -1)))
+    period_start = reader.balances(month_end(_shift(period['selected_month_date'], -1)), projected=True)
+    period_start_total = period_start.total.amount
+    projected_total = outlook[0]['projected_balance']
+    missing = set(current.completeness.missing_currencies)
+    missing.update(current_period_start.completeness.missing_currencies)
+    missing.update(period_start.completeness.missing_currencies)
+    missing.update(category_missing, outlook_missing, selected['missing_currencies'])
+    if period['is_future_month']:
+        cash_change_through_cutoff = ZERO
+    elif period['is_current_month']:
+        cash_change_through_cutoff = current.total.amount - period_start_total
     else:
-        targets = [(year, month)]
+        cash_change_through_cutoff = projected_total - period_start_total
+    return {
+        **period,
+        **live_panels(reader, current=current),
+        'period_opening_balance': period_start_total,
+        'period_closing_balance': projected_total,
+        'cash_change_through_cutoff': cash_change_through_cutoff,
+        'balance_change_full_month': projected_total - period_start_total,
+        'cash_change_full_month': projected_total - period_start_total,
+        'performance': performance,
+        'projected_balance': projected_total,
+        'income_month': selected['income'],
+        'expense_month': selected['expenses'],
+        'investment_month': selected['investments'],
+        'withdrawal_month': selected['withdrawals'],
+        # This card reconciles with the two balance cards: cash closing
+        # follows invoice due dates on both bases.
+        'balance_month': projected_total - period_start_total,
+        **categories,
+        'missing_currencies': sorted(missing),
+        'outlook': outlook,
+    }
 
-    rows = {}
-    missing = set()
-    expense_total = ZERO
-    income_total = ZERO
-    occurrences = _report_sources(transactions).occurrences(targets, include=_is_flow)
-    # An item without an amount in the targets has a zero total and no row.
-    for item, months_of_item in occurrences.values():
-        value = _occurrences_total(user, item, months_of_item, targets, missing, conversion=conversion)
-        if not value:
-            continue
-        is_income = item.transaction_type == Transaction.TransactionType.INCOME
-        key, label = _instrument(item, income=is_income)
-        short_label, bank_label = _instrument_display(item, income=is_income)
-        row = rows.setdefault(
-            key,
-            {
-                'key': key,
-                'label': label,
-                'short_label': short_label,
-                'bank_label': bank_label,
-                'expense_total': ZERO,
-                'income_total': ZERO,
-            },
-        )
-        if is_income:
-            row['income_total'] += value
-            income_total += value
-        else:
-            row['expense_total'] += value
-            expense_total += value
 
-    ranked = sorted(
-        rows.values(),
-        key=lambda row: row['expense_total'] + row['income_total'],
-        reverse=True,
-    )
+def _instrument_rows(found):
+    """Return the dict of an instrument read: the rows in ranked order, the top rows with their shares.
+
+    ``missing_currencies`` is the completeness of the whole read. For an
+    expense read it also names the currency of a bank cost without a rate,
+    although no row contains bank costs (docs/apps/dashboard.md#coverage-of-expense-breakdowns).
+    """
+    rows = [{'key': row.key, 'label': str(row.label), 'total': row.total.amount} for row in found.rows]
+    positive_total = sum((max(ZERO, row['total']) for row in rows), ZERO)
+    shown = rows[:TOP_INSTRUMENTS]
+    for row in shown:
+        row['share'] = round(float(max(ZERO, row['total']) / positive_total) * 100, 1) if positive_total else 0
+    return {
+        'total': found.rows_total.amount,
+        'instruments': shown,
+        'shown': len(shown),
+        'used': len(rows),
+        'missing_currencies': list(found.completeness.missing_currencies),
+    }
+
+
+def get_expenses_by_instrument(user, year=None, month=None, months=1, *, conversion=None, basis=Basis.STATEMENT,
+                               reader=None):
+    """Return the expenses of each account or card: one month, or ``months`` months back from today."""
+    reader = _reader(user, reader=reader, conversion=conversion)
+    period = _months(year, month, months, reader.today)
+    return _instrument_rows(reader.spending(period, basis, Breakdown.INSTRUMENT))
+
+
+def get_income_by_account(user, year=None, month=None, months=1, *, conversion=None, reader=None):
+    """Return the income of each account: one month, or ``months`` months back from today."""
+    reader = _reader(user, reader=reader, conversion=conversion)
+    period = _months(year, month, months, reader.today)
+    return _instrument_rows(reader.income(period, Breakdown.INSTRUMENT))
+
+
+def get_instrument_activity(user, year=None, month=None, months=1, *, window=None, conversion=None,
+                            basis=Basis.STATEMENT, reader=None):
+    """Return the largest accounts and cards, ranked by all money moved (expenses and income).
+
+    ``window`` lists ``(year, month)`` pairs in addition order. A month
+    before year 1 has no amount and is left out.
+    """
+    reader = _reader(user, reader=reader, conversion=conversion)
+    if window is not None:
+        months_of_window = tuple(date(year, month, 1) for year, month in window if year >= 1)
+        period = Period(months_of_window) if months_of_window else None
+    else:
+        period = _months(year, month, months, reader.today)
+    if period is None:
+        return {'instruments': [], 'expense_total': ZERO, 'income_total': ZERO, 'shown': 0, 'used': 0,
+                'missing_currencies': []}
+    activity = instrument_activity(reader, period, basis)
+    rows = [
+        {
+            'key': row.key,
+            'label': str(row.label),
+            'short_label': str(row.short_label),
+            'bank_label': str(row.group_label),
+            'expense_total': row.expenses.amount,
+            'income_total': row.income.amount,
+        }
+        for row in activity.rows
+    ]
+    # A stable sort: equal totals keep the first-touch order of the read.
+    ranked = sorted(rows, key=lambda row: row['expense_total'] + row['income_total'], reverse=True)
     shown = ranked[:TOP_INSTRUMENTS]
     for row in shown:
         row['total_moved'] = row['expense_total'] + row['income_total']
@@ -944,95 +553,52 @@ def get_instrument_activity(user, year=None, month=None, months=1, *, window=Non
     )
     return {
         'instruments': shown,
-        'expense_total': expense_total,
-        'income_total': income_total,
+        'expense_total': activity.expenses.amount,
+        'income_total': activity.income.amount,
         'shown': len(shown),
         'used': len(ranked),
-        'missing_currencies': sorted(missing),
+        'missing_currencies': list(activity.completeness.missing_currencies),
     }
 
 
-def _categories_for_instrument(
-    user, instrument_key, transaction_type, year, month, *, conversion=None,
-):
-    conversion = _conversion_context(user, conversion)
-    totals = {}
-    missing = set()
-    income = transaction_type == Transaction.TransactionType.INCOME
-    target = (year, month)
-    occurrences = _report_sources(_transactions(user)).occurrences([target], include=lambda item: (
-        item.transaction_type == transaction_type and _instrument(item, income=income)[0] == instrument_key
-    ), allocations=True)
-    for item, months_of_item in occurrences.values():
-        occurrence, allocations = months_of_item[target]
-        for category, value in _occurrence_category_values(
-            user, item, occurrence, allocations, year, month, missing, conversion=conversion,
-        ):
-            if value:
-                row = totals.setdefault(
-                    category.pk,
-                    {'id': category.pk, 'name': category.name, 'total': ZERO},
-                )
-                row['total'] += value
-    return _category_rows(totals)
+def get_account_evolution(user, offset=0, *, conversion=None, basis=Basis.STATEMENT, reader=None, categories=True):
+    """Return twelve months of flows and projected closing balances around the anchor month.
 
-
-def get_expenses_by_category_for_instrument(user, key, year, month, *, conversion=None):
-    return _categories_for_instrument(
-        user, key, Transaction.TransactionType.EXPENSE, year, month, conversion=conversion,
-    )
-
-
-def get_income_by_category_for_account(user, key, year, month, *, conversion=None):
-    return _categories_for_instrument(
-        user, key, Transaction.TransactionType.INCOME, year, month, conversion=conversion,
-    )
-
-
-def get_account_evolution(user, offset=0, *, conversion=None, transactions=None, ledger=None):
-    conversion = _conversion_context(user, conversion)
-    ledger = LedgerReadContext(user) if ledger is None else ledger.check_user(user)
-    today = clock.today()
+    The anchor is the month ``offset`` months from today; the window starts
+    ``EVOLUTION_PAST_MONTHS`` months before it. ``categories=False`` skips the
+    twelve-month category rows, which Analytics does not render;
+    ``expenses_by_category`` is then empty.
+    """
+    basis = Basis(basis)
+    reader = _reader(user, reader=reader, conversion=conversion)
+    today = reader.today
     anchor_year, anchor_month = add_months(today.year, today.month, offset)
-    start_year, start_month = add_months(
-        anchor_year, anchor_month, -EVOLUTION_PAST_MONTHS
-    )
-    transactions = _report_transactions(user, transactions)
-    sources = _report_sources(transactions)
-    occurrences = sources.occurrences(_window(start_year, start_month, EVOLUTION_MONTHS))
-    months = []
-    missing = set()
-    for step in range(EVOLUTION_MONTHS):
-        year, month = add_months(start_year, start_month, step)
-        totals = _monthly_totals(user, transactions, year, month, conversion=conversion, occurrences=occurrences)
-        snapshot = get_ledger_snapshot(user, _month_end(year, month),
-            conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
-        missing.update(totals['missing_currencies'])
-        missing.update(snapshot['missing_currencies'])
-        months.append(
-            {
-                'year': year,
-                'month': month,
-                'date': date(year, month, 1),
-                'is_current_month': (year, month) == (anchor_year, anchor_month),
-                'is_live_month': (year, month) == (today.year, today.month),
-                'is_future': (year, month) > (today.year, today.month),
-                **totals,
-                'closing_balance': snapshot['total'],
-            }
-        )
-    opening_date = _month_end(*add_months(start_year, start_month, -1))
-    opening = get_ledger_snapshot(user, opening_date,
-        conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
-    missing.update(opening['missing_currencies'])
+    start = _shift(date(anchor_year, anchor_month, 1), -EVOLUTION_PAST_MONTHS)
+    rows, missing = _month_rows(reader, start, EVOLUTION_MONTHS, basis)
+    months = [
+        {
+            'year': month.year,
+            'month': month.month,
+            'date': month,
+            'is_current_month': (month.year, month.month) == (anchor_year, anchor_month),
+            'is_live_month': (month.year, month.month) == (today.year, today.month),
+            'is_future': (month.year, month.month) > (today.year, today.month),
+            **flows,
+            'closing_balance': closing,
+        }
+        for month, flows, closing in rows
+    ]
+    opening = reader.balances(month_end(_shift(start, -1)), projected=True)
+    missing.update(opening.completeness.missing_currencies)
     current = next(row for row in months if row['is_current_month'])
-    category_rows, category_missing = _expenses_by_category(
-        user, transactions, start_year, start_month, EVOLUTION_MONTHS, conversion=conversion,
-        sources=sources, among=occurrences,
-    )
-    missing.update(category_missing)
-    balance_today = get_ledger_snapshot(user, today, conversion=conversion, ledger=ledger)
-    missing.update(balance_today['missing_currencies'])
+    category_rows = []
+    if categories:
+        spent = reader.spending(Period.window(start, EVOLUTION_MONTHS), basis, Breakdown.CATEGORY)
+        category_rows = _category_rows(spent)
+        missing.update(spent.completeness.missing_currencies)
+    balance_today = reader.balances(today)
+    missing.update(balance_today.completeness.missing_currencies)
+    opening_total = opening.total.amount
     return {
         'months': months,
         'current_month': current,
@@ -1040,10 +606,10 @@ def get_account_evolution(user, offset=0, *, conversion=None, transactions=None,
         'anchor_month': anchor_month,
         'anchor_date': date(anchor_year, anchor_month, 1),
         'is_anchored_today': offset == 0,
-        'balance_today': balance_today['total'],
-        'opening_balance': opening['total'],
+        'balance_today': balance_today.total.amount,
+        'opening_balance': opening_total,
         'closing_balance': months[-1]['closing_balance'],
-        'net_change': months[-1]['closing_balance'] - opening['total'],
+        'net_change': months[-1]['closing_balance'] - opening_total,
         'best_month': max(months, key=lambda row: row['balance']),
         'worst_month': min(months, key=lambda row: row['balance']),
         'expenses_by_category': category_rows,
@@ -1051,29 +617,18 @@ def get_account_evolution(user, offset=0, *, conversion=None, transactions=None,
     }
 
 
-def get_expenses_by_recurrence(user, year=None, month=None, months=1, *, conversion=None, transactions=None):
-    conversion = _conversion_context(user, conversion)
-    transactions = _report_transactions(user, transactions)
-    if year is None or month is None:
-        today = clock.today()
-        targets = [add_months(today.year, today.month, -step) for step in range(months)]
-    else:
-        targets = [(year, month)]
-    buckets = {'installment': ZERO, 'fixed': ZERO, 'one_off': ZERO}
-    missing = set()
-    occurrences = _report_sources(transactions).occurrences(targets, include=_is_expense)
-    # An item without an amount in the targets would add 0.00. A bucket starts
-    # at 0.00, so that addition changes neither its value nor its number of
-    # decimal places.
-    for item, months_of_item in occurrences.values():
-        value = _occurrences_total(user, item, months_of_item, targets, missing, conversion=conversion)
-        if item.is_installment_plan:
-            buckets['installment'] += value
-        elif item.is_fixed:
-            buckets['fixed'] += value
-        else:
-            buckets['one_off'] += value
-    overall = sum(buckets.values(), ZERO)
+def get_expenses_by_recurrence(user, year=None, month=None, months=1, *, conversion=None, basis=Basis.STATEMENT,
+                               reader=None):
+    """Return the expenses of installments, fixed sources and one-off sources as pie slices.
+
+    The total is the sum of the three buckets; it excludes bank costs.
+    ``missing_currencies`` is the completeness of the whole read, so it also
+    names the currency of a bank cost without a rate
+    (docs/apps/dashboard.md#coverage-of-expense-breakdowns).
+    """
+    reader = _reader(user, reader=reader, conversion=conversion)
+    spent = reader.spending(_months(year, month, months, reader.today), basis, Breakdown.RECURRENCE)
+    buckets = {row.key: row.total.amount for row in spent.rows}
     order = (
         ('installment', _('Installments')),
         ('fixed', _('Fixed')),
@@ -1099,7 +654,25 @@ def get_expenses_by_recurrence(user, year=None, month=None, months=1, *, convers
         correction = round(100 - sum(row['share'] for row in drawn), 1)
         drawn[-1]['share'] = round(drawn[-1]['share'] + correction, 1)
     return {
-        'total': overall,
+        'total': spent.rows_total.amount,
         'slices': slices,
-        'missing_currencies': sorted(missing),
+        'missing_currencies': list(spent.completeness.missing_currencies),
+    }
+
+
+def get_ledger_snapshot(user, as_of, *, conversion=None, projected=False, forecast_from=None, reader=None):
+    """Return the native account balances on ``as_of`` and their converted total.
+
+    With ``projected`` and ``as_of`` on or after ``forecast_from`` (today by
+    default), the manual obligations of that date that are due through
+    ``as_of`` reduce the balances. Each obligation keeps the key ``invoice``:
+    an ``InvoiceLink`` with ``pk``, ``due_date`` and the invoice label.
+    """
+    reader = _reader(user, reader=reader, conversion=conversion, today=forecast_from)
+    found = reader.balances(as_of, projected=projected)
+    return {
+        'as_of': as_of,
+        'total': found.total.amount,
+        'accounts': _account_rows(reader, found),
+        'missing_currencies': list(found.completeness.missing_currencies),
     }

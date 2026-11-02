@@ -181,6 +181,10 @@ ordinary financial record selectors retain their existing arrow-selection rule.
 Invoices intentionally expose their compact month, bank and status criteria;
 Exchange rates exposes currencies/date bounds. These approved exceptions retain the same
 dynamic GET, stable Clear, keyboard and native-submit contracts.
+Analytics Finances keeps its spending basis (Count expenses by) as an always-visible
+native segmented radio group without a Clear slot, because one basis is always
+selected; its hidden inputs carry the island cursors, and island requests wait
+for its live request.
 Planned, unavailable resources stay out of app navigation and account shortcuts;
 track their redesign in documentation while preserving their server-side gates.
 

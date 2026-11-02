@@ -69,6 +69,10 @@ INSTALLED_APPS = [
     'sandbox',
     'planning',
     'ingestion',
+    # Typed owner-scoped reads (docs/apps/queries.md); no models.
+    'queries',
+    # Fictional demonstration profiles for insert_demo (docs/apps/demo.md); no models.
+    'demo',
     # Historical schemas and user-deletion relations only; no product runtime.
     'assistant.apps.RetiredAssistantConfig',
 ]

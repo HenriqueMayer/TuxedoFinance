@@ -11,14 +11,21 @@ Home separates planning availability from selected-month performance:
 - current-month values through today with the remaining plan shown underneath;
 - complete values for past months and explicitly planned values for future months.
 
+Home expenses use the payment basis: a card purchase counts in the month its
+invoice is due, and another expense counts in the month of its cash date. Only
+the Expenses card has the caption **By payment month**, because the other
+metrics are the same on both bases. Through today means due or paid through
+today. The Month performance help explains this rule.
+
 Home keeps operational account and invoice previews. Its Analytics shortcut
 retains the selected month. Analytics owns the category breakdown, projected
 closing balance and financial/investment charts; their calculations stay separate
 from Home's live availability.
 
-Current Balance in Analytics remains distinct from the projected month-end close. Credit-card
-purchases belong to the statement month but affect cash only when the invoice is
-settled. Own transfers may appear in activity but are visually neutral and
+Current Balance in Analytics remains distinct from the projected month-end close. Analytics
+expenses use the selected [spending basis](../apps/analytics.md#spending-basis):
+payment month by default, or statement month. On both bases a card purchase
+affects cash only when the invoice is settled. Own transfers may appear in activity but are visually neutral and
 absent from income/expense charts. Projected figures are labeled and never
 presented as posted cash. The top-six category breakdown in Analytics follows the
 same month-to-date, completed-month, or planned-month context as the metrics. Live bank
@@ -146,7 +153,11 @@ help and ordinary SVG value tooltips. A shared read-only authenticated endpoint 
 signed, user-bound chart scopes; all queries are scoped to the current user.
 Category paths preserve parent and subcategory names. Transaction charts use the
 same competence window and series as the chart, while bank balances show their
-account composition and investments show products/assets. Details for all-period
+account composition and investments show products/assets. Expense compositions
+(`cashflow`, `categories`, `instruments`, `recurrence`) carry the spending basis
+in their signed scope and list the sources filed in that basis month, with the
+same realized-date cutoff. A scope without a basis means statement month,
+because earlier scopes came from statement-basis pages. Details for all-period
 charts use their full twelve-month scope. Decimal amounts become integer cents;
 SVG coordinates never supply financial values.
 

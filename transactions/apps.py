@@ -7,8 +7,12 @@ class TransactionsConfig(AppConfig):
     verbose_name = _('Transactions')
 
     def ready(self):
-        # Changes of ledger inputs make the next page load synchronize
-        # (transactions.ledger_state).
+        # Writes, sign-in and migrate keep the derived ledger rows current;
+        # page loads only read them (transactions.ledger_state).
+        from django.db.models.signals import post_migrate
+
         from transactions import ledger_state
 
         ledger_state.connect()
+        post_migrate.connect(ledger_state.synchronize_outdated_rules, sender=self,
+                             dispatch_uid='ledger-outdated-rules')

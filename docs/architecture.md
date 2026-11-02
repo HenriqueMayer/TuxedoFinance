@@ -43,7 +43,9 @@ dashboard/     # ledger, cash-flow, invoice and net-worth read models
 investments/   # products, assets, position operations and valuation
 planning/      # category budgets, existing-cash goals and local review signals
 ingestion/     # explicitly reviewed local statements and guarded import undo
+queries/       # typed owner-scoped reads (R2); no models, no writes
 sandbox/       # private planning drafts and isolated simulations
+demo/          # fictional demonstration profiles (insert_demo); no models
 assistant/     # retired schema compatibility only: six models and historical migrations
 ```
 
@@ -76,6 +78,14 @@ package solely to reduce line counts.
   recovery.
   `categories.importing` owns bounded CSV parsing and atomic hierarchy
   imports; category views retain HTTP, messages and response handling.
+  `categories.hierarchy` reads the category tree for the budget overlap rule.
+- `queries.availability` owns the planning availability rules
+  (`get_planning_availability`, `reserved_by_source`), and
+  `investments.services.set_position_planning` owns the cash-pot participation
+  flag. `core.dates.parse_month` parses the `YYYY-MM` month values of invoice,
+  planning and simulation forms.
+- `demo` owns the `insert_demo` command and its fictional-profile generator
+  ([apps/demo.md](apps/demo.md)).
 - `assistant.apps.RetiredAssistantConfig` retains the historical `assistant`
   label, six declarative models and six migrations. It has no routes, provider,
   context collector, financial tools or token access. This compatibility bridge
@@ -96,10 +106,13 @@ the detailed file map.
 ```text
 dashboard views ──> transactions synchronization ──> banking models
        │
-       └──> dashboard queries ──> banking / transactions / investments
+       └──> queries (FinanceReader) ──> banking / transactions / investments
 transactions models ──> banking / categories
 investments ──> banking
-banking views ──> transactions synchronization
+queries ──> banking / transactions / investments / categories / accounts / planning models (read only)
+planning models ──> categories hierarchy
+banking views ──> transactions synchronization / queries availability / investments
+demo ──> the models and services of every app
 
 Arrows mean "calls or imports", not ownership.
 ```
@@ -116,15 +129,57 @@ Arrows mean "calls or imports", not ownership.
   matching an existing movement does not create a second source.
 - The retired `assistant` compatibility app declares historical user-related
   records only. It does not read financial workspaces or call domain services.
+- `demo` creates fictional owners through the models and services of the other
+  apps. No app imports it.
 
 - `dashboard` query services compose the ledgers without posting records. Its
-  views first call `ensure_ledger_current`, which synchronizes at most once each
-  financial day and then can write derived banking records. The app owns no
-  financial model.
+  views call the read-only `read_ledger_state` and never synchronize or write.
+  The app owns no financial model.
+- `queries` composes owner-scoped reads from the lower layers
+  ([apps/queries.md](apps/queries.md)). It imports no sandbox, dashboard or
+  assistant module, and from `planning` only the plan records in
+  `planning.models` (`tests/tooling/test_import_layers.py`). It
+  does not synchronize; it reads the rows that the triggers keep current.
 
 Imports must avoid a model cycle. Cross-domain optional links that would create
 one use string model references or a dedicated service boundary; posting an
 event and its movements runs in one database transaction.
+
+### Layer order
+
+The [target layers](v2/architecture.md#target-layers) order the apps from
+layer 1 (`core`, `pages`) to layer 7 (`planning`, `sandbox`, `dashboard`,
+`demo`, `assistant`). A module imports only from its own layer or a lower
+layer. `tests/tooling/test_import_layers.py` enforces this rule (R7) for the
+imports at module level and the imports inside functions.
+
+`MODULE_LAYERS` in that test places some modules in another layer than their
+app. A placement covers the module and its submodules, and the test then also
+checks the imports inside the app for that module.
+
+| Module | Layer | Reason |
+|---|---|---|
+| `core.context_processors`, `core.dates` | 2 | They apply the currency and date-format preferences of `accounts`. |
+| `core.onboarding` | 3 | The first-run setup links check for a bank, a bank account and a category. |
+| `planning.models` | 5 | The plan records import only `core` and `categories`; `queries` reads goals, allocations and budgets. |
+| `banking.views`, `banking.urls` | 7 | Request handlers. The bank pages show the availability of `queries` and the investment cash pots, and their non-GET requests synchronize the ledger. |
+| `investments.views`, `investments.urls` | 7 | Request handlers. The investment pages use the chart and selection helpers of `dashboard`. |
+
+`LAYER_ALLOWLIST` keeps four older violations, each with a reason in the test.
+A violation outside it fails, and an entry that no longer occurs fails, so
+the list can only get smaller:
+
+- `categories.models` → `planning.services`: `Category.clean` rejects a change
+  that would invalidate budgets. Package 4.1 (R5) rewrites the budget overlap
+  rule and decides where the check lives.
+- `banking.credits` → `transactions.models` and `transactions.services`, and
+  `banking.services` → `transactions.models`: banking writes keep the derived
+  ledger current in the same atomic write (invoice credits, invoice gross
+  amounts, the IOF expense of a redemption). `transactions` imports `banking`,
+  so a fix changes the write path.
+
+`tests/tooling/test_docker_context.py` checks that `.dockerignore` allows each
+first-party package into the Docker build context.
 
 ## Sources of truth
 
@@ -155,25 +210,38 @@ call it within an atomic save/delete workflow, as do relevant loyalty, credit,
 card and import operations. It also records `LedgerSyncState`: the financial
 date and horizon of the synchronization.
 
-Page loads of Home, Analytics, wealth, the bank list and bank detail, the
-invoice lists, invoice detail and Budgets call
-`transactions.services.ensure_ledger_current` for GET and HEAD. It synchronizes
-only when the state is missing, is not from today in the financial time zone,
-or has a shorter horizon. The first such page load of a financial day can
-therefore update, create or delete derived rows; later page loads of that day
-read one state row and write nothing. `post_save` and `post_delete` receivers on
-the ledger inputs mark the state stale in the transaction of each change, so
-the next page load synchronizes again. Changes that send no signal need
-`manage.py reconcile_ledger`. The
+Every page load that reads derived rows calls
+`transactions.services.read_ledger_state` for GET and HEAD (R3 step B): the
+bank list and bank detail, the invoice lists, invoice detail, Budgets, Home,
+Analytics with its HTMX parts and wealth. It reads one state row and never
+writes; for a stale state it also runs the read-only occurrence-limit
+preflight. Values that depend on the financial date are calculated on read:
+the [invoice state](apps/banking.md#invoice-state) and the forward limit of
+forecasts (`transactions.projection.last_forecast_month`), which Budgets, Home
+and Analytics apply to the recorded coverage. Only the private cash-plan
+captures of the Plan area still write on GET.
+
+These non-GET triggers synchronize instead ([triggers](apps/transactions.md#triggers)):
+`post_save` and `post_delete` receivers on the ledger inputs mark the state
+stale in the transaction of each change and synchronize after its commit;
+sign-in synchronizes a ledger that is not current; and `migrate` synchronizes
+the states of other ledger rules. A trigger never raises. Changes that send no
+signal need `manage.py reconcile_ledger`. `ensure_ledger_current` treats a
+ledger as current when its state is not stale, has the current rules version
+and reaches `projection_horizon(today)`. The day of the last synchronization
+is not a condition, so a ledger whose inputs do not change is synchronized
+once each month. The
 [Transactions guide](apps/transactions.md#synchronization-state) lists the
 watched models and the limits.
 
-The default projection horizon is twelve months beyond today. Future-effective
+The default projection horizon ends on the last day of the month twelve months
+after the synchronization date ([horizon](apps/transactions.md#horizon)). Future-effective
 movements may already exist in storage; balance queries filter by effective
 date so they do not become realized cash early. Recurrences derive movements
 and invoice amounts from their source transaction, without creating additional
 `Transaction` rows. Default automatic invoice status is derived from the due
-date and synchronization cutoff, not confirmation from an external bank.
+date and the date of the page read, not confirmation from an external bank;
+synchronization stores the same value as a cache.
 Cards may opt into manual settlement from a due-date boundary; those invoices
 have no projected settlement movement and derive status from explicit payments.
 Manual mode is sticky per invoice so later settings changes do not erase
@@ -192,8 +260,8 @@ mutation; guard failure rolls that ordinary workflow back.
 
 `transactions.middleware.LedgerProjectionMiddleware` recovers guard failures
 through the authorized Transactions list, using a full redirect for HTMX.
-Financial GETs that require synchronization therefore cannot present stale
-balances after a refused projection. The ordinary list remains available for
+Financial GETs run the preflight for a stale ledger, so they cannot present
+stale balances after a refused projection. The ordinary list remains available for
 source review. Explicit correction or deletion of an excessive source may be
 saved individually while other excessive sources remain; a warning explains
 that the derived ledger stays unchanged and synchronized financial consultation
@@ -224,11 +292,13 @@ desired effects without writing them; the synchronization caller still owns
 preflight and atomic persistence. Cash-plan capture therefore does not require
 a prior financial GET or synchronize on a preview POST.
 
-`dashboard.ledger_read.LedgerReadContext` loads owned accounts and cumulative
-daily movement totals once per request, with manual invoice obligations keyed
-by forecast start. Reports reuse this context for their windows instead of
+`queries.ledger.DailyBalances` loads owned accounts and cumulative daily
+movement totals once for each `FinanceReader`, with manual invoice obligations
+keyed by forecast start. Since package 2.2 Home and Analytics create one reader
+for each request, so the report windows reuse these totals instead of
 repeating balance queries for each month. It is not a persisted cache: create
-a fresh reader after writes and never share it across users or requests.
+a new reader after writes and never share it across users or requests.
+Package 2.2 deleted the dashboard copy, `dashboard.ledger_read.LedgerReadContext`.
 
 <a id="assistant-and-integration-boundary"></a>
 

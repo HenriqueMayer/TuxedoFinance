@@ -33,13 +33,28 @@ A tooling test enforces this rule (R7).
 4. `transactions` (including the occurrence engine)
 5. `investments`, `ingestion`
 6. `queries` (read layer, no models)
-7. `planning`, `sandbox`, `dashboard`, `assistant`
+7. `planning`, `sandbox`, `dashboard`, `demo`, `assistant`
 
 `pages` holds the public landing page and the shared form template tags, and
 imports no other first-party app. `ingestion` uses `banking` and
 `transactions`, and `dashboard` reads its import batches. Layer 5 lets it use
 the ledger layers and stops `banking` and `transactions` from importing it.
 The placement was made in phase 0 ([review](../reviews/v2-phase0-2026-11-01.md)).
+
+`demo` creates fictional owners for `insert_demo` through the services of
+every app; no app imports it. `MODULE_LAYERS` in
+`tests/tooling/test_import_layers.py` places some modules in another layer
+than their app. A placement covers the module and its submodules, and the test
+then also checks imports inside the app for that module. Each entry needs a
+row here.
+
+| Module | Layer | Reason |
+|---|---|---|
+| `core.context_processors`, `core.dates` | 2 | They apply the currency and date-format preferences of `accounts`. |
+| `core.onboarding` | 3 | The first-run setup links check for a bank, a bank account and a category. |
+| `planning.models` | 5 | The plan records import only `core` and `categories`; `queries` reads goals, allocations and budgets (R2, R5). |
+| `banking.views`, `banking.urls` | 7 | Request handlers. The bank pages show `queries` availability and investment cash pots, and their non-GET requests synchronize the ledger. |
+| `investments.views`, `investments.urls` | 7 | Request handlers. The investment pages use the chart and selection helpers of `dashboard`. |
 
 ## R1. One occurrence engine
 
@@ -187,6 +202,20 @@ first GET of a day can still synchronize after step A.
 - Add a test in `tests/tooling` that parses imports and enforces the layer
   order. It starts with an allowlist of current violations and the allowlist
   only gets smaller.
+
+Status after package 2.4 (2026-11-02):
+
+- `get_planning_availability` and `reserved_by_source` are in
+  `queries.availability`; `set_position_planning` is in `investments.services`.
+- The opening-balance helper is public (`opening_balance_as_of`, packages 2.1
+  and 2.2).
+- Demo seeding is in the new `demo` app; the `insert_demo` command and its
+  output do not change.
+- `parse_month` is in `core.dates`; the category tree reads are in
+  `categories.hierarchy`.
+- `LAYER_ALLOWLIST` went from 38 entries to 4, and `PRIVATE_NAME_ALLOWLIST` is
+  empty.
+- The cash engine move is deferred to package 4.2.
 
 ## R8. Reconciliation with the bank balance
 

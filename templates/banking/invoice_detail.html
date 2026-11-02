@@ -12,7 +12,7 @@
 <section id="invoice-summary" class="surface-panel space-y-4" aria-label="{% translate 'Invoice summary' %}">
     <dl class="invoice-summary-grid">
         <div><dt>{% translate 'Due date' %}</dt><dd>{{ invoice.due_date|date:USER_DATE_FORMAT }}</dd></div>
-        <div><dt>{% translate 'Status' %}</dt><dd><span class="status-badge">{{ invoice.get_status_display }}</span></dd></div>
+        <div><dt>{% translate 'Status' %}</dt><dd><span class="status-badge">{{ invoice.status_label }}</span></dd></div>
         <div class="invoice-summary-total"><dt>{% translate 'Invoice total' %}</dt><dd>{{ invoice.account.currency }} {{ invoice.amount|floatformat:2 }}</dd></div>
     </dl>
     {% if invoice.credits_amount %}

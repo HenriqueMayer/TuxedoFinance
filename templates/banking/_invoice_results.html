@@ -9,7 +9,7 @@
         {% for invoice in invoices %}{% url 'banking:invoice_detail' invoice.pk as invoice_url %}
             <li id="invoice-{{ invoice.pk|stringformat:'d' }}" class="invoice-history-row">
                 <div class="invoice-history-period"><a class="quiet-action" href="{% contextual_url invoice_url %}">{{ invoice.reference_month|date:'F Y' }}</a><p class="subtle-copy">{% translate 'Due' %} {{ invoice.due_date|date:USER_DATE_FORMAT }}</p></div>
-                <div class="invoice-history-status"><span class="invoice-mobile-label">{% translate 'Status' %}</span><span class="status-badge">{{ invoice.get_status_display }}</span></div>
+                <div class="invoice-history-status"><span class="invoice-mobile-label">{% translate 'Status' %}</span><span class="status-badge">{{ invoice.status_label }}</span></div>
                 <div class="invoice-history-amount"><span class="invoice-mobile-label">{% translate 'Invoice total' %}</span><strong class="tabular-nums">{{ invoice.account.currency }} {{ invoice.amount|floatformat:2 }}</strong>{% if invoice.manual_settlement %}<p class="subtle-copy">{% translate 'Remaining' %}: {{ invoice.account.currency }} {{ invoice.remaining_amount|floatformat:2 }}</p>{% endif %}</div>
                 <a class="quiet-action invoice-history-action" href="{% contextual_url invoice_url %}">{% translate 'View invoice' %}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m9 5 7 7-7 7"/></svg></a>
             </li>

@@ -1,4 +1,8 @@
+from collections import defaultdict
+
 from django.contrib import admin
+from django.contrib.admin.views.main import ChangeList
+from django.utils.translation import gettext_lazy as _
 from core.admin import FinancialInspectionAdmin
 from django.db import transaction
 
@@ -16,6 +20,7 @@ from banking.models import (
     LoyaltyProgram,
     RewardRedemption,
 )
+from banking.settlements import attach_invoice_states
 
 
 @admin.register(Bank)
@@ -36,10 +41,34 @@ class BankMovementAdmin(FinancialInspectionAdmin):
     list_filter = ('direction', 'kind', 'effective_date')
 
 
+class CardInvoiceChangeList(ChangeList):
+    def get_results(self, request):
+        super().get_results(request)
+        # Calculate the state of the shown page for each owner at once.
+        # Iterating the page keeps its rows, so the template shows them.
+        owners = defaultdict(list)
+        for invoice in self.result_list:
+            owners[invoice.user_id].append(invoice)
+        for invoices in owners.values():
+            attach_invoice_states(invoices)
+
+
 @admin.register(CardInvoice)
 class CardInvoiceAdmin(FinancialInspectionAdmin):
-    list_display = ('card', 'reference_month', 'due_date', 'amount', 'status')
-    list_filter = ('status',)
+    # The stored status and paid_at columns are a cache of the last
+    # synchronization. The pages show the status as of today, without a
+    # filter on the column.
+    list_display = ('card', 'reference_month', 'due_date', 'amount', 'current_status_label')
+    list_select_related = ('card',)
+    exclude = ('status', 'paid_at')
+    readonly_fields = ('current_status_label',)
+
+    def get_changelist(self, request, **kwargs):
+        return CardInvoiceChangeList
+
+    @admin.display(description=_('Status'))
+    def current_status_label(self, invoice):
+        return invoice.status_label
 
 
 @admin.register(CardInvoiceCredit)

@@ -13,7 +13,7 @@ from core.navigation import return_url
 from planning.forms import CategoryBudgetForm, FinancialGoalForm, GoalCreationForm, GoalAllocationForm, MonthForm, SignalSettingsForm
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision
 from planning.monthly import monthly_outlook
-from transactions.services import ensure_ledger_current, sync_user_ledger
+from transactions.services import read_ledger_state, sync_user_ledger
 from planning.services import budget_progress, copy_previous_budgets, create_goal, goal_progress, local_signals, save_allocation, save_budget, set_goal_archived, signal_settings
 
 
@@ -38,16 +38,17 @@ def index(request):
 @login_required
 def budgets(request):
     form, month = _month(request)
-    # Page loads synchronize at most once each financial day.
-    if request.method in ('GET', 'HEAD'):
-        ensure_ledger_current(request.user)
-    else:
+    # A page load only reads the ledger state and never synchronizes (R3
+    # step B). Other methods keep the full synchronization.
+    if request.method not in ('GET', 'HEAD'):
         sync_user_ledger(request.user)
+    ledger = read_ledger_state(request.user)
     budget_rows = budget_progress(request.user, month)
     return render(request, 'planning/index.html', {
         'section': 'budgets', 'month': month, 'month_form': form, 'rows': budget_rows,
         'current_month': clock.today().strftime('%Y-%m'),
-        'outlook': monthly_outlook(request.user, month), 'budget_count': len(budget_rows),
+        'outlook': monthly_outlook(request.user, month, covered_through=ledger.covered_through),
+        'budget_count': len(budget_rows),
         'budget_attention_count': sum(row['over_budget'] or row['forecast_over_budget'] or not row['complete'] for row in budget_rows),
         'goal_count': FinancialGoal.objects.filter(user=request.user, is_archived=False).count(),
     })

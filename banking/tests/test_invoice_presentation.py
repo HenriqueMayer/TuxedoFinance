@@ -15,6 +15,9 @@ from core.navigation import with_return_url
 class InvoicePresentationTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user('invoice-presentation-owner')
+        # Sign in first: sign-in synchronizes the ledger, and this fixture
+        # keeps an ORM invoice without the sources that synchronization reads.
+        self.client.force_login(self.user)
         self.bank = Bank.objects.create(user=self.user, name='Statement institution')
         self.account = BankAccount.objects.create(user=self.user, bank=self.bank,
             name='Everyday account', currency='BRL')
@@ -23,12 +26,10 @@ class InvoicePresentationTests(TestCase):
         self.invoice = CardInvoice.objects.create(user=self.user, card=self.card,
             reference_month=date(2026, 10, 1), due_date=date(2026, 11, 28),
             amount=Decimal('84.90'), manual_settlement=True)
-        self.client.force_login(self.user)
-        # Page loads call ensure_ledger_current; other methods call sync_user_ledger.
-        for name in ('sync_user_ledger', 'ensure_ledger_current'):
-            sync = patch(f'banking.views.invoices.{name}')
-            sync.start()
-            self.addCleanup(sync.stop)
+        # Page loads only read the ledger state; other methods call sync_user_ledger.
+        sync = patch('banking.views.invoices.sync_user_ledger')
+        sync.start()
+        self.addCleanup(sync.stop)
 
     def test_card_history_keeps_identity_native_filters_and_individual_invoice_values(self):
         path = reverse('banking:card_invoices', args=[self.card.pk])

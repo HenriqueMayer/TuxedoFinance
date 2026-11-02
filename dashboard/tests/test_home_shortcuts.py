@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Home shortcuts identify their live scope and keep explicit editor origins."""
 from datetime import date
-from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from banking.models import Bank, BankAccount, CardInvoice, CreditCard
+from banking.models import Bank, BankAccount, CardInvoice, CreditCard, InvoicePayment
 from core.navigation import with_return_url
 
 
@@ -25,13 +24,18 @@ class HomeShortcutTests(TestCase):
         for status in CardInvoice.Status:
             card = CreditCard.objects.create(user=self.user, account=self.account,
                 name=f'{status.label} card', closing_day=31, due_day=28)
-            invoices.append(CardInvoice.objects.create(user=self.user, card=card,
+            invoice = CardInvoice.objects.create(user=self.user, card=card,
                 reference_month=date(2025, 6, 1), due_date=date(2025, 6, 28),
-                amount='25.00', status=status, manual_settlement=True))
-        # Isolate the rendered link contract from ledger rebuilding: these are
-        # explicit pending/paid fixtures, rather than generated purchase history.
-        with patch('dashboard.views.ensure_ledger_current'):
-            response = self.client.get(reverse('dashboard:index'), {'month': '2026-09'})
+                amount='25.00', status=status, manual_settlement=True)
+            if status == CardInvoice.Status.PAID:
+                # Home reads the status as of today, not the stored cache: a
+                # manual invoice is paid only when its payments cover it.
+                InvoicePayment.objects.create(user=self.user, invoice=invoice, account=self.account,
+                                              amount='25.00', date=date(2025, 6, 20))
+            invoices.append(invoice)
+        # Page loads do not synchronize (R3 step B), so these explicit
+        # pending/paid fixtures without purchase history stay as stored.
+        response = self.client.get(reverse('dashboard:index'), {'month': '2026-09'})
         self.assertContains(response, 'Outstanding invoices')
         self.assertNotContains(response, 'Upcoming invoices')
         self.assertContains(response,

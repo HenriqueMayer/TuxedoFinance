@@ -150,7 +150,7 @@ conventions this partial inherits.
         <details id="balance-data-table" class="explanation-disclosure chart-data-disclosure">
             <summary>{% translate 'View chart data' %}</summary>
             <div class="chart-data-scroll" tabindex="0" role="region" aria-label="{% translate 'Balance evolution data' %}">
-                <table class="chart-data-table"><caption>{% translate 'Month-end account balances' %} · {{ CURRENCY_CODE }}</caption><thead><tr><th scope="col">{% translate 'Month' %}</th><th scope="col">{% translate 'Basis' %}</th><th scope="col">{% translate 'Closing balance' %}</th></tr></thead><tbody>
+                <table class="chart-data-table"><caption>{% translate 'Month-end account balances' %} · {{ CURRENCY_CODE }}</caption><thead><tr><th scope="col">{% translate 'Month' %}</th><th scope="col">{% translate 'Evidence' %}</th><th scope="col">{% translate 'Closing balance' %}</th></tr></thead><tbody>
                 {% for row in evolution.months %}<tr><th scope="row">{{ row.date|date:'F Y' }}</th><td>{% include 'partials/chart_period_status.html' with row=row only %}</td><td>{{ row.closing_balance|floatformat:2 }}</td></tr>{% endfor %}
                 </tbody></table>
             </div>
@@ -269,7 +269,7 @@ conventions this partial inherits.
         <details id="cashflow-data-table" class="explanation-disclosure chart-data-disclosure">
             <summary>{% translate 'View chart data' %}</summary>
             <div class="chart-data-scroll" tabindex="0" role="region" aria-label="{% translate 'Monthly cash flow data' %}">
-                <table class="chart-data-table"><caption>{% translate 'Monthly flows and result' %} · {{ CURRENCY_CODE }}</caption><thead><tr><th scope="col">{% translate 'Month' %}</th><th scope="col">{% translate 'Basis' %}</th><th scope="col">{% translate 'Income' %}</th><th scope="col">{% translate 'Expenses' %}</th><th scope="col">{% translate 'Invested' %}</th><th scope="col">{% translate 'Withdrawn' %}</th><th scope="col">{% translate 'Monthly result' %}</th></tr></thead><tbody>
+                <table class="chart-data-table"><caption>{% translate 'Monthly flows and result' %} · {{ CURRENCY_CODE }}</caption><thead><tr><th scope="col">{% translate 'Month' %}</th><th scope="col">{% translate 'Evidence' %}</th><th scope="col">{% translate 'Income' %}</th><th scope="col">{% translate 'Expenses' %}</th><th scope="col">{% translate 'Invested' %}</th><th scope="col">{% translate 'Withdrawn' %}</th><th scope="col">{% translate 'Monthly result' %}</th></tr></thead><tbody>
                 {% for row in evolution.months %}<tr><th scope="row">{{ row.date|date:'F Y' }}</th><td>{% include 'partials/chart_period_status.html' with row=row only %}</td><td>{{ row.income|floatformat:2 }}</td><td>{{ row.expenses|floatformat:2 }}</td><td>{{ row.investments|floatformat:2 }}</td><td>{{ row.withdrawals|floatformat:2 }}</td><td>{{ row.balance|floatformat:2 }}</td></tr>{% endfor %}
                 </tbody></table>
             </div>

@@ -39,8 +39,10 @@ from banking.models import (
     LoyaltyProgram,
     RewardRedemption,
 )
-from banking.services import get_planning_availability, set_position_planning
-from transactions.services import ensure_ledger_current, sync_user_ledger
+from banking.settlements import attach_invoice_states
+from investments.services import set_position_planning
+from queries.availability import get_planning_availability
+from transactions.services import read_ledger_state, sync_user_ledger
 from .base import _canonical_id
 
 
@@ -78,11 +80,12 @@ def _bank_index(user):
     ).annotate(card_count=F('owned_credit_count') + F('owned_debit_count')).order_by('name', 'pk')
 
 
-def _synchronize_ledger(request):
-    # Page loads synchronize at most once each financial day. Other methods
-    # reach dispatch too and keep the full synchronization.
+def _prepare_ledger(request):
+    # A page load only reads the ledger state and never synchronizes (R3
+    # step B). Other methods reach dispatch too and keep the full
+    # synchronization.
     if request.method in ('GET', 'HEAD'):
-        ensure_ledger_current(request.user)
+        read_ledger_state(request.user)
     else:
         sync_user_ledger(request.user)
 
@@ -179,7 +182,7 @@ class BankListView(LoginRequiredMixin, ListView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            _synchronize_ledger(request)
+            _prepare_ledger(request)
             # Older native planning returns use ?open=. Resolve that owned
             # destination to the same canonical URL used by the inline tabs.
             selected = request.GET.get('open') if request.method == 'GET' else None
@@ -220,7 +223,7 @@ class BankDetailView(LoginRequiredMixin, DetailView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            _synchronize_ledger(request)
+            _prepare_ledger(request)
         return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
@@ -247,9 +250,10 @@ class BankDetailView(LoginRequiredMixin, DetailView):
         context['movements'] = BankMovement.objects.filter(
             user=self.request.user, account_id__in=account_ids
         ).select_related('account', 'invoice__card').order_by('-effective_date', '-created_at')[:20]
-        context['invoices'] = CardInvoice.objects.filter(
+        # The rows show the status as of today, calculated from the payments.
+        context['invoices'] = attach_invoice_states(CardInvoice.objects.filter(
             user=self.request.user, card__account_id__in=account_ids
-        ).select_related('card__account').order_by('-reference_month')[:12]
+        ).select_related('card__account').prefetch_related('payments').order_by('-reference_month')[:12])
         # A card-funded IOF is part of an aggregate invoice, not a separate
         # cash movement. Show its source in both receiving and funding banks.
         redemption_query = RewardRedemption.objects.filter(user=self.request.user).filter(

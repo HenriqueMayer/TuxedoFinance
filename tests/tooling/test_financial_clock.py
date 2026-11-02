@@ -30,6 +30,7 @@ import ast
 from dataclasses import dataclass
 from operator import attrgetter
 from pathlib import Path
+import re
 import tempfile
 from textwrap import dedent
 import unittest
@@ -360,6 +361,30 @@ class RepositoryFinancialClockTests(unittest.TestCase):
                 'These ALLOWLIST entries no longer occur. Remove them from ALLOWLIST:',
                 *(f'  {entry!r},' for entry in stale),
             ]))
+
+
+class TemplateFinancialClockTests(unittest.TestCase):
+    """Templates take financial dates from the view, not from the now tag.
+
+    The now tag formats ``django.utils.timezone.now()`` in the active time zone,
+    so a month that it names can differ from ``core.clock.today()``. Views put
+    the date in the context instead (for example ``current_month_date`` in
+    Analytics). The copyright year of the footer is not a financial value.
+    """
+
+    NOW_TAG = re.compile(r'{%-?\s*now\b')
+    TEMPLATE_ALLOWLIST = frozenset({'templates/partials/footer.html'})
+
+    def test_templates_do_not_use_the_now_tag_for_financial_dates(self):
+        found = {
+            path.relative_to(ROOT).as_posix()
+            for path in (ROOT / 'templates').rglob('*.html')
+            if self.NOW_TAG.search(path.read_text(encoding='utf-8'))
+        }
+        self.assertEqual(sorted(found - self.TEMPLATE_ALLOWLIST), [],
+                         f'Pass a date from core.clock in the view context ({GUIDE}).')
+        self.assertEqual(sorted(self.TEMPLATE_ALLOWLIST - found), [],
+                         'These TEMPLATE_ALLOWLIST entries no longer occur. Remove them.')
 
 
 if __name__ == '__main__':

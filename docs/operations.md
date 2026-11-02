@@ -159,8 +159,9 @@ local time instead of UTC. Pages show stored timestamps in local time, and date
 lookups on timestamps use the local date: for example, an import batch created
 at 22:30 local time (01:30 UTC on the next day) now shows the local date, one
 day earlier than before. The upgrade does not convert stored dates or
-timestamps. Derived ledger rows, such as invoice states, follow the new calendar
-at the next synchronization. To keep the old calendar, set
+timestamps. Pages calculate invoice states when they are read, so these
+states follow the new calendar at once; the stored derived rows follow it at
+the next synchronization. To keep the old calendar, set
 `TUXEDO_TIME_ZONE=UTC`.
 
 ## Review opening-date conflicts
@@ -186,13 +187,13 @@ for unknown legacy openings.
 
 ## Repair derived ledger rows
 
-Page loads synchronize the derived ledger rows of a user (movements and card
-invoices) at most once each financial day
-([synchronization state](apps/transactions.md#synchronization-state)). A
-change through the application makes the next page load synchronize again. A
-change that sends no Django signal does not: a direct database edit, for
-example in the `sqlite3` shell, a queryset `update()` or `bulk_create()` in the
-Django shell, or a data migration. Before such a change, make a
+Page loads do not write. Writes, sign-in and `migrate` synchronize the derived
+ledger rows of a user (movements and card invoices)
+([triggers](apps/transactions.md#triggers)). A change through the application,
+the admin or a `save()` or `delete()` in the Django shell synchronizes after its
+commit. A change that sends no Django signal does not: a direct database edit,
+for example in the `sqlite3` shell, a queryset `update()` or `bulk_create()` in
+the Django shell, or a data migration. Before such a change, make a
 [backup](#sqlite-backup). After it, run this command from the repository root
 with the same environment as the application:
 
@@ -215,24 +216,46 @@ The command continues with the next user and exits with status 1 when a user
 failed. Correct the reported source in the application, then run the command
 again.
 
-### Upgrade to daily ledger synchronization
+<a id="upgrade-to-daily-ledger-synchronization"></a>
+
+### Upgrade to the ledger synchronization state
 
 The upgrade adds the empty `LedgerSyncState` table
-(`transactions.0005_ledgersyncstate`). Thus the first financial page load of
-each user after the upgrade synchronizes once and records the state. In that
-synchronization, the automatic settlement movement of each card invoice loses
-its stored description, for example "Daily card invoice 2026-10" or "Fatura de
-Daily card de 2026-10". This is one write for each such movement, once. Pages
-show the same label, now calculated in the active language
+(`transactions.0005_ledgersyncstate`). Page loads do not synchronize, so the
+first write or sign-in of each user after the upgrade synchronizes once and
+records the state. Until then, pages show the stored rows; the invoice status
+and the outstanding amounts are calculated when a page is read
+([invoice state](apps/banking.md#invoice-state)). In that synchronization, the
+automatic settlement movement of each card invoice loses its stored
+description, for example "Daily card invoice 2026-10" or "Fatura de Daily card
+de 2026-10". This is one write for each such movement, once. Pages show the
+same label, now calculated in the active language
 ([movement labels](apps/banking.md#movement-labels)). Amounts, dates and
-identifiers do not change. To make these writes before the first page load,
-run `reconcile_ledger` after `migrate`.
+identifiers do not change. The synchronization also extends the projection
+horizon to the last day of its month ([horizon](apps/transactions.md#horizon)).
+To make these writes at once, run `reconcile_ledger` after `migrate`.
+
+The month-end horizon can add one occurrence to a fixed source. A legacy
+source that had exactly the
+[occurrence limit](apps/transactions.md#recurrence-projection-and-recovery) of
+1,200 occurrences through the earlier horizon, the same day twelve months
+ahead, then has 1,201. For example, on 2026-11-10 a monthly source on day 28
+from 1927-11-28 has 1,200 occurrences through the earlier horizon 2027-11-10
+and 1,201 through 2027-11-30. The synchronization of its owner is
+then refused with the code `projection_limit`, and `reconcile_ledger`, or
+`migrate` for a state of other rules, reports the username with this code. The
+financial pages of that user redirect to the recovery list in Transactions
+until the owner corrects or deletes the source.
 
 A later release that changes how synchronization derives rows increases
 `LEDGER_RULES_VERSION` ([rules version](apps/transactions.md#synchronization-state)).
-The next page load of each user then synchronizes once, also on the day of the
-upgrade. No operator step is necessary; `reconcile_ledger` after `migrate`
-makes these writes earlier.
+`migrate` then synchronizes each user whose state records another version and
+shows one line with counts, for example "Ledger synchronized for 2 of 2 users
+with other ledger rules." A user whose synchronization fails is logged with the
+username and an error code; `migrate` still succeeds, and the next write or
+sign-in of that user tries again. No operator step is necessary; correct a
+reported source in the application, or run `reconcile_ledger` to see the
+failures again.
 
 ## Updating dependencies
 

@@ -1,16 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 from datetime import date
 from decimal import Decimal
-import re
-from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from banking.models import Bank, BankAccount, BankMovement, CardInvoice, CreditCard, DebitCard, ExchangeRate
-from banking.services import get_planning_availability
+from banking.models import Bank, BankAccount, BankMovement, CardInvoice, CreditCard, DebitCard, ExchangeRate, InvoicePayment
 from investments.models import Asset, InvestmentProduct, PositionPlanningSetting
+from queries.availability import get_planning_availability
 
 
 class BankingWorkspaceOrganizationTests(TestCase):
@@ -48,8 +46,7 @@ class BankingWorkspaceOrganizationTests(TestCase):
         before = list(CreditCard.objects.values())
         response = self.client.get(reverse('banking:list'))
         self.assertNotContains(response, '/roadmap/')
-        with patch('banking.views.workspace.ensure_ledger_current'):
-            detail = self.client.get(reverse('banking:detail', args=[self.bank.pk]))
+        detail = self.client.get(reverse('banking:detail', args=[self.bank.pk]))
         # One credit-card presentation retains daily and administrative actions.
         self.assertContains(detail, f'id="credit-card-{self.card.pk}"', count=1)
         self.assertContains(detail, f'<p class="text-sm font-medium">{self.card.name}</p>', count=1, html=True)
@@ -98,11 +95,10 @@ class BankingWorkspaceOrganizationTests(TestCase):
             self.assertNotContains(response, 'Private debit')
 
     def test_compact_filter_criteria_are_native_complete_and_reveal_invalid_values(self):
-        with patch('banking.views.invoices.ensure_ledger_current'):
-            unfiltered = self.client.get(reverse('banking:invoices'))
-            filtered = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'q': 'Daily', 'bank': self.bank.pk, 'month': '2026-10', 'status': 'PAID'})
-            invalid = self.client.get(reverse('banking:invoices'), {'month': 'not-a-month'})
-            empty_month = self.client.get(reverse('banking:invoices'), {'month': '  '})
+        unfiltered = self.client.get(reverse('banking:invoices'))
+        filtered = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'q': 'Daily', 'bank': self.bank.pk, 'month': '2026-10', 'status': 'PAID'})
+        invalid = self.client.get(reverse('banking:invoices'), {'month': 'not-a-month'})
+        empty_month = self.client.get(reverse('banking:invoices'), {'month': '  '})
         self.assertContains(unfiltered, '<div id="invoice-extra-filters" class="bank-consultation-criteria">')
         self.assertEqual(unfiltered.context['active_filter_count'], 0)
         self.assertEqual(filtered.context['active_filter_count'], 3)
@@ -173,20 +169,21 @@ class BankingWorkspaceOrganizationTests(TestCase):
         self.assertFalse(PositionPlanningSetting.objects.get(product=self.product, asset=self.asset).planning_enabled)
 
     def test_invoice_filters_compose_owned_card_bank_month_status_and_search_without_writes(self):
-        invoice = CardInvoice.objects.create(user=self.user, card=self.card, reference_month=date(2026, 10, 1), due_date=date(2026, 11, 10), amount=120, status='PARTIAL', manual_settlement=True)
+        # The filter uses the status calculated from the payments, not the
+        # stored cache: both invoices store Scheduled.
+        invoice = CardInvoice.objects.create(user=self.user, card=self.card, reference_month=date(2026, 10, 1), due_date=date(2026, 11, 10), amount=120, manual_settlement=True)
+        InvoicePayment.objects.create(user=self.user, invoice=invoice, account=self.account, amount=20, date=date(2026, 10, 15))
         CardInvoice.objects.create(user=self.user, card=self.card, reference_month=date(2026, 9, 1), due_date=date(2026, 10, 10), amount=80, status='SCHEDULED')
         original = list(CardInvoice.objects.values())
-        with patch('banking.views.invoices.ensure_ledger_current'):
-            response = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'q': 'Daily', 'bank': self.bank.pk, 'month': '2026-10', 'status': 'PARTIAL'})
+        response = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'q': 'Daily', 'bank': self.bank.pk, 'month': '2026-10', 'status': 'PARTIAL'})
         self.assertEqual(list(response.context['invoices']), [invoice])
         self.assertEqual(response.context['selected_card'], self.card)
         self.assertContains(response, 'data-live-results="invoice-results"')
         self.assertContains(response, 'October 2026')
         self.assertEqual(list(CardInvoice.objects.values()), original)
-        with patch('banking.views.invoices.ensure_ledger_current'):
-            for key, value in [('card', '9' * 5000), ('bank', '0' + str(self.bank.pk)), ('card', '١')]:
-                self.assertEqual(self.client.get(reverse('banking:invoices'), {key: value}).status_code, 404)
-            invalid = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'month': 'not-a-month'})
+        for key, value in [('card', '9' * 5000), ('bank', '0' + str(self.bank.pk)), ('card', '١')]:
+            self.assertEqual(self.client.get(reverse('banking:invoices'), {key: value}).status_code, 404)
+        invalid = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'month': 'not-a-month'})
         self.assertIn('month', invalid.context['filter_form'].errors)
         self.assertContains(invalid, 'value="not-a-month"')
         self.assertEqual(list(invalid.context['invoices']), [])

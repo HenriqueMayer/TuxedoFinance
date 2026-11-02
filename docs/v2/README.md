@@ -6,7 +6,9 @@ added test guards without product changes
 at the owner's request; its status is in the [delivery plan](delivery.md#phase-1-engine-and-synchronization-m).
 On 2026-11-02 the owner accepted assumptions A1–A20 as written and authorized
 phases 2 to 4, with one local commit per phase after its gate, on this branch.
-The work stops at checkpoint C1. This plan itself does not authorize commit,
+Phases 1 and 2 are complete ([phase 1](../reviews/v2-phase1-2026-11-02.md),
+[phase 2](../reviews/v2-phase2-2026-11-02.md)). At the owner's request the work
+stopped after phase 2; phases 3 and 4 wait for a new request. This plan itself does not authorize commit,
 push, merge, release or publication.
 
 **Base:** commit `d46f6bd` on branch `feat/planning-and-project-evolution`. The

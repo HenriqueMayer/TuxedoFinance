@@ -1,5 +1,4 @@
 from decimal import Decimal, InvalidOperation
-from datetime import date
 from itertools import zip_longest
 
 from django import forms
@@ -7,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from core import clock
+from core.dates import parse_month
 from sandbox.services import CustomVariable
 
 
@@ -136,19 +136,6 @@ def variable_rows(data, prefix: str, *, include_blank=False) -> list[dict[str, s
             )
         ]
     return rows or ([{}] if include_blank else [])
-
-
-def parse_month(value):
-    try:
-        year, month = value.split('-')
-        if len(year) != 4 or len(month) != 2:
-            raise ValueError
-        result = date(int(year), int(month), 1)
-        if not 1901 <= result.year <= 9988:
-            raise ValueError
-        return result
-    except (ValueError, TypeError, AttributeError):
-        raise ValidationError(_('Enter a month as YYYY-MM, between 1901 and 9988.'))
 
 
 class YieldSimulationForm(forms.Form):

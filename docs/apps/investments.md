@@ -20,7 +20,7 @@ separate configuration from operation entry and read-only consultation:
 | `views/operations.py` | Operation history, create/update/delete and non-persistent yield/effect previews. |
 | `views/setup.py` | Guided registration and the product/asset configuration lifecycle. |
 | `views/prices.py` | Owned local price consultation and editing. |
-| `services.py` | Atomic investment/banking synchronization, yield calculations and aggregation entry points. |
+| `services.py` | Atomic investment/banking synchronization, yield calculations, aggregation entry points and the planning participation flag (`set_position_planning`). |
 | `positions.py` | Ordered position replay, weighted cost and dated portfolio valuation. |
 
 Keep financial writes in the existing service boundary and owner validation in
@@ -30,6 +30,12 @@ by the portfolio, operation history and settings views. The deferred imports
 between position valuation and services remain deliberate, avoiding eager
 circular initialization. Tests belong to this app's `tests/` package and follow
 the same domain responsibilities.
+
+`investments.views` and `investments.urls` are request handlers in layer 7 of
+the [target layers](../v2/architecture.md#target-layers) (`MODULE_LAYERS` in
+`tests/tooling/test_import_layers.py`). The portfolio charts use the chart and
+selection helpers of `dashboard`, and a legacy route uses the Analytics
+redirect. The other investments modules stay in layer 5.
 
 ## Domain
 
@@ -437,8 +443,9 @@ relax ownership, archived-asset restrictions or generated-operation edit locks.
 monetary `MONTHLY_CASH` positions. An absent row includes the position, preserving
 existing behavior. An excluded positive balance is entirely set aside; its real
 balance and operations stay recorded and negative amounts still reduce available
-money. The atomic service validates owned compatible sources, and changes require
-a deliberate CSRF-protected POST. Archiving an asset is a separate visibility
+money. The atomic service `investments.services.set_position_planning` validates
+owned compatible sources, and changes require a deliberate CSRF-protected POST.
+`queries.availability.get_planning_availability` reads the flag. Archiving an asset is a separate visibility
 rule and must never be used as an availability exclusion.
 
 

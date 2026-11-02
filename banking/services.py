@@ -25,9 +25,12 @@ class MissingExchangeRate(LookupError):
     pass
 
 
-def _opening_balance_as_of(account, as_of):
-    # Undated legacy openings retain their established behavior; a newly dated
-    # baseline must not appear in periods before its effective date.
+def opening_balance_as_of(account, as_of):
+    """Return the opening balance that applies on ``as_of``.
+
+    An undated legacy opening always applies. A dated opening applies from its
+    date, so it does not appear in periods before that date.
+    """
     return account.opening_balance if account.opening_date is None or account.opening_date <= as_of else ZERO
 
 
@@ -48,7 +51,7 @@ def account_balance(account, as_of=None):
             output_field=amount_field,
         )
     )['total']
-    return _opening_balance_as_of(account, as_of) + movement_total
+    return opening_balance_as_of(account, as_of) + movement_total
 
 
 def account_balances(user, as_of=None):
@@ -63,7 +66,7 @@ def account_balances(user, as_of=None):
         ))
     ).values_list('account_id', 'total'))
     return [
-        {'account': account, 'balance': _opening_balance_as_of(account, as_of) + totals.get(account.pk, ZERO)}
+        {'account': account, 'balance': opening_balance_as_of(account, as_of) + totals.get(account.pk, ZERO)}
         for account in BankAccount.objects.filter(user=user).select_related('bank')
     ]
 
@@ -74,123 +77,6 @@ def movements_before_opening(user):
         user=user, account__user=user, account__opening_date__isnull=False,
         effective_date__lt=F('account__opening_date'),
     ).select_related('account__bank').order_by('effective_date', 'pk')
-
-
-def get_planning_availability(user, as_of=None, *, conversion=None):
-    """Cash usable for planning, without changing balances or hiding deficits.
-
-    Row amounts are native currency; aggregate amounts are in the user's base
-    currency. Missing conversions remain None in rows and are flagged explicitly.
-    The caller owns ledger synchronization; this calculation never writes it.
-    """
-    from accounts.models import UserPreference
-    from investments.models import PositionPlanningSetting
-    from investments.services import get_monthly_cash_positions
-    from planning.services import reserved_by_source
-
-    as_of = as_of or clock.today()
-    if conversion is None:
-        # This read service also works before a preference row is initialized.
-        base = UserPreference.objects.filter(user=user).values_list('base_currency', flat=True).first() or 'BRL'
-        conversion = ConversionContext(user, base_currency=base)
-    else:
-        conversion.check_user(user)
-        base = conversion.base_currency
-    named_reserves = reserved_by_source(user, as_of)
-    missing = set()
-    rates = {}
-
-    def in_base(amount, currency):
-        if not amount:
-            return ZERO
-        if currency not in rates:
-            try:
-                rates[currency] = conversion.convert(Decimal('1'), currency, as_of=as_of)
-            except MissingExchangeRate:
-                rates[currency] = None
-                missing.add(currency)
-        return None if rates[currency] is None else (amount * rates[currency]).quantize(Decimal('0.01'))
-
-    result = {
-        'as_of': as_of, 'base_currency': base, 'account_rows': [], 'cash_pots': [],
-        'bank_total': ZERO, 'pot_total': ZERO, 'reserved_total': ZERO,
-        'available_total': ZERO, 'reserve_shortfall': ZERO,
-    }
-    for row in account_balances(user, as_of):
-        account, balance = row['account'], row['balance']
-        positive = max(balance, ZERO)
-        named = named_reserves['accounts'].get(account.pk, ZERO)
-        # Named goals label the existing reserve rather than reserving it twice.
-        requested = max(account.reserved_amount, named)
-        reserved = min(requested, positive) if account.planning_enabled else positive
-        shortfall = max(requested - positive, ZERO) if account.planning_enabled else ZERO
-        row.update(currency=account.currency, reserved=reserved, available=balance-reserved, shortfall=shortfall)
-        for key, total_key in (
-            ('balance', 'bank_total'), ('reserved', 'reserved_total'),
-            ('shortfall', 'reserve_shortfall'),
-        ):
-            value = in_base(row[key], account.currency)
-            row[f'converted_{key}'] = value
-            if value is not None:
-                result[total_key] += value
-        row['converted_available'] = (
-            None if row['converted_balance'] is None
-            else row['converted_balance'] - row['converted_reserved']
-        )
-        if row['converted_available'] is not None:
-            result['available_total'] += row['converted_available']
-        result['account_rows'].append(row)
-    position_settings = {
-        (setting.product_id, setting.asset_id): setting.planning_enabled
-        for setting in PositionPlanningSetting.objects.filter(
-            user=user, product__user=user, asset__user=user)
-    }
-    for row in get_monthly_cash_positions(user, as_of):
-        row['planning_enabled'] = position_settings.get((row['product'].pk, row['asset'].pk), True)
-        requested = named_reserves['cash_pots'].get((row['product'].pk, row['asset'].pk), ZERO)
-        positive = max(row['balance'], ZERO)
-        row['reserved'] = min(requested, positive) if row['planning_enabled'] else positive
-        row['available'] = row['balance'] - row['reserved']
-        row['shortfall'] = max(requested - positive, ZERO) if row['planning_enabled'] else ZERO
-        row['base_balance'] = in_base(row['balance'], row['currency'])
-        row['base_reserved'] = in_base(row['reserved'], row['currency'])
-        row['base_shortfall'] = in_base(row['shortfall'], row['currency'])
-        row['base_available'] = (
-            None if row['base_balance'] is None
-            else row['base_balance'] - row['base_reserved']
-        )
-        if row['base_balance'] is not None:
-            result['pot_total'] += row['base_balance']
-            result['reserved_total'] += row['base_reserved']
-            result['reserve_shortfall'] += row['base_shortfall']
-            result['available_total'] += row['base_available']
-        result['cash_pots'].append(row)
-    result['included_account_rows'] = [row for row in result['account_rows'] if row['account'].planning_enabled]
-    result['reserved_account_rows'] = [row for row in result['account_rows'] if not row['account'].planning_enabled]
-    result['included_cash_pots'] = [row for row in result['cash_pots'] if row['planning_enabled']]
-    result['reserved_cash_pots'] = [row for row in result['cash_pots'] if not row['planning_enabled']]
-    result['missing_currencies'] = sorted(missing)
-    return result
-
-
-@transaction.atomic
-def set_position_planning(user, product_id, asset_id, enabled):
-    """Set aside a known owned cash position; never post or rewrite money."""
-    from django.contrib.auth import get_user_model
-    from investments.models import PositionPlanningSetting
-    from investments.services import get_monthly_cash_positions
-
-    get_user_model().objects.select_for_update().get(pk=user.pk)
-    source = next((row for row in get_monthly_cash_positions(user)
-                   if row['product'].pk == product_id and row['asset'].pk == asset_id), None)
-    if source is None:
-        raise ValidationError(gettext('This cash position is unavailable.'))
-    setting = PositionPlanningSetting.objects.filter(user=user, product_id=product_id, asset_id=asset_id).first()
-    setting = setting or PositionPlanningSetting(user=user, product=source['product'], asset=source['asset'])
-    setting.planning_enabled = enabled
-    setting.full_clean()
-    setting.save()
-    return setting
 
 
 def create_movement(

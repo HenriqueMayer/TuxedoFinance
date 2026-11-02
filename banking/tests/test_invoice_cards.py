@@ -7,24 +7,27 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from banking.models import Bank, BankAccount, BankMovement, CardInvoice, CreditCard
+from banking.models import Bank, BankAccount, BankMovement, CardInvoice, CreditCard, InvoicePayment
 
 
 class InvoiceCardNavigationTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user('invoice-card-owner')
         self.other = get_user_model().objects.create_user('invoice-card-other')
+        # Sign in first: sign-in synchronizes the ledger, and this fixture
+        # keeps ORM invoices without the sources that synchronization reads.
+        self.client.force_login(self.user)
         self.bank = Bank.objects.create(user=self.user, name='Daily bank')
         self.account = BankAccount.objects.create(user=self.user, bank=self.bank, name='Current', currency='BRL')
         self.card = CreditCard.objects.create(pk=1700, user=self.user, account=self.account, name='Daily card', closing_day=1, due_day=10)
         self.empty = CreditCard.objects.create(user=self.user, account=self.account, name='Empty card', closing_day=1, due_day=10)
-        self.invoice = CardInvoice.objects.create(user=self.user, card=self.card, reference_month=date(2026, 10, 1), due_date=date(2026, 11, 10), amount=120, status='PARTIAL', manual_settlement=True)
-        self.client.force_login(self.user)
-        # Page loads call ensure_ledger_current; other methods call sync_user_ledger.
-        for name in ('sync_user_ledger', 'ensure_ledger_current'):
-            synchronizer = patch(f'banking.views.invoices.{name}')
-            synchronizer.start()
-            self.addCleanup(synchronizer.stop)
+        self.invoice = CardInvoice.objects.create(user=self.user, card=self.card, reference_month=date(2026, 10, 1), due_date=date(2026, 11, 10), amount=120, manual_settlement=True)
+        # A confirmed part payment makes the calculated status Partially paid.
+        InvoicePayment.objects.create(user=self.user, invoice=self.invoice, account=self.account, amount=20, date=date(2026, 10, 15))
+        # Page loads only read the ledger state; other methods call sync_user_ledger.
+        synchronizer = patch('banking.views.invoices.sync_user_ledger')
+        synchronizer.start()
+        self.addCleanup(synchronizer.stop)
 
     def test_overview_lists_owned_cards_even_without_invoices_and_counts_only_owned_evidence(self):
         private = CreditCard.objects.create(user=self.other, account=self.account, name='Private card', closing_day=1, due_day=10)

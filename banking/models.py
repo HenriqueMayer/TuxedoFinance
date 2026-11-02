@@ -234,6 +234,10 @@ class CardInvoice(TimestampedModel):
     amount = models.DecimalField(
         max_digits=16, decimal_places=2, validators=[NON_NEGATIVE]
     )
+    # status and paid_at are a cache: the state as of LedgerSyncState.synced_on,
+    # written only by synchronization and the payment services. The state
+    # changes with the date, so product code reads current_status and
+    # current_state instead (tests/tooling/test_invoice_status_reads.py).
     status = models.CharField(
         max_length=10, choices=Status.choices, default=Status.SCHEDULED
     )
@@ -260,8 +264,35 @@ class CardInvoice(TimestampedModel):
         return self.card.account
 
     @property
+    def current_state(self):
+        """The settlement state as of today (banking.settlements.invoice_state).
+
+        A state that ``banking.settlements.attach_invoice_states`` kept on this
+        instance is used while its date is today. Otherwise each read
+        calculates the state again, with up to two queries for a manual
+        invoice without prefetched payments.
+        """
+        today = clock.today()
+        attached = getattr(self, '_attached_settlement_state', None)
+        if attached is not None and attached[0] == today:
+            return attached[1]
+        from banking.settlements import invoice_state
+
+        return invoice_state(self, today)
+
+    @property
+    def current_status(self):
+        """The ``Status`` value as of today; the stored ``status`` can be older."""
+        return self.current_state.status
+
+    @property
+    def status_label(self):
+        """The translated label of ``current_status``."""
+        return self.Status(self.current_status).label
+
+    @property
     def is_overdue(self):
-        return self.status != self.Status.PAID and self.due_date < clock.today()
+        return self.current_state.is_overdue
 
     @property
     def confirmed_amount(self):
@@ -271,7 +302,7 @@ class CardInvoice(TimestampedModel):
 
     @property
     def remaining_amount(self):
-        return max(ZERO, self.amount - self.confirmed_amount) if self.manual_settlement else (ZERO if self.status == self.Status.PAID else self.amount)
+        return max(ZERO, self.amount - self.confirmed_amount) if self.manual_settlement else (ZERO if self.current_status == self.Status.PAID else self.amount)
 
     @property
     def overpaid_amount(self):

@@ -1,10 +1,11 @@
-"""Dashboard readers that use the occurrence engine (docs/apps/dashboard.md#occurrence-readers).
+"""Dashboard reads that use the occurrence engine (docs/apps/dashboard.md#occurrence-readers).
 
-The schedule characterization (transactions/tests/test_schedule_characterization.py)
-records the results of these readers. These tests cover rules that its fixture
-cannot show:
+Since package 2.2 the dashboard functions are adapters over
+``queries.reader.FinanceReader``. The schedule characterization
+(transactions/tests/test_schedule_characterization.py) records their results.
+These tests cover rules that its fixture cannot show:
 
-- Sum order. Each reader adds sources in list order and months in window
+- Sum order. Each read adds sources in list order and months in window
   order. The characterization rates give exact sums, so its results do not
   depend on that order. An inverse exchange rate gives 28-digit values, and
   the Decimal context then rounds each sum.
@@ -13,10 +14,8 @@ cannot show:
   the difference.
 - The rate date of split category values. The split sources of the
   characterization are in BRL, so its results do not depend on that date.
-- A reader window that reaches year 0.
-- Identity. Occurrences are indexed by list position, so unsaved sources
-  without an id are separate sources.
-- The engine sources that one list keeps for the readers of a request.
+- A read window that reaches year 0.
+- The engine sources that one reader keeps for the reads of a request.
 - Card debt: the statement order and the event dates of legacy rows.
 """
 from datetime import date
@@ -32,11 +31,17 @@ from categories.models import Category
 from dashboard import services
 from dashboard.details import composition
 from dashboard.wealth import card_debt
+from queries.reader import FinanceReader
+from queries.spending import month_flows
+from queries.types import Basis, Breakdown, Period
+from queries.valuation import month_end
 from transactions.models import Transaction
+from transactions.services import sync_user_ledger
 
 
 ZERO = Decimal('0.00')
 TODAY = date(2025, 6, 15)
+STATEMENT = Basis.STATEMENT
 
 
 def _in_order(values):
@@ -82,17 +87,22 @@ class OccurrenceReaderTests(TestCase):
         ExchangeRate.objects.create(user=self.user, from_currency='BRL', to_currency='USD', rate=Decimal(rate),
                                     effective_date=effective_date)
 
+    def reader(self):
+        return FinanceReader(self.user)
+
     def test_monthly_totals_add_sources_in_list_order(self, _localdate):
         self.rate(date(2025, 1, 1), '0.13')
         for day, amount in ((10, '155.55'), (11, '650.37'), (12, '998.40')):
             self.transaction(amount=Decimal(amount), bank_account=self.dollar, date=date(2025, 1, day)).save()
-        items = services._transactions(self.user)
+        reader = self.reader()
         conversion = ConversionContext(self.user)
-        values = [conversion.convert(item.amount, 'USD', as_of=date(2025, 1, 31)) for item in items]
+        values = [conversion.convert(item.amount, 'USD', as_of=date(2025, 1, 31)) for item in reader.sources.transactions]
         # The test can see a change of order only when the order changes the rounded sum.
         self.assertNotEqual(_in_order(values), _in_order(reversed(values)))
-        totals = services._monthly_totals(self.user, items, 2025, 1, conversion=conversion)
-        self.assertEqual(str(totals['expenses']), str(_in_order(values)))
+        totals = month_flows(reader, date(2025, 1, 1), STATEMENT)
+        self.assertEqual(str(totals.expenses.amount), str(_in_order(values)))
+        summary = services.get_dashboard_summary(self.user, 2025, 1, reader=reader)
+        self.assertEqual(str(summary['performance']['full_month']['expenses']), str(_in_order(values)))
 
     def test_activity_adds_the_months_of_a_source_in_window_order(self, _localdate):
         for effective_date, rate in ((date(2025, 1, 1), '0.23'), (date(2025, 2, 1), '0.13'),
@@ -101,7 +111,7 @@ class OccurrenceReaderTests(TestCase):
         self.transaction(amount=Decimal('692.57'), bank_account=self.dollar, is_fixed=True).save()
         conversion = ConversionContext(self.user)
         window = [(2025, 1), (2025, 2), (2025, 3)]
-        values = [conversion.convert(Decimal('692.57'), 'USD', as_of=services._month_end(*target))
+        values = [conversion.convert(Decimal('692.57'), 'USD', as_of=month_end(date(*target, 1)))
                   for target in window]
         self.assertNotEqual(_in_order(values), _in_order(reversed(values)))
         activity = services.get_instrument_activity(self.user, window=window, conversion=conversion)
@@ -116,18 +126,17 @@ class OccurrenceReaderTests(TestCase):
         item.save()
         item.splits.create(category=self.category, amount=Decimal('426.60'))
         item.splits.create(category=other, amount=Decimal('31.65'))
-        items = services._transactions(self.user)
+        reader = self.reader()
         conversion = ConversionContext(self.user)
         parts = [conversion.convert(Decimal(amount), 'USD', as_of=date(2025, 1, 31)) for amount in ('426.60', '31.65')]
-        total = services._monthly_totals(self.user, items, 2025, 1, conversion=conversion)['expenses']
+        total = month_flows(reader, date(2025, 1, 1), STATEMENT).expenses.amount
         # Each converted part is rounded to 28 digits, so the parts do not add
         # up to the converted total; the last category receives the residual.
         self.assertNotEqual(_in_order(parts), total)
-        rows, _missing = services._expenses_by_category(self.user, items, 2025, 1, 1, conversion=conversion,
-                                                        limit=None)
-        self.assertEqual([row['id'] for row in rows], [self.category.pk, other.pk])
-        self.assertEqual(rows[0]['total'], parts[0])
-        self.assertEqual(str(_in_order(row['total'] for row in rows)), str(total))
+        rows = reader.spending(Period.month(2025, 1), STATEMENT, Breakdown.CATEGORY).rows
+        self.assertEqual([row.ref_id for row in rows], [self.category.pk, other.pk])
+        self.assertEqual(rows[0].total.amount, parts[0])
+        self.assertEqual(str(_in_order(row.total.amount for row in rows)), str(total))
 
     def test_split_category_values_convert_at_the_rate_date_of_the_economic_date(self, _localdate):
         # In the current month, a full total converts an occurrence after
@@ -142,15 +151,14 @@ class OccurrenceReaderTests(TestCase):
         item.save()
         item.splits.create(category=self.category, amount=Decimal('60.00'))
         item.splits.create(category=other, amount=Decimal('40.00'))
-        conversion = ConversionContext(self.user)
-        rows, missing = services._expenses_by_category(self.user, services._transactions(self.user), 2025, 6, 1,
-                                                       conversion=conversion, limit=None)
+        reader = self.reader()
+        spent = reader.spending(Period.month(2025, 6), STATEMENT, Breakdown.CATEGORY)
         # 30 June rate: 1 USD = 10 BRL. The 15 June rate (today) would give 300 and 700.
-        self.assertEqual([(row['id'], row['total']) for row in rows],
+        self.assertEqual([(row.ref_id, row.total.amount) for row in spent.rows],
                          [(self.category.pk, Decimal('600')), (other.pk, Decimal('400'))])
-        self.assertEqual(missing, [])
+        self.assertEqual(spent.completeness.missing_currencies, ())
         result = composition(self.user, {'scope': 'categories', 'series': 'expenses', 'period': '2025-06'},
-                             conversion=conversion)
+                             reader=reader)
         self.assertEqual([(row['label'], row['cents']) for row in result['rows']],
                          [('Other spending', '40000'), ('Spending', '60000')])
 
@@ -162,37 +170,28 @@ class OccurrenceReaderTests(TestCase):
         self.assertEqual(activity['expense_total'], Decimal('10.00'))
         self.assertEqual([row['expense_total'] for row in activity['instruments']], [Decimal('10.00')])
 
-    def test_unsaved_sources_without_an_id_are_separate_sources(self, _localdate):
-        items = [self.transaction(), self.transaction()]
-        totals = services._monthly_totals(self.user, items, 2025, 1)
-        self.assertEqual(totals['expenses'], Decimal('20.00'))
-        rows, missing = services._expenses_by_category(self.user, items, 2025, 1, 1, limit=None)
-        self.assertEqual([(row['id'], row['total']) for row in rows], [(self.category.pk, Decimal('20.00'))])
-        self.assertEqual(missing, [])
-        self.assertEqual(services._transaction_occurrence_date(items[0], 2025, 1), date(2025, 1, 10))
-        self.assertIsNone(services._transaction_occurrence_date(items[0], 2025, 2))
-
-    def test_one_report_list_builds_each_engine_source_once(self, _localdate):
+    def test_one_reader_builds_each_engine_source_once(self, _localdate):
         self.transaction(is_fixed=True).save()
         self.transaction(date=date(2025, 6, 1)).save()
         card = CreditCard.objects.create(user=self.user, account=self.account, name='Card', closing_day=20,
                                          due_day=28)
         self.transaction(payment_channel='CREDIT_CARD', bank_account=None, credit_card=card, installments=4,
                          date=date(2025, 5, 2)).save()
-        items = services._transactions(self.user)
+        sync_user_ledger(self.user)
         expected = {
             'evolution': services.get_account_evolution(self.user),
             'activity': services.get_instrument_activity(self.user, 2025, 6),
             'recurrence': services.get_expenses_by_recurrence(self.user, 2025, 6),
             'summary': services.get_dashboard_summary(self.user, 2025, 6),
         }
+        reader = self.reader()
         build = Transaction.schedule_source
         with mock.patch.object(Transaction, 'schedule_source', autospec=True, side_effect=build) as built:
             shared = {
-                'evolution': services.get_account_evolution(self.user, transactions=items),
-                'activity': services.get_instrument_activity(self.user, 2025, 6, transactions=items),
-                'recurrence': services.get_expenses_by_recurrence(self.user, 2025, 6, transactions=items),
-                'summary': services.get_dashboard_summary(self.user, 2025, 6, transactions=items),
+                'evolution': services.get_account_evolution(self.user, reader=reader),
+                'activity': services.get_instrument_activity(self.user, 2025, 6, reader=reader),
+                'recurrence': services.get_expenses_by_recurrence(self.user, 2025, 6, reader=reader),
+                'summary': services.get_dashboard_summary(self.user, 2025, 6, reader=reader),
             }
         plain = [call for call in built.call_args_list if not call.kwargs.get('splits')]
         self.assertEqual(len(plain), 3)
@@ -200,17 +199,6 @@ class OccurrenceReaderTests(TestCase):
         for name in expected:
             with self.subTest(reader=name):
                 self.assertEqual(repr(_report_values(name, shared[name])), repr(_report_values(name, expected[name])))
-
-    def test_a_changed_report_list_is_read_again(self, _localdate):
-        self.transaction(date=date(2025, 6, 3)).save()
-        items = services._transactions(self.user)
-        first = services.get_instrument_activity(self.user, 2025, 6, transactions=items)
-        self.assertEqual(first['expense_total'], Decimal('10.00'))
-        replacement = Transaction.objects.get(pk=items[0].pk)
-        replacement.amount = Decimal('25.00')
-        items[0] = replacement
-        second = services.get_instrument_activity(self.user, 2025, 6, transactions=items)
-        self.assertEqual(second['expense_total'], Decimal('25.00'))
 
     def test_legacy_fixed_row_with_installments_keeps_its_source_date(self, _localdate):
         # Manual settlement: without stored invoices, every incurred statement is debt.
@@ -223,7 +211,10 @@ class OccurrenceReaderTests(TestCase):
         Transaction.objects.filter(pk=item.pk).update(installments=3)
         item.refresh_from_db()
         # The fixed rule gives the amounts; the economic date is the source date.
-        self.assertEqual(services._transaction_occurrence_date(item, 2025, 4), date(2025, 1, 31))
+        april = date(2025, 4, 1)
+        found = self.reader().report_sources.occurrences((april,), STATEMENT)
+        (_item, months_of_item), = found.values()
+        self.assertEqual(months_of_item[april][0].economic_date, date(2025, 1, 31))
         # Card debt dates each month on its event day: the March amount (event
         # 31 March) is not debt on 15 March.
         rows = card_debt(self.user, date(2025, 3, 15))

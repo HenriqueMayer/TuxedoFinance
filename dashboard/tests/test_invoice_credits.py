@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from banking.models import BankAccount, CardInvoiceCredit, CreditCard
+from banking.models import BankAccount, CardInvoice, CardInvoiceCredit, CreditCard
 from dashboard.charts import build_bar_chart
 from dashboard.details import composition
 from dashboard.services import (get_dashboard_summary, get_expenses_by_instrument,
@@ -136,6 +136,10 @@ class InvoiceCreditReportingTests(DashboardFixture):
     def test_late_credit_preserves_actual_automatic_payment_and_becomes_card_asset(self):
         self.card.manual_settlement_from = None
         self.card.save()
+        # The fixture synchronized while the card was manual, and a stored
+        # manual invoice stays manual. Remove it, so the synchronization
+        # derives the invoice of an automatic card.
+        CardInvoice.objects.filter(card=self.card).delete()
         self.credit(date=date(2026, 11, 10))
         sync_user_ledger(self.user, through_date=date(2026, 11, 15))
         before = wealth_snapshot(self.user, date(2026, 11, 3))

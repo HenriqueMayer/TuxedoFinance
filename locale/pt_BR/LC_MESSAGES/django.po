@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-01 22:09-0300\n"
+"POT-Creation-Date: 2026-11-02 10:45-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -75,6 +75,13 @@ msgstr "Bem-vindo ao Tuxedo Finance, %(username)s. Sua conta está pronta."
 msgid "Your settings were updated."
 msgstr "Suas configurações foram atualizadas."
 
+#: banking/admin.py:69 banking/forms/invoices.py:84
+#: templates/banking/_invoice_results.html:8
+#: templates/banking/_invoice_results.html:13
+#: templates/banking/invoice_detail.html:15 templates/sandbox/drafts.html:8
+msgid "Status"
+msgstr "Situação"
+
 #: banking/credits.py:47
 msgid "This invoice credit must belong to you."
 msgstr "Este crédito de fatura deve pertencer a você."
@@ -133,7 +140,7 @@ msgstr "Banco"
 #: banking/forms/accounts.py:55 investments/forms/filters.py:21
 #: investments/forms/setup.py:36 investments/forms/setup.py:166
 #: investments/models.py:99 planning/cash_views.py:217 planning/forms.py:96
-#: sandbox/forms.py:157 templates/sandbox/compare.html:15
+#: sandbox/forms.py:144 templates/sandbox/compare.html:15
 msgid "Currency"
 msgstr "Moeda"
 
@@ -348,12 +355,6 @@ msgstr "Mês da fatura"
 msgid "All banks"
 msgstr "Todos os bancos"
 
-#: banking/forms/invoices.py:84 templates/banking/_invoice_results.html:8
-#: templates/banking/_invoice_results.html:13
-#: templates/banking/invoice_detail.html:15 templates/sandbox/drafts.html:8
-msgid "Status"
-msgstr "Situação"
-
 #: banking/forms/invoices.py:84
 msgid "All statuses"
 msgstr "Todos os status"
@@ -417,7 +418,7 @@ msgstr "Pontos ou milhas"
 msgid "Date"
 msgstr "Data"
 
-#: banking/forms/loyalty.py:114 banking/models.py:470
+#: banking/forms/loyalty.py:114 banking/models.py:482
 #: templates/banking/invoice_detail.html:2
 #: templates/banking/invoice_detail.html:8
 msgid "Invoice"
@@ -531,306 +532,302 @@ msgstr "Adicional"
 msgid "Confirm payments for invoices due on or after this date. Earlier invoices retain automatic settlement."
 msgstr "Confirme pagamentos de faturas com vencimento nesta data ou depois dela. Faturas anteriores mantêm a liquidação automática."
 
-#: banking/models.py:240
+#: banking/models.py:221
 msgid "Scheduled"
 msgstr "Agendada"
 
-#: banking/models.py:241
+#: banking/models.py:222
 msgid "Partially paid"
 msgstr "Parcialmente paga"
 
-#: banking/models.py:242 templates/banking/_detail_panel.html:85
+#: banking/models.py:223 templates/banking/_detail_panel.html:85
 msgid "Overdue"
 msgstr "Vencida"
 
-#: banking/models.py:243
+#: banking/models.py:224
 msgid "Paid"
 msgstr "Paga"
 
-#: banking/models.py:322 banking/models.py:366
+#: banking/models.py:334 banking/models.py:378
 msgid "The card must belong to the invoice owner."
 msgstr "O cartão deve pertencer ao titular da fatura."
 
-#: banking/models.py:324 banking/models.py:375
+#: banking/models.py:336 banking/models.py:387
 msgid "Reference month must be the first day of a month."
 msgstr "O mês de referência deve ser o primeiro dia de um mês."
 
-#: banking/models.py:368 banking/models.py:449 banking/models.py:759
-#: banking/models.py:866 investments/models.py:468
+#: banking/models.py:380 banking/models.py:461 banking/models.py:771
+#: banking/models.py:878 investments/models.py:468
 msgid "The operation cannot precede the account opening balance date."
 msgstr "A operação não pode ser anterior à data do saldo inicial da conta."
 
-#: banking/models.py:371
+#: banking/models.py:383
 msgid "This category must belong to the credit owner."
 msgstr "Esta categoria deve pertencer ao titular do crédito."
 
-#: banking/models.py:373
+#: banking/models.py:385
 msgid "Choose an expense or unclassified category for an invoice credit."
 msgstr "Escolha uma categoria de despesa ou sem tipo exclusivo para o crédito de fatura."
 
-#: banking/models.py:382 investments/models.py:291
+#: banking/models.py:394 investments/models.py:291
 msgid "Unknown"
 msgstr "Desconhecida"
 
-#: banking/models.py:383 investments/models.py:292
+#: banking/models.py:395 investments/models.py:292
 msgid "Reconstructed"
 msgstr "Reconstruída"
 
-#: banking/models.py:384 investments/models.py:293
+#: banking/models.py:396 investments/models.py:293
 msgid "Captured"
 msgstr "Capturada"
 
-#: banking/models.py:432
+#: banking/models.py:444
 #, python-format
 msgid "%(source)s to %(destination)s"
 msgstr "%(source)s para %(destination)s"
 
-#: banking/models.py:441
+#: banking/models.py:453
 msgid "Source and destination must differ."
 msgstr "A origem e o destino devem ser diferentes."
 
-#: banking/models.py:443
+#: banking/models.py:455
 msgid "Both accounts must have the same owner."
 msgstr "As duas contas devem ter o mesmo titular."
 
-#: banking/models.py:447
+#: banking/models.py:459
 msgid "The account must belong to the transfer owner."
 msgstr "A conta deve pertencer ao titular da transferência."
 
-#: banking/models.py:456
+#: banking/models.py:468
 msgid "Transfers in the same currency require equal source and destination amounts."
 msgstr "Transferências na mesma moeda exigem valores iguais na origem e no destino."
 
-#: banking/models.py:463 banking/models.py:653
+#: banking/models.py:475 banking/models.py:665
 msgid "Credit"
 msgstr "Crédito"
 
-#: banking/models.py:464 banking/models.py:654
+#: banking/models.py:476 banking/models.py:666
 msgid "Debit"
 msgstr "Débito"
 
-#: banking/models.py:467 categories/models.py:36 dashboard/views.py:210
-#: dashboard/views.py:298 dashboard/views.py:304 dashboard/views.py:338
+#: banking/models.py:479 categories/models.py:36 dashboard/views.py:270
+#: dashboard/views.py:356 dashboard/views.py:362 dashboard/views.py:400
 #: templates/analytics/_outlook.html:16 templates/categories/list.html:66
 #: templates/dashboard/_reports_charts.html:272
 #: templates/dashboard/_reports_charts.html:456
 #: templates/dashboard/_reports_charts.html:472
 #: templates/dashboard/_reports_charts.html:492
-#: templates/dashboard/index.html:72 templates/planning/_cash_results.html:59
+#: templates/dashboard/index.html:78 templates/planning/_cash_results.html:59
 #: templates/planning/_cash_results.html:74
 #: templates/planning/_cash_results.html:94
-#: templates/planning/_cash_results.html:136 transactions/models.py:23
+#: templates/planning/_cash_results.html:136 transactions/models.py:20
 msgid "Income"
 msgstr "Receita"
 
-#: banking/models.py:468 categories/models.py:37
-#: templates/categories/list.html:67 transactions/models.py:24
+#: banking/models.py:480 categories/models.py:37
+#: templates/categories/list.html:67 transactions/models.py:21
 msgid "Expense"
 msgstr "Despesa"
 
-#: banking/models.py:469 templates/banking/_workspace.html:6
+#: banking/models.py:481 templates/banking/_workspace.html:6
 #: templates/planning/_cash_results.html:136
 msgid "Transfer"
 msgstr "Transferência"
 
-#: banking/models.py:471 investments/appearance.py:17
-#: investments/forms/setup.py:30 investments/models.py:36 sandbox/views.py:231
+#: banking/models.py:483 investments/appearance.py:17
+#: investments/forms/setup.py:30 investments/models.py:36 sandbox/views.py:232
 #: templates/investments/_position_list.html:4
 #: templates/planning/_cash_results.html:136
 msgid "Investment"
 msgstr "Investimento"
 
-#: banking/models.py:472
+#: banking/models.py:484
 msgid "Reward"
 msgstr "Recompensa"
 
-#: banking/models.py:473 banking/models.py:659
+#: banking/models.py:485 banking/models.py:671
 #: templates/planning/_cash_results.html:136
 msgid "Adjustment"
 msgstr "Ajuste"
 
-#: banking/models.py:525
+#: banking/models.py:537
 #, python-format
 msgid "%(card_name)s invoice %(reference_month)s"
 msgstr "Fatura de %(card_name)s de %(reference_month)s"
 
-#: banking/models.py:546
+#: banking/models.py:558
 msgid "The account must belong to the movement owner."
 msgstr "A conta deve pertencer ao titular da movimentação."
 
-#: banking/models.py:549
+#: banking/models.py:561
 msgid "The invoice must belong to the movement owner."
 msgstr "A fatura deve pertencer ao titular da movimentação."
 
-#: banking/models.py:551
+#: banking/models.py:563
 msgid "The invoice must settle from its linked account."
 msgstr "A fatura deve ser liquidada pela conta vinculada a ela."
 
-#: banking/models.py:553
+#: banking/models.py:565
 msgid "Invoice settlements must be INVOICE debit movements."
 msgstr "Liquidações de fatura devem ser movimentações de débito do tipo INVOICE."
 
-#: banking/models.py:556
+#: banking/models.py:568
 msgid "The transfer must belong to the movement owner."
 msgstr "A transferência deve pertencer ao titular da movimentação."
 
-#: banking/models.py:558
+#: banking/models.py:570
 msgid "A transfer-linked movement must have TRANSFER kind."
 msgstr "Uma movimentação vinculada a uma transferência deve ter o tipo TRANSFER."
 
-#: banking/models.py:584
+#: banking/models.py:596
 msgid "This selection must belong to the payment owner."
 msgstr "Esta seleção deve pertencer ao titular do pagamento."
 
-#: banking/models.py:586
+#: banking/models.py:598
 msgid "Choose an account in the invoice currency."
 msgstr "Escolha uma conta na moeda da fatura."
 
-#: banking/models.py:588
+#: banking/models.py:600
 msgid "This invoice uses automatic settlement."
 msgstr "Esta fatura usa liquidação automática."
 
-#: banking/models.py:590
+#: banking/models.py:602
 msgid "Confirmed payments cannot be dated in the future."
 msgstr "Pagamentos confirmados não podem ter data futura."
 
-#: banking/models.py:592
+#: banking/models.py:604
 msgid "The payment cannot precede the account opening balance date."
 msgstr "O pagamento não pode ser anterior à data do saldo inicial da conta."
 
-#: banking/models.py:627
+#: banking/models.py:639
 msgid "The bank must belong to the program owner."
 msgstr "O banco deve pertencer ao titular do programa."
 
-#: banking/models.py:631
+#: banking/models.py:643
 msgid "Every card must belong to the program owner."
 msgstr "Todos os cartões devem pertencer ao titular do programa."
 
-#: banking/models.py:657
+#: banking/models.py:669
 msgid "Invoice award"
 msgstr "Pontos da fatura"
 
-#: banking/models.py:658
+#: banking/models.py:670
 msgid "Purchase"
 msgstr "Compra"
 
-#: banking/models.py:660
+#: banking/models.py:672
 msgid "Expiration"
 msgstr "Expiração"
 
-#: banking/models.py:661
+#: banking/models.py:673
 msgid "Redemption"
 msgstr "Resgate"
 
-#: banking/models.py:725
+#: banking/models.py:737
 msgid "The program must belong to the entry owner."
 msgstr "O programa deve pertencer ao titular do lançamento."
 
-#: banking/models.py:727
+#: banking/models.py:739
 msgid "The invoice must belong to the entry owner."
 msgstr "A fatura deve pertencer ao titular do lançamento."
 
-#: banking/models.py:729
+#: banking/models.py:741
 msgid "Only invoice awards may reference an invoice."
 msgstr "Somente a concessão de pontos de fatura pode fazer referência a uma fatura."
 
-#: banking/models.py:733
+#: banking/models.py:745
 msgid "The invoice card is not linked to this program."
 msgstr "O cartão da fatura não está vinculado a este programa."
 
-#: banking/models.py:740
+#: banking/models.py:752
 msgid "Purchased points must be a credit."
 msgstr "Pontos comprados devem ser um crédito."
 
-#: banking/models.py:742
+#: banking/models.py:754
 msgid "A purchase requires exactly one funding instrument."
 msgstr "Uma compra exige exatamente um meio de pagamento."
 
-#: banking/models.py:744
+#: banking/models.py:756
 msgid "A purchase requires a positive cash amount."
 msgstr "Uma compra exige um valor monetário positivo."
 
-#: banking/models.py:746
+#: banking/models.py:758
 msgid "Funding fields are only used when purchasing points."
 msgstr "Os campos de pagamento são usados somente na compra de pontos."
 
-#: banking/models.py:749
+#: banking/models.py:761
 msgid "Invoice points must be a credit."
 msgstr "Pontos de fatura devem ser um crédito."
 
-#: banking/models.py:751
+#: banking/models.py:763
 msgid "Expiration and redemption entries must be debits."
 msgstr "Lançamentos de expiração e resgate devem ser débitos."
 
-#: banking/models.py:756
+#: banking/models.py:768
 msgid "The funding instrument must belong to the entry owner."
 msgstr "O meio de pagamento deve pertencer ao titular do lançamento."
 
-#: banking/models.py:841
+#: banking/models.py:853
 #, python-format
 msgid "%(program)s: %(points)s points"
 msgstr "%(program)s: %(points)s pontos"
 
-#: banking/models.py:861
+#: banking/models.py:873
 msgid "This funding instrument must belong to the redemption owner."
 msgstr "Este meio de pagamento deve pertencer ao titular do resgate."
 
-#: banking/models.py:872
+#: banking/models.py:884
 msgid "Positive IOF requires exactly one funding instrument."
 msgstr "Um IOF positivo exige exatamente um meio de pagamento."
 
-#: banking/models.py:874
+#: banking/models.py:886
 msgid "Do not select an IOF instrument when IOF is zero."
 msgstr "Não selecione um meio de pagamento do IOF quando o IOF for zero."
 
-#: banking/models.py:916
+#: banking/models.py:928
 msgid "Currencies must differ."
 msgstr "As moedas devem ser diferentes."
 
-#: banking/services.py:187
-msgid "This cash position is unavailable."
-msgstr "Esta aplicação de saldo está indisponível."
-
-#: banking/services.py:234
+#: banking/services.py:120
 #, python-format
 msgid "Points purchase: %(program)s"
 msgstr "Compra de pontos: %(program)s"
 
-#: banking/services.py:274 banking/services.py:342
+#: banking/services.py:160 banking/services.py:228
 msgid "One or more transfer accounts no longer exist."
 msgstr "Uma ou mais contas da transferência não existem mais."
 
-#: banking/services.py:323
+#: banking/services.py:209
 msgid "This transfer is linked to a bank statement. Resolve its import or reconciliation before correcting it."
 msgstr "Esta transferência está vinculada a um extrato. Resolva sua importação ou conciliação antes de corrigi-la."
 
-#: banking/services.py:328
+#: banking/services.py:214
 msgid "The transfer movement pair is inconsistent. Review its sources before correcting it."
 msgstr "O par de movimentações da transferência está inconsistente. Revise suas fontes antes de corrigi-lo."
 
-#: banking/services.py:412 banking/services.py:464
+#: banking/services.py:298 banking/services.py:350
 #, python-format
 msgid "No %(from_currency)s/%(to_currency)s exchange rate is available as of %(date)s."
 msgstr "Não há taxa de câmbio %(from_currency)s/%(to_currency)s disponível até %(date)s."
 
-#: banking/services.py:526 investments/services.py:203
+#: banking/services.py:412 investments/services.py:202
 msgid "The program does not have enough points."
 msgstr "O programa não tem pontos suficientes."
 
-#: banking/services.py:558
+#: banking/services.py:444
 #, python-format
 msgid "IOF on reward redemption: %(notes)s"
 msgstr "IOF sobre resgate de recompensa: %(notes)s"
 
-#: banking/settlements.py:85
+#: banking/settlements.py:218
 msgid "This confirmation was already used. Reload the invoice before submitting another payment."
 msgstr "Esta confirmação já foi utilizada. Recarregue a fatura antes de enviar outro pagamento."
 
-#: banking/settlements.py:90
+#: banking/settlements.py:223
 msgid "Payments cannot exceed the current invoice amount."
 msgstr "Os pagamentos não podem exceder o valor atual da fatura."
 
-#: banking/settlements.py:97
+#: banking/settlements.py:230
 #, python-format
 msgid "%(card)s confirmed invoice payment"
 msgstr "Pagamento confirmado da fatura de %(card)s"
@@ -888,27 +885,27 @@ msgstr "Editar taxa de câmbio"
 msgid "This action cannot be undone. Current valuations may change or show missing rates. Conversions already saved in transfers and investments will be preserved."
 msgstr "Esta ação não pode ser desfeita. As avaliações atuais podem mudar ou indicar taxas ausentes. As conversões já salvas em transferências e investimentos serão preservadas."
 
-#: banking/views/invoices.py:146
+#: banking/views/invoices.py:163
 msgid "Invoice payment confirmed."
 msgstr "Pagamento da fatura confirmado."
 
-#: banking/views/invoices.py:190 banking/views/invoices.py:209
+#: banking/views/invoices.py:207 banking/views/invoices.py:226
 msgid "Invoice credit saved."
 msgstr "Crédito de fatura salvo."
 
-#: banking/views/invoices.py:194 templates/banking/invoice_detail.html:53
+#: banking/views/invoices.py:211 templates/banking/invoice_detail.html:53
 msgid "Add invoice credit"
 msgstr "Adicionar crédito à fatura"
 
-#: banking/views/invoices.py:213
+#: banking/views/invoices.py:230
 msgid "Edit invoice credit"
 msgstr "Editar crédito de fatura"
 
-#: banking/views/invoices.py:230
+#: banking/views/invoices.py:247
 msgid "Invoice credit deleted."
 msgstr "Crédito de fatura excluído."
 
-#: banking/views/invoices.py:247
+#: banking/views/invoices.py:264
 msgid "Edit confirmed payment"
 msgstr "Editar pagamento confirmado"
 
@@ -984,11 +981,11 @@ msgstr "Excluir esta transferência reverte as movimentações das duas contas. 
 msgid "Transfer deleted. Both account movements were reversed."
 msgstr "Transferência excluída. As movimentações das duas contas foram revertidas."
 
-#: banking/views/workspace.py:152
+#: banking/views/workspace.py:155
 msgid "Planning availability updated. The account balance is unchanged."
 msgstr "Disponibilidade para planejamento atualizada. O saldo da conta não mudou."
 
-#: banking/views/workspace.py:171
+#: banking/views/workspace.py:174
 msgid "Planning availability updated. The position balance is unchanged."
 msgstr "Disponibilidade para planejamento atualizada. O saldo da aplicação não mudou."
 
@@ -1175,7 +1172,11 @@ msgstr "O CSV de categorias está malformado. Confira as aspas e a estrutura das
 msgid "%(created)s categories imported; %(skipped)s existing categories skipped."
 msgstr "%(created)s categorias importadas; %(skipped)s categorias existentes ignoradas."
 
-#: core/dates.py:34
+#: core/dates.py:33
+msgid "Enter a month as YYYY-MM, between 1901 and 9988."
+msgstr "Informe um mês no formato AAAA-MM, entre 1901 e 9988."
+
+#: core/dates.py:52
 msgid "Enter a valid date."
 msgstr "Informe uma data válida."
 
@@ -1191,11 +1192,11 @@ msgstr "Adicionar conta bancária"
 msgid "Add a category"
 msgstr "Adicionar categoria"
 
-#: core/settings.py:163
+#: core/settings.py:167
 msgid "English"
 msgstr "Inglês"
 
-#: core/settings.py:164
+#: core/settings.py:168
 msgid "Brazilian Portuguese"
 msgstr "Português brasileiro"
 
@@ -1242,11 +1243,11 @@ msgstr "Transações"
 msgid "Accounts"
 msgstr "Contas"
 
-#: core/workspace_navigation.py:13 dashboard/views.py:228
-#: dashboard/views.py:299 investments/apps.py:7
+#: core/workspace_navigation.py:13 dashboard/views.py:288
+#: dashboard/views.py:357 investments/apps.py:7
 #: templates/analytics/_outlook.html:18 templates/analytics/_sections.html:4
 #: templates/analytics/investments.html:3
-#: templates/analytics/investments.html:7 templates/dashboard/index.html:72
+#: templates/analytics/investments.html:7 templates/dashboard/index.html:78
 #: templates/investments/charts.html:7 templates/investments/list.html:26
 #: templates/pages/landing.html:58 templates/pages/landing.html:86
 msgid "Investments"
@@ -1259,7 +1260,7 @@ msgstr "Planejar"
 
 #: core/workspace_navigation.py:15 templates/analytics/finance.html:3
 #: templates/analytics/finance.html:7 templates/analytics/investments.html:3
-#: templates/analytics/investments.html:7 templates/dashboard/index.html:23
+#: templates/analytics/investments.html:7 templates/dashboard/index.html:27
 #: templates/pages/landing.html:90
 msgid "Analytics"
 msgstr "Análises"
@@ -1277,8 +1278,8 @@ msgstr "Investir"
 msgid "Home sections"
 msgstr "Seções do início"
 
-#: core/workspace_navigation.py:42 templates/dashboard/index.html:13
-#: templates/dashboard/index.html:21
+#: core/workspace_navigation.py:42 templates/dashboard/index.html:17
+#: templates/dashboard/index.html:25
 msgid "Dashboard"
 msgstr "Dashboard"
 
@@ -1329,96 +1330,97 @@ msgstr "Taxas de câmbio"
 msgid "Settings"
 msgstr "Configurações"
 
-#: dashboard/details.py:69
+#: dashboard/details.py:90
 msgid "Categories and subcategories"
 msgstr "Categorias e subcategorias"
 
-#: dashboard/details.py:74
+#: dashboard/details.py:95
 msgid "Balances by bank and account"
 msgstr "Saldos por banco e conta"
 
-#: dashboard/details.py:80
+#: dashboard/details.py:101
 msgid "Open account"
 msgstr "Abrir conta"
 
-#: dashboard/details.py:85 templates/ingestion/_decisions.html:6
+#: dashboard/details.py:106 templates/ingestion/_decisions.html:6
 msgid "Open invoice"
 msgstr "Abrir fatura"
 
-#: dashboard/details.py:87 dashboard/details.py:110
+#: dashboard/details.py:108 dashboard/details.py:131
 msgid "Products and assets"
 msgstr "Produtos e ativos"
 
-#: dashboard/details.py:108
+#: dashboard/details.py:129
 msgid "Open investment operations"
 msgstr "Abrir operações de investimento"
 
-#: dashboard/details.py:137
+#: dashboard/details.py:158
 msgid "Open investment operation"
 msgstr "Abrir operação de investimento"
 
-#: dashboard/details.py:159
+#: dashboard/details.py:192
 msgid "Open invoice credit"
 msgstr "Abrir crédito de fatura"
 
-#: dashboard/details.py:162 dashboard/details.py:192
+#: dashboard/details.py:195 dashboard/details.py:224
 msgid "Open reward redemption"
 msgstr "Abrir resgate de pontos"
 
-#: dashboard/details.py:165
+#: dashboard/details.py:198
 msgid "Open transaction"
 msgstr "Abrir transação"
 
-#: dashboard/details.py:186 sandbox/planning.py:111
+#: dashboard/details.py:218 queries/tests/test_cash_equality.py:134
+#: sandbox/planning.py:125
 #, python-format
 msgid "Points purchase: %(name)s"
 msgstr "Compra de pontos: %(name)s"
 
-#: dashboard/details.py:188
+#: dashboard/details.py:220
 msgid "Open points entry"
 msgstr "Abrir lançamento de pontos"
 
-#: dashboard/details.py:190 templates/banking/_detail_panel.html:47
-#: transactions/models.py:134 transactions/views/consultation.py:106
+#: dashboard/details.py:222 templates/banking/_detail_panel.html:47
+#: transactions/models.py:131 transactions/views/consultation.py:123
 msgid "IOF on reward redemption"
 msgstr "IOF sobre resgate de pontos"
 
-#: dashboard/details.py:193
+#: dashboard/details.py:225
 msgid "Bank costs"
 msgstr "Custos bancários"
 
-#: dashboard/services.py:873 transactions/forms.py:58
+#: dashboard/services.py:633 transactions/forms.py:58
 msgid "Installments"
 msgstr "Parcelas"
 
-#: dashboard/services.py:874 templates/transactions/list.html:141
+#: dashboard/services.py:634 templates/transactions/list.html:141
 msgid "Fixed"
 msgstr "Fixa"
 
-#: dashboard/services.py:875
+#: dashboard/services.py:635
 msgid "One-off"
 msgstr "Avulsa"
 
-#: dashboard/views.py:111 dashboard/views.py:222 dashboard/views.py:299
-#: dashboard/views.py:302 dashboard/views.py:304 dashboard/views.py:333
+#: dashboard/views.py:150 dashboard/views.py:282 dashboard/views.py:357
+#: dashboard/views.py:360 dashboard/views.py:362 dashboard/views.py:395
 #: templates/analytics/_outlook.html:17
 #: templates/dashboard/_reports_charts.html:272
 #: templates/dashboard/_reports_charts.html:441
 #: templates/dashboard/_reports_charts.html:472
 #: templates/dashboard/_reports_charts.html:486
-#: templates/dashboard/index.html:72 transactions/views/consultation.py:220
+#: templates/dashboard/index.html:78 transactions/views/consultation.py:237
 msgid "Expenses"
 msgstr "Despesas"
 
-#: dashboard/views.py:216 dashboard/views.py:298
+#: dashboard/views.py:276 dashboard/views.py:356
 #: investments/views/portfolio.py:362 investments/views/portfolio.py:384
-#: templates/analytics/_outlook.html:19 templates/dashboard/index.html:72
+#: templates/analytics/_outlook.html:19 templates/dashboard/index.html:78
 #: templates/investments/_investments_charts.html:312
 #: templates/sandbox/_simulation_result.html:13
 msgid "Withdrawals"
 msgstr "Resgates"
 
-#: dashboard/views.py:251 dashboard/views.py:287
+#: dashboard/views.py:311 dashboard/views.py:345
 #: templates/dashboard/_installment_month_navigation.html:35
 #: templates/dashboard/_installment_month_navigation.html:40
 #: templates/dashboard/_instrument_month_navigation.html:35
@@ -1426,16 +1428,16 @@ msgstr "Resgates"
 msgid "Last 12 months"
 msgstr "Últimos 12 meses"
 
-#: dashboard/views.py:306 templates/banking/_account_row.html:20
+#: dashboard/views.py:364 templates/banking/_account_row.html:20
 #: templates/banking/_cash_pot_row.html:8 templates/banking/loyalty.html:8
 msgid "Balance"
 msgstr "Saldo"
 
-#: dashboard/wealth.py:132
+#: dashboard/wealth.py:90
 msgid "Start month"
 msgstr "Mês inicial"
 
-#: dashboard/wealth.py:138
+#: dashboard/wealth.py:96
 msgid "Choose a start month within the last ten years."
 msgstr "Escolha um mês inicial nos últimos dez anos."
 
@@ -1834,23 +1836,23 @@ msgstr "Um registro de origem importado foi editado ou removido. A operação de
 msgid "Another confirmed statement uses this cash evidence. Review that import before undoing this one."
 msgstr "Outro extrato confirmado usa esta evidência de caixa. Revise essa importação antes de desfazer esta."
 
-#: ingestion/views.py:69
+#: ingestion/views.py:70
 msgid "This exact file already has an active import for this account. Its existing review is shown."
 msgstr "Este arquivo exato já tem uma importação ativa para esta conta. A revisão existente é exibida."
 
-#: ingestion/views.py:164
+#: ingestion/views.py:168
 msgid "Review only the entries shown on this page."
 msgstr "Revise apenas os registros exibidos nesta página."
 
-#: ingestion/views.py:167
+#: ingestion/views.py:171
 msgid "No pending confirmed bank identifiers are available to skip on this page."
 msgstr "Não há identificadores bancários confirmados pendentes para ignorar nesta página."
 
-#: ingestion/views.py:205
+#: ingestion/views.py:209
 msgid "Statement import confirmed."
 msgstr "Importação do extrato confirmada."
 
-#: ingestion/views.py:236
+#: ingestion/views.py:240
 msgid "Import undone. Matched original records were kept. Uploading the file again now starts a new explicit review."
 msgstr "Importação desfeita. Os registros originais vinculados foram preservados. Enviar o arquivo novamente inicia uma nova revisão explícita."
 
@@ -1858,7 +1860,7 @@ msgstr "Importação desfeita. Os registros originais vinculados foram preservad
 msgid "Piggy bank"
 msgstr "Cofrinho"
 
-#: investments/appearance.py:13 sandbox/views.py:230
+#: investments/appearance.py:13 sandbox/views.py:231
 msgid "Emergency reserve"
 msgstr "Reserva de emergência"
 
@@ -1951,7 +1953,7 @@ msgstr "Todos os ativos"
 msgid "Choose a funding source"
 msgstr "Escolha a fonte dos recursos"
 
-#: investments/forms/operations.py:32 transactions/models.py:27
+#: investments/forms/operations.py:32 transactions/models.py:24
 msgid "Bank account"
 msgstr "Conta bancária"
 
@@ -2109,7 +2111,7 @@ msgstr "Quantidade recebida"
 msgid "Yield unit price"
 msgstr "Preço unitário do rendimento"
 
-#: investments/forms/operations.py:218 investments/services.py:306
+#: investments/forms/operations.py:218 investments/services.py:305
 msgid "Choose how to enter the yield."
 msgstr "Escolha como informar o rendimento."
 
@@ -2672,42 +2674,46 @@ msgstr "As cotações se aplicam a ativos por unidade."
 msgid "Operation %(id)s exceeds the available position on %(date)s."
 msgstr "A operação %(id)s excede a posição disponível em %(date)s."
 
-#: investments/services.py:113
+#: investments/services.py:112
 #, python-format
 msgid "Investment %(id)s: %(product)s"
 msgstr "Investimento %(id)s: %(product)s"
 
-#: investments/services.py:123
+#: investments/services.py:122
 msgid "The investment operation must be saved before synchronization."
 msgstr "A operação de investimento deve ser salva antes da sincronização."
 
-#: investments/services.py:133
+#: investments/services.py:132
 msgid "Withdrawal exceeds the available position on this date."
 msgstr "O resgate excede a posição disponível nesta data."
 
-#: investments/services.py:275
+#: investments/services.py:274
 msgid "Enter the new investment balance."
 msgstr "Informe o novo saldo do investimento."
 
-#: investments/services.py:277
+#: investments/services.py:276
 msgid "Enter the yield amount."
 msgstr "Informe o valor do rendimento."
 
-#: investments/services.py:294
+#: investments/services.py:293
 msgid "The new balance must be greater than the previous balance."
 msgstr "O novo saldo deve ser maior que o saldo anterior."
 
-#: investments/services.py:298
+#: investments/services.py:297
 msgid "The new balance is lower than the previous balance. Record a withdrawal instead."
 msgstr "O novo saldo é menor que o saldo anterior. Registre um resgate em vez disso."
 
-#: investments/services.py:303
+#: investments/services.py:302
 msgid "Enter a positive yield amount."
 msgstr "Informe um valor de rendimento positivo."
 
+#: investments/services.py:384
+msgid "This cash position is unavailable."
+msgstr "Esta aplicação de saldo está indisponível."
+
 #: investments/views/operations.py:193 templates/banking/form.html:110
 #: templates/investments/form.html:101 templates/transactions/form.html:113
-#: transactions/views/editing.py:217
+#: transactions/views/editing.py:219
 msgid "Review financial effect"
 msgstr "Revisar efeito financeiro"
 
@@ -2867,7 +2873,7 @@ msgstr "Data do saldo inicial"
 msgid "The opening includes movements through this date. Only later movements enter the projection."
 msgstr "O saldo inicial inclui movimentações até esta data. Somente movimentações posteriores entram na projeção."
 
-#: planning/cash_forms.py:26 planning/cash_views.py:219 sandbox/forms.py:159
+#: planning/cash_forms.py:26 planning/cash_views.py:219 sandbox/forms.py:146
 #: templates/sandbox/compare.html:17
 msgid "Months"
 msgstr "Meses"
@@ -3053,7 +3059,7 @@ msgstr "Acréscimos à reserva"
 msgid "Select a cash source"
 msgstr "Selecione uma fonte de caixa"
 
-#: planning/forms.py:79 planning/forms.py:91 planning/models.py:29
+#: planning/forms.py:79 planning/forms.py:91 planning/models.py:30
 #: templates/analytics/_outlook.html:15
 #: templates/dashboard/_reports_charts.html:153
 #: templates/dashboard/_reports_charts.html:272
@@ -3119,19 +3125,19 @@ msgstr "Compara duas despesas registradas com intervalo de 20–45 dias; um mode
 msgid "Uses recorded future bank movements and unpaid confirmed-mode invoices. Unrecorded income and cash-pot withdrawals are not assumed."
 msgstr "Usa movimentos bancários futuros registrados e faturas não pagas no modo confirmado. Não presume receitas não registradas nem resgates de caixas."
 
-#: planning/models.py:31
+#: planning/models.py:32
 msgid "Budget limit"
 msgstr "Limite do orçamento"
 
-#: planning/models.py:46
+#: planning/models.py:47
 msgid "Select a month between 1901 and 9988."
 msgstr "Selecione um mês entre 1901 e 9988."
 
-#: planning/models.py:49
+#: planning/models.py:50
 msgid "Select a category that belongs to you."
 msgstr "Selecione uma categoria que pertença a você."
 
-#: planning/models.py:51
+#: planning/models.py:52
 msgid "Expense budgets cannot use an income category."
 msgstr "Orçamentos de despesas não podem usar uma categoria de receita."
 
@@ -3208,151 +3214,156 @@ msgstr "Ciente"
 msgid "Dismissed"
 msgstr "Descartado"
 
-#: planning/services.py:71
+#: planning/services.py:44
 msgid "This category has expense budgets. Remove those limits before classifying it as income."
 msgstr "Esta categoria tem orçamentos de despesas. Remova esses limites antes de classificá-la como receita."
 
-#: planning/services.py:83
+#: planning/services.py:56
 msgid "This move would overlap existing category budgets in the same month and currency. Review those limits first."
 msgstr "Esta mudança sobreporia orçamentos de categorias existentes no mesmo mês e moeda. Revise esses limites primeiro."
 
-#: planning/services.py:243
+#: planning/services.py:232
 msgid "Archived goals cannot reserve a balance."
 msgstr "Metas arquivadas não podem reservar saldo."
 
-#: planning/services.py:247
+#: planning/services.py:236
 msgid "This cash source is unavailable. Select an existing bank account or monetary cash pot."
 msgstr "Esta fonte de caixa está indisponível. Selecione uma conta bancária ou um caixa monetário existente."
 
-#: planning/services.py:251
+#: planning/services.py:240
 #, python-format
 msgid "The reservation exceeds the positive balance left after other active goals. Available: %(currency)s %(amount)s."
 msgstr "A reserva excede o saldo positivo restante após outras metas ativas. Disponível: %(currency)s %(amount)s."
 
-#: planning/services.py:388
+#: planning/services.py:377
 msgid "Transaction checks use the latest 1,000 expenses in the last 90 days."
 msgstr "A verificação de transações usa as 1.000 despesas mais recentes dos últimos 90 dias."
 
-#: planning/services.py:403
+#: planning/services.py:392
 msgid "Possible duplicate transaction"
 msgstr "Possível transação duplicada"
 
-#: planning/services.py:404
+#: planning/services.py:393
 #, python-format
 msgid "Same description, payment instrument, currency and amount within %(days)s days. Review both records before changing anything."
 msgstr "Mesma descrição, instrumento de pagamento, moeda e valor em um intervalo de %(days)s dias. Revise os dois registros antes de alterar qualquer coisa."
 
-#: planning/services.py:413
+#: planning/services.py:402
 msgid "Possible subscription increase"
 msgstr "Possível aumento de assinatura"
 
-#: planning/services.py:414
+#: planning/services.py:403
 #, python-format
 msgid "Two similar expenses, 20–45 days apart, increased by %(percent)s%% (%(currency)s %(before)s → %(after)s). This pattern does not prove a subscription; fixed templates have no price history."
 msgstr "Duas despesas semelhantes, com intervalo de 20–45 dias, aumentaram %(percent)s%% (%(currency)s %(before)s → %(after)s). Esse padrão não comprova uma assinatura; modelos fixos não têm histórico de preços."
 
-#: planning/services.py:418
+#: planning/services.py:407
 msgid "Transaction checks show up to 100 suggestions. Review these records before requesting more."
 msgstr "A verificação de transações exibe até 100 sugestões. Revise esses registros antes de solicitar mais."
 
-#: planning/services.py:423
+#: planning/services.py:412
 msgid "Recorded spending exceeds budget"
 msgstr "Gastos registrados excedem o orçamento"
 
-#: planning/services.py:423
+#: planning/services.py:412
 msgid "Forecast spending exceeds budget"
 msgstr "Gastos previstos excedem o orçamento"
 
-#: planning/services.py:425
+#: planning/services.py:414
 #, python-format
 msgid "%(category)s: recorded %(currency)s %(actual)s; month forecast %(forecast)s; limit %(limit)s. The forecast includes only known transactions in their reference month."
 msgstr "%(category)s: registrado %(currency)s %(actual)s; previsão do mês %(forecast)s; limite %(limit)s. A previsão inclui apenas transações conhecidas em seu mês de referência."
 
-#: planning/services.py:466
+#: planning/services.py:455
 msgid "Projected bank cash shortage"
 msgstr "Falta prevista de caixa bancário"
 
-#: planning/services.py:467
+#: planning/services.py:456
 #, python-format
 msgid "%(account)s reaches %(currency)s %(balance)s on %(date)s using its current balance, recorded bank movements and unpaid confirmed-mode invoices through %(end)s. Unrecorded income, future cash-pot withdrawals and reserved goals are not assumed."
 msgstr "%(account)s chega a %(currency)s %(balance)s em %(date)s usando o saldo atual, os movimentos bancários registrados e as faturas não pagas no modo confirmado até %(end)s. Não presume receitas não registradas, resgates futuros de caixas nem reservas de metas."
 
-#: planning/views.py:82
+#: planning/views.py:83
 msgid "Budget saved."
 msgstr "Orçamento salvo."
 
-#: planning/views.py:85
+#: planning/views.py:86
 msgid "Edit category budget"
 msgstr "Editar orçamento por categoria"
 
-#: planning/views.py:85 templates/planning/_budgets.html:3
+#: planning/views.py:86 templates/planning/_budgets.html:3
 msgid "New category budget"
 msgstr "Novo orçamento por categoria"
 
-#: planning/views.py:93 templates/planning/_budgets.html:7
+#: planning/views.py:94 templates/planning/_budgets.html:7
 msgid "Copy previous month"
 msgstr "Copiar mês anterior"
 
-#: planning/views.py:96
+#: planning/views.py:97
 #, python-format
 msgid "Copied %(copied)s limits; skipped %(skipped)s existing or overlapping limits."
 msgstr "%(copied)s limites copiados; %(skipped)s limites existentes ou sobrepostos ignorados."
 
-#: planning/views.py:106
+#: planning/views.py:107
 msgid "Budget removed."
 msgstr "Orçamento removido."
 
-#: planning/views.py:131
+#: planning/views.py:132
 msgid "Goal saved."
 msgstr "Meta salva."
 
-#: planning/views.py:131
+#: planning/views.py:132
 msgid "Goal saved. Reserve an existing balance to record progress."
 msgstr "Meta salva. Reserve um saldo existente para registrar progresso."
 
-#: planning/views.py:133 templates/planning/goal_detail.html:6
+#: planning/views.py:134 templates/planning/goal_detail.html:6
 msgid "Edit goal"
 msgstr "Editar meta"
 
-#: planning/views.py:133 templates/planning/goals.html:4
+#: planning/views.py:134 templates/planning/goals.html:4
 msgid "New goal"
 msgstr "Nova meta"
 
-#: planning/views.py:156
+#: planning/views.py:157
 msgid "Balance reserved for this goal."
 msgstr "Saldo reservado para esta meta."
 
-#: planning/views.py:158
+#: planning/views.py:159
 msgid "Edit goal reservation"
 msgstr "Editar reserva da meta"
 
-#: planning/views.py:158 templates/planning/goal_detail.html:9
+#: planning/views.py:159 templates/planning/goal_detail.html:9
 msgid "Reserve a balance"
 msgstr "Reservar saldo"
 
-#: planning/views.py:167
+#: planning/views.py:168
 msgid "Reservation released."
 msgstr "Reserva liberada."
 
-#: planning/views.py:180
+#: planning/views.py:181
 msgid "Goal archived and reservations released."
 msgstr "Meta arquivada e reservas liberadas."
 
-#: planning/views.py:180
+#: planning/views.py:181
 msgid "Goal restored."
 msgstr "Meta restaurada."
 
-#: planning/views.py:200
+#: planning/views.py:201
 msgid "Signal settings saved."
 msgstr "Configurações de sinais salvas."
 
-#: planning/views.py:202
+#: planning/views.py:203
 msgid "Local signal settings"
 msgstr "Configurações de sinais locais"
 
-#: planning/views.py:210
+#: planning/views.py:211
 msgid "Select a valid review action."
 msgstr "Selecione uma ação de revisão válida."
+
+#: queries/tests/test_cash_equality.py:137 sandbox/cash_flow.py:232
+#: sandbox/planning.py:135
+msgid "Redemption IOF"
+msgstr "IOF do resgate"
 
 #: sandbox/cash_captures.py:56 sandbox/cash_captures.py:61
 msgid "This captured source is invalid for your account. Reopen the plan."
@@ -3362,137 +3373,132 @@ msgstr "Esta captura de dados é inválida para sua conta. Reabra o plano."
 msgid "This captured source has expired. Reopen the plan or update its sources."
 msgstr "Esta captura de fontes expirou. Reabra o plano ou atualize as fontes."
 
-#: sandbox/cash_flow.py:55 sandbox/cash_flow.py:62
+#: sandbox/cash_flow.py:56 sandbox/cash_flow.py:63
 msgid "Enter a valid finite amount with at most two decimal places."
 msgstr "Informe um valor finito válido com até duas casas decimais."
 
-#: sandbox/cash_flow.py:70
+#: sandbox/cash_flow.py:71
 msgid "Enter a complete ISO date."
 msgstr "Informe uma data ISO completa."
 
-#: sandbox/cash_flow.py:72 sandbox/cash_flow.py:180
+#: sandbox/cash_flow.py:73 sandbox/cash_flow.py:200
 msgid "Dates must be between 1901 and 9988."
 msgstr "As datas devem estar entre 1901 e 9988."
 
-#: sandbox/cash_flow.py:112 sandbox/cash_flow.py:261
+#: sandbox/cash_flow.py:113 sandbox/cash_flow.py:281
 msgid "A financial source has inconsistent ownership. Review it before planning."
 msgstr "Uma fonte financeira tem propriedade inconsistente. Revise-a antes de planejar."
 
-#: sandbox/cash_flow.py:167
+#: sandbox/cash_flow.py:187
 msgid "Choose between 1 and 12 months."
 msgstr "Escolha entre 1 e 12 meses."
 
-#: sandbox/cash_flow.py:169
+#: sandbox/cash_flow.py:189
 msgid "Sign in to read your financial sources."
 msgstr "Entre para consultar suas fontes financeiras."
 
-#: sandbox/cash_flow.py:176
+#: sandbox/cash_flow.py:196
 msgid "Choose a supported currency."
 msgstr "Escolha uma moeda suportada."
 
-#: sandbox/cash_flow.py:188 sandbox/cash_flow.py:192
+#: sandbox/cash_flow.py:208 sandbox/cash_flow.py:212
 msgid "Select valid owned accounts."
 msgstr "Selecione contas próprias válidas."
 
-#: sandbox/cash_flow.py:212 sandbox/planning.py:121
-msgid "Redemption IOF"
-msgstr "IOF do resgate"
-
-#: sandbox/cash_flow.py:384 sandbox/cash_flow.py:436
+#: sandbox/cash_flow.py:423 sandbox/cash_flow.py:475
 #, python-format
 msgid "%(card)s unpaid invoice"
 msgstr "Fatura não paga de %(card)s"
 
-#: sandbox/cash_flow.py:443 transactions/projection_plan.py:54
-#: transactions/projection_plan.py:77
+#: sandbox/cash_flow.py:482 transactions/projection_plan.py:49
 msgid "This plan has too many cash events. Reduce its accounts or duration."
 msgstr "Este plano tem eventos de caixa demais. Reduza as contas ou a duração."
 
-#: sandbox/cash_flow.py:462
+#: sandbox/cash_flow.py:501
 msgid "Dated opening balance"
 msgstr "Saldo inicial com data"
 
-#: sandbox/cash_flow.py:625
+#: sandbox/cash_flow.py:664
 msgid "A plan supports at most 100 adjustments of each kind."
 msgstr "Um plano aceita no máximo 100 ajustes de cada tipo."
 
-#: sandbox/cash_flow.py:629 sandbox/cash_flow.py:639
+#: sandbox/cash_flow.py:668 sandbox/cash_flow.py:678
 msgid "Invalid scenario adjustment."
 msgstr "Ajuste de cenário inválido."
 
-#: sandbox/cash_flow.py:632
+#: sandbox/cash_flow.py:671
 msgid "Adjustment identifiers must be unique."
 msgstr "Os identificadores dos ajustes devem ser únicos."
 
-#: sandbox/cash_flow.py:642
+#: sandbox/cash_flow.py:681
 msgid "Scenario adjustments must fall after the opening balance date and within the plan."
 msgstr "Os ajustes do cenário devem ocorrer após a data do saldo inicial e dentro do plano."
 
-#: sandbox/cash_flow.py:675
+#: sandbox/cash_flow.py:714
 msgid "Unsupported cash-plan snapshot."
 msgstr "Captura de plano de caixa não suportada."
 
-#: sandbox/cash_flow.py:678
+#: sandbox/cash_flow.py:717
 msgid "Invalid cash-plan adjustments."
 msgstr "Ajustes do plano de caixa inválidos."
 
-#: sandbox/cash_flow.py:682 sandbox/cash_flow.py:685
+#: sandbox/cash_flow.py:721 sandbox/cash_flow.py:724
 msgid "Invalid cash-plan period."
 msgstr "Período do plano de caixa inválido."
 
-#: sandbox/cash_flow.py:688
+#: sandbox/cash_flow.py:727
 msgid "Invalid cash-plan sources."
 msgstr "Fontes do plano de caixa inválidas."
 
-#: sandbox/cash_flow.py:691
+#: sandbox/cash_flow.py:730
 msgid "Cash-plan source identities must be unique."
 msgstr "Os identificadores das fontes do plano de caixa devem ser únicos."
 
-#: sandbox/cash_flow.py:694
+#: sandbox/cash_flow.py:733
 msgid "An excluded source no longer belongs to this snapshot. Review the source update."
 msgstr "Uma fonte excluída não pertence mais a esta captura. Revise a atualização dos dados."
 
-#: sandbox/cash_flow.py:697
+#: sandbox/cash_flow.py:736
 msgid "A confirmed payment cannot be removed by a scenario adjustment."
 msgstr "Um pagamento confirmado não pode ser removido por um ajuste de cenário."
 
-#: sandbox/cash_flow.py:705
+#: sandbox/cash_flow.py:744
 msgid "Choose only captured income sources to replace."
 msgstr "Escolha somente receitas capturadas para substituir."
 
-#: sandbox/cash_flow.py:719
+#: sandbox/cash_flow.py:758
 msgid "A source falls outside the captured cash period."
 msgstr "Uma fonte está fora do período de caixa capturado."
 
-#: sandbox/cash_flow.py:725
+#: sandbox/cash_flow.py:764
 msgid "Choose a month inside the cash plan."
 msgstr "Escolha um mês dentro do plano de caixa."
 
-#: sandbox/cash_flow.py:742
+#: sandbox/cash_flow.py:781
 msgid "Some captured amounts have no exchange rate. Totals are partial."
 msgstr "Alguns valores capturados não têm taxa de câmbio. Os totais são parciais."
 
-#: sandbox/cash_flow.py:744
+#: sandbox/cash_flow.py:783
 msgid "Some accounts have an undated opening balance."
 msgstr "Algumas contas têm saldo inicial sem data."
 
-#: sandbox/cash_flow.py:748
+#: sandbox/cash_flow.py:787
 msgid "Some invoice debt was still open at the plan end. Its later confirmed payments remain outside this cash period."
 msgstr "Havia dívida de fatura em aberto no fim do plano. Os pagamentos confirmados posteriores permanecem fora deste período de caixa."
 
-#: sandbox/cash_flow.py:804
+#: sandbox/cash_flow.py:843
 msgid "This scenario does not cover all recorded invoice obligations."
 msgstr "Este cenário não cobre todas as obrigações de fatura registradas."
 
-#: sandbox/cash_flow.py:807
+#: sandbox/cash_flow.py:846
 msgid "The monthly consumption adjustment has no payment date. Daily cash availability is incomplete."
 msgstr "O ajuste mensal de consumo não tem data de pagamento. A disponibilidade diária de caixa está incompleta."
 
-#: sandbox/cash_flow.py:811
+#: sandbox/cash_flow.py:850
 msgid "An overdue invoice has no confirmed future payment date. Daily cash availability is incomplete."
 msgstr "Uma fatura vencida não tem data futura de pagamento confirmada. A disponibilidade diária de caixa está incompleta."
 
-#: sandbox/cash_flow.py:847
+#: sandbox/cash_flow.py:886
 msgid "The projected balance exceeds the supported amount."
 msgstr "O saldo projetado supera o valor suportado."
 
@@ -3551,57 +3557,53 @@ msgstr "Linha %(row)s: informe uma descrição e um valor não negativo válido.
 msgid "Row %(row)s: enter a description and a valid nonnegative amount or percentage (0–100)."
 msgstr "Linha %(row)s: informe uma descrição e um valor não negativo ou percentual válido (0–100)."
 
-#: sandbox/forms.py:151
-msgid "Enter a month as YYYY-MM, between 1901 and 9988."
-msgstr "Informe um mês no formato AAAA-MM, entre 1901 e 9988."
-
-#: sandbox/forms.py:155
+#: sandbox/forms.py:142
 msgid "Effective monthly rate (%)"
 msgstr "Taxa mensal efetiva (%)"
 
-#: sandbox/forms.py:156
+#: sandbox/forms.py:143
 msgid "Effective annual rate (%)"
 msgstr "Taxa anual efetiva (%)"
 
-#: sandbox/forms.py:158 templates/sandbox/compare.html:16
+#: sandbox/forms.py:145 templates/sandbox/compare.html:16
 msgid "Starting month"
 msgstr "Mês inicial"
 
-#: sandbox/forms.py:160 templates/sandbox/_simulation_result.html:12
+#: sandbox/forms.py:147 templates/sandbox/_simulation_result.html:12
 #: templates/sandbox/compare.html:20
 msgid "Initial balance"
 msgstr "Saldo inicial"
 
-#: sandbox/forms.py:161
+#: sandbox/forms.py:148
 msgid "Effective rate (%)"
 msgstr "Taxa efetiva (%)"
 
-#: sandbox/forms.py:162
+#: sandbox/forms.py:149
 msgid "Rate period"
 msgstr "Período da taxa"
 
-#: sandbox/forms.py:162 templates/sandbox/compare.html:21
+#: sandbox/forms.py:149 templates/sandbox/compare.html:21
 msgid "Monthly"
 msgstr "Mensal"
 
-#: sandbox/forms.py:162 templates/sandbox/compare.html:21
+#: sandbox/forms.py:149 templates/sandbox/compare.html:21
 msgid "Annual"
 msgstr "Anual"
 
-#: sandbox/forms.py:163
+#: sandbox/forms.py:150
 msgid "Monthly contribution"
 msgstr "Aporte mensal"
 
-#: sandbox/forms.py:164
+#: sandbox/forms.py:151
 msgid "Monthly withdrawal"
 msgstr "Resgate mensal"
 
-#: sandbox/forms.py:197
+#: sandbox/forms.py:184
 #, python-format
 msgid "Month %(month)s: enter a valid nonnegative amount with at most two decimal places."
 msgstr "Mês %(month)s: informe um valor não negativo válido, com no máximo duas casas decimais."
 
-#: sandbox/forms.py:206
+#: sandbox/forms.py:193
 msgid "Draft name"
 msgstr "Nome do rascunho"
 
@@ -3625,24 +3627,24 @@ msgstr "Plano de fluxo de caixa"
 msgid "A snapshot supports at most %(limit)s commitments. Your previous snapshot has been kept."
 msgstr "Uma captura comporta no máximo %(limit)s compromissos. Sua captura anterior foi mantida."
 
-#: sandbox/planning.py:154
+#: sandbox/planning.py:168
 msgid "A selected commitment has no exchange rate. Enter a BRL scenario amount or exclude it."
 msgstr "Um compromisso selecionado não possui taxa de câmbio. Informe um valor em BRL para o cenário ou exclua-o do cálculo."
 
-#: sandbox/planning.py:158
+#: sandbox/planning.py:172
 msgid "Enter a valid commitment amount."
 msgstr "Informe um valor válido para o compromisso."
 
-#: sandbox/planning.py:160
+#: sandbox/planning.py:174
 msgid "Commitment amounts must be nonnegative, finite amounts with at most two decimal places."
 msgstr "Os valores dos compromissos devem ser finitos, não negativos e ter no máximo duas casas decimais."
 
-#: sandbox/planning.py:179
+#: sandbox/planning.py:193
 #, python-format
 msgid "Month %(month)s: the withdrawal exceeds the available simulated balance."
 msgstr "Mês %(month)s: o resgate excede o saldo simulado disponível."
 
-#: sandbox/planning.py:181
+#: sandbox/planning.py:195
 #, python-format
 msgid "Month %(month)s: the simulated balance exceeds the supported amount."
 msgstr "Mês %(month)s: o saldo simulado excede o valor permitido."
@@ -3651,20 +3653,20 @@ msgstr "Mês %(month)s: o saldo simulado excede o valor permitido."
 msgid "The 40% FGTS severance fine is contingent and is not included in this projection."
 msgstr "A multa rescisória de 40% do FGTS é contingente e não está incluída nesta projeção."
 
-#: sandbox/views.py:149
+#: sandbox/views.py:150
 msgid "This draft is too large. Reduce the number or length of its inputs."
 msgstr "Este rascunho está muito grande. Reduza a quantidade ou o tamanho dos dados informados."
 
-#: sandbox/views.py:163
+#: sandbox/views.py:164
 msgid "Draft saved. Your financial records have not changed."
 msgstr "Rascunho salvo. Seus registros financeiros não mudaram."
 
-#: sandbox/views.py:280
+#: sandbox/views.py:281
 #, python-format
 msgid "Copy of %(name)s"
 msgstr "Cópia de %(name)s"
 
-#: sandbox/views.py:296
+#: sandbox/views.py:297
 msgid "Only the first three selected drafts are shown."
 msgstr "Somente os três primeiros rascunhos selecionados são exibidos."
 
@@ -3745,6 +3747,36 @@ msgstr "Crie sua conta"
 msgid "Already have an account?"
 msgstr "Já tem uma conta?"
 
+#: templates/analytics/_basis_control.html:15
+#: templates/analytics/_basis_control.html:23
+msgid "Count expenses by"
+msgstr "Contar despesas por"
+
+#: templates/analytics/_basis_control.html:17
+msgid "Payment month"
+msgstr "Mês do pagamento"
+
+#: templates/analytics/_basis_control.html:18
+msgid "Statement month"
+msgstr "Mês da fatura"
+
+#: templates/analytics/_basis_control.html:25 templates/dashboard/wealth.html:6
+#: templates/partials/language_selector.html:12
+msgid "Apply"
+msgstr "Aplicar"
+
+#: templates/analytics/_basis_help.html:2
+msgid "Payment month: a card purchase counts in the month its invoice is due; other expenses count in the month they are paid. Home uses this basis."
+msgstr "Mês do pagamento: uma compra no cartão conta no mês de vencimento da fatura; as demais despesas contam no mês em que são pagas. O Início usa esta base."
+
+#: templates/analytics/_basis_help.html:3
+msgid "Statement month: a card purchase counts in the month of its statement, before the invoice is due."
+msgstr "Mês da fatura: uma compra no cartão conta no mês da fatura, antes do vencimento."
+
+#: templates/analytics/_basis_help.html:4
+msgid "Income, balances and investments are the same on both bases."
+msgstr "Receitas, saldos e investimentos são iguais nas duas bases."
+
 #: templates/analytics/_categories.html:6
 msgid "Expenses by category"
 msgstr "Despesas por categoria"
@@ -3760,6 +3792,15 @@ msgstr "Registrado até hoje"
 #: templates/analytics/_categories.html:13
 msgid "Recorded in this month"
 msgstr "Registrado neste mês"
+
+#: templates/analytics/_categories.html:13
+msgid "By statement month"
+msgstr "Pelo mês da fatura"
+
+#: templates/analytics/_categories.html:13 templates/dashboard/index.html:64
+#: templates/dashboard/index.html:74
+msgid "By payment month"
+msgstr "Pelo mês do pagamento"
 
 #: templates/analytics/_categories.html:14
 msgid "Bars and percentages show each category’s share of positive category totals. Amounts remain net of category credits."
@@ -3835,9 +3876,12 @@ msgid "Six-month outlook"
 msgstr "Perspectiva de seis meses"
 
 #: templates/analytics/_outlook.html:5
-#: templates/dashboard/_balance_evolution_help.html:7
 msgid "Activity by statement month; bank closing balances follow payment due dates."
 msgstr "Movimentações por mês da fatura; os saldos bancários ao final do mês seguem as datas de vencimento."
+
+#: templates/analytics/_outlook.html:5
+msgid "Activity by payment month; bank closing balances follow payment due dates."
+msgstr "Movimentações por mês do pagamento; os saldos bancários ao final do mês seguem as datas de vencimento."
 
 #: templates/analytics/_outlook.html:20
 msgid "Net activity"
@@ -3871,7 +3915,7 @@ msgstr "Contas em %(bank)s"
 #: templates/banking/_account_row.html:6
 #: templates/banking/_credit_cards.html:10
 #: templates/dashboard/_reports_charts.html:518
-#: templates/dashboard/index.html:24 templates/transactions/list.html:43
+#: templates/dashboard/index.html:28 templates/transactions/list.html:43
 #: templates/transactions/list.html:235
 msgid "New transaction"
 msgstr "Nova transação"
@@ -4279,7 +4323,7 @@ msgid "Due"
 msgstr "Vencimento"
 
 #: templates/banking/_invoice_results.html:14
-#: templates/banking/invoice_detail.html:29 templates/dashboard/index.html:141
+#: templates/banking/invoice_detail.html:29 templates/dashboard/index.html:147
 #: templates/planning/_budget_row.html:6 templates/planning/_budgets.html:5
 msgid "Remaining"
 msgstr "Restante"
@@ -4828,13 +4872,14 @@ msgid_plural "%(count)s categories"
 msgstr[0] "%(count)s categoria"
 msgstr[1] "%(count)s categorias"
 
-#: templates/dashboard/_balance_evolution_help.html:3
-msgid "Your balance at the close of each month. Everything after"
-msgstr "Seu saldo no fechamento de cada mês. Tudo após"
+#: templates/dashboard/_balance_evolution_help.html:4
+#, python-format
+msgid "Your balance at the close of each month. Everything after %(month)s is projected from your fixed transactions and open installment plans."
+msgstr "Seu saldo no fechamento de cada mês. Tudo após %(month)s é projetado com base em suas transações fixas e parcelamentos em aberto."
 
 #: templates/dashboard/_balance_evolution_help.html:5
-msgid "is projected from your fixed transactions and open installment plans."
-msgstr "é projetado com base em suas transações fixas e parcelamentos em aberto."
+msgid "Bank closing balances follow payment due dates."
+msgstr "Os saldos bancários ao final do mês seguem as datas de vencimento."
 
 #: templates/dashboard/_category_period_help.html:3
 #, python-format
@@ -4848,6 +4893,14 @@ msgstr "Atividade categorizada planejada para este mês."
 #: templates/dashboard/_category_period_help.html:5
 msgid "Categorized activity for the completed month."
 msgstr "Atividade categorizada do mês concluído."
+
+#: templates/dashboard/_category_period_help.html:7
+msgid "Card purchases count in their statement month."
+msgstr "Compras no cartão contam no mês da fatura."
+
+#: templates/dashboard/_category_period_help.html:7
+msgid "Card purchases count in the month their invoice is due."
+msgstr "Compras no cartão contam no mês de vencimento da fatura."
 
 #: templates/dashboard/_expense_categories_help.html:3
 msgid "Your biggest expense categories for"
@@ -4952,6 +5005,10 @@ msgstr "− despesas − aportes"
 msgid "Card expenses follow their statement month."
 msgstr "Despesas de cartão seguem o mês da fatura."
 
+#: templates/dashboard/_monthly_result_help.html:4
+msgid "Card expenses follow their invoice due month."
+msgstr "Despesas de cartão seguem o mês de vencimento da fatura."
+
 #: templates/dashboard/_net_change_help.html:2
 #, python-format
 msgid "Entire chart window: %(start)s to %(end)s."
@@ -4982,8 +5039,8 @@ msgid "Complete activity assigned to the selected month."
 msgstr "Atividade completa atribuída ao mês selecionado."
 
 #: templates/dashboard/_performance_help.html:7
-msgid "Income and expenses describe economic activity; available cash changes when account movements and card invoices are settled. Investment deposits and withdrawals stay separate."
-msgstr "Receitas e despesas descrevem a atividade econômica; o caixa disponível muda quando movimentações de conta e faturas de cartão são liquidadas. Aportes e resgates de investimentos permanecem separados."
+msgid "Expenses count in the month they are paid: a card purchase counts in the month its invoice is due. Investment deposits and withdrawals stay separate."
+msgstr "As despesas contam no mês em que são pagas: uma compra no cartão conta no mês de vencimento da fatura. Aportes e resgates de investimentos permanecem separados."
 
 #: templates/dashboard/_report_window_navigation.html:10
 #: templates/dashboard/_report_window_navigation.html:13
@@ -5065,10 +5122,10 @@ msgstr "Saldos das contas no fim do mês"
 
 #: templates/dashboard/_reports_charts.html:153
 #: templates/dashboard/_reports_charts.html:272
+#: templates/dashboard/wealth.html:9
 #: templates/investments/_investments_charts.html:164
-#: templates/investments/_investments_charts.html:312
-msgid "Basis"
-msgstr "Base"
+msgid "Evidence"
+msgstr "Evidência"
 
 #: templates/dashboard/_reports_charts.html:153
 msgid "Closing balance"
@@ -5185,106 +5242,106 @@ msgstr "Nenhuma receita ou despesa registrada"
 msgid "Record a transaction to compare income and expenses by account or card."
 msgstr "Registre uma transação para comparar receitas e despesas por conta ou cartão."
 
-#: templates/dashboard/index.html:33
+#: templates/dashboard/index.html:37
 msgid "Awaiting your review"
 msgstr "Aguardando sua revisão"
 
-#: templates/dashboard/index.html:33
+#: templates/dashboard/index.html:37
 msgid "Imports"
 msgstr "Importações"
 
-#: templates/dashboard/index.html:40
+#: templates/dashboard/index.html:44
 msgid "Not included in consolidated totals because an exchange rate to the configured currency is missing:"
 msgstr "Não incluído nos totais consolidados porque falta uma taxa de câmbio para a moeda configurada:"
 
-#: templates/dashboard/index.html:48
+#: templates/dashboard/index.html:52
 msgid "Month performance"
 msgstr "Desempenho do mês"
 
-#: templates/dashboard/index.html:55
+#: templates/dashboard/index.html:59
 msgid "Income through today"
 msgstr "Receitas até hoje"
 
-#: templates/dashboard/index.html:56
+#: templates/dashboard/index.html:60
 msgid "Expenses through today"
 msgstr "Despesas até hoje"
 
-#: templates/dashboard/index.html:57
+#: templates/dashboard/index.html:61
 msgid "Invested through today"
 msgstr "Investido até hoje"
 
-#: templates/dashboard/index.html:58
+#: templates/dashboard/index.html:62
 msgid "Withdrawn through today"
 msgstr "Resgatado até hoje"
 
-#: templates/dashboard/index.html:59
+#: templates/dashboard/index.html:63
 msgid "remaining planned"
 msgstr "planejado para o restante"
 
-#: templates/dashboard/index.html:71
+#: templates/dashboard/index.html:77
 msgid "Planned income"
 msgstr "Receitas planejadas"
 
-#: templates/dashboard/index.html:71
+#: templates/dashboard/index.html:77
 msgid "Planned expenses"
 msgstr "Despesas planejadas"
 
-#: templates/dashboard/index.html:71
+#: templates/dashboard/index.html:77
 msgid "Planned investments"
 msgstr "Investimentos planejados"
 
-#: templates/dashboard/index.html:71
+#: templates/dashboard/index.html:77
 msgid "Planned withdrawals"
 msgstr "Resgates planejados"
 
-#: templates/dashboard/index.html:90
+#: templates/dashboard/index.html:96
 msgid "Bank accounts today"
 msgstr "Contas bancárias hoje"
 
-#: templates/dashboard/index.html:91
+#: templates/dashboard/index.html:97
 msgid "Live native balances, independent of the selected month."
 msgstr "Saldos nativos atuais, independentemente do mês selecionado."
 
-#: templates/dashboard/index.html:96
+#: templates/dashboard/index.html:102
 msgid "View Banking"
 msgstr "Ver bancos"
 
-#: templates/dashboard/index.html:109
+#: templates/dashboard/index.html:115
 #, python-format
 msgid "%(hidden)s more account"
 msgid_plural "%(hidden)s more accounts"
 msgstr[0] "%(hidden)s conta adicional"
 msgstr[1] "%(hidden)s contas adicionais"
 
-#: templates/dashboard/index.html:111
+#: templates/dashboard/index.html:117
 msgid "No bank accounts yet."
 msgstr "Ainda não há contas bancárias."
 
-#: templates/dashboard/index.html:122
+#: templates/dashboard/index.html:128
 msgid "Outstanding invoices"
 msgstr "Faturas pendentes"
 
-#: templates/dashboard/index.html:123
+#: templates/dashboard/index.html:129
 msgid "Unpaid and partially paid card invoices, independent of the selected month."
 msgstr "Faturas de cartão não pagas e parcialmente pagas, independentemente do mês selecionado."
 
-#: templates/dashboard/index.html:128
+#: templates/dashboard/index.html:134
 msgid "All invoices"
 msgstr "Todas as faturas"
 
-#: templates/dashboard/index.html:138
+#: templates/dashboard/index.html:144
 #, python-format
 msgid "Due %(due_date)s"
 msgstr "Vence em %(due_date)s"
 
-#: templates/dashboard/index.html:145
+#: templates/dashboard/index.html:151
 #, python-format
 msgid "%(hidden)s more invoice"
 msgid_plural "%(hidden)s more invoices"
 msgstr[0] "%(hidden)s fatura adicional"
 msgstr[1] "%(hidden)s faturas adicionais"
 
-#: templates/dashboard/index.html:147
+#: templates/dashboard/index.html:153
 msgid "No open invoices."
 msgstr "Nenhuma fatura em aberto."
 
@@ -5299,11 +5356,6 @@ msgstr "Como sua conta se movimentou nos últimos meses e para onde está indo."
 #: templates/dashboard/wealth.html:5
 msgid "Actual bank cash, investments, remunerated cash and card credits, minus incurred unpaid card purchases. Future recurring purchases are excluded; full installment debts are included. Goal reserves do not create additional assets."
 msgstr "Caixa bancário efetivo, investimentos, caixa remunerado e créditos de cartão, menos compras de cartão já contraídas e não pagas. Compras recorrentes futuras são excluídas; dívidas integrais de compras parceladas são incluídas. Reservas de metas não criam ativos adicionais."
-
-#: templates/dashboard/wealth.html:6
-#: templates/partials/language_selector.html:12
-msgid "Apply"
-msgstr "Aplicar"
 
 #: templates/dashboard/wealth.html:7 templates/dashboard/wealth.html:9
 #: templates/investments/settings/index.html:56
@@ -5321,11 +5373,6 @@ msgstr "Este total está incompleto ou usa o custo registrado: revise cotações
 #: templates/dashboard/wealth.html:9
 msgid "Monthly evolution"
 msgstr "Evolução mensal"
-
-#: templates/dashboard/wealth.html:9
-#: templates/investments/_investments_charts.html:164
-msgid "Evidence"
-msgstr "Evidência"
 
 #: templates/dashboard/wealth.html:9
 msgid "Complete"
@@ -5855,6 +5902,11 @@ msgstr "Valor no fim do mês e resultados acumulados na moeda-base. Resultados r
 #: templates/investments/_investments_charts.html:163
 msgid "Investment evolution and results"
 msgstr "Evolução e resultados dos investimentos"
+
+#: templates/investments/_investments_charts.html:164
+#: templates/investments/_investments_charts.html:312
+msgid "Basis"
+msgstr "Base"
 
 #: templates/investments/_investments_charts.html:164
 msgid "Position value"
@@ -6934,13 +6986,13 @@ msgstr "Os gastos registrados excedem este limite."
 msgid "Known expenses are forecast to exceed this limit."
 msgstr "A previsão das despesas conhecidas excede este limite."
 
-#: templates/planning/_budget_row.html:10 templates/planning/index.html:27
+#: templates/planning/_budget_row.html:10 templates/planning/index.html:29
 msgid "Partial totals: missing reference exchange rates for"
 msgstr "Totais parciais: faltam taxas de câmbio de referência para"
 
 #: templates/planning/_budget_row.html:10
 #: templates/planning/_goal_summary.html:14 templates/planning/goals.html:29
-#: templates/planning/index.html:27
+#: templates/planning/index.html:29
 msgid "Review exchange rates"
 msgstr "Revisar taxas de câmbio"
 
@@ -6992,8 +7044,8 @@ msgid "Recorded spending includes due occurrences up to today; the forecast incl
 msgstr "Os gastos registrados incluem ocorrências até hoje; a previsão inclui apenas transações conhecidas para o mês inteiro. Transferências e investimentos não consomem limites por categoria. Compras de pontos sem categoria ficam fora desses limites."
 
 #: templates/planning/_budgets.html:11
-msgid "Credit expenses follow the invoice reference month used by the dashboard. The cash outlook follows payment dates, so the two views answer different questions."
-msgstr "As despesas no crédito seguem o mês de referência da fatura usado no dashboard. A previsão de caixa segue as datas de pagamento; as duas visões respondem a perguntas diferentes."
+msgid "Credit expenses here follow the invoice statement month; Home counts them in the month the invoice is due. The cash outlook follows payment dates."
+msgstr "Aqui, as despesas no crédito seguem o mês da fatura; o Início as conta no mês de vencimento da fatura. A previsão de caixa segue as datas de pagamento."
 
 #: templates/planning/_budgets.html:12
 msgid "Currency conversions use your registered reference rates at month end, or today for the current and future months. These are comparison values, not the effective exchange rate of an operation."
@@ -7537,43 +7589,48 @@ msgstr "Com base nos saldos registrados no fim do mês e nas suas configuraçõe
 msgid "Includes known income, expenses and unpaid invoices through month end. Reserved money stays separate."
 msgstr "Inclui receitas, despesas e faturas não pagas conhecidas até o fim do mês. O dinheiro reservado fica separado."
 
-#: templates/planning/index.html:20
+#: templates/planning/index.html:21
+#, python-format
+msgid "Cash projections are available through %(month)s. Your next saved change or login extends them. You can still set limits for this month."
+msgstr "As projeções de caixa estão disponíveis até %(month)s. A próxima alteração salva ou o próximo login as estende. Você ainda pode definir limites para este mês."
+
+#: templates/planning/index.html:22
 msgid "Cash projections cover the current month and the next eleven months. You can still set limits for this month."
 msgstr "As projeções de caixa abrangem o mês atual e os próximos onze meses. Você ainda pode definir limites para este mês."
 
-#: templates/planning/index.html:24
+#: templates/planning/index.html:26
 msgid "Available on"
 msgstr "Disponível em"
 
-#: templates/planning/index.html:25
+#: templates/planning/index.html:27
 msgid "Reserved at month end"
 msgstr "Reservado no fim do mês"
 
-#: templates/planning/index.html:29
+#: templates/planning/index.html:31
 msgid "Some opening balances have no date. Historical amounts may include those undated balances."
 msgstr "Alguns saldos iniciais não têm data. Os valores históricos podem incluir esses saldos sem data."
 
-#: templates/planning/index.html:30
+#: templates/planning/index.html:32
 msgid "How is this calculated?"
 msgstr "Como este valor é calculado?"
 
-#: templates/planning/index.html:31
+#: templates/planning/index.html:33
 msgid "Unpaid confirmed-mode invoices"
 msgstr "Faturas com pagamento confirmado pendente"
 
-#: templates/planning/index.html:32
+#: templates/planning/index.html:34
 msgid "Only accounts and cash pots included in planning contribute available money. Reservations are capped by each positive balance; debts remain visible."
 msgstr "Apenas contas e cofrinhos incluídos no planejamento compõem o disponível. As reservas são limitadas ao saldo positivo de cada origem; as dívidas continuam visíveis."
 
-#: templates/planning/index.html:33
+#: templates/planning/index.html:35
 msgid "This is a projection from registered data, not a promise of future income. Missing transactions and future changes are not predicted."
 msgstr "Esta é uma projeção com dados registrados, não uma promessa de renda futura. Transações ausentes e mudanças futuras não são previstas."
 
-#: templates/planning/index.html:34
+#: templates/planning/index.html:36
 msgid "Budgets are category limits, not additional reservations. Spending and invoice payments are not deducted twice."
 msgstr "Orçamentos são limites por categoria, não reservas adicionais. Gastos e pagamentos de faturas não são descontados duas vezes."
 
-#: templates/planning/index.html:35
+#: templates/planning/index.html:37
 msgid "Review included balances"
 msgstr "Revisar saldos incluídos"
 
@@ -8500,11 +8557,11 @@ msgstr "Canal de pagamento"
 msgid "Bank account (Account or PIX)"
 msgstr "Conta bancária (Conta ou PIX)"
 
-#: transactions/forms.py:56 transactions/models.py:29
+#: transactions/forms.py:56 transactions/models.py:26
 msgid "Debit card"
 msgstr "Cartão de débito"
 
-#: transactions/forms.py:57 transactions/models.py:30
+#: transactions/forms.py:57 transactions/models.py:27
 msgid "Credit card"
 msgstr "Cartão de crédito"
 
@@ -8544,11 +8601,11 @@ msgstr "As faturas seguem as configurações de pagamento do cartão selecionado
 msgid "Automatic (from card cycle)"
 msgstr "Automática (pelo ciclo do cartão)"
 
-#: transactions/forms.py:105 transactions/models.py:33
+#: transactions/forms.py:105 transactions/models.py:30
 msgid "Current bill"
 msgstr "Fatura atual"
 
-#: transactions/forms.py:106 transactions/models.py:34
+#: transactions/forms.py:106 transactions/models.py:31
 msgid "Next bill"
 msgstr "Próxima fatura"
 
@@ -8589,128 +8646,131 @@ msgstr "O valor da categoria não pode ultrapassar o total da transação."
 msgid "Ledger synchronization was stopped. No changes were saved. Review recurring transaction dates in Transactions before trying again."
 msgstr "A sincronização dos lançamentos foi interrompida. Nenhuma alteração foi salva. Revise as datas das transações recorrentes em Transações antes de tentar novamente."
 
-#: transactions/models.py:28
+#: transactions/models.py:25
 msgid "PIX"
 msgstr "PIX"
 
-#: transactions/models.py:157
+#: transactions/models.py:154
 #, python-format
 msgid "%(payment_channel)s requires only %(instrument)s."
 msgstr "%(payment_channel)s exige somente %(instrument)s."
 
-#: transactions/models.py:166
+#: transactions/models.py:163
 msgid "This selection must belong to the transaction owner."
 msgstr "Esta seleção deve pertencer ao titular da transação."
 
-#: transactions/models.py:174
+#: transactions/models.py:171
 #, python-format
 msgid "This category is available only for %(transaction_type)s transactions."
 msgstr "Esta categoria está disponível somente para transações de %(transaction_type)s."
 
-#: transactions/models.py:182
+#: transactions/models.py:179
 msgid "Income must be received in a bank account or by PIX."
 msgstr "A receita deve ser recebida em uma conta bancária ou por PIX."
 
-#: transactions/models.py:189
+#: transactions/models.py:186
 msgid "PIX is disabled for this account."
 msgstr "O PIX está desabilitado para esta conta."
 
-#: transactions/models.py:193
+#: transactions/models.py:190
 msgid "Installments are only available for credit cards."
 msgstr "Parcelas estão disponíveis somente para cartões de crédito."
 
-#: transactions/models.py:197
+#: transactions/models.py:194
 msgid "A fixed transaction cannot use installments."
 msgstr "Uma transação fixa não pode usar parcelas."
 
-#: transactions/models.py:200
+#: transactions/models.py:197
 msgid "The first tracked installment cannot exceed the installment count."
 msgstr "A primeira parcela no controle não pode superar o número de parcelas."
 
-#: transactions/models.py:202
+#: transactions/models.py:199
 msgid "A later starting installment requires a non-recurring credit-card purchase."
 msgstr "Iniciar por uma parcela posterior exige uma compra no cartão de crédito sem recorrência."
 
-#: transactions/models.py:205
+#: transactions/models.py:202
 msgid "Bill choice is only available for credit cards."
 msgstr "A escolha da fatura está disponível somente para cartões de crédito."
 
-#: transactions/models.py:210
+#: transactions/models.py:207
 msgid "Only fixed transactions can have an end date."
 msgstr "Somente transações fixas podem ter uma data final."
 
-#: transactions/models.py:217
+#: transactions/models.py:214
 msgid "The end month cannot precede the start month."
 msgstr "O mês final não pode ser anterior ao mês inicial."
 
-#: transactions/models.py:221
+#: transactions/models.py:218
 msgid "The transaction cannot precede the account opening balance date."
 msgstr "A transação não pode ser anterior à data do saldo inicial da conta."
 
-#: transactions/models.py:403
+#: transactions/models.py:389
 msgid "This category must belong to the transaction owner."
 msgstr "Esta categoria deve pertencer ao titular da transação."
 
-#: transactions/models.py:405
+#: transactions/models.py:391
 msgid "Choose a category compatible with the transaction type."
 msgstr "Escolha uma categoria compatível com o tipo de transação."
 
-#: transactions/projection.py:19
+#: transactions/projection.py:27
 #, python-format
 msgid "This recurring transaction would generate more than %(limit)s monthly occurrences. Review its start and end dates."
 msgstr "Esta transação recorrente geraria mais de %(limit)s ocorrências mensais. Revise as datas de início e término."
 
-#: transactions/views/consultation.py:220
-#: transactions/views/consultation.py:225
+#: transactions/views/consultation.py:237
+#: transactions/views/consultation.py:242
 msgid "All"
 msgstr "Todas"
 
-#: transactions/views/consultation.py:220
+#: transactions/views/consultation.py:237
 msgctxt "transaction type filter"
 msgid "Income"
 msgstr "Receitas"
 
-#: transactions/views/consultation.py:225
+#: transactions/views/consultation.py:242
 msgctxt "transaction recurrence filter"
 msgid "Fixed"
 msgstr "Fixas"
 
-#: transactions/views/consultation.py:226
+#: transactions/views/consultation.py:243
 msgctxt "transaction recurrence filter"
 msgid "Installments"
 msgstr "Parceladas"
 
-#: transactions/views/consultation.py:227
+#: transactions/views/consultation.py:244
 msgctxt "transaction recurrence filter"
 msgid "One-off"
 msgstr "Avulsas"
 
-#: transactions/views/editing.py:71
+#: transactions/views/editing.py:73
 msgid "The transaction change was saved. Ledger synchronization remains stopped until the other excessive recurring schedules are reviewed."
 msgstr "A alteração da transação foi salva. A sincronização dos lançamentos continua interrompida até que as demais recorrências excessivas sejam revisadas."
 
-#: transactions/views/editing.py:97
+#: transactions/views/editing.py:99
 msgid "Category split saved."
 msgstr "Divisão por categorias salva."
 
-#: transactions/views/editing.py:215
+#: transactions/views/editing.py:217
 msgid "Transaction saved."
 msgstr "Transação salva."
 
-#: transactions/views/editing.py:272
+#: transactions/views/editing.py:274
 #, python-format
 msgid "Transaction \"%(title)s\" created."
 msgstr "Transação \"%(title)s\" criada."
 
-#: transactions/views/editing.py:349
+#: transactions/views/editing.py:351
 #, python-format
 msgid "Transaction \"%(title)s\" updated."
 msgstr "Transação \"%(title)s\" atualizada."
 
-#: transactions/views/editing.py:378
+#: transactions/views/editing.py:380
 #, python-format
 msgid "Transaction \"%(title)s\" deleted."
 msgstr "Transação \"%(title)s\" excluída."
+
+#~ msgid "Your balance at the close of each month. Everything after"
+#~ msgstr "Seu saldo no fechamento de cada mês. Tudo após"
 
 #~ msgid "Category limits are in"
 #~ msgstr "Os limites por categoria ficam em"

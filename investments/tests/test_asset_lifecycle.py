@@ -11,11 +11,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from banking.models import Bank, BankAccount, BankMovement, ExchangeRate, LoyaltyEntry
-from banking.services import get_planning_availability
 from core.navigation import with_return_url
 from investments.forms import AssetForm, InvestmentForm
 from investments.models import Asset, Investment, InvestmentProduct
 from investments.services import get_monthly_cash_positions, get_total_in_base_timeseries, sync_investment_ledger
+from queries.availability import get_planning_availability
 
 
 class AssetLifecycleTests(TestCase):

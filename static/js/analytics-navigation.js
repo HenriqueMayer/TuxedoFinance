@@ -34,12 +34,41 @@
         });
     }
 
+    function refreshCriteria() {
+        // The live criteria form (the spending basis) builds its URL from its
+        // own fields only. These hidden fields carry the island cursors of the
+        // committed location; a disabled field is an absent parameter.
+        const current = new URL(location.href);
+        document.querySelectorAll('[data-analytics-navigation] form[data-analytics-criteria]').forEach(form => {
+            if (new URL(form.action, current).pathname !== current.pathname) return;
+            form.querySelectorAll('input[data-analytics-cursor]').forEach(field => {
+                const present = current.searchParams.has(field.name);
+                field.value = present ? current.searchParams.get(field.name) : '';
+                field.disabled = !present;
+            });
+        });
+    }
+
+    function refresh() {
+        refreshLinks();
+        refreshCriteria();
+    }
+
+    function queueFor(root) {
+        let queue = queues.get(root);
+        if (!queue) {
+            queue = {busy: false, paused: false, items: [], pathname: location.pathname, current: null, xhr: null};
+            queues.set(root, queue);
+        }
+        return queue;
+    }
+
     function dispatchNext(root, queue) {
         if (queue.disposed || !root.isConnected || queue.pathname !== location.pathname) {
             queue.items.length = 0;
             return;
         }
-        if (queue.busy) return;
+        if (queue.busy || queue.paused) return;
         const intent = queue.items.shift();
         if (!intent) return;
         const target = document.getElementById(intent.targetId);
@@ -51,6 +80,7 @@
             return;
         }
         queue.busy = true;
+        queue.current = intent;
         // A previous response can replace the original control. Keep cursor
         // intentions on this stable workspace, then resolve a connected source
         // before dispatch; HTMX's native queue would discard detached sources.
@@ -62,9 +92,47 @@
             // independent choice or change the committed browser location.
         }).finally(() => {
             queue.busy = false;
+            queue.current = null;
+            queue.xhr = null;
             dispatchNext(root, queue);
         });
     }
+
+    function criteriaRoot(event) {
+        const form = event.detail?.form;
+        if (!(form instanceof HTMLFormElement) || !form.matches('[data-analytics-criteria]')) return null;
+        return form.closest('[data-analytics-navigation]');
+    }
+
+    // A criteria request replaces both islands and pushes its own location.
+    // Island requests wait for it. An island request that is still in flight
+    // is aborted and queued again at the head: it then rebases on the new
+    // location, so one URL keeps both changes and no late response replaces
+    // an island with the previous criteria. A Back/Forward restoration
+    // defines the complete state, so it discards island intentions instead.
+    document.addEventListener('tuxedo:live-filters-request', event => {
+        const root = criteriaRoot(event);
+        if (!root) return;
+        const queue = queueFor(root);
+        const restoring = event.detail.mode === 'history';
+        queue.paused = true;
+        if (restoring) queue.items.length = 0;
+        if (queue.busy && queue.current && queue.xhr && queue.xhr.readyState !== XMLHttpRequest.DONE) {
+            if (!restoring) queue.items.unshift(queue.current);
+            queue.current = null;
+            window.htmx.trigger(root, 'htmx:abort');
+        }
+    });
+    document.addEventListener('tuxedo:live-filters-settled', event => {
+        const root = criteriaRoot(event);
+        if (!root) return;
+        const queue = queueFor(root);
+        queue.paused = false;
+        dispatchNext(root, queue);
+    });
+    document.addEventListener('tuxedo:live-filters-updated', event => {
+        if (criteriaRoot(event)) refresh();
+    });
 
     document.addEventListener('htmx:confirm', event => {
         const detail = event.detail;
@@ -72,11 +140,7 @@
         if (!link || detail.verb !== 'get' || detail.triggeringEvent?.type === 'tuxedo:analytics-queued') return;
         event.preventDefault();
         const root = link.closest('[data-analytics-navigation]');
-        let queue = queues.get(root);
-        if (!queue) {
-            queue = {busy: false, items: [], pathname: location.pathname};
-            queues.set(root, queue);
-        }
+        const queue = queueFor(root);
         queue.items.push({parameter: link.dataset.analyticsParam, path: detail.path,
             targetId: detail.target.id, sourceId: link.id});
         dispatchNext(root, queue);
@@ -91,6 +155,10 @@
     });
     document.addEventListener('htmx:beforeRequest', event => {
         const link = scopedLink(event.detail.elt);
+        const queue = link && queues.get(link.closest('[data-analytics-navigation]'));
+        if (queue?.busy && event.detail.requestConfig?.triggeringEvent?.type === 'tuxedo:analytics-queued') {
+            queue.xhr = event.detail.xhr;
+        }
         if (link?.id === 'analytics-month-current' && document.activeElement === link) {
             focusedResets.set(event.detail.xhr, link.closest('[data-analytics-navigation]'));
         }
@@ -132,9 +200,9 @@
             event.stopPropagation();
         }
     }, true);
-    document.addEventListener('htmx:afterSwap', refreshLinks);
-    document.addEventListener('htmx:historyRestore', refreshLinks);
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshLinks);
-    else refreshLinks();
-    window.TuxedoAnalyticsNavigation = {refreshLinks};
+    document.addEventListener('htmx:afterSwap', refresh);
+    document.addEventListener('htmx:historyRestore', refresh);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh);
+    else refresh();
+    window.TuxedoAnalyticsNavigation = {refreshLinks, refreshCriteria};
 }());

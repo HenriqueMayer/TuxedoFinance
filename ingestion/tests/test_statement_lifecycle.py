@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Statement lifecycle coverage for ingestion."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from unittest.mock import patch
@@ -10,9 +10,11 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from banking.models import Bank, BankAccount, BankMovement, BankTransfer, CardInvoice, CreditCard, InvoicePayment
+from banking.credits import save_invoice_credit
+from banking.models import Bank, BankAccount, BankMovement, BankTransfer, CardInvoice, CardInvoiceCredit, CreditCard, InvoicePayment
 from banking.services import account_balance
 from categories.models import Category
+from core import clock
 from ingestion.models import ExternalStatementIdentity, ImportBatch, ImportedRow
 from ingestion.services import confirm_batch, decision_digest, map_csv_batch, reconciliation, row_suggestions, save_review, stage_statement, undo_batch
 from transactions.models import Transaction, TransactionSplit
@@ -135,6 +137,40 @@ class StatementImportTests(TestCase):
         decisions[batch.rows.last().pk].update(action='SKIP',category_id=None)
         self.confirm(batch, decisions)
         self.assertEqual(Transaction.objects.count(), 1)
+
+    def test_review_offers_the_manual_invoices_that_are_unpaid_today(self):
+        # The status is calculated from the payments; the stored column is a
+        # cache that an ORM payment does not refresh.
+        card = CreditCard.objects.create(user=self.user, account=self.account, name='Manual', closing_day=31, due_day=28,
+                                         manual_settlement_from=date(2026, 1, 1))
+        for day in (date(2026, 8, 1), date(2026, 9, 1)):
+            Transaction.objects.create(user=self.user, title='Card purchase', amount=Decimal('100'), transaction_type='EXPENSE',
+                                       category=self.category, payment_channel='CREDIT_CARD', credit_card=card, date=day)
+        sync_user_ledger(self.user)
+        paid, unpaid = CardInvoice.objects.filter(card=card).order_by('reference_month')
+        InvoicePayment.objects.create(user=self.user, invoice=paid, account=self.account, amount=Decimal('100'),
+                                      date=date(2026, 9, 1))
+        self.assertNotEqual(CardInvoice.objects.get(pk=paid.pk).status, CardInvoice.Status.PAID)
+        batch = self.staged()
+        response = self.client.get(reverse('ingestion:review', args=[batch.pk]))
+        self.assertEqual(set(response.context['entries'][0]['form'].fields['invoice'].records), {str(unpaid.pk)})
+
+    def test_review_offers_a_manual_invoice_whose_credit_is_dated_after_today(self):
+        # A credit dated after today is a forecast: until its date, the gross
+        # statement is unpaid, although the stored amount is 0.00.
+        card = CreditCard.objects.create(user=self.user, account=self.account, name='Manual', closing_day=31, due_day=28,
+                                         manual_settlement_from=date(2026, 1, 1))
+        Transaction.objects.create(user=self.user, title='Card purchase', amount=Decimal('100'), transaction_type='EXPENSE',
+                                   category=self.category, payment_channel='CREDIT_CARD', credit_card=card, date=date(2026, 9, 1))
+        sync_user_ledger(self.user)
+        invoice = CardInvoice.objects.get(card=card)
+        save_invoice_credit(CardInvoiceCredit(user=self.user, card=card, category=self.category, title='Refund',
+                                              amount=Decimal('100'), date=clock.today() + timedelta(days=10),
+                                              reference_month=invoice.reference_month), user=self.user)
+        self.assertEqual(CardInvoice.objects.get(pk=invoice.pk).amount, Decimal('0.00'))
+        batch = self.staged()
+        response = self.client.get(reverse('ingestion:review', args=[batch.pk]))
+        self.assertEqual(set(response.context['entries'][0]['form'].fields['invoice'].records), {str(invoice.pk)})
 
     def test_manual_invoice_payment_preserves_expense_and_undo_payment_only(self):
         card = CreditCard.objects.create(user=self.user, account=self.account, name='Manual', closing_day=31,due_day=28,manual_settlement_from=date(2026,1,1))

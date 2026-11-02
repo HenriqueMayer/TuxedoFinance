@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError
 
-from accounts.demo_data import seed_demo_profile
+from demo.profile import seed_demo_profile
 from core import clock
 
 

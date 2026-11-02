@@ -4,22 +4,35 @@ from calendar import monthrange
 from datetime import date
 from decimal import Decimal
 
-from banking.services import ConversionContext, MissingExchangeRate, get_planning_availability
+from banking.services import ConversionContext, MissingExchangeRate
 from core import clock
-from dashboard.services import add_months, get_ledger_snapshot
+from dashboard.services import get_ledger_snapshot
+from queries.availability import get_planning_availability
+from transactions.projection import last_forecast_month
 
 
 ZERO = Decimal('0.00')
 
 
-def monthly_outlook(user, month, *, conversion=None):
+def monthly_outlook(user, month, *, conversion=None, covered_through=None):
+    """Return the recorded and projected cash of ``month`` for the Budgets page.
+
+    The projection reads the stored derived rows, so it needs them through
+    the month end. ``covered_through`` is ``LedgerReadState.covered_through``.
+    A month after ``last_forecast_month`` has no projection; ``limit`` then
+    tells why: ``'window'`` after the current month plus eleven months, and
+    ``'coverage'`` before it, when the stored rows end earlier.
+    """
     today = clock.today()
     end = date(month.year, month.month, monthrange(month.year, month.month)[1])
     cutoff = min(today, end)
     conversion = ConversionContext(user) if conversion is None else conversion.check_user(user)
     recorded = get_planning_availability(user, cutoff, conversion=conversion)
-    max_year, max_month = add_months(today.year, today.month, 11)
-    supported = (month.year, month.month) <= (max_year, max_month)
+    last_month = last_forecast_month(covered_through, today)
+    supported = month.replace(day=1) <= last_month
+    limit = None
+    if not supported:
+        limit = 'window' if month.replace(day=1) > last_forecast_month(None, today) else 'coverage'
     # An undated opening belongs only to its configured product/asset pair.
     unknown_openings = any(
         row['account'].opening_date is None and row['account'].opening_balance
@@ -30,8 +43,8 @@ def monthly_outlook(user, month, *, conversion=None):
         for row in recorded['cash_pots']
     )
     result = {'recorded': recorded, 'cutoff': cutoff, 'end': end, 'is_past': end < today,
-              'supported': supported, 'base_currency': conversion.base_currency,
-              'unknown_openings': unknown_openings}
+              'supported': supported, 'limit': limit, 'last_forecast_month': last_month,
+              'base_currency': conversion.base_currency, 'unknown_openings': unknown_openings}
     if not supported:
         return result
     projected = get_planning_availability(user, end, conversion=conversion)

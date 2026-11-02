@@ -66,6 +66,11 @@ the [interface map](interface-map.md), with shared title/summary geometry in the
   FX; Accounts, Invoices, Loyalty and Exchange rates have explicit sections.
 - [apps/transactions.md](apps/transactions.md) — categorized economic events, progressive list
   filters and settlement behavior.
+- [apps/demo.md](apps/demo.md) — the optional `insert_demo` command and its fictional-profile
+  generator; no models or routes.
+- [apps/queries.md](apps/queries.md) — typed, owner-scoped financial reads (2.0.0 R2):
+  balances, availability, spending on the payment and statement bases, invoices,
+  card debt, commitments and forecasts; no models and no writes.
 - [apps/dashboard.md](apps/dashboard.md) — cash, cash-flow, liabilities,
   investments and net-worth read models; the net-worth interface is paused.
 - [apps/analytics.md](apps/analytics.md) — the shared financial/investment analysis

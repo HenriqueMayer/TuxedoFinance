@@ -10,12 +10,13 @@ import json
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Prefetch, Sum
+from django.db.models import Prefetch
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from banking.models import BankMovement
 from banking.services import MissingExchangeRate, account_balances, convert
+from categories.hierarchy import category_parents, descendants
 from categories.models import Category
 from core import clock
 from investments.services import get_monthly_cash_positions
@@ -25,35 +26,6 @@ from transactions.models import Transaction
 
 ZERO = Decimal('0.00')
 CENT = Decimal('0.01')
-
-
-def _category_map(user):
-    return dict(Category.objects.filter(user=user).values_list('pk', 'parent_category_id'))
-
-
-def _descendants(parents, category_id):
-    result = {category_id}
-    pending = [category_id]
-    children = defaultdict(list)
-    for child, parent in parents.items():
-        children[parent].append(child)
-    while pending:
-        for child in children[pending.pop()]:
-            if child not in result:
-                result.add(child)
-                pending.append(child)
-    return result
-
-
-def category_family(user, category_id):
-    """Categories which would overlap the selected category's budget."""
-    parents = _category_map(user)
-    result = _descendants(parents, category_id)
-    parent = parents.get(category_id)
-    while parent and parent not in result:
-        result.add(parent)
-        parent = parents.get(parent)
-    return result
 
 
 def validate_budget_category_change(category):
@@ -72,15 +44,15 @@ def validate_budget_category_change(category):
         raise ValidationError({'transaction_type': _('This category has expense budgets. Remove those limits before classifying it as income.')})
     if original['parent_category_id'] == category.parent_category_id:
         return
-    parents = _category_map(category.user)
+    parents = category_parents(category.user)
     parents[category.pk] = category.parent_category_id
     groups = defaultdict(list)
     for budget in budgets:
         groups[(budget['month'], budget['currency'])].append(budget['category_id'])
     for ids in groups.values():
         for index, selected in enumerate(ids):
-            descendants = _descendants(parents, selected)
-            if any(other in descendants for other in ids[index + 1:]) or any(selected in _descendants(parents, other) for other in ids[index + 1:]):
+            below = descendants(parents, selected)
+            if any(other in below for other in ids[index + 1:]) or any(selected in descendants(parents, other) for other in ids[index + 1:]):
                 raise ValidationError({'parent_category': _('This move would overlap existing category budgets in the same month and currency. Review those limits first.')})
 
 
@@ -158,12 +130,12 @@ def budget_progress(user, month, *, as_of=None):
     month = month.replace(day=1)
     month_end = month.replace(day=calendar.monthrange(month.year, month.month)[1])
     rate_date = min(month_end, as_of)
-    parents = _category_map(user)
+    parents = category_parents(user)
     budgets = list(CategoryBudget.objects.filter(user=user, month=month).select_related('category'))
     if not budgets:
         return []
     rows = [{
-        'budget': budget, 'categories': _descendants(parents, budget.category_id),
+        'budget': budget, 'categories': descendants(parents, budget.category_id),
         'actual': ZERO, 'forecast': ZERO, 'missing_currencies': set(), 'rate_date': rate_date,
     } for budget in budgets]
     rates = {}
@@ -227,22 +199,6 @@ def save_budget(budget):
     budget.full_clean()
     budget.save()
     return budget
-
-
-def reserved_by_source(user, as_of=None):
-    """Declared native reserves, keyed by account pk or (product pk, asset pk).
-
-    Allocations are named portions of an existing reserve, not another debit:
-    account callers use max(legacy reserve, these totals). Past reads exclude
-    allocations created later, but edits are current records, not historical
-    reserve snapshots. Consumers must cap backing at real positive balances.
-    """
-    rows = GoalAllocation.objects.filter(user=user, goal__user=user, goal__is_archived=False)
-    if as_of is not None:
-        rows = rows.filter(created_at__date__lte=as_of, goal__created_at__date__lte=as_of)
-    accounts = dict(rows.filter(bank_account__isnull=False).values('bank_account_id').annotate(total=Sum('amount')).values_list('bank_account_id', 'total'))
-    pots = {(row['product_id'], row['asset_id']): row['total'] for row in rows.filter(product__isnull=False).values('product_id', 'asset_id').annotate(total=Sum('amount'))}
-    return {'accounts': accounts, 'cash_pots': pots}
 
 
 def goal_sources(user, as_of=None):

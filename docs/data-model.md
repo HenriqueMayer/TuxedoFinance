@@ -241,6 +241,9 @@ bank's marker and do not alter currency, settlement or balances.
 `CreditCard` additionally stores `card_type`, `closing_day`, `due_day` and
 `manual_settlement_from`. A `CardInvoice` belongs to a credit card and records reference month,
 due date, amount, status, paid timestamp and sticky manual-settlement flag.
+The status and paid timestamp are a cache of the state as of the last
+synchronization; pages calculate the state as of today
+([invoice state](apps/banking.md#invoice-state)).
 
 A debit purchase creates a transaction and immediate debit movement. A credit
 purchase has no direct invoice foreign key: synchronization groups it by card
@@ -258,7 +261,7 @@ before posting. The UUID is unique; identical retries return the prior payment,
 and conflicting reuse is rejected.
 
 Manual statuses are `SCHEDULED`, `PARTIAL`, `OVERDUE` or `PAID` based on payments
-through the cutoff. A payment cannot exceed the current total less other
+through the cutoff, calculated when a page is read. A payment cannot exceed the current total less other
 payments when saved. Later purchase corrections retain real payments and may
 produce card credit. Historical debt uses dated payment evidence, not today's
 status. See [manual settlement](apps/banking.md#optional-manual-settlement).
@@ -329,10 +332,17 @@ verbatim interchange export.
 | `horizon_end` | Last date that the last synchronization projected. The first synchronization creates the row, and each synchronization writes this date. |
 | `rules_version` | `LEDGER_RULES_VERSION` of the code that synchronized. |
 
-`sync_user_ledger` writes this row; it stores no financial value. Page loads
-synchronize only when `synced_on` is not today, `rules_version` is not the
-current version or `horizon_end` is before the default horizon. Each saved or deleted row of a ledger input sets `synced_on`
-to null. A synchronization as of another date also leaves it null. See the
+`sync_user_ledger` writes this row; it stores no financial value.
+`ensure_ledger_current` synchronizes only when the row is missing, `synced_on`
+is null, `rules_version` is not the current version or `horizon_end` is before
+the default horizon. The day of `synced_on` is not a condition, so a ledger
+whose inputs do not change needs one synchronization each month. The commit
+and sign-in triggers call it; `migrate` calls `sync_user_ledger` for each state
+with another `rules_version`. Page loads only read the row
+(`read_ledger_state`), and `horizon_end` limits how far Budgets, Home and
+Analytics forecast. Each saved or deleted row of a ledger input sets
+`synced_on` to null. A synchronization as of another date also leaves it null.
+See the
 [synchronization state](apps/transactions.md#synchronization-state).
 
 ## Categories
@@ -714,8 +724,8 @@ the migration introduces no financial posting.
 
 `transactions.0003_transactionsplit` adds optional allocations without changing
 old categories or source amounts. `transactions.0005_ledgersyncstate` adds an
-empty `LedgerSyncState` table, so the first page load of each user after the
-upgrade synchronizes once. `planning.0001_initial` and
+empty `LedgerSyncState` table, so the first write or sign-in of each user after
+the upgrade synchronizes once. `planning.0001_initial` and
 `ingestion.0001_initial` create the new operational planning and local evidence
 tables; no existing financial records are imported or reserved automatically.
 Retain the full migration chain. A code/image downgrade alone cannot reverse

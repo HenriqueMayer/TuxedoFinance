@@ -4,3 +4,4 @@
     {% elif is_future_month %}{% translate "Categorized activity planned for this month." %}
     {% else %}{% translate "Categorized activity for the completed month." %}{% endif %}
 </span>
+<span class="help-paragraph">{% if spending_basis == 'statement' %}{% translate "Card purchases count in their statement month." %}{% else %}{% translate "Card purchases count in the month their invoice is due." %}{% endif %}</span>

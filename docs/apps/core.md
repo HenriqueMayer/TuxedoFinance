@@ -13,9 +13,10 @@ priority over `.env`, including in CI.
 |---|---|
 | `core/settings.py` | Django settings and supported UI languages; no user-facing currency setting. |
 | `core/urls.py` | Root URLconf, including Django's `i18n/` routes and the domain apps. |
-| `core/context_processors.py` | The authenticated user's currency context, registered in `TEMPLATES[0]['OPTIONS']['context_processors']`. |
+| `core/context_processors.py` | The authenticated user's currency context, registered in `TEMPLATES[0]['OPTIONS']['context_processors']`. Layer 2, because it reads the `accounts` preferences. |
 | `core/clock.py` | Today's date and the calendar date of an aware datetime in the financial time zone. Product code gets dates only from this module. |
-| `core/dates.py` | Preferred complete-date widgets and parsing; machine dates remain ISO. |
+| `core/dates.py` | Preferred complete-date widgets and parsing, and `parse_month` for `YYYY-MM` month values; machine dates remain ISO. Layer 2, because it reads the `accounts` date preference. |
+| `core/onboarding.py` | First-run setup links for a missing bank, bank account or category; reading them creates no record. Layer 3, because it reads `banking` and `categories` models. |
 | `core/widgets.py` | Shared native segmented-choice rendering for approved short options. |
 | `core/navigation.py` | Explicit validated local return destinations; never inferred from Referer. |
 | `core/workspace_navigation.py` | The six shared desktop/mobile workspaces and their available secondary sections. |
@@ -27,6 +28,11 @@ priority over `.env`, including in CI.
 | `core/tests/` | Settings, language/currency independence, preferences, signup and shared interface/navigation tests, each in a focused module. |
 | `core/wsgi.py` | Django WSGI entrypoint used by Gunicorn in the Docker image. |
 | `core/asgi.py` | Standard ASGI entrypoint; unused in this project (no async views, no channels) but kept as Django scaffolding. |
+
+The layers are those of the [target layers](../v2/architecture.md#target-layers).
+`core` is in layer 1. `MODULE_LAYERS` in `tests/tooling/test_import_layers.py`
+places the three modules above in a higher layer, so a module of a lower layer
+cannot import them.
 
 ## Local SQLite database
 

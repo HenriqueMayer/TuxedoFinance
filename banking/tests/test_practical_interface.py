@@ -25,6 +25,9 @@ class InvoiceActionContextTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user('practical-bank-owner')
         self.other = get_user_model().objects.create_user('practical-bank-other')
+        # Sign in first: sign-in synchronizes the ledger, and this fixture
+        # keeps an ORM invoice without the sources that synchronization reads.
+        self.client.force_login(self.user)
         self.bank = Bank.objects.create(user=self.user, name='Owned institution')
         self.account = BankAccount.objects.create(user=self.user, bank=self.bank,
             name='Checking', currency='BRL', opening_balance=1000)
@@ -45,12 +48,10 @@ class InvoiceActionContextTests(TestCase):
         self.payment_origin = self.context_url + '#invoice-payments'
         self.edit_url = reverse('banking:invoice_payment_edit', args=[self.payment.pk])
         self.delete_url = reverse('banking:invoice_payment_delete', args=[self.payment.pk])
-        self.client.force_login(self.user)
-        # Page loads call ensure_ledger_current; other methods call sync_user_ledger.
-        for name in ('sync_user_ledger', 'ensure_ledger_current'):
-            synchronizer = patch(f'banking.views.invoices.{name}')
-            synchronizer.start()
-            self.addCleanup(synchronizer.stop)
+        # Page loads only read the ledger state; other methods call sync_user_ledger.
+        synchronizer = patch('banking.views.invoices.sync_user_ledger')
+        synchronizer.start()
+        self.addCleanup(synchronizer.stop)
 
     def assert_action_origins(self, response):
         for target in [self.edit_url, self.delete_url]:

@@ -4,8 +4,11 @@
 {% block content %}
 <div id="finance-analytics" class="home-workspace space-y-4" data-analytics-navigation>
     {% include 'analytics/_sections.html' %}
-    <header class="workspace-header"><h1 class="page-title">{% translate 'Analytics' %}</h1></header>
-    {% include 'analytics/_monthly.html' %}
-    {% include 'dashboard/_reports_charts.html' %}
+    <header class="workspace-header"><h1 class="page-title">{% translate 'Analytics' %}</h1>{% include 'analytics/_basis_control.html' %}</header>
+    {% comment %}The live basis form replaces this wrapper, which holds both HTMX islands. Island links still replace only their own island.{% endcomment %}
+    <div id="finance-analytics-results" class="space-y-4">
+        {% include 'analytics/_monthly.html' %}
+        {% include 'dashboard/_reports_charts.html' %}
+    </div>
 </div>
 {% endblock %}

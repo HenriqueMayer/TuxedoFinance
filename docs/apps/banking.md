@@ -26,6 +26,13 @@ avoiding dependencies on a partially initialized public export module. The URL
 names and `banking.urls` remain unchanged. Domain calculations and mutations
 continue to live in `banking.services` and `banking.settlements`; this division
 does not introduce a second ledger or change transaction boundaries.
+
+`banking.views` and `banking.urls` are request handlers in layer 7 of the
+[target layers](../v2/architecture.md#target-layers) (`MODULE_LAYERS` in
+`tests/tooling/test_import_layers.py`). The bank pages show the planning
+availability of `queries.availability` and the investment cash pots, and they
+synchronize the ledger after writes. The other banking modules stay in layer 3,
+and only `banking.urls` imports `banking.views`.
 `banking.card_calendar` holds the pure [statement calendar](#statement-month-and-due-date)
 of credit cards.
 
@@ -71,13 +78,14 @@ belongs to the start of that date, before its movements. This wording does not
 reinterpret an opening as current cash or an income transaction. A new nonzero
 baseline still requires a date; existing unknown dates are not inferred.
 
-Bank list and account detail views call `ensure_ledger_current` before reading
-balances. The first page load of a financial day, and the first page load after
-a change of a ledger input, synchronize derived transactions and invoices, so
-these requests may write to the ledger. Later page loads of the same day only
-read the [synchronization state](transactions.md#synchronization-state). The
-balance helpers themselves only query the ledger. The synchronization service
-lives in `transactions`, while `banking` owns the resulting models.
+Bank list and account detail views call `read_ledger_state` before reading
+balances. A page load never writes ([page loads](transactions.md#page-loads)):
+it reads the synchronization state and, when the state is stale, runs the
+read-only occurrence-limit check. Writes, sign-in and `migrate`
+synchronize derived transactions and invoices
+([triggers](transactions.md#triggers)). The balance helpers themselves only
+query the ledger. The synchronization service lives in `transactions`, while
+`banking` owns the resulting models.
 
 ## Immediate and deferred settlement
 
@@ -133,11 +141,12 @@ when editing an existing preference.
 ## Cards and invoices
 
 Both `DebitCard` and `CreditCard` belong to one `BankAccount`. A credit card also
-stores its statement-closing rule and due day. Each invoice stores a reference month, due date, status, and amount; its
+stores its statement-closing rule and due day. Each invoice stores a reference month, due date and amount; its
 native currency comes from the linked card account. Synchronization derives the
 total from source records. Automatic mode creates one due-date movement,
 including for future invoices; cash includes it only once effective. Automatic
-paid status describes the local projection, not bank confirmation.
+paid status describes the local projection, not bank confirmation. The status
+is calculated when a page is read ([invoice state](#invoice-state)).
 
 ### Statement month and due date
 
@@ -184,7 +193,8 @@ are saved atomically by `banking.settlements.save_invoice_payment`.
 
 Partial payments are supported, and new or edited confirmations cannot exceed
 the current invoice total after other payments. Status is scheduled, partial,
-overdue or paid according to confirmed payments through the cutoff. Editing or
+overdue or paid according to confirmed payments through the cutoff
+([invoice state](#invoice-state)). Editing or
 deleting a confirmation updates or removes its own cash movement without
 altering purchases. A source purchase correction/deletion does not erase real
 payments: excess confirmed payment becomes visible card credit in wealth.
@@ -202,6 +212,49 @@ zone. The operating system's local date and a time zone activated with
 or mark an invoice overdue. In tests, change the financial day with the
 `TIME_ZONE` setting or a fixed clock. See the shared
 [financial calendar](../operations.md#financial-calendar).
+
+### Invoice state
+
+The **state** of an invoice is its status, its `paid_at` value and its
+outstanding amounts as of one date. It changes when the date changes, also
+without a new record: an automatic invoice becomes Paid on its due date, and
+a manual invoice becomes Overdue after its due date. Pages therefore calculate
+the state when they are read, as of `core.clock.today()`:
+
+- `banking.settlements.invoice_state(invoice, as_of)` returns an
+  `InvoiceState` with `status`, `paid_at`, `manual_settlement`,
+  `confirmed_amount`, `remaining_amount`, `overpaid_amount` and `is_overdue`.
+  It uses the settlement rule of synchronization, `invoice_projection`.
+- `attach_invoice_states(invoices)` calculates the state of the invoices of one
+  owner with at most two queries: the payments of manual invoices, when they
+  are not prefetched, and the owner's credits dated after the date. An invoice
+  with such a credit also calculates its gross statement (three queries).
+- `future_credit_keys(user_id, invoices, as_of)` returns the keys of these
+  credits for `invoice_state(..., future_credits=...)`, with one query. A
+  caller that calculates states as of its own date, not today, uses it with
+  `invoice_state`.
+- `CardInvoice.current_state`, `current_status` and `status_label` use an
+  attached state of today, or calculate one. `is_overdue` and the automatic
+  branch of `remaining_amount` use `current_status`.
+
+A credit dated after the date is a forecast, not evidence of settlement:
+`statement_amount_at(invoice, as_of)` excludes it. A manual invoice paid in
+full before such a credit stays Partially paid until the credit date.
+
+The `status` and `paid_at` columns are a cache: the state as of the last
+synchronization (`LedgerSyncState.synced_on`), written by synchronization and
+by the payment services. Product code does not read them;
+`tests/tooling/test_invoice_status_reads.py` rejects template reads and
+invoice queries that filter by them. The columns stay, because 2.0.0
+migrations do not delete data and the Docker upgrade check compares every
+field. The invoice lists filter the calculated status in Python over the
+owner's invoices, then paginate the list and count the matching invoices of
+each card by id. The read-only admin shows the calculated status in the list
+and in the change view, and has no status filter. It does not show the cached
+`status` and `paid_at` columns, so one "Status" label cannot show two values.
+To inspect the cache, read these columns in `manage.py shell`;
+`reconcile_ledger` writes the state of today to them. Statement import offers
+the manual invoices that are not Paid today.
 
 ### Invoice credits
 
@@ -408,9 +461,12 @@ field errors. Closing it never disables, clears or omits its controls; the same
 complete POST works without JavaScript. This is presentation only: the defaults,
 native-currency amount, date guards and availability formula remain unchanged.
 
-`banking.services.get_planning_availability(user, as_of=None)` returns bank
+`queries.availability.get_planning_availability(user, as_of=None)` returns bank
 balances, monetary cash pots, set-aside amounts, availability, reserve shortfall
-and missing currencies. Positions are calculated by product and asset, with
+and missing currencies. Package 2.4 (R7) moved it from `banking.services`,
+because it reads goal allocations and investment positions; the
+[typed result](queries.md#planning-availability) for new callers is
+`FinanceReader.availability()`. Positions are calculated by product and asset, with
 opening positions counted once. The date cutoff excludes future movements and
 operations and openings dated after the cutoff. Active goal allocations also
 reserve monetary cash pots; archived goals release availability while retaining
@@ -425,6 +481,8 @@ or new assets. They do not reduce net worth. See [planning](planning.md).
 Bank overviews and account cards consume grouped balances instead of calling an
 aggregate for each account. The planning toggle uses an owned, CSRF-protected
 POST; the same change works with a normal form submission without JavaScript.
+A cash-pot toggle calls `investments.services.set_position_planning`
+([per-position participation](investments.md#per-position-planning-participation)).
 
 ## Workspace sections
 
@@ -550,7 +608,8 @@ same calculation and ownership rules.
 
 Invoices opens a paginated card overview. Every owned card remains discoverable
 without invoices; the block shows its institution, account, currency and matching
-invoice count. Month/status filters require matching invoice evidence, while
+invoice count. Month/status filters require matching invoice evidence, with the
+status as of today ([invoice state](#invoice-state)), while
 search/bank filters can find empty cards. The count excludes foreign-user legacy
 invoice references. A deliberate card link opens its own paginated invoice
 history at `/banking/credit-cards/<id>/invoices/`, preserving criteria. Months,

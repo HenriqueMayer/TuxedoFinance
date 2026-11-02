@@ -10,9 +10,10 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from banking.models import Bank, BankAccount, BankMovement, ExchangeRate
-from banking.services import account_balances, create_transfer, get_planning_availability
+from banking.services import account_balances, create_transfer
 from investments.models import Asset, Investment, InvestmentProduct
 from investments.services import sync_investment_ledger
+from queries.availability import get_planning_availability
 
 
 class PlanningAvailabilityTests(TestCase):

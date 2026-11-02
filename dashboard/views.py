@@ -1,9 +1,7 @@
+import functools
 from datetime import date
-from calendar import monthrange
 
 from dashboard.selection import selection_data, attach_details
-from banking.services import ConversionContext
-from dashboard.ledger_read import LedgerReadContext
 from core import clock
 from core.features import feature_available
 from core.onboarding import setup_steps
@@ -24,17 +22,23 @@ from dashboard.services import (
     EVOLUTION_PAST_MONTHS,
     OUTLOOK_MONTHS,
     add_months,
-    _transactions,
     get_account_evolution,
-    get_dashboard_summary,
     get_expenses_by_recurrence,
     get_instrument_activity,
+    live_panels,
+    month_analysis,
+    month_performance,
 )
-from transactions.services import ensure_ledger_current
+from queries.reader import FinanceReader
+from queries.types import Basis
+from transactions.projection import last_forecast_month
+from transactions.services import read_ledger_state
 
 
 # The legacy ALL query value selects a rolling year, not the full ledger.
 HISTORY_MONTHS = 12
+# The Analytics cursors that a basis change keeps (templates/analytics/_basis_control.html).
+CURSOR_PARAMETERS = ('month', 'charts_offset', 'instrument_month', 'installment_month')
 
 
 def _selected_month(request, in_range):
@@ -51,13 +55,30 @@ def _is_representable(year, month):
     return date.min.year <= year <= date.max.year
 
 
-def _is_projectable(year, month):
-    earliest_year, _ = add_months(year, month, -1)
-    latest_year, _ = add_months(year, month, OUTLOOK_MONTHS - 1)
+def _forward_limit(covered_through, current_window_months):
+    """Return ``(year, month)``: the last month that a forward control may show.
+
+    It is ``last_forecast_month(covered_through, today)``. The stored coverage
+    limits only forward navigation, so the result is never before the last
+    month of the window of the current month, ``current_window_months``
+    months after it. ``covered_through`` is ``LedgerReadState.covered_through``;
+    None means no coverage limit.
+    """
     today = clock.today()
-    max_year, max_month = add_months(today.year, today.month, 12 - OUTLOOK_MONTHS)
+    last = last_forecast_month(covered_through, today)
+    return max((last.year, last.month), add_months(today.year, today.month, current_window_months))
+
+
+def _is_projectable(year, month, covered_through=None):
+    """Return whether Home and Analytics may select ``month``.
+
+    The outlook of a selected month has ``OUTLOOK_MONTHS`` months. Its last
+    month must be on or before ``_forward_limit``.
+    """
+    earliest_year, _ = add_months(year, month, -1)
+    latest_year, latest_month = add_months(year, month, OUTLOOK_MONTHS - 1)
     return (date.min.year <= earliest_year and latest_year <= date.max.year
-            and (year, month) <= (max_year, max_month))
+            and (latest_year, latest_month) <= _forward_limit(covered_through, OUTLOOK_MONTHS - 1))
 
 
 def _parse_month_or_all(request, param_name, in_range):
@@ -84,40 +105,60 @@ def _parse_charts_offset(request, in_range):
     return offset
 
 
-def _is_offset_window_safe(year, month):
+def _is_offset_window_safe(year, month, covered_through=None):
+    """Return whether the Analytics report window anchored on ``month`` may show.
+
+    The last month of the window must be on or before ``_forward_limit``.
+    """
+    months_after_anchor = EVOLUTION_MONTHS - EVOLUTION_PAST_MONTHS - 1
     earliest_year, _ = add_months(year, month, -EVOLUTION_PAST_MONTHS - 1)
-    latest_year, latest_month = add_months(
-        year, month, EVOLUTION_MONTHS - EVOLUTION_PAST_MONTHS - 1
-    )
-    today = clock.today()
-    # The ledger horizon ends on today's day next year, so its last calendar
-    # month is only partial. Display at most the preceding complete month.
-    max_year, max_month = add_months(today.year, today.month, 11)
+    latest_year, latest_month = add_months(year, month, months_after_anchor)
+    # Page loads do not synchronize, so the stored rows can end before the
+    # forecast window of today plus 11 months. The limit stops the window at
+    # the last month that the stored rows cover completely.
     return (
         date.min.year <= earliest_year
         and latest_year <= date.max.year
-        and (latest_year, latest_month) <= (max_year, max_month)
+        and (latest_year, latest_month) <= _forward_limit(covered_through, months_after_anchor)
     )
 
 
-def monthly_context(request, conversion, *, transactions=None, category_selection=False, ledger=None):
-    """Retain the dashboard's dated month semantics in the analytical workspace."""
-    year, month = _selected_month(request, _is_projectable)
-    context = get_dashboard_summary(request.user, year, month, conversion=conversion,
-                                    transactions=transactions, ledger=ledger)
-    today = clock.today()
-    if category_selection:
+def _selected_basis(request):
+    """Return the spending basis of an Analytics request: ``statement`` (any case) or else payment.
+
+    An empty or unknown value means the payment basis, as no value does.
+    """
+    return Basis.STATEMENT if request.GET.get('basis', '').strip().lower() == Basis.STATEMENT else Basis.PAYMENT
+
+
+def _cursor_fields(request):
+    """Return ``{name, value}`` for each Analytics cursor: its raw query value, or None when it is absent."""
+    return [{'name': name, 'value': request.GET.get(name)} for name in CURSOR_PARAMETERS]
+
+
+def monthly_context(request, reader, *, basis, analysis=False, covered_through=None):
+    """Return the keys of the selected month: Home performance, or the Analytics island with ``analysis``.
+
+    Both keep the dated month semantics of the dashboard (``_selected_month``).
+    ``covered_through`` limits the forward months (``_is_projectable``).
+    """
+    in_range = functools.partial(_is_projectable, covered_through=covered_through)
+    year, month = _selected_month(request, in_range)
+    if analysis:
+        context = month_analysis(reader, year, month, basis=basis)
         context['category_selection'] = selection_data(
             context['expense_categories'], [('total', _('Expenses'))], label='name')
-        cutoff = min(today, date(year, month, monthrange(year, month)[1])) if (year, month) <= (today.year, today.month) else None
+        cutoff = context['period_cutoff']
         attach_details(context['category_selection'], request.user, 'categories',
                        context['expense_categories'], ['expenses'], period=f'{year:04d}-{month:02d}',
-                       cutoff=cutoff.isoformat() if cutoff else None)
+                       cutoff=cutoff.isoformat() if cutoff else None, basis=basis.value)
+    else:
+        context = month_performance(reader, year, month, basis=basis)
     context['selected_month_param'] = f'{year:04d}-{month:02d}'
     for direction, step in (('previous', -1), ('next', 1)):
         adjacent_year, adjacent_month = add_months(year, month, step)
         context[f'{direction}_month_param'] = f'{adjacent_year:04d}-{adjacent_month:02d}'
-        context[f'has_{direction}_month'] = _is_projectable(adjacent_year, adjacent_month)
+        context[f'has_{direction}_month'] = in_range(adjacent_year, adjacent_month)
     return context
 
 
@@ -126,10 +167,20 @@ class DashboardIndexView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # TemplateView calls this only for GET and HEAD.
-        ensure_ledger_current(self.request.user)
-        conversion = ConversionContext(self.request.user)
-        context.update(monthly_context(self.request, conversion))
+        # TemplateView calls this only for GET and HEAD. A page load only
+        # reads the ledger state and never synchronizes (R3 step B).
+        ledger = read_ledger_state(self.request.user)
+        # One reader for the request, created after the ledger check.
+        reader = FinanceReader(self.request.user)
+        # R9: Home counts spending on the payment basis; a basis query is ignored.
+        context.update(monthly_context(self.request, reader, basis=Basis.PAYMENT,
+                                       covered_through=ledger.covered_through))
+        # A synchronization stores the card statements through the month of
+        # its horizon, one month after the forecast window of its day. The
+        # open-invoice list ends at the window of today, so it does not change
+        # after the first synchronization of a month.
+        context.update(live_panels(reader, statements_through=last_forecast_month(None, reader.today)))
+        context['spending_basis'] = Basis.PAYMENT.value
         context['setup_steps'] = setup_steps(self.request.user, self.request.get_full_path())
         from ingestion.models import ImportBatch
         # Staged statements are decisions awaiting review, never posted cash.
@@ -161,32 +212,41 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
-        # TemplateView calls this only for GET and HEAD, including the HTMX parts.
-        ensure_ledger_current(user)
-        conversion = ConversionContext(user)
-        ledger = LedgerReadContext(user)
-        transactions = _transactions(user)
+        # TemplateView calls this only for GET and HEAD, including the HTMX
+        # parts. A page load only reads the ledger state and never
+        # synchronizes (R3 step B).
+        ledger = read_ledger_state(user)
+        # One reader serves both islands of the request.
+        reader = FinanceReader(user)
+        basis = _selected_basis(self.request)
         partial = (self.request.headers.get('HX-Request') == 'true'
                    and self.request.headers.get('HX-Boosted') != 'true')
         monthly_only = partial and self.request.headers.get('HX-Target') == 'finance-monthly-analysis'
+        context.update(
+            spending_basis=basis.value,
+            current_month_date=reader.today.replace(day=1),
+            basis_cursor_fields=_cursor_fields(self.request),
+        )
         if not monthly_only:
-            context.update(self._reports_context(conversion, transactions, ledger))
+            context.update(self._reports_context(reader, basis, ledger.covered_through))
         if not partial or monthly_only:
-            monthly = monthly_context(self.request, conversion, transactions=transactions,
-                                      category_selection=True, ledger=ledger)
+            monthly = monthly_context(self.request, reader, basis=basis, analysis=True,
+                                      covered_through=ledger.covered_through)
             # Missing evidence belongs to the island displaying those amounts;
             # a different cursor must not replace another island's warning.
             monthly['monthly_missing_currencies'] = monthly.pop('missing_currencies')
             context.update(monthly)
         return context
 
-    def _reports_context(self, conversion, transactions, ledger):
+    def _reports_context(self, reader, basis, covered_through):
         context = {}
-        offset = _parse_charts_offset(self.request, _is_offset_window_safe)
-        # All report islands read the same owned sources. Sharing this list
-        # avoids hydrating the full history and split relations three times.
-        evolution = get_account_evolution(self.request.user, offset=offset, conversion=conversion,
-                                          transactions=transactions, ledger=ledger)
+        user = self.request.user
+        window_safe = functools.partial(_is_offset_window_safe, covered_through=covered_through)
+        offset = _parse_charts_offset(self.request, window_safe)
+        # The report islands read through the reader of the request, which
+        # loads the owner's sources once. The page renders no twelve-month
+        # category rows.
+        evolution = get_account_evolution(user, offset=offset, basis=basis, reader=reader, categories=False)
         months = evolution['months']
         context.update(
             {
@@ -194,10 +254,10 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
                 'charts_offset': offset,
                 'previous_offset_param': offset - 1,
                 'next_offset_param': offset + 1,
-                'has_previous_window': _is_offset_window_safe(
+                'has_previous_window': window_safe(
                     *add_months(evolution['anchor_year'], evolution['anchor_month'], -1)
                 ),
-                'has_next_window': _is_offset_window_safe(
+                'has_next_window': window_safe(
                     *add_months(evolution['anchor_year'], evolution['anchor_month'], 1)
                 ),
                 'balance_chart': build_line_chart(
@@ -237,7 +297,7 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
 
         # This chart has its own monthly cursor. Never derive it from the
         # balance/cash-flow window; absent or obsolete filters mean this month.
-        today = clock.today()
+        today = reader.today
         raw_period = self.request.GET.get('instrument_month', '').strip().upper()
         period_value, period_year, period_month = _parse_month_or_all(
             self.request, 'instrument_month', _is_representable,
@@ -261,7 +321,7 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
             context[f'instrument_{direction}_month'] = (
                 f'{year:04d}-{month:02d}' if _is_representable(year, month) else None
             )
-        activity = get_instrument_activity(self.request.user, window=instrument_window, conversion=conversion, transactions=transactions)
+        activity = get_instrument_activity(user, window=instrument_window, basis=basis, reader=reader)
         context['instrument_activity'] = activity
         context['instrument_chart'] = self._instrument_chart(activity)
 
@@ -281,12 +341,10 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
                 else None
             )
         if installment_value == 'ALL':
-            recurrence = get_expenses_by_recurrence(
-                self.request.user, months=HISTORY_MONTHS, conversion=conversion, transactions=transactions,
-            )
+            recurrence = get_expenses_by_recurrence(user, months=HISTORY_MONTHS, basis=basis, reader=reader)
             context['installment_window_label'] = _('Last 12 months')
         else:
-            recurrence = get_expenses_by_recurrence(self.request.user, year, month, conversion=conversion, transactions=transactions)
+            recurrence = get_expenses_by_recurrence(user, year, month, basis=basis, reader=reader)
             context['installment_window_label'] = date_format(date(year, month, 1), 'F Y')
         context['recurrence_breakdown'] = recurrence
         context['recurrence_chart'] = (
@@ -304,13 +362,17 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
             ('expense_total', _('Expenses')), ('income_total', _('Income')),
         ], label='label', chart=context['instrument_chart'])
         context['balance_selection'] = selection_data(months, [('closing_balance', _('Balance'))], mode='change', opening=evolution['opening_balance'], chart=context['balance_chart'])
-        attach_details(context['balance_selection'], self.request.user, 'ledger', months, ['balance'],
+        # Balances do not depend on the basis; the spending scopes carry it.
+        attach_details(context['balance_selection'], user, 'ledger', months, ['balance'],
             projected=True, forecast_from=today.isoformat())
-        attach_details(context['cashflow_selection'], self.request.user, 'cashflow', months, ['income', 'withdrawals', 'expenses', 'investments'])
-        attach_details(context['instrument_selection'], self.request.user, 'instruments',
+        attach_details(context['cashflow_selection'], user, 'cashflow', months,
+            ['income', 'withdrawals', 'expenses', 'investments'], basis=basis.value)
+        attach_details(context['instrument_selection'], user, 'instruments',
             activity['instruments'], ['expenses', 'income'],
-            periods=[f'{year:04d}-{month:02d}' for year, month in instrument_window])
-        attach_details(context['recurrence_selection'], self.request.user, 'recurrence', [row for row in recurrence['slices'] if row['draw']], ['expenses'], period=installment_value)
+            periods=[f'{year:04d}-{month:02d}' for year, month in instrument_window], basis=basis.value)
+        attach_details(context['recurrence_selection'], user, 'recurrence',
+            [row for row in recurrence['slices'] if row['draw']], ['expenses'], period=installment_value,
+            basis=basis.value)
         context['recurrence_selection']['mode'] = 'donut'
         context['instrument_selection']['mode'] = 'items'
         context['missing_currencies'] = sorted(

@@ -5,7 +5,7 @@ from django import forms
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from categories.models import Category
-from sandbox.forms import parse_month
+from core.dates import parse_month
 from banking.models import (
     Bank,
     BankAccount,

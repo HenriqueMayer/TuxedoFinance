@@ -15,6 +15,7 @@ async function seed(page, info) {
     await post(page, '/accounts/signup/', {username, email: `${username}@example.test`,
         password1: 'Tuxedo-E2E-2026!', password2: 'Tuxedo-E2E-2026!'});
     const today = new Date().toISOString().slice(0, 10), month = today.slice(0, 7);
+    const previous = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
     const names = {bank: 'Banco' + 'B'.repeat(85), account: 'Conta' + 'C'.repeat(90),
         card: 'Cartão' + 'T'.repeat(90), category: 'Categoria' + 'E'.repeat(85)};
     await post(page, '/accounts/settings/', {base_currency: 'BRL', date_format: 'DMY'});
@@ -25,8 +26,12 @@ async function seed(page, info) {
         opening_date: '2020-01-01', opening_balance: '25000', planning_enabled: 'on'});
     await page.goto('/banking/credit-cards/create/');
     const account = await page.locator('#id_account option').last().getAttribute('value');
+    // Home and Analytics count card purchases in the month their invoice is
+    // due. Purchases of the previous month are due on the 1st, so the current
+    // month has category marks on any day. A purchase of this month keeps an
+    // outstanding confirmed invoice, due on the 1st of next month.
     await post(page, '/banking/credit-cards/create/', {account, name: names.card, card_type: 'PHYSICAL',
-        closing_day: '31', due_day: '28', manual_settlement_from: today, color: '#5B3E7C'});
+        closing_day: '31', due_day: '1', manual_settlement_from: today, color: '#5B3E7C'});
     for (const name of [names.category, 'Compras de casa', 'Transportes e deslocamentos']) {
         await post(page, '/categories/create/', {name, transaction_type: 'EXPENSE'});
     }
@@ -35,8 +40,11 @@ async function seed(page, info) {
     for (const [name, amount] of [[names.category, '110.25'], ['Compras de casa', '89.75'], ['Transportes e deslocamentos', '40.50']]) {
         const category = await page.locator('#id_category option').filter({hasText: name}).getAttribute('value');
         await post(page, '/transactions/create/', {title: `Home source ${name}`, category, amount,
-            transaction_type: 'EXPENSE', payment_channel: 'CREDIT_CARD', credit_card: card, date: `${month}-01`});
+            transaction_type: 'EXPENSE', payment_channel: 'CREDIT_CARD', credit_card: card, date: `${previous}-01`});
     }
+    const category = await page.locator('#id_category option').filter({hasText: 'Compras de casa'}).getAttribute('value');
+    await post(page, '/transactions/create/', {title: 'Home open invoice purchase', category, amount: '12.00',
+        transaction_type: 'EXPENSE', payment_channel: 'CREDIT_CARD', credit_card: card, date: `${month}-01`});
     return {names, month, bank, account};
 }
 
@@ -59,7 +67,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 360]) {
         await page.reload();
         await capture(page, info, '01-current', observations);
         await expect(page.locator('#category-heading, #outlook-heading')).toHaveCount(0);
-        const invoice = page.locator('main a[href*="/banking/invoices/"]').filter({hasText: data.names.card});
+        const invoice = page.locator('main a[href*="/banking/invoices/"]').filter({hasText: data.names.card}).first();
         observations.push({name: 'invoice-name', ...await invoice.evaluate(element => ({width: element.clientWidth, textWidth: element.scrollWidth}))});
         const identity = observations.find(item => item.name === 'invoice-name');
         expect(identity.textWidth).toBeLessThanOrEqual(identity.width);
@@ -148,7 +156,7 @@ test('Home native period, references and Analytics outlook retain keyboard acces
         await expect(page).not.toHaveURL(/\/dashboard\/$/);
         await navigation.getByRole('link', {name: 'Back to this month', exact: true}).press('Enter');
         await expect(page).toHaveURL(/\/dashboard\/$/);
-        const invoice = page.locator('main a[href*="/banking/invoices/"]').filter({hasText: data.names.card});
+        const invoice = page.locator('main a[href*="/banking/invoices/"]').filter({hasText: data.names.card}).first();
         await invoice.press('Enter');
         await expect(page.locator('main input[name="next"]')).toHaveValue('/dashboard/');
         await page.getByRole('link', {name: 'Cancel', exact: true}).press('Enter');

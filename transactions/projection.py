@@ -29,10 +29,39 @@ class ProjectionLimitExceeded(ValidationError):
         )
 
 
+def _month_end(month):
+    return month.replace(day=monthrange(month.year, month.month)[1])
+
+
 def projection_horizon(reference=None, months=DEFAULT_PROJECTION_MONTHS):
+    """Return the last day of the month ``months`` after the month of ``reference``.
+
+    ``reference`` defaults to today. Synchronization projects through this
+    date, and ``validate_occurrences`` counts through it. Example: 2026-11-02
+    with 12 months gives 2027-11-30. Because the horizon ends on a month end,
+    it changes once each month (LEDGER_RULES_VERSION 2).
+    """
     reference = reference or clock.today()
-    target = month_at(month_index(reference) + months)
-    return target.replace(day=min(reference.day, monthrange(target.year, target.month)[1]))
+    return _month_end(month_at(month_index(reference) + months))
+
+
+def last_forecast_month(covered_through, today):
+    """Return the first day of the last month that a page may forecast.
+
+    Pages forecast through the month of ``today`` plus 11 months. A month
+    also needs complete derived rows: its last day must be on or before
+    ``covered_through`` (``LedgerReadState.covered_through``). With
+    ``covered_through`` None there is no coverage limit. Example: on
+    2026-12-05 with rows through 2027-10-31, the result is 2027-10-01.
+    """
+    window = month_at(month_index(today) + DEFAULT_PROJECTION_MONTHS - 1)
+    if covered_through is None:
+        return window
+    covered = covered_through.replace(day=1)
+    if covered_through != _month_end(covered_through):
+        # The rows of a partly covered month are incomplete.
+        covered = month_at(month_index(covered) - 1)
+    return min(window, covered)
 
 
 def occurrence_window(item, horizon):

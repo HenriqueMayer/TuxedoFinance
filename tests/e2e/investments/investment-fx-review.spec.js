@@ -231,7 +231,9 @@ test('Portuguese mobile investment diagnostics and filters work without JavaScri
         await expect(capture).not.toBeChecked();
         await capture.press('Space');
         await mobile.getByRole('button', { name: 'Salvar', exact: true }).press('Enter');
-        await expect(mobile.getByRole('alert')).toContainText('Primeiro, cadastre uma taxa de câmbio');
+        // The form error summary and the field error are both alerts.
+        await expect(mobile.getByRole('alert', { name: 'Revise os campos destacados' })).toBeVisible();
+        await expect(mobile.locator('[data-field-error]').filter({ hasText: 'Primeiro, cadastre uma taxa de câmbio' })).toBeVisible();
         await expect(capture).toBeChecked();
         await mobile.goto('/investments/operations/');
         await mobile.locator('#investment-extra-filters summary').press('Enter');

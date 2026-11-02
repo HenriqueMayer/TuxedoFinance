@@ -9,35 +9,47 @@ allowlist of the routes that may write, with the reason. A pass fails when a
 route writes without an entry and when an entry no longer writes. POST-only
 routes are requested too and must refuse the GET with 405.
 
-Since R3 step A, the views that synchronized the ledger on GET call
-``transactions.services.ensure_ledger_current``. It synchronizes only when the
-ledger is stale: the ``LedgerSyncState`` of the owner records no
-synchronization as of today, or a ledger input changed after it.
+Since R3 step B (packages 2.3a and 2.3b), every page load that reads the
+derived ledger calls ``transactions.services.read_ledger_state``, which never
+writes: invoice status and outstanding amounts are calculated when a page is
+read, Home and Analytics stop forward navigation at the stored coverage, and
+writes, sign-in and ``migrate`` synchronize the ledger
+(``transactions.ledger_state``). Only the private cash-plan captures
+(``CAPTURE_ROUTES``) still write on GET.
 
 Method:
 
 * One synthetic owner has data for every route. The fixture is built and
   synchronized under a fixed clock on ``TODAY``, the financial date of
   ``NOW`` (``core.clock.local_date``). Its ledger is then current.
+* A spy on ``transactions.services._sync_user_ledger``, which every
+  ``sync_user_ledger`` call runs, counts the synchronizations of each GET,
+  also of a view that calls ``sync_user_ledger`` directly. No GET or HEAD may
+  synchronize.
 * Same-day pass (``WRITING_ROUTES``): before each GET, a new source
   transaction is inserted through the ORM without synchronization. Its
-  ``post_save`` receiver marks the ledger stale, so a view that calls
-  ``ensure_ledger_current`` must synchronize and write the derived movement.
-* Later-day pass: the clock moves to ``LATER``, a later financial day. On it,
-  the automatic card's 2026-11 invoice (due 2026-11-17) changes from Scheduled
-  to Paid, and the horizon adds movements and a statement. No source is
-  inserted. Each route gets two GETs in one savepoint. The first GET of the
-  day may write only for ``LATER_DAY_FIRST_GET`` routes; the second GET may
-  write only for ``LATER_DAY_SECOND_GET`` routes. A spy on
-  ``transactions.services._sync_user_ledger``, which every
-  ``sync_user_ledger`` call runs, also requires one synchronization on the
-  first GET of each ``LEDGER_SYNC_ROUTES`` route and none on every second GET,
-  because a repeated synchronization of the same day writes nothing. The spy
-  also counts a view that calls ``sync_user_ledger`` directly.
+  ``post_save`` receiver marks the ledger stale. ``TestCase`` never runs the
+  on-commit synchronization, so a page load sees the stale state.
+* HEAD pass (``HEAD_WRITING_ROUTES``): the same change, then a HEAD request.
+  A view that refuses HEAD answers 405.
+* Later-day pass: the clock moves to ``LATER``, a later financial day in a
+  later month, so the horizon of the synchronization no longer reaches
+  ``projection_horizon(LATER)``. On it, the automatic card's 2026-11 invoice
+  (due 2026-11-17) changes from Scheduled to Paid. No source is inserted and
+  nobody signs in again: the session of ``setUp`` stays valid
+  (``SESSION_COOKIE_AGE``), because a sign-in would synchronize. Each route
+  gets two GETs in one savepoint. The first GET of the day may write only for
+  ``LATER_DAY_FIRST_GET`` routes and the second GET only for
+  ``LATER_DAY_SECOND_GET`` routes.
+* Outdated-rules pass (``OUTDATED_RULES_ROUTES``): the state records the
+  previous ``LEDGER_RULES_VERSION``.
 * Each request, or pair of requests, runs in a savepoint that is rolled back,
   so every route starts from the same state.
-* Writes to ``django_session`` and the ``auth_user.last_login`` update are
-  ignored. Writes to every other table count.
+* ``connection.execute_wrapper`` records each statement
+  (``recorded_statements``), so the size limit of ``connection.queries_log``
+  cannot hide a write. Writes to ``django_session`` and the
+  ``auth_user.last_login`` update are ignored. Writes to every other table
+  count.
 
 Limits:
 
@@ -50,7 +62,7 @@ Limits:
 """
 import re
 from collections import Counter
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from datetime import date, datetime, timezone as dt_timezone
 from decimal import Decimal
 from typing import NamedTuple
@@ -60,7 +72,6 @@ from urllib.parse import parse_qs, urlsplit
 from django.contrib.auth import get_user_model
 from django.db import connection, transaction
 from django.test import Client, TestCase, override_settings
-from django.test.utils import CaptureQueriesContext
 from django.urls import URLResolver, get_resolver, reverse
 
 from accounts.models import UserPreference
@@ -71,7 +82,7 @@ from banking.models import (
     ExchangeRate, InvoicePayment, LoyaltyEntry, LoyaltyProgram,
 )
 from banking.services import create_reward_redemption, create_transfer
-from banking.settlements import save_invoice_payment
+from banking.settlements import attach_invoice_states, save_invoice_payment
 from categories.models import Category
 from dashboard.selection import attach_details
 from ingestion.services import confirm_batch, decision_digest, map_csv_batch, save_review, stage_statement
@@ -82,7 +93,8 @@ from planning.models import CategoryBudget, FinancialGoal, GoalAllocation
 from planning.services import save_allocation, save_budget
 from sandbox.models import ScenarioDraft
 from transactions.models import LedgerSyncState, Transaction
-from transactions.services import _sync_user_ledger, ensure_ledger_current, sync_user_ledger
+from transactions.projection import projection_horizon
+from transactions.services import LEDGER_RULES_VERSION, _sync_user_ledger, ensure_ledger_current, sync_user_ledger
 
 
 NOW = datetime(2026, 10, 20, 15, 0, tzinfo=dt_timezone.utc)
@@ -96,27 +108,6 @@ GATES_OPEN = frozenset({'wealth', 'imports'})
 
 # Route label -> reason. Labels come from ``GetWriteAuditTests.routes``.
 #
-# The view calls transactions.services.ensure_ledger_current. On a stale
-# ledger, it synchronizes: it inserts the derived movement of an
-# unsynchronized source, updates date-dependent rows of a later day and
-# records LedgerSyncState. Package 2.3 (R3 step B) removes this group.
-LEDGER_SYNC_ROUTES = {
-    'dashboard:index': 'ensure_ledger_current synchronizes a stale ledger (DashboardIndexView.get_context_data).',
-    'analytics:index': 'ensure_ledger_current synchronizes a stale ledger (DashboardReportsView.get_context_data).',
-    'analytics:index [HTMX reports-charts]': (
-        'ensure_ledger_current synchronizes a stale ledger (DashboardReportsView.get_context_data).'),
-    'analytics:index [HTMX finance-monthly-analysis]': (
-        'ensure_ledger_current synchronizes a stale ledger (DashboardReportsView.get_context_data).'),
-    'dashboard:wealth [review gate open]': ('ensure_ledger_current synchronizes a stale ledger (wealth_view); '
-                                            'the closed review gate keeps it unreachable.'),
-    'banking:list': 'ensure_ledger_current synchronizes a stale ledger (BankListView.dispatch).',
-    'banking:detail': 'ensure_ledger_current synchronizes a stale ledger (BankDetailView.dispatch).',
-    'banking:invoices': ('ensure_ledger_current synchronizes a stale ledger (InvoiceListView.get_queryset, '
-                         'inherited by InvoiceCardListView).'),
-    'banking:card_invoices': 'ensure_ledger_current synchronizes a stale ledger (InvoiceListView.get_queryset).',
-    'banking:invoice_detail': 'ensure_ledger_current synchronizes a stale ledger (invoice_detail).',
-    'planning:budgets': 'ensure_ledger_current synchronizes a stale ledger (planning.views.budgets).',
-}
 # Documented R3 exception: the Plan cash workspace stores a private capture
 # (sandbox.cash_captures.store_capture) on every GET. Every store also issues
 # the DELETE that prunes expired captures, even when no row matches. Package
@@ -131,17 +122,20 @@ CAPTURE_ROUTES = {
 
 # Same-day pass: a GET after an ORM change of a ledger input. Remove an entry
 # when its route stops writing.
-WRITING_ROUTES = {**LEDGER_SYNC_ROUTES, **CAPTURE_ROUTES}
+WRITING_ROUTES = dict(CAPTURE_ROUTES)
 
-# Later-day pass, first GET of the day. synced_on is before LATER, so the
-# ledger views synchronize once.
-LATER_DAY_FIRST_GET = {
-    **{label: f'First GET of a later day. {reason}' for label, reason in LEDGER_SYNC_ROUTES.items()},
-    **CAPTURE_ROUTES,
-}
-# Later-day pass, second GET of the same day: the ledger is current, so only
-# the capture routes write.
+# HEAD pass. The capture routes refuse HEAD with 405
+# (planning.cash_views.workspace accepts only GET and POST), so they store no
+# capture.
+HEAD_WRITING_ROUTES = {}
+
+# Later-day pass, first and second GET of the day. Page loads do not
+# synchronize on a later day either, so only the capture routes write.
+LATER_DAY_FIRST_GET = dict(CAPTURE_ROUTES)
 LATER_DAY_SECOND_GET = dict(CAPTURE_ROUTES)
+
+# Outdated-rules pass: the state records the previous LEDGER_RULES_VERSION.
+OUTDATED_RULES_ROUTES = dict(CAPTURE_ROUTES)
 
 # Named routes outside this audit, with the reason. The inventory test requires
 # every other named route in a namespaced URLconf to have at least one request.
@@ -156,9 +150,6 @@ EXCLUDED_ROUTES = {
 TABLE = re.compile(r'^\s*(?P<kind>INSERT|UPDATE|DELETE)\b(?:\s+OR\s+\w+)?(?:\s+INTO|\s+FROM)?\s+"(?P<table>[^"]+)"',
                    re.IGNORECASE)
 LAST_LOGIN = re.compile(r'^\s*UPDATE\s+"auth_user"\s+SET\s+"last_login"\s*=\s*[^,]+?\s+WHERE\s', re.IGNORECASE)
-# django.db.backends.utils.CursorDebugWrapper.debug_sql logs executemany calls
-# with this prefix ("?" when the parameter count is unknown).
-EXECUTEMANY_PREFIX = re.compile(r'^\s*(?:\d+|\?) times: ')
 IGNORED_TABLES = frozenset({'django_session'})
 
 
@@ -182,17 +173,34 @@ def htmx(target):
     return {'HX-Request': 'true', 'HX-Target': target}
 
 
-def counted_writes(queries):
+@contextmanager
+def recorded_statements():
+    """Yield a list that receives the SQL of each statement that ``connection`` executes.
+
+    ``connection.execute_wrapper`` sees each ``execute`` and ``executemany``
+    call. ``CaptureQueriesContext`` is not used: it slices
+    ``connection.queries_log``, which keeps at most
+    ``connection.queries_limit`` entries, so a full log gives an empty capture.
+    """
+    statements = []
+
+    def record(execute, sql, params, many, context):
+        statements.append(sql)
+        return execute(sql, params, many, context)
+
+    with connection.execute_wrapper(record):
+        yield statements
+
+
+def counted_writes(statements):
     """Return ``(operation, sql)`` for each write statement that the audit counts.
 
+    ``statements`` is the SQL of ``recorded_statements``, with placeholders.
     An operation is ``"INSERT banking_bankmovement"``, for example. A write
-    whose table cannot be parsed still counts. Django logs an ``executemany``
-    call as ``"<count> times: <sql>"``; the prefix is removed before the
-    statement is classified, so these writes count too.
+    whose table cannot be parsed still counts.
     """
     counted = []
-    for query in queries:
-        sql = EXECUTEMANY_PREFIX.sub('', query['sql'], count=1)
+    for sql in statements:
         if not sql.lstrip().upper().startswith(('INSERT', 'UPDATE', 'DELETE')):
             continue
         match = TABLE.match(sql)
@@ -225,6 +233,9 @@ def clean_save(instance):
     return instance
 
 
+# The session of setUp must stay valid on LATER, 28 days after NOW; the
+# default age is two weeks. A new sign-in would synchronize as of LATER.
+@override_settings(SESSION_COOKIE_AGE=60 * 24 * 60 * 60)
 class GetWriteAuditTests(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -413,6 +424,7 @@ class GetWriteAuditTests(TestCase):
             self.chart_details('portfolio', 'total', month_row, purpose=None, opening_date='2025-11-01'),
             self.chart_details('portfolio-flow', 'deposits', month_row, purpose=None),
             route('analytics:index'),
+            route('analytics:index', variant='basis statement', query={'basis': 'statement'}),
             route('analytics:index', variant='HTMX reports-charts', headers=htmx('reports-charts')),
             route('analytics:index', variant='HTMX finance-monthly-analysis', headers=htmx('finance-monthly-analysis')),
             route('analytics:investments'),
@@ -549,8 +561,8 @@ class GetWriteAuditTests(TestCase):
             route('ingestion:undo', self.confirmed.pk, variant='review gate open', features=GATES_OPEN),
         ]
 
-    def get(self, item):
-        """Send one GET; return its counted writes, status and number of synchronizations.
+    def get(self, item, method='get'):
+        """Send one GET (or ``method``); return its counted writes, status and number of synchronizations.
 
         sync_user_ledger looks up _sync_user_ledger in its module at call
         time, so the spy counts every synchronization of the page load: through
@@ -558,18 +570,24 @@ class GetWriteAuditTests(TestCase):
         """
         gates = override_settings(REVIEWED_FEATURES=item.features) if item.features is not None else nullcontext()
         with gates, patch('transactions.services._sync_user_ledger', wraps=_sync_user_ledger) as synchronization:
-            with CaptureQueriesContext(connection) as queries:
-                response = self.client.get(reverse(item.name, args=item.args), item.query or {},
-                                           headers=item.headers or {})
-        return counted_writes(queries.captured_queries), response.status_code, synchronization.call_count
+            with recorded_statements() as statements:
+                response = getattr(self.client, method)(reverse(item.name, args=item.args), item.query or {},
+                                                        headers=item.headers or {})
+        return counted_writes(statements), response.status_code, synchronization.call_count
 
-    def request(self, item):
-        """Return the counted writes and the status of one GET after an ORM source change."""
+    def request(self, item, change=None, method='get'):
+        """Return the counted writes, the status and the synchronizations of one request after a change.
+
+        The default change is an ORM source insert (``make_ledger_stale``).
+        """
         with transaction.atomic():
-            self.make_ledger_stale()
-            statements, status, _synchronizations = self.get(item)
+            (change or self.make_ledger_stale)()
+            result = self.get(item, method)
             transaction.set_rollback(True)
-        return statements, status
+        return result
+
+    def make_rules_outdated(self):
+        LedgerSyncState.objects.filter(user=self.user).update(rules_version=LEDGER_RULES_VERSION - 1)
 
     def later_day_requests(self, item):
         """Return ``[(writes, status, synchronizations)] * 2`` of two GETs on the later day."""
@@ -584,38 +602,73 @@ class GetWriteAuditTests(TestCase):
         obsolete = sorted(allowlist.keys() - writers.keys() - failed)
         problems = []
         if unexpected:
-            problems.append(f'These GET routes write but have no {name} entry:\n'
+            problems.append(f'These routes write but have no {name} entry:\n'
                             + '\n'.join(describe(label, writers[label]) for label in unexpected))
         if obsolete:
-            problems.append(f'These GET routes no longer write. Remove them from {name}:\n'
+            problems.append(f'These routes no longer write. Remove them from {name}:\n'
                             + '\n'.join(f'  {label}' for label in obsolete))
         if problems:
             self.fail('\n\n'.join(problems))
 
     def test_fixture_is_synchronized_and_an_orm_source_makes_it_stale(self):
-        with CaptureQueriesContext(connection) as queries:
+        with recorded_statements() as statements:
             self.assertFalse(ensure_ledger_current(self.user))
             sync_user_ledger(self.user)
-        self.assertEqual(counted_writes(queries.captured_queries), [])
+        self.assertEqual(counted_writes(statements), [])
         self.make_ledger_stale()
         self.assertIsNone(LedgerSyncState.objects.get(user=self.user).synced_on)
-        with CaptureQueriesContext(connection) as queries:
+        with recorded_statements() as statements:
             self.assertTrue(ensure_ledger_current(self.user))
-        operations = {operation for operation, _sql in counted_writes(queries.captured_queries)}
+        operations = {operation for operation, _sql in counted_writes(statements)}
         self.assertIn('INSERT banking_bankmovement', operations)
         self.assertEqual(LedgerSyncState.objects.get(user=self.user).synced_on, TODAY)
 
-    def test_later_day_changes_a_derived_invoice_status(self):
-        # The later-day pass needs a day on which synchronization changes a
-        # derived value, not only the recorded date.
+    def test_a_full_query_log_hides_no_write(self):
+        # connection.queries_log keeps at most connection.queries_limit
+        # entries. A long pass can fill it, and the audit must still see the
+        # writes of each request.
+        capture = route('planning:index')
+        expected = {operation for operation, _sql in self.request(capture)[0]}
+        self.assertTrue(expected)
+        self.addCleanup(connection.queries_log.clear)
+        connection.queries_log.extend({'sql': 'SELECT 1', 'time': '0.000'} for _ in range(connection.queries_limit))
+        statements, status, synchronizations = self.request(capture)
+        self.assertEqual((status, synchronizations), (200, 0))
+        self.assertEqual({operation for operation, _sql in statements}, expected)
+
+    def test_later_day_invoice_status_is_calculated_without_a_write(self):
+        # On LATER the automatic 2026-11 invoice is due, so its status changes.
+        # The page calculates it; the stored cache keeps the synchronized value.
         invoice = CardInvoice.objects.get(card=self.card, reference_month=date(2026, 11, 1))
         self.assertEqual((invoice.due_date, invoice.status), (date(2026, 11, 17), CardInvoice.Status.SCHEDULED))
+        detail = route('banking:invoice_detail', invoice.pk)
+        statements, status, synchronizations = self.get(detail)
+        self.assertEqual((statements, status, synchronizations), ([], 200, 0))
+        self.assertEqual(self.client.get(reverse('banking:invoice_detail', args=[invoice.pk]))
+                         .context['invoice'].status_label, 'Scheduled')
         with patch('django.utils.timezone.now', return_value=LATER):
             self.assertEqual(clock.today(), date(2026, 11, 17))
-            self.assertTrue(ensure_ledger_current(self.user))
-            invoice.refresh_from_db()
-            self.assertEqual(invoice.status, CardInvoice.Status.PAID)
-            self.assertFalse(ensure_ledger_current(self.user))
+            statements, status, synchronizations = self.get(detail)
+            self.assertEqual((statements, status, synchronizations), ([], 200, 0))
+            response = self.client.get(reverse('banking:invoice_detail', args=[invoice.pk]))
+            self.assertEqual(response.context['invoice'].status_label, 'Paid')
+            self.assertContains(response, '<span class="status-badge">Paid</span>', html=True)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, CardInvoice.Status.SCHEDULED)
+
+    def test_calculated_invoice_states_equal_the_cache_after_a_synchronization_of_the_same_day(self):
+        for moment in (NOW, LATER):
+            with self.subTest(moment=moment), transaction.atomic(), patch(
+                    'django.utils.timezone.now', return_value=moment):
+                sync_user_ledger(self.user)
+                invoices = attach_invoice_states(CardInvoice.objects.filter(user=self.user).select_related('card'))
+                self.assertGreaterEqual(len(invoices), 2)
+                self.assertTrue(any(invoice.manual_settlement for invoice in invoices))
+                self.assertEqual([(invoice.pk, invoice.current_status, invoice.current_state.paid_at,
+                                   invoice.current_state.manual_settlement) for invoice in invoices],
+                                 [(invoice.pk, invoice.status, invoice.paid_at, invoice.manual_settlement)
+                                  for invoice in invoices])
+                transaction.set_rollback(True)
 
     def test_inventory_requests_every_named_route(self):
         routes = self.routes()
@@ -626,28 +679,46 @@ class GetWriteAuditTests(TestCase):
         self.assertEqual(sorted(requested - named_routes()), [])
         self.assertEqual(sorted(requested & EXCLUDED_ROUTES.keys()), [])
         self.assertEqual(len(labels), len(set(labels)), 'Route labels must be unique.')
-        for allowlist in (WRITING_ROUTES, LATER_DAY_FIRST_GET, LATER_DAY_SECOND_GET):
+        for allowlist in (WRITING_ROUTES, HEAD_WRITING_ROUTES, LATER_DAY_FIRST_GET, LATER_DAY_SECOND_GET,
+                          OUTDATED_RULES_ROUTES):
             self.assertEqual(sorted(allowlist.keys() - set(labels)), [], 'Allowlist entries must name a route label.')
 
     def test_get_routes_write_only_as_allowlisted(self):
+        self.assert_pass(self.make_ledger_stale, WRITING_ROUTES, 'WRITING_ROUTES')
+
+    def test_get_routes_with_outdated_rules_write_only_as_allowlisted(self):
+        self.assert_pass(self.make_rules_outdated, OUTDATED_RULES_ROUTES, 'OUTDATED_RULES_ROUTES')
+
+    def test_head_routes_write_only_as_allowlisted(self):
+        self.assert_pass(self.make_ledger_stale, HEAD_WRITING_ROUTES, 'HEAD_WRITING_ROUTES', method='head')
+
+    def assert_pass(self, change, allowlist, name, method='get'):
+        """Send each request after ``change``; compare the writers and check that none synchronizes.
+
+        A HEAD request may also answer 405, when its view accepts only GET
+        and POST; then it does nothing.
+        """
         writers, failed = {}, set()
         for item in self.routes():
             with self.subTest(route=item.label):
                 failed.add(item.label)
-                statements, status = self.request(item)
+                statements, status, synchronizations = self.request(item, change, method)
                 if statements:
                     writers[item.label] = statements
-                self.assertEqual(status, item.status, f'{item.label} must answer {item.status} to measure its writes.')
+                expected_status = {item.status, POST_ONLY} if method == 'head' else {item.status}
+                self.assertIn(status, expected_status, f'{item.label} must answer {item.status} to measure its writes.')
+                self.assertEqual(synchronizations, 0, f'{item.label}: synchronizations of the {method.upper()}.')
                 failed.discard(item.label)
-        self.assert_writers(writers, failed, WRITING_ROUTES, 'WRITING_ROUTES')
+        self.assert_writers(writers, failed, allowlist, name)
 
-    def test_later_day_first_get_synchronizes_once(self):
+    def test_later_day_gets_never_synchronize(self):
         first_writers, second_writers, failed = {}, {}, set()
         with patch('django.utils.timezone.now', return_value=LATER):
             later = clock.today()
             self.assertGreater(later, TODAY)
-            # The session of setUp expires before LATER (two weeks by default).
-            self.client.force_login(self.user)
+            # A later month: the stored horizon no longer reaches the horizon
+            # of LATER, so only a non-GET trigger would synchronize.
+            self.assertLess(LedgerSyncState.objects.get(user=self.user).horizon_end, projection_horizon(later))
             for item in self.routes(later):
                 with self.subTest(route=item.label):
                     failed.add(item.label)
@@ -660,10 +731,9 @@ class GetWriteAuditTests(TestCase):
                     for status in (first_status, second_status):
                         self.assertEqual(status, item.status,
                                          f'{item.label} must answer {item.status} to measure its writes.')
-                    # Writes alone do not show the daily check: a repeated
+                    # Writes alone do not show a synchronization: a repeated
                     # synchronization of the same day writes nothing.
-                    expected = 1 if item.label in LEDGER_SYNC_ROUTES else 0
-                    self.assertEqual((first_syncs, second_syncs), (expected, 0),
+                    self.assertEqual((first_syncs, second_syncs), (0, 0),
                                      f'{item.label}: synchronizations of the first and second GET of the day.')
                     failed.discard(item.label)
         self.assert_writers(first_writers, failed, LATER_DAY_FIRST_GET, 'LATER_DAY_FIRST_GET')

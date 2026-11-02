@@ -11,6 +11,7 @@ and [interface map](../interface-map.md) for present behavior.
 
 | Record | Scope and status |
 |---|---|
+| [2.0.0 phase 2: read layer, spending basis and page loads without writes — 2026-11-02](v2-phase2-2026-11-02.md) | Typed read layer `queries` (R2), payment basis on Home and the Analytics basis option (R9), financial GETs without writes (R3 step B), app boundaries (R7); differential, mutation and browser evidence, suite with coverage and a three-way benchmark; items for phases 3 and 4. |
 | [2.0.0 phase 1: engine, daily synchronization and financial time zone — 2026-11-02](v2-phase1-2026-11-02.md) | Occurrence engine (R1) for synchronization and every schedule reader, daily ledger state (R3 step A), financial time zone (R10); differential and mutation evidence, suite with coverage, affected browser specs and same-session benchmark; pre-existing browser failures and items for later phases. |
 | [2.0.0 phase 0: baseline and guards — 2026-11-01](v2-phase0-2026-11-01.md) | Test guards before the 2.0.0 refactoring: schedule characterization snapshot, import-layer and GET-write allowlists, performance baseline; no product change, items carried to later phases. |
 | [Planning and recording review fixes — 2026-11-01](review-fixes-2026-11-01.md) | Faster stored cash captures, summary-first month table, monthly spending definition, budget bookmark redirect, single save notices and scoped browser/performance evidence; one documented GET contract change. |

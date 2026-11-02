@@ -14,6 +14,7 @@ from django.views.decorators.http import require_http_methods
 from django.utils.translation import gettext as _
 
 from banking.models import BankAccount, BankMovement, CardInvoice
+from banking.settlements import attach_invoice_states
 from categories.models import Category
 from core.navigation import return_url, with_return_url
 from ingestion.forms import ConfirmationForm, MappingForm, ReviewRowForm, UploadForm
@@ -121,7 +122,10 @@ def _resources(batch, rows):
         user=batch.user, account=batch.account, external_id__in=[row.external_id for row in rows if row.external_id],
     ).select_related('row__batch')}
     return {'categories': list(Category.objects.filter(user=batch.user)),
-        'invoices': list(CardInvoice.objects.filter(user=batch.user, manual_settlement=True).exclude(status='PAID').select_related('card__account')),
+        # A paid invoice needs no payment: the status is calculated as of today.
+        'invoices': [invoice for invoice in attach_invoice_states(
+            CardInvoice.objects.filter(user=batch.user, manual_settlement=True).select_related('card__account'))
+            if invoice.current_status != CardInvoice.Status.PAID],
         'accounts': list(BankAccount.objects.filter(user=batch.user).select_related('bank')),
         'matches': matches, 'duplicates': duplicate_ids,
         'models': {'category': Category, 'matched_movement': BankMovement, 'invoice': CardInvoice, 'counterparty_account': BankAccount}}

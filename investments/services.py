@@ -6,7 +6,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext as _
 
@@ -14,7 +14,7 @@ from banking.models import BankMovement, LoyaltyEntry, LoyaltyProgram
 from banking.services import MissingExchangeRate, convert, create_movement, latest_exchange_rate
 from accounts.models import UserPreference
 from core import clock
-from investments.models import Asset, Investment, InvestmentProduct
+from investments.models import Asset, Investment, InvestmentProduct, PositionPlanningSetting
 
 
 ZERO = Decimal('0.00')
@@ -29,7 +29,6 @@ def create_guided_investment(user, values):
     """Create owned configuration/opening evidence together, never a cash debit."""
     from django.contrib.auth import get_user_model
     from banking.models import Bank
-    from investments.models import PositionPlanningSetting
 
     get_user_model().objects.select_for_update().get(pk=user.pk)
     if values['new_institution']:
@@ -371,6 +370,24 @@ def get_monthly_cash_positions(user, as_of=None):
     return sorted(rows.values(), key=lambda row: (
         row['product'].bank.name, row['product'].name, row['asset'].name,
     ))
+
+
+@transaction.atomic
+def set_position_planning(user, product_id, asset_id, enabled):
+    """Set aside a known owned cash position; never post or rewrite money."""
+    from django.contrib.auth import get_user_model
+
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    source = next((row for row in get_monthly_cash_positions(user)
+                   if row['product'].pk == product_id and row['asset'].pk == asset_id), None)
+    if source is None:
+        raise ValidationError(_('This cash position is unavailable.'))
+    setting = PositionPlanningSetting.objects.filter(user=user, product_id=product_id, asset_id=asset_id).first()
+    setting = setting or PositionPlanningSetting(user=user, product=source['product'], asset=source['asset'])
+    setting.planning_enabled = enabled
+    setting.full_clean()
+    setting.save()
+    return setting
 
 
 def get_portfolio_groups(user, as_of=None, purpose=None, *, snapshot=None):

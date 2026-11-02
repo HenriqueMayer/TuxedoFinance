@@ -36,7 +36,7 @@ from banking.models import (
 from categories.models import Category
 from banking.services import latest_exchange_rate
 from core.currencies import CURRENCIES, DEFAULT_CURRENCY
-from planning.services import reserved_by_source
+from queries.availability import reserved_by_source
 from transactions import schedule
 from transactions.models import Transaction
 from transactions.projection_plan import build_projection_plan, loyalty_purchase_source

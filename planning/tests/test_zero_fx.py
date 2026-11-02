@@ -8,9 +8,9 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from banking.models import Bank, BankAccount, CardInvoice, CreditCard, ExchangeRate
-from banking.services import get_planning_availability
 from investments.models import Asset, InvestmentProduct
 from planning.monthly import monthly_outlook
+from queries.availability import get_planning_availability
 
 
 class ZeroFxPlanningTests(TestCase):

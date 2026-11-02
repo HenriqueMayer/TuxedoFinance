@@ -4,19 +4,28 @@ The dashboard composes banking cash, categorized cash flow, card liabilities
 and investments. It owns no model and never treats raw transaction amounts as an
 account ledger.
 
-Before composing either dashboard or reports, the views call
-`ensure_ledger_current`. It synchronizes the ledger only on the first page load
-of a financial day or after a ledger input changed
-([page loads](transactions.md#page-loads)). Query helpers are read-only, but
-such a request can write derived movements and invoices. See the
+Before composing Home, Analytics with its HTMX parts or the wealth page, the
+views call `read_ledger_state` ([page loads](transactions.md#page-loads)). It
+reads the synchronization state with one SELECT and never writes, so these
+page loads issue no INSERT, UPDATE or DELETE. Writes, sign-in and `migrate`
+keep the derived movements and invoices current
+([triggers](transactions.md#triggers)). The recorded coverage limits forward
+navigation ([Reports](#reports)). See the
 [synchronization boundary](../architecture.md#request-time-synchronization).
 
 ## Overview
 
 The main screen presents live planning availability, selected-month income,
 expenses, investment deposits and withdrawals, bank balances and outstanding
-invoices. These operational indicators retain their existing cutoff and
-statement-month rules. Its Analytics shortcut carries the selected month.
+invoices. Its Analytics shortcut carries the selected month.
+
+Since 2.0.0 (R9), Home counts expenses on the *payment basis*: a card purchase
+counts in the month its invoice is due, and another expense counts in the
+month it is paid. A `basis` query does not change Home. Analytics counts on the
+payment basis by default and offers the *statement basis*, where a card
+purchase counts in its statement month (see [spending bases](queries.md#spending-bases)).
+Income, investment deposits and withdrawals, balances, availability and
+invoices are the same on both bases.
 
 All charts and the six-month outlook live in the primary
 [Analytics workspace](analytics.md). Home no longer duplicates category charts
@@ -28,6 +37,14 @@ generic scroll-to-top behavior. The live **Outstanding invoices** preview includ
 scheduled, partially paid and overdue invoices, regardless of the selected
 performance month. **All invoices** opens the complete card overview without
 narrowing statuses; its scope is deliberately broader than the preview.
+The preview and its count of further invoices end at the last statement month
+of the forecast window: the current month plus eleven months
+(`last_forecast_month`). A synchronization stores the statements through the
+month of its horizon, one month later. Without this limit, the count would
+change after the first synchronization of a month, because page loads do not
+synchronize. When the last synchronization is two or more months old, the
+stored statements end before the window, and the list ends at the last stored
+statement month.
 
 The category ledger keeps full labels and separate amount/share values, with
 44px selection targets. Outstanding invoices reuse the saved card miniature;
@@ -38,9 +55,11 @@ For the current month, performance is split at the local current date. One-off
 transactions use their recorded date, fixed recurrences keep their configured
 day (clamped to the target month's last day), and installments remain known
 obligations from their original purchase. Investment and loyalty events use
-their own event date. The portion after the cutoff is shown as planned. Past
-months are complete; future months are entirely planned. Category totals follow
-the same current/past/future rule.
+their own event date. On the payment basis, a card amount is realized from the
+later of its invoice due date and its own date, so "Expenses through today"
+includes a due manual invoice that is not paid yet. The portion after the
+cutoff is shown as planned. Past months are complete; future months are
+entirely planned. Category totals follow the same current/past/future rule.
 
 Realized transaction/category amounts and points-purchase costs convert at the
 earlier of the month end and the realized cutoff. A future-dated exchange rate
@@ -48,7 +67,14 @@ cannot fill an earlier evidence gap. In the current month's full total, already
 realized occurrences retain that cutoff and future occurrences use month-end
 conversion. Remaining planned activity therefore excludes FX revaluation of
 already realized events. Future months retain their month-end valuation.
-Composition details use the same cutoff as the mark they explain.
+Composition details use the same cutoff and the same basis as the mark they
+explain: each chart token carries the basis, and a token without a basis
+counts on the statement basis, as all tokens before 2.0.0 did.
+
+The Home exchange-rate warning covers only the performance amounts. The other
+Home panels show native amounts or their own warning. The warning of the
+monthly Analytics island covers its categories, its outlook flows and its
+projected balances.
 
 Per-user base currency is implemented through `UserPreference`. Historical
 investment operations consume their persisted FX evidence; account balances,
@@ -56,41 +82,49 @@ transactions and movements still use explicitly current/read-time conversion.
 
 ## Occurrence readers
 
-The report readers get the amounts, dates and category allocations of
-transactions from the [occurrence engine](transactions.md#occurrence-engine).
-`dashboard.services._ReportSources` builds the engine source of each
-transaction once (`Transaction.schedule_source`), and each reader expands the
-sources once over its months (`schedule.expand`). A reader of category totals
-expands again, with the split rows, only the sources that have an amount in
-its months. It builds these split sources (`schedule_source(splits=True)`) at
-each read. The list from `_transactions` keeps the engine sources without split
-rows, so the readers of one Home or Analytics request build each of these
-sources only once. The chart composition endpoint reads a new list at each
-request. A month before year 1 has no occurrence, and the readers leave it out
-of the engine window.
+Since 2.0.0 the dashboard functions are adapters over the read layer
+([`queries`](queries.md)). They calculate no spending, income or balance and
+keep their dict shapes; presentation stays in the dashboard (the top rows,
+shares, bar widths, the flags of each month and the period of the selected
+month). `dashboard.services` has the adapters, `dashboard.details` the chart
+composition and `dashboard.wealth` the card debt and wealth snapshot.
 
-- The readers are `_monthly_totals` (monthly flows, the outlook and the account
-  evolution), `_expenses_by_category`, `get_instrument_activity`,
-  `get_expenses_by_recurrence`, `get_expenses_by_instrument`,
-  `get_income_by_account`, the category reads of one instrument and the chart
-  composition (`dashboard.details.composition`).
+- **One reader for each request.** Home and Analytics create one
+  `FinanceReader` after `read_ledger_state`, and every island of the
+  request reads through it. The reader loads each collection of the owner's
+  records once. The chart composition endpoint creates its own reader.
+- **The basis is explicit.** The views give the basis to every spending read:
+  Home `Basis.PAYMENT`, Analytics the parsed `basis` query. The public
+  functions default to `Basis.STATEMENT` for direct callers and tests.
+- **Engine expansions.** `queries.occurrences.ReportSources` builds the engine
+  source of each transaction once and expands each source at most once for
+  each reference month. The account evolution and the outlook read all their
+  months in one call first, so each source is expanded once over the whole
+  window. The category reads expand again, with the split rows, only the
+  sources that have an amount in their months. A month before year 1 has no
+  occurrence, and the reads leave it out.
 - The economic date of an occurrence sets its exchange-rate date and its
-  realized cutoff. An invoice credit is not an engine source: it is a negative
-  expense in its statement month, dated on its posting date.
+  realized cutoff on the statement basis; on the payment basis the realized
+  date does. An invoice credit is not an engine source: it is a negative
+  expense, dated on its posting date. It counts in its statement month on the
+  statement basis and in the due month of that statement on the payment basis.
 - The sums keep their order from before the engine: sources in list order,
   then months in window order. A converted amount can have 28 digits, and the
   Decimal context then rounds each sum, so another order can change the last
   digit.
-- `_transaction_occurrence_date` expands one source over one month. No product
-  module calls it; it stays for the schedule characterization tests.
-- Points purchases and legacy reward IOF keep `CreditCard.statement_month`.
-  Each row has one date, and the method uses the calendar rule of the engine
-  (`banking.card_calendar`).
-- Card debt (`dashboard.wealth.card_debt`) expands each card purchase over its
-  statement months. It visits each of these months, also a month without an
-  amount, so the order of its rows does not change. A fixed occurrence is debt
-  from its event date, the source day in its month, also for a legacy fixed
-  row with installments. Due dates come from `CreditCard.due_date_for`.
+- Points purchases and legacy reward IOF on a card keep
+  `CreditCard.statement_month` on the statement basis; on the payment basis
+  they count in the due month of that statement. Each row has one date, and
+  the method uses the calendar rule of the engine (`banking.card_calendar`).
+- Card debt (`dashboard.wealth.card_debt`) presents `FinanceReader.card_debt`.
+  That read expands each card purchase over its statement months. It visits
+  each of these months, also a month without an amount, so the order of its
+  rows does not change. A fixed occurrence is debt from its event date, the
+  source day in its month, also for a legacy fixed row with installments. Due
+  dates come from `CreditCard.due_date_for`.
+- Home reads no stored invoice status: its open invoices come from
+  `FinanceReader.invoices`, which calculates the status as of today
+  ([invoice state](banking.md#invoice-state)).
 
 ## Accounting rules
 
@@ -110,13 +144,16 @@ Investment deposits and withdrawals move cash between banking and the portfolio
 without becoming income/expense. Yield affects investment value internally; it
 does not increase available bank balance.
 
-The dashboard keeps economic performance distinct from cash settlement. Income
-and expenses describe activity assigned to the statement month. Projected closing
-balances, available cash and the current month's through-today cash change
-come from dated account movements plus separate unpaid manual obligations for
-the forecast portion. Card purchases therefore stay in their
-statement month while actual account cash changes when the invoice is settled.
-The live account and open-invoice panels always describe today, even while
+The dashboard keeps spending distinct from cash settlement. Income and
+expenses describe activity assigned to a month on the selected basis: Home and
+the default Analytics view assign a card purchase to the month its invoice is
+due, and the statement option assigns it to its statement month. Projected
+closing balances, available cash and the current month's through-today cash
+change come from dated account movements plus separate unpaid manual
+obligations for the forecast portion. On the payment basis the outlook's net
+activity therefore follows the change of its projected balance; on the
+statement basis a card purchase counts before the account cash changes. The
+live account and open-invoice panels always describe today, even while
 another month is selected.
 
 ## Reports
@@ -132,8 +169,8 @@ The summary has three cards:
   window. Investments are not included in this available bank balance.
 - **Monthly result (inflows − outflows):** the anchor month's result, using
   `income + recorded withdrawals - expenses - investment deposits`. The card
-  identifies that month and does not add an opening balance. Card expenses retain
-  their statement-month attribution, consistent with the monthly flow chart.
+  identifies that month and does not add an opening balance. Card expenses
+  follow the selected basis, consistent with the monthly flow chart.
 - **Net change (12 months):** the final bank balance minus the opening bank
   balance for the whole displayed window. Its question-mark disclosure states
   the exact window and explains that it can include historical and projected
@@ -193,6 +230,14 @@ The full cash-flow composition identifies it as Bank costs and links to its
 owned source. Assigning categories/budgets to these costs is a separate product
 decision; do not synthesize another transaction or movement to make totals match.
 
+Since package 2.2, the recurrence breakdown and `get_expenses_by_instrument`
+take their missing exchange rates from the complete spending read, which
+includes these bank costs. Their rows and totals exclude the costs. Thus a
+bank cost in an account without a rate for its month can put that currency in
+the warning of a breakdown that does not show the cost. No amount changes.
+The account and card activity chart (`get_instrument_activity`) reads no bank
+costs, so a bank-cost currency never enters its warning.
+
 Charts must label actual versus projected values. Forecasts may include future
 recurrences and invoices. Synchronization may store future-effective
 projections, but they must not affect today's cash early; manual payment
@@ -227,11 +272,21 @@ The twelve-month evolution window contains five months before its anchor and
 six after it. Its anchor can move at most five months beyond the current month,
 so the displayed window ends eleven months from now. Analytics' six-month
 outlook can start at most six months ahead and shares that same final month.
-The ledger synchronizes through today's day twelve months ahead, which does not
-cover that last calendar month's late payments. Neither screen therefore shows
-that partial month as a complete closing-balance forecast. Forward controls stop
-at the boundary; out-of-range GET parameters return to the current window. Past
-windows remain available while their opening balance date is representable.
+The screens read stored derived rows, and page loads do not synchronize, so
+the final month also needs complete rows.
+`last_forecast_month(covered_through, today)` returns the earlier of the
+current month plus eleven months and the last month whose last day is on or
+before the recorded `horizon_end` ([horizon](transactions.md#horizon)).
+`_is_projectable` (Home and the monthly island) and `_is_offset_window_safe`
+(the report windows) apply this month. For example, on 2026-12-05 with rows
+through 2027-10-31, the final month is 2027-10 instead of 2027-11. The
+coverage limits only forward navigation: the windows of the current month and
+earlier windows stay available, also when the rows end before them. A user
+who saves a change or signs in at least once a month always has the full
+window.
+Forward controls stop at the boundary and show the **Forecast limit** marker;
+out-of-range GET parameters return to the current window. Past windows remain
+available while their opening balance date is representable.
 
 ## No-double-counting checks
 
@@ -251,7 +306,7 @@ read model, not a currently available navigation destination. See the
 [redesign roadmap](../roadmap.md).
 
 The retained view reads
-`dashboard.wealth.wealth_snapshot(user, as_of, *, conversion=None)` at
+`dashboard.wealth.wealth_snapshot(user, as_of, *, conversion=None, reader=None)` at
 month-end cutoffs, capped at today for the current
 month. The GET start-month filter covers up to ten years and has a native form
 fallback. This is a dated resource history, not an annualized return chart.
@@ -299,14 +354,14 @@ balances plus monetary cash pots, minus set-aside funds. It remains a current
 snapshot regardless of the selected performance month. Missing exchange rates
 make the displayed consolidated total explicitly incomplete.
 
-Income and expense performance retain statement-month attribution. Bank closing
-balance projections follow effective movement dates, including invoice due dates
-in automatic mode, planned manual obligations, and the actual bank cash legs
-of investments. Points-funded deposits create no
+Expense performance follows the selected basis (Home: payment basis); income
+is the same on both bases. Bank closing balance projections follow effective
+movement dates, including invoice due dates in automatic mode, planned manual
+obligations, and the actual bank cash legs of investments. Points-funded deposits create no
 bank cash outflow. Cash-pot movements are not investment-contribution metrics.
-The selected future month is bounded so the six-month outlook stays inside the
-existing twelve-month synchronization horizon; the UI disables forward navigation
-at that limit.
+The selected future month is bounded so the six-month outlook ends on or
+before the final forecast month ([Reports](#reports)); the UI disables forward
+navigation at that limit.
 
 
 ## Net-worth interface review

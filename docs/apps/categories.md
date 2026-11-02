@@ -12,6 +12,14 @@ its byte/row limits and the atomic import of validated rows. `views.py` retains
 HTTP handlers, redirects, file errors and success messages. `signals.py` owns
 signup seeding. Models, migrations and route names retain their existing paths.
 
+`hierarchy.py` reads the category tree of one owner: `category_parents`,
+`descendants` and `category_family` (a category, its descendants and its
+ancestors). The budget overlap rule of `planning.models` and
+`planning.services` uses these reads, so the plan records import no planning
+service. `Category.clean` still calls
+`planning.services.validate_budget_category_change`; package 4.1 (R5) decides
+where that check lives.
+
 ## Forms and ownership
 
 `CategoryForm` exposes `name`, optional `transaction_type`, and optional

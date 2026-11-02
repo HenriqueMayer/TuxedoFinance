@@ -25,6 +25,10 @@ seeded, and later language changes do not rename stored categories.
 Logout uses Django's native `LogoutView` and accepts POST only. Navigation
 therefore uses a CSRF-protected form rather than a GET link.
 
+The `insert_demo` command and its generator are in the [demo app](demo.md).
+Their tests stay in `accounts/tests/` (`test_demo_command.py` and
+`test_demo_profile.py`) with their earlier test identities.
+
 ## Presentation preferences
 
 `UserPreference` stores `base_currency` and `date_format` (`DMY` or `MDY`).

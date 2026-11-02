@@ -7,6 +7,7 @@ from django.utils import timezone
 from banking.models import Bank, BankAccount
 from categories.models import Category
 from transactions.models import Transaction
+from transactions.services import sync_user_ledger
 
 
 User = get_user_model()
@@ -40,4 +41,9 @@ class DashboardFixture(TestCase):
             'date': timezone.localdate(),
         }
         values.update(overrides)
-        return Transaction.objects.create(**values)
+        item = Transaction.objects.create(**values)
+        # Page loads do not synchronize (R3 step B), and TestCase never runs
+        # the on-commit synchronization, so the fixture synchronizes as a
+        # write view does.
+        sync_user_ledger(self.user)
+        return item

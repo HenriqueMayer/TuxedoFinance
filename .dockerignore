@@ -27,6 +27,10 @@
 !planning/**
 !ingestion/
 !ingestion/**
+!queries/
+!queries/**
+!demo/
+!demo/**
 !assistant/
 !assistant/**
 !templates/

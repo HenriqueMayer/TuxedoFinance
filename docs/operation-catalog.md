@@ -20,8 +20,9 @@ implements and reviews changes, not agents running inside the product.
   documentation does not provide an activation path.
 
 An operation's effect matters independently of HTTP method: a calculation POST
-need not persist anything, while some authorized workspace GETs synchronize
-derived ledger rows through the existing projection service. A scenario,
+need not persist anything, while a GET of the Plan cash workspace stores a
+private cash capture. No page load synchronizes derived ledger rows; writes,
+sign-in and `migrate` do. A scenario,
 category budget or earmark is not a bank transfer or payment.
 
 ## Identity and classification
@@ -121,11 +122,11 @@ unchanged.
 | Category budget/copy | `planning.services.save_budget`, `copy_previous_budgets`; `CategoryBudget` | Spending comparison only | Edit/delete a budget or explicitly copy the previous month; no cash posting. |
 | Goal creation/archive | `create_goal`, `set_goal_archived`; `FinancialGoal` | Optional initial allocation is atomic with goal creation; archive releases active earmarks | Goal editor/archive/restore through source validation; invalid initial allocation rolls back goal creation. |
 | Goal reserve/release | `save_allocation`, allocation views; `GoalAllocation` | Earmarked existing positive money, not a new asset/transfer | Edit/delete allocation; source availability validates the combined active reservations. |
-| Planning participation | Owned account settings and `set_position_planning` | Availability policy only; actual balances unchanged | Change policy explicitly; manual and goal reserves are not added twice. |
+| Planning participation | Owned account settings and `investments.services.set_position_planning` | Availability policy only; actual balances unchanged | Change policy explicitly; manual and goal reserves are not added twice. |
 | Local signals | `planning.services.local_signals`, decision/settings views | Heuristic evidence and user review state | Correct linked sources or acknowledge/configure the signal; no automatic financial correction. |
 | Hypothetical monthly cash plan | `sandbox.cash_flow.capture_snapshot`, `calculate_cash_flow`, `compare_snapshots`; `sandbox.cash_captures`; `planning.cash_views.workspace` | Owner-bound real-source snapshot kept in a short-lived private `CashCapture` row, frozen FX evidence, separate monthly cash and available amounts; no financial rows | Adjust assumptions; source refresh presents differences for explicit acceptance. Incomplete FX and undated monthly adjustments remain qualified. |
 | Saved cash-plan/scenario draft | Explicit save branch and `ScenarioDraft`; owned sandbox duplicate/delete/compare | Private assumptions and captured evidence only | Reopen, duplicate, compare or explicitly delete draft. Stale version conflicts refuse overwrite; source updates never silently replace the saved snapshot. |
-| Analytics/Home consultation | `dashboard.views`, `LedgerReadContext`, portfolio services | Dated read models; normal workspace GET can first reconcile derived transaction rows | Follow exact contributing-source links. Tables/filters do not mutate source data; Others aggregates have no arbitrary editor shortcut. |
+| Analytics/Home consultation | `dashboard.views`, `queries.reader.FinanceReader`, portfolio services | Dated read models; a page load reads the ledger state and never writes or synchronizes | Follow exact contributing-source links. Tables/filters do not mutate source data; Others aggregates have no arbitrary editor shortcut. |
 | Financial statement import/undo | Retained `ingestion` services behind `core.features` review gates | Prepared posting/provenance/guarded undo | Paused; normal upload/confirmation/undo routes remain blocked. Posted/undone provenance stays readable. |
 | Financial Admin inspection | `core.admin.FinancialInspectionAdmin` | Read-only protected-model inspection | Use application correction workflows. Service-backed invoice-credit Admin is the documented exception, not unrestricted generated-row editing. |
 

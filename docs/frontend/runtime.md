@@ -9,8 +9,8 @@ navigation/history, record choices, dates, live filters, payment appearance,
 category allocation, chart inspection and the homepage illustration. Native
 controls and server-rendered responses remain the source of truth.
 User-submitted mutations use CSRF-protected POSTs, and filters have
-plain GET fallbacks. Some page reads synchronize derived ledger records before
-rendering; see [request-time synchronization](../architecture.md#request-time-synchronization).
+plain GET fallbacks. Page reads never synchronize derived ledger records; see
+[request-time synchronization](../architecture.md#request-time-synchronization).
 The former assistant context endpoint, native chat and utility panel are
 removed. The runtime does not load their scripts or make model-provider requests.
 
