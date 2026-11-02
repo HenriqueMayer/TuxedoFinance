@@ -7,12 +7,22 @@ and project versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Financial time zone setting `TUXEDO_TIME_ZONE` (default `America/Sao_Paulo`). Today's date, invoice due states, payment checks, ledger synchronization, default cutoffs and initial form dates use its calendar; an unknown zone name stops startup. Compose and the environment examples pass the variable.
+- `manage.py reconcile_ledger [--user USERNAME]` synchronizes derived ledger rows after direct database edits, queryset `update()` or `bulk_create()`, which send no signals. It prints only counts, usernames and error codes, and exits with status 1 when a user failed.
+
 ### Removed
 
 - Remove the product assistant, floating chat control, conversation/export pages, OAuth connection, subscription inference and financial tools. Retain six declarative models and historical migrations for existing-data compatibility; preserve databases, vault/environment files and backups without external permission revocation. The fifteen development-agent profiles remain repository tooling.
 
 ### Changed
 
+- The financial day changes at local midnight in the financial time zone. Earlier versions used UTC, so in São Paulo the day changed at 21:00. Pages and application logs show times in the financial time zone; stored dates and timestamps are not converted. Set `TUXEDO_TIME_ZONE=UTC` to keep the old calendar.
+- Contributors: product code gets dates from `core.clock`, and a tooling guard rejects other clocks. The disposable browser-test server uses `TUXEDO_TIME_ZONE=UTC`, because the specs calculate today's date in UTC. Branch previews keep the installation's time zone.
+- Page loads synchronize the derived ledger at most once each financial day per user, recorded in the new `LedgerSyncState` table (additive migration `transactions.0005`). A saved or deleted ledger input, including an admin or shell save, makes the next page load synchronize again; write actions keep their immediate synchronization. A current ledger costs one query on a page load instead of a full reconciliation.
+- The automatic settlement movement of a card invoice is stored without a description. Pages, statement-import pages and the cash plan show its label in the active language, so a language change writes nothing and a renamed card shows its new name. The first synchronization of each user after the upgrade empties the stored description of existing automatic settlements once; amounts and dates do not change.
+- Contributors: increase `transactions.services.LEDGER_RULES_VERSION` when synchronization derives other rows from unchanged inputs; each user then synchronizes once on the next page load. The GET-write audit adds a later-day pass with its own allowlists and counts synchronizations.
 - Pin frontend tooling to the patched Node.js 22.23.4 baseline through `.nvmrc` and share it across application and Docker CI validation.
 - Reimagine the bilingual preview as an editorial product presentation with sharp HTML/SVG workspace examples, searchable fictional transactions and six financial workspaces; remove the retired assistant examples.
 - Cash plan: open results with a summary (available money at plan end, lowest known daily cash, first shortage, months needing attention); make the localized month table the primary result, shown as labelled cards on phones; replace the month selector and dashed lines with month-end bars; rename the monthly target to Monthly spending (card invoices plus spending without a card).

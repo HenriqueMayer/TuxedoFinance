@@ -9,10 +9,11 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models
 from django.db.models import Case, DecimalField, F, Sum, Value, When
 from django.db.models.functions import Coalesce
-from django.utils import timezone
 from django.utils.translation import gettext as gettext
 from django.utils.translation import gettext_lazy as _
 
+from banking import card_calendar
+from core import clock
 from core.currencies import CURRENCIES
 
 
@@ -203,18 +204,8 @@ class CreditCard(TimestampedModel):
             raise ValidationError({'account': _('The account must belong to the card owner.')})
 
     def statement_month(self, purchase_date, override=None):
-        if override not in (None, 0, 1):
-            raise ValueError('override must be None, 0, or 1.')
-        if override is None:
-            closing_day = min(
-                self.closing_day, monthrange(purchase_date.year, purchase_date.month)[1]
-            )
-            offset = 1 if purchase_date.day >= closing_day else 0
-        else:
-            offset = override
-        index = purchase_date.year * 12 + purchase_date.month - 1 + offset
-        year, month = divmod(index, 12)
-        return date(year, month + 1, 1)
+        """Return the statement month of a purchase (banking.card_calendar.statement_month)."""
+        return card_calendar.statement_month(self.closing_day, purchase_date, override)
 
     @property
     def best_purchase_day(self):
@@ -222,17 +213,8 @@ class CreditCard(TimestampedModel):
         return self.closing_day
 
     def due_date_for(self, reference_month):
-        reference_month = reference_month.replace(day=1)
-        # When the due day is before the closing day, the invoice is paid in
-        # the following calendar month. For example, a card that closes on
-        # the 24th and is due on the 1st has its August invoice due on
-        # September 1st, not August 1st.
-        if self.due_day < self.closing_day:
-            index = reference_month.year * 12 + reference_month.month
-            year, month = divmod(index, 12)
-            reference_month = date(year, month + 1, 1)
-        day = min(self.due_day, monthrange(reference_month.year, reference_month.month)[1])
-        return reference_month.replace(day=day)
+        """Return the due date of a statement month (banking.card_calendar.due_date)."""
+        return card_calendar.due_date(self.closing_day, self.due_day, reference_month)
 
 
 class CardInvoice(TimestampedModel):
@@ -280,12 +262,12 @@ class CardInvoice(TimestampedModel):
 
     @property
     def is_overdue(self):
-        return self.status != self.Status.PAID and self.due_date < timezone.localdate()
+        return self.status != self.Status.PAID and self.due_date < clock.today()
 
     @property
     def confirmed_amount(self):
         # Match settlement and cash cutoffs, regardless of the host's timezone.
-        today = timezone.localdate()
+        today = clock.today()
         return sum((payment.amount for payment in self.payments.all() if payment.date <= today), ZERO)
 
     @property
@@ -519,6 +501,27 @@ class BankMovement(TimestampedModel):
     def signed_amount(self):
         return self.amount if self.direction == self.Direction.CREDIT else -self.amount
 
+    @staticmethod
+    def invoice_label(card_name, reference_month):
+        """Return the label of an automatic invoice settlement in the active language."""
+        return gettext('%(card_name)s invoice %(reference_month)s') % {
+            'card_name': card_name, 'reference_month': reference_month.strftime('%Y-%m')}
+
+    @property
+    def label(self):
+        """Return the text that pages and exports show for this movement.
+
+        Synchronization stores the automatic settlement of an invoice without
+        a description, so its stored row does not depend on the language of
+        the synchronizing request. Its label comes from the linked invoice in
+        the active language. Load ``invoice__card`` with ``select_related``
+        to avoid two queries for each such movement. Other movements show
+        their stored description, which an explicit action wrote once.
+        """
+        if self.kind == self.Kind.INVOICE and self.invoice_id:
+            return self.invoice_label(self.invoice.card.name, self.invoice.reference_month)
+        return self.description
+
     def clean(self):
         errors = {}
         if self.account_id and self.user_id and self.account.user_id != self.user_id:
@@ -565,7 +568,7 @@ class InvoicePayment(TimestampedModel):
             errors['account'] = _('Choose an account in the invoice currency.')
         if self.invoice_id and not self.invoice.manual_settlement:
             errors['invoice'] = _('This invoice uses automatic settlement.')
-        if self.date and self.date > timezone.localdate():
+        if self.date and self.date > clock.today():
             errors['date'] = _('Confirmed payments cannot be dated in the future.')
         if self.account_id and self.account.predates_opening(self.date):
             errors['date'] = _('The payment cannot precede the account opening balance date.')

@@ -4,7 +4,7 @@
 Phase 1 of the 2.0.0 plan replaces the separate expansions of single, fixed
 and installment sources with one occurrence engine
 (docs/v2/architecture.md, R1). These tests record what each current
-expansion site returns for one synthetic owner, so that the replacement can
+expansion site returns for synthetic owners, so that the replacement can
 show identical results. The snapshot describes current behavior, including
 behavior that may be wrong. It is not a specification.
 
@@ -21,11 +21,55 @@ Determinism:
   source dates.
 - Decimal values are compared as exact strings, because saved scenario drafts
   compare amount strings. Dates are ISO strings.
+- Views are called through ``RequestFactory``, without middleware, so the
+  English translation stays active. Each view call runs in a savepoint that
+  is rolled back: some views synchronize the ledger on GET, and no view call
+  may change the fixture for a later section. The sections record context
+  values and CSV fields, not HTML.
 
 The snapshot is ``transactions/tests/data/schedule_characterization.json``:
 sorted keys, one top-level section for each expansion site and a ``meta``
-section that lists the matrix. Without the environment variable below, the
-test only reads that file.
+section that lists the matrix of the main owner. Without the environment
+variable below, the test only reads that file.
+
+Sections added by package 1.1a (paths that phase 0 did not characterize):
+
+- ``dashboard.services.legacy_reward_iof``: the branch of
+  ``_banking_expenses_for_month`` for redemptions with IOF and without the
+  generated IOF transaction, also through ``_monthly_totals``,
+  ``get_dashboard_summary`` (Home) and the cash-flow chart composition.
+- ``sandbox.cash_flow.legacy_reward_iof``: the same state in
+  ``capture_snapshot``, which adds an unsaved card transaction for each card
+  IOF, and a stored round trip through ``sandbox.cash_captures``.
+- ``transactions.views.consultation``: the billed-month filter of the
+  transaction list (rows, type counts, category choices) and the CSV export
+  (billed month, amount and category splits of each row).
+- ``banking.views.invoices.invoice_detail``: the sources and credits of each
+  stored statement from 2026-01 through 2027-03.
+- ``banking.views.workspace.BankDetailView``: the statement month and due
+  date that the bank page calculates for each card-funded IOF.
+- ``dashboard.services.instrument_breakdowns``: ``get_expenses_by_instrument``
+  and ``get_income_by_account`` (``_instrument_breakdown``), and
+  ``_categories_for_instrument`` through its two public functions.
+- ``bank_transfers``: bank transfers where expansion sites read them:
+  stored movements after synchronization, the Home summary and account
+  evolution balances, the ledger chart composition, wealth and the cash
+  capture.
+
+Limits of these sections:
+
+- The legacy IOF state and the transfers belong to two separate owners. On
+  the main owner, they would change the existing sections. The legacy owner
+  is synchronized with its IOF transactions; then a queryset delete removes
+  them, and no read synchronizes again. Its stored card invoices therefore
+  still contain the card IOF, and each account IOF keeps the debit movement
+  of the posting service. A database that never had the generated
+  transactions is not recorded.
+- The view sections record the main owner, and the bank page also the legacy
+  owner. They record one GET for each listed query. Other filters, text
+  search, the page split of the list and POST requests are not recorded.
+- Transfers are between bank accounts only. No transfer involves the main
+  owner, a card, an investment or a cash pot.
 
 To record a reviewed, intended change, run
 ``manage.py test transactions.tests.test_schedule_characterization`` inside the
@@ -35,9 +79,12 @@ skips the comparison. Review the diff of the JSON file before you keep it. When
 phase 1 removes an old helper, remove its section in the same change and keep
 the entry-point sections unchanged.
 """
+from copy import copy
+import csv
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone as dt_timezone
 from decimal import Decimal
+import io
 import json
 import os
 from pathlib import Path
@@ -45,8 +92,10 @@ import re
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
-from django.urls import resolve
+from django.db import transaction as db_transaction
+from django.test import RequestFactory, TestCase
+from django.test.signals import template_rendered
+from django.urls import resolve, reverse
 from django.utils import timezone, translation
 from django.utils.functional import Promise
 
@@ -67,20 +116,24 @@ from banking.models import (
     LoyaltyProgram,
     RewardRedemption,
 )
-from banking.services import create_reward_redemption, sync_loyalty_entry_funding
+from banking.services import create_reward_redemption, create_transfer, sync_loyalty_entry_funding
 from banking.settlements import manual_invoice_obligations, save_invoice_payment
+from banking.views.invoices import invoice_detail
+from banking.views.workspace import BankDetailView
 from categories.models import Category
 from dashboard import services as dashboard_services
 from dashboard.details import composition
 from dashboard.wealth import wealth_snapshot
 from planning import services as planning_services
 from planning.models import CategoryBudget
+from sandbox.cash_captures import load_capture, store_capture
 from sandbox.cash_flow import capture_snapshot
 from sandbox.planning import commitment_snapshot, snapshot_total
 from transactions.models import Transaction, TransactionSplit
 from transactions.projection import occurrence_window, projection_horizon, validate_occurrences
 from transactions.projection_plan import build_projection_plan
 from transactions.services import sync_user_ledger
+from transactions.views.consultation import TransactionExportView, TransactionListView
 from transactions.views.editing import financial_effect
 
 
@@ -223,17 +276,29 @@ class Matrix:
     owner: object
     labels: Labels
     late_card_id: int
+    legacy_owner: object
+    transfer_owner: object
 
 
 def build_matrix():
     """Create the synthetic sources, then synchronize as the application does.
 
     Every source passes model validation. A second owner holds a bank, an
-    account, a card, a category and two transactions, with their derived
+    account, a card, one category besides the default categories of each new
+    user, and two transactions, with their derived
     invoices and movements. A read of these rows that ignores ownership changes
     the recorded results. The second owner has no invoice credits, loyalty
-    entries, redemptions, exchange rates, budgets or invoice payments, so this
-    fixture does not detect ownership leaks in reads of those models.
+    entries, redemptions, exchange rates, budgets or invoice payments.
+
+    Two more owners hold the rows of the package 1.1a sections: the legacy IOF
+    owner (see build_legacy_iof_owner) and the transfer owner (see
+    build_transfer_owner). They add loyalty entries, redemptions, exchange
+    rates, card invoices and bank transfers of other owners. A main-owner read
+    of these models that ignores ownership can therefore change the existing
+    sections. Invoice credits, loyalty purchases, budgets and invoice payments
+    still belong only to the main owner. A main-owner read of those rows that
+    ignores ownership therefore changes no main-owner section; only the legacy
+    and transfer sections, whose owners have none of those rows, can show it.
     """
     labels = Labels()
     users = get_user_model().objects
@@ -429,12 +494,120 @@ def build_matrix():
     desk.save()
     sync_user_ledger(owner)
 
-    owners = (owner, other)
+    legacy_owner = build_legacy_iof_owner(make, labels)
+    transfer_owner = build_transfer_owner(make, source, labels)
+
+    owners = (owner, other, legacy_owner, transfer_owner)
     for invoice in CardInvoice.objects.filter(user__in=owners).order_by('pk'):
         labels.add(invoice, labels.invoice(invoice.card_id, invoice.reference_month))
-    for movement in BankMovement.objects.filter(user__in=owners).order_by('pk'):
+    # Transfer movements have no source key; build_transfer_owner labels them.
+    for movement in BankMovement.objects.filter(user__in=owners).exclude(source_key='').order_by('pk'):
         labels.add(movement, labels.key(movement.source_key))
-    return Matrix(owner=owner, labels=labels, late_card_id=late.pk)
+    return Matrix(owner=owner, labels=labels, late_card_id=late.pk, legacy_owner=legacy_owner,
+                  transfer_owner=transfer_owner)
+
+
+def build_legacy_iof_owner(make, labels):
+    """Return an owner whose redemptions have IOF and no generated IOF transaction.
+
+    The posting service saves the redemptions with their IOF transactions, and
+    the ledger is synchronized. Then a queryset delete removes the generated
+    transactions (with their link to the redemption), without another
+    synchronization. A direct ORM import has this state until the next
+    synchronization backfills the transactions. Only the legacy branches of the
+    read functions see the IOF. The stored card invoices and their movements
+    keep the IOF amounts of the earlier synchronization, and each account IOF
+    keeps the debit movement that the posting service creates.
+
+    Card IOFs are dated before and after the closing day of the card. Some
+    redemptions are on cutoff days of the recorded reads: today and the month
+    end 2026-10-31. These rows show the statement month of each card IOF and
+    whether a read through a cutoff includes an IOF on that day.
+    """
+    owner = get_user_model().objects.create_user('schedule-legacy-iof')
+    bank = make(Bank, 'legacy.bank', user=owner, name='Legacy Bank')
+    account = make(BankAccount, 'legacy.account', user=owner, bank=bank, name='Legacy Main', currency='BRL',
+                   opening_balance=D('1000.00'), opening_date=date(2025, 12, 1))
+    dollar = make(BankAccount, 'legacy.dollar', user=owner, bank=bank, name='Legacy Dollar', currency='USD',
+                  opening_balance=D('200.00'), opening_date=date(2025, 12, 1))
+    # Due day before closing day, as card_late_due, but closing on the 25th.
+    card = make(CreditCard, 'legacy.card', user=owner, account=account, name='Legacy Card', closing_day=25,
+                due_day=5)
+    # Two rates in the current month show which rate date the legacy branch uses.
+    for day, rate in ((date(2026, 1, 1), '5.00'), (date(2026, 11, 1), '5.30'), (date(2026, 11, 20), '5.60')):
+        make(ExchangeRate, f'legacy.usd_brl_{day.isoformat()}', user=owner, from_currency='USD', to_currency='BRL',
+             rate=D(rate), effective_date=day)
+    program = make(LoyaltyProgram, 'legacy.program', user=owner, name='Legacy Miles')
+    make(LoyaltyEntry, 'legacy.points_seed', user=owner, program=program, direction='CREDIT', amount=D('10000'),
+         date=date(2026, 1, 5), kind='ADJUSTMENT')
+
+    def redeem(label, amount, target_amount, when, iof_amount, **instrument):
+        redemption = create_reward_redemption(
+            user=owner, program=program, points=D(amount), target_account=account,
+            target_amount=D(target_amount), date=when, iof_amount=D(iof_amount), **instrument,
+        )
+        labels.add(redemption, label)
+        labels.add(redemption.loyalty_entry, f'{label}.entry')
+
+    # On or after the closing day: both card IOF amounts belong to the next statement.
+    redeem('legacy.redemption_card_after_closing', '1000', '50.00', date(2026, 10, 27), '4.20',
+           iof_credit_card=card)
+    redeem('legacy.redemption_card_future', '500', '25.00', date(2026, 11, 26), '2.10', iof_credit_card=card)
+    # Before the closing day: the card IOF belongs to the current statement.
+    # Its date is also the cutoff of the reads through today.
+    redeem('legacy.redemption_card_today', '700', '35.00', TODAY, '3.30', iof_credit_card=card)
+    # On the cutoff of the 2026-10 reads and of a cash capture. A month end is
+    # never before the closing day, so the card IOF belongs to the next
+    # statement. The account IOF belongs to 2026-10.
+    redeem('legacy.redemption_card_month_end', '300', '15.00', date(2026, 10, 31), '1.20', iof_credit_card=card)
+    redeem('legacy.redemption_account_month_end', '200', '10.00', date(2026, 10, 31), '0.70', iof_account=account)
+    redeem('legacy.redemption_account', '800', '40.00', date(2026, 11, 4), '1.50', iof_account=account)
+    # In the current month, a realized USD IOF uses today's rate; a later one
+    # uses the month-end rate and is outside the totals through today.
+    redeem('legacy.redemption_dollar', '600', '30.00', date(2026, 11, 6), '0.80', iof_account=dollar)
+    redeem('legacy.redemption_dollar_future', '400', '20.00', date(2026, 11, 22), '0.50', iof_account=dollar)
+    sync_user_ledger(owner)
+    Transaction.objects.filter(user=owner, reward_redemption__isnull=False).delete()
+    return owner
+
+
+def build_transfer_owner(make, source, labels):
+    """Return an owner with bank transfers in one currency and between currencies.
+
+    The transfers use the posting service, which saves each transfer with a
+    debit and a credit movement. Two transfers are in BRL and two are between
+    BRL and USD; in each pair, one is before the fixed clock day and one is
+    after it. One fixed income source adds scheduled movements to the same
+    checking account.
+    """
+    owner = get_user_model().objects.create_user('schedule-transfers')
+    bank = make(Bank, 'transfers.bank', user=owner, name='Transfer Bank')
+    checking = make(BankAccount, 'transfers.checking', user=owner, bank=bank, name='Checking', currency='BRL',
+                    opening_balance=D('2000.00'), opening_date=date(2025, 12, 1))
+    savings = make(BankAccount, 'transfers.savings', user=owner, bank=bank, name='Savings', currency='BRL',
+                   opening_balance=D('0.00'), opening_date=date(2025, 12, 1))
+    dollar = make(BankAccount, 'transfers.dollar', user=owner, bank=bank, name='Travel Dollar', currency='USD',
+                  opening_balance=D('100.00'), opening_date=date(2025, 12, 1))
+    for day, rate in ((date(2026, 1, 1), '5.10'), (date(2026, 11, 1), '5.40'), (date(2026, 12, 1), '5.60')):
+        make(ExchangeRate, f'transfers.usd_brl_{day.isoformat()}', user=owner, from_currency='USD',
+             to_currency='BRL', rate=D(rate), effective_date=day)
+    salary = make(Category, 'transfers.category_salary', user=owner, name='Salary', transaction_type='INCOME')
+    source('transfers.salary', 'Salary', '1000.00', INCOME, salary, date(2026, 9, 5), account=checking,
+           is_fixed=True, user=owner)
+
+    def transfer(label, origin, destination, sent, received, when):
+        item = create_transfer(user=owner, source_account=origin, destination_account=destination,
+                               source_amount=D(sent), destination_amount=D(received), date=when)
+        labels.add(item, label)
+        for movement in item.movements.all():
+            labels.add(movement, f'{label}.{"out" if movement.direction == BankMovement.Direction.DEBIT else "in"}')
+
+    transfer('transfers.brl_past', checking, savings, '300.00', '300.00', date(2026, 10, 20))
+    transfer('transfers.fx_past', checking, dollar, '540.00', '100.00', date(2026, 11, 5))
+    transfer('transfers.brl_future', savings, checking, '150.00', '150.00', date(2026, 12, 15))
+    transfer('transfers.fx_future', dollar, checking, '20.00', '115.00', date(2027, 1, 10))
+    sync_user_ledger(owner)
+    return owner
 
 
 def plain(value):
@@ -507,6 +680,44 @@ def _short(value):
     return text if len(text) <= 160 else text[:157] + '...'
 
 
+def _rolled_back(read):
+    """Return ``read()`` and discard every database write that it made."""
+    with db_transaction.atomic():
+        result = read()
+        db_transaction.set_rollback(True)
+    return result
+
+
+def _get(view, owner, path, extract, query=None, **kwargs):
+    """Return ``extract(response, contexts)`` for one GET request of ``owner``.
+
+    ``contexts`` lists the name and a copy of the context of each template
+    that the view renders. A class-based view returns an unrendered
+    TemplateResponse, so its ``context_data`` is read instead. ``extract``
+    runs before the rollback, so lazy querysets read the same state as the
+    view.
+    """
+    request = RequestFactory().get(path, query or {})
+    request.user = owner
+    contexts = []
+
+    def collect(sender, template, context, **extra):
+        contexts.append((template.name, copy(context)))
+
+    template_rendered.connect(collect)
+    try:
+        return _rolled_back(lambda: extract(view(request, **kwargs), contexts))
+    finally:
+        template_rendered.disconnect(collect)
+
+
+def _template_context(contexts, name):
+    for template_name, context in contexts:
+        if template_name == name:
+            return context
+    raise AssertionError(f'The view did not render {name}.')
+
+
 class Characterization:
     """Call each expansion site through its current entry point and serialize the result."""
 
@@ -514,6 +725,8 @@ class Characterization:
         self.owner = matrix.owner
         self.labels = matrix.labels
         self.late_card_id = matrix.late_card_id
+        self.legacy_owner = matrix.legacy_owner
+        self.transfer_owner = matrix.transfer_owner
         self.horizon = projection_horizon(TODAY)
 
     def sections(self):
@@ -534,6 +747,13 @@ class Characterization:
             'banking.credits': self.credits(),
             'banking.credit_reporting.invoice_credit_occurrences': self.credit_occurrences(),
             'banking.settlements.manual_invoice_obligations': self.manual_obligations(),
+            'dashboard.services.legacy_reward_iof': self.legacy_iof_dashboard(),
+            'sandbox.cash_flow.legacy_reward_iof': self.legacy_iof_capture(),
+            'transactions.views.consultation': self.consultation(),
+            'banking.views.invoices.invoice_detail': self.invoice_details(),
+            'banking.views.workspace.BankDetailView': self.bank_details(),
+            'dashboard.services.instrument_breakdowns': self.instrument_breakdowns(),
+            'bank_transfers': self.transfers(),
         }
 
     def transactions(self):
@@ -792,6 +1012,12 @@ class Characterization:
                 owner, window=[(month.year, month.month) for month in REPORT_MONTHS])),
         }
 
+    def summaries(self, owner):
+        return {
+            _month_key(month): self.summary(dashboard_services.get_dashboard_summary(owner, month.year, month.month))
+            for month in SUMMARY_MONTHS
+        }
+
     def summary(self, result):
         flows = ('full_month', 'through_cutoff', 'remaining')
         return {
@@ -891,30 +1117,30 @@ class Characterization:
                                                       'period': '2026-11', 'instrument': f'cc:{self.late_card_id}'},
             'instruments_income_2026-11': {'scope': 'instruments', 'series': 'income', 'period': '2026-11'},
         }
-        result = {}
-        for name, query in queries.items():
-            values = composition(self.owner, query)
-            result[name] = {
-                'currency': values['currency'],
-                'missing': values['missing'],
-                'rows': {
-                    row['label']: {
-                        'cents': row['cents'],
-                        'sources': sorted(
-                            ({'cents': item['cents'], 'label': item['label'], 'url': self.labels.url(item['url'])}
-                             for item in row['sources']),
-                            key=lambda item: (item['label'], item['url']),
-                        ),
-                    }
-                    for row in values['rows']
-                },
-            }
-        return result
+        return {name: self.composition_result(composition(self.owner, query)) for name, query in queries.items()}
 
-    def wealth(self):
+    def composition_result(self, values):
+        return {
+            'currency': values['currency'],
+            'missing': values['missing'],
+            'rows': {
+                row['label']: {
+                    'cents': row['cents'],
+                    'sources': sorted(
+                        ({'cents': item['cents'], 'label': item['label'], 'url': self.labels.url(item['url'])}
+                         for item in row['sources']),
+                        key=lambda item: (item['label'], item['url']),
+                    ),
+                }
+                for row in values['rows']
+            },
+        }
+
+    def wealth(self, owner=None):
+        owner = self.owner if owner is None else owner
         result = {}
         for as_of in WEALTH_DATES:
-            snapshot = wealth_snapshot(self.owner, as_of)
+            snapshot = wealth_snapshot(owner, as_of)
             result[as_of.isoformat()] = {
                 **{field: snapshot[field] for field in (
                     'assets_total', 'bank_total', 'card_credits', 'complete', 'currency', 'debt_total',
@@ -1078,6 +1304,287 @@ class Characterization:
             for as_of in OBLIGATION_DATES
         }
 
+    def require_legacy_iof_state(self):
+        redemptions = RewardRedemption.objects.filter(user=self.legacy_owner, iof_amount__gt=0)
+        if not redemptions.exists() or redemptions.filter(iof_transaction__isnull=False).exists():
+            raise AssertionError('A legacy IOF redemption has an IOF transaction: a read synchronized the owner.')
+
+    def legacy_iof_fixture(self):
+        owner, labels = self.legacy_owner, self.labels
+        return {
+            'cards': {
+                labels.of(card): {'account': labels(BankAccount, card.account_id), 'closing_day': card.closing_day,
+                                  'due_day': card.due_day}
+                for card in CreditCard.objects.filter(user=owner)
+            },
+            'reward_redemptions': {
+                labels.of(item): {'date': item.date, 'iof_amount': item.iof_amount,
+                                  'iof_instrument': labels(CreditCard, item.iof_credit_card_id)
+                                  or labels(BankAccount, item.iof_account_id),
+                                  'target_amount': item.target_amount}
+                for item in RewardRedemption.objects.filter(user=owner)
+            },
+            # Rows of the synchronization before the IOF transactions were removed.
+            'stored_invoices': {
+                labels.of(invoice): {'amount': invoice.amount, 'due_date': invoice.due_date, 'status': invoice.status}
+                for invoice in CardInvoice.objects.filter(user=owner)
+            },
+        }
+
+    def legacy_iof_dashboard(self):
+        # The legacy owner has no transaction and no points purchase, so every
+        # expense below comes from the legacy branch of _banking_expenses_for_month.
+        owner = self.legacy_owner
+        self.require_legacy_iof_state()
+        sources = dashboard_services._transactions(owner)
+        months = {}
+        for month in MONTHS:
+            cutoff = min(_month_end(month), TODAY) if month <= TODAY else None
+            row = {}
+            for name, limit in (('full_month', None), ('through_cutoff', cutoff)):
+                if name == 'through_cutoff' and cutoff is None:
+                    row[name] = None
+                    continue
+                found = []
+                total, missing = dashboard_services._banking_expenses_for_month(
+                    owner, month.year, month.month, cutoff=limit, sources=found)
+                row[name] = {
+                    'banking_expenses_for_month': {
+                        'missing_currencies': missing, 'total': total,
+                        'sources': {self.labels.of(item): value for item, value in found},
+                    },
+                    'monthly_totals': dashboard_services._monthly_totals(
+                        owner, sources, month.year, month.month, cutoff=limit),
+                }
+            months[_month_key(month)] = row
+        queries = {
+            'cashflow_expenses_2026-10_2026-12': {'scope': 'cashflow', 'series': 'expenses',
+                                                  'periods': ['2026-10', '2026-11', '2026-12']},
+            'cashflow_expenses_2026-11_through_today': {'scope': 'cashflow', 'series': 'expenses',
+                                                        'period': '2026-11', 'cutoff': TODAY.isoformat()},
+        }
+        return {
+            'fixture': self.legacy_iof_fixture(),
+            'months': months,
+            'get_dashboard_summary': self.summaries(owner),
+            'dashboard.details.composition': {
+                name: self.composition_result(composition(owner, query)) for name, query in queries.items()
+            },
+        }
+
+    def legacy_iof_capture(self):
+        owner = self.legacy_owner
+        self.require_legacy_iof_state()
+        current = capture_snapshot(owner, TODAY, months=6)
+        # The Plan stores each capture and reads it back through a signed reference.
+        stored = _rolled_back(lambda: load_capture(store_capture(owner, current), owner))
+        return {
+            'cutoff_2026-11-10_months_6': self.capture(current),
+            'cutoff_2026-10-31_months_2': self.capture(capture_snapshot(owner, date(2026, 10, 31), months=2)),
+            'sandbox.cash_captures.load_capture_equals_capture': stored == current,
+        }
+
+    def consultation(self):
+        owner = self.owner
+        # CSV rows have no key. In this matrix, the date and the displayed
+        # title identify each source.
+        identities = {}
+        for item in Transaction.objects.filter(user=owner):
+            identity = (item.date.isoformat(), str(item.display_title))
+            if identity in identities:
+                raise AssertionError(f'Two sources have the same export identity: {identity}')
+            identities[identity] = self.labels.of(item)
+        categories = dict(Category.objects.filter(user=owner).values_list('name', 'pk'))
+        queries = {_month_key(month): {'month': _month_key(month)} for month in MONTHS}
+        # The billed-month list applies these filters in Python, on the expanded rows.
+        queries.update({
+            '2026-03 category=Health': {'month': '2026-03', 'category': str(categories['Health'])},
+            '2026-11 recurrence=fixed category=Software': {'month': '2026-11', 'recurrence': 'fixed',
+                                                           'category': str(categories['Software'])},
+            '2026-11 type=EXPENSE recurrence=installment': {'month': '2026-11', 'type': 'EXPENSE',
+                                                            'recurrence': 'installment'},
+            '2026-11 type=INCOME': {'month': '2026-11', 'type': 'INCOME'},
+        })
+        listing = {
+            name: _get(TransactionListView.as_view(), owner, reverse('transactions:list'), self.transaction_rows, query)
+            for name, query in queries.items()
+        }
+
+        def export(response, contexts):
+            return self.export_rows(response, identities)
+
+        exports = {'all_months': _get(TransactionExportView.as_view(), owner, reverse('transactions:export'), export)}
+        for month in MONTHS:
+            exports[_month_key(month)] = _get(TransactionExportView.as_view(), owner, reverse('transactions:export'),
+                                              export, {'month': _month_key(month)})
+        return {'list': listing, 'export': exports}
+
+    def transaction_rows(self, response, contexts):
+        context = response.context_data
+        return {
+            'category_choices': [item.name for item in context['category_choices']],
+            'rows': [self.labels.of(item) for item in context['paginator'].object_list],
+            'type_counts': {card['value'] or 'ALL': card['count'] for card in context['type_cards']},
+        }
+
+    def export_rows(self, response, identities):
+        rows = {}
+        for row in csv.DictReader(io.StringIO(response.content.decode('utf-8-sig'))):
+            label = identities.get((row['transaction_date'], row['title']))
+            if label is None or label in rows:
+                raise AssertionError(f'Unknown or repeated export row: {row["transaction_date"]} {row["title"]}')
+            splits = json.loads(row['category_splits']) if row['category_splits'] else []
+            rows[label] = {
+                'amount': row['amount'], 'billed_month': row['billed_month'],
+                'category_splits': [[split['category'], split['amount']] for split in splits],
+            }
+        return rows
+
+    def invoice_details(self):
+        # After 2027-03, the statements contain only fixed sources that repeat.
+        # The month window of the other sections limits the number of requests.
+        result = {}
+        invoices = CardInvoice.objects.filter(
+            user=self.owner, reference_month__gte=MONTHS[0], reference_month__lte=MONTHS[-1],
+        ).order_by('pk')
+        for invoice in invoices:
+            result[self.labels.of(invoice)] = _get(
+                invoice_detail, self.owner, reverse('banking:invoice_detail', args=[invoice.pk]),
+                self.invoice_sources, pk=invoice.pk,
+            )
+        return result
+
+    def invoice_sources(self, response, contexts):
+        context = _template_context(contexts, 'banking/invoice_detail.html')
+        return {
+            'credits': [self.labels.of(item) for item in context['credits']],
+            'sources': [[self.labels.of(item), amount] for item, amount in context['sources']],
+        }
+
+    def bank_details(self):
+        # The bank page synchronizes the ledger first. For the legacy owner,
+        # that backfills the IOF transactions; _get rolls the backfill back.
+        result = {}
+        for owner in (self.owner, self.legacy_owner):
+            for bank in Bank.objects.filter(user=owner).order_by('pk'):
+                result[self.labels.of(bank)] = _get(
+                    BankDetailView.as_view(), owner, reverse('banking:detail', args=[bank.pk]),
+                    self.redemption_dates, pk=bank.pk,
+                )
+        return result
+
+    def redemption_dates(self, response, contexts):
+        # The view sets both attributes only for an IOF on a credit card.
+        return [
+            {'iof_due_date': getattr(item, 'iof_due_date', None),
+             'iof_reference_month': getattr(item, 'iof_reference_month', None),
+             'redemption': self.labels.of(item)}
+            for item in response.context_data['redemptions']
+        ]
+
+    def instrument_breakdowns(self):
+        owner = self.owner
+        accounts = [f'account:{pk}' for pk in BankAccount.objects.filter(user=owner).order_by('pk')
+                    .values_list('pk', flat=True)]
+        instruments = accounts + [
+            f'{prefix}:{pk}'
+            for prefix, model in (('dc', DebitCard), ('cc', CreditCard))
+            for pk in model.objects.filter(user=owner).order_by('pk').values_list('pk', flat=True)
+        ]
+        periods = [(month.year, month.month) for month in REPORT_MONTHS]
+
+        def breakdown(result):
+            return {
+                'instruments': [{'key': self.labels.key(row['key']), 'share': row['share'], 'total': row['total']}
+                                for row in result['instruments']],
+                'missing_currencies': result['missing_currencies'],
+                'shown': result['shown'],
+                'total': result['total'],
+                'used': result['used'],
+            }
+
+        def reports(read):
+            # Without a month, the functions read months back from today.
+            return {
+                **{f'{year}-{month:02d}': breakdown(read(owner, year, month)) for year, month in periods},
+                'trailing_3_months': breakdown(read(owner, months=3)),
+            }
+
+        def categories(read, keys):
+            return {
+                self.labels.key(key): {
+                    f'{year}-{month:02d}': self.category_rows(read(owner, key, year, month)) for year, month in periods
+                }
+                for key in keys
+            }
+
+        return {
+            'get_expenses_by_instrument': reports(dashboard_services.get_expenses_by_instrument),
+            'get_income_by_account': reports(dashboard_services.get_income_by_account),
+            'get_expenses_by_category_for_instrument': categories(
+                dashboard_services.get_expenses_by_category_for_instrument, instruments),
+            'get_income_by_category_for_account': categories(
+                dashboard_services.get_income_by_category_for_account, accounts),
+        }
+
+    def transfers(self):
+        owner, labels = self.transfer_owner, self.labels
+        fixture = {
+            'accounts': {
+                labels.of(item): {'currency': item.currency, 'opening_balance': item.opening_balance,
+                                  'opening_date': item.opening_date}
+                for item in BankAccount.objects.filter(user=owner)
+            },
+            'transactions': {
+                labels.of(item): {'amount': item.amount, 'date': item.date, 'instrument': labels.of(item.bank_account),
+                                  'is_fixed': item.is_fixed, 'type': item.transaction_type}
+                for item in Transaction.objects.filter(user=owner).select_related('bank_account')
+            },
+            'transfers': {
+                labels.of(item): {
+                    'date': item.date, 'destination': labels(BankAccount, item.destination_account_id),
+                    'destination_amount': item.destination_amount, 'fx_effective_date': item.fx_effective_date,
+                    'fx_rate': item.fx_rate, 'fx_snapshot_status': item.fx_snapshot_status,
+                    'fx_source_currency': item.fx_source_currency, 'fx_target_currency': item.fx_target_currency,
+                    'source': labels(BankAccount, item.source_account_id), 'source_amount': item.source_amount,
+                }
+                for item in BankTransfer.objects.filter(user=owner)
+            },
+        }
+        # Synchronization reconciles only transaction and invoice movements;
+        # the transfer movements must stay as the posting service saved them.
+        movements = {
+            labels.of(item): {
+                'account': labels(BankAccount, item.account_id), 'amount': item.amount, 'direction': item.direction,
+                'effective_date': item.effective_date, 'kind': item.kind,
+                'transfer': labels(BankTransfer, item.transfer_id),
+            }
+            for item in BankMovement.objects.filter(user=owner)
+        }
+        checking = BankAccount.objects.get(user=owner, name='Checking')
+        ledger_queries = {
+            'ledger_2026-10': {'scope': 'ledger', 'series': 'balance', 'period': '2026-10'},
+            'ledger_2026-12': {'scope': 'ledger', 'series': 'balance', 'period': '2026-12'},
+        }
+        return {
+            'fixture': fixture,
+            'transactions.services.sync_user_ledger': movements,
+            'dashboard.services.get_dashboard_summary': self.summaries(owner),
+            'dashboard.services.get_account_evolution': self.evolution(dashboard_services.get_account_evolution(owner)),
+            'dashboard.details.composition': {
+                name: self.composition_result(composition(owner, query)) for name, query in ledger_queries.items()
+            },
+            'dashboard.wealth.wealth_snapshot': self.wealth(owner),
+            'sandbox.cash_flow.capture_snapshot': {
+                'cutoff_2026-09-30_months_2': self.capture(capture_snapshot(owner, date(2026, 9, 30), months=2)),
+                'cutoff_2026-11-10_months_6': self.capture(capture_snapshot(owner, TODAY, months=6)),
+                # With one selected account, the legs on the other accounts are
+                # outside the plan and the remaining legs are not internal.
+                'cutoff_2026-11-10_months_6_checking_only': self.capture(
+                    capture_snapshot(owner, TODAY, months=6, account_ids=[checking.pk])),
+            },
+        }
+
 
 class ScheduleCharacterizationTests(TestCase):
     @classmethod
@@ -1122,9 +1629,43 @@ class ScheduleCharacterizationTests(TestCase):
         self.assertTrue(redemptions.filter(iof_credit_card__isnull=False).exists(), 'card IOF')
         self.assertTrue(redemptions.filter(iof_account__isnull=False).exists(), 'account IOF')
         self.assertTrue(InvoicePayment.objects.filter(user=owner).exists(), 'manual settlement payment')
+        # Package 1.1a cases. The main owner has no legacy IOF and no transfer,
+        # so these cases appear only in their own sections.
+        self.assertFalse(RewardRedemption.objects.filter(
+            user=owner, iof_amount__gt=0, iof_transaction__isnull=True).exists())
+        self.assertFalse(BankTransfer.objects.filter(user=owner).exists())
+        legacy = self.matrix.legacy_owner
+        redemptions = RewardRedemption.objects.filter(user=legacy, iof_amount__gt=0, iof_transaction__isnull=True)
+        self.assertTrue(redemptions.filter(iof_credit_card__isnull=False).exists(), 'legacy card IOF')
+        self.assertTrue(redemptions.filter(iof_account__isnull=False).exists(), 'legacy account IOF')
+        self.assertTrue(redemptions.filter(date__gt=TODAY).exists(), 'future legacy IOF')
+        card_iofs = redemptions.filter(iof_credit_card__isnull=False).select_related('iof_credit_card')
+        self.assertTrue(any(item.date.day < item.iof_credit_card.closing_day for item in card_iofs),
+                        'legacy card IOF before the closing day')
+        # The legacy reads cut off at today and at each earlier month end.
+        self.assertTrue(redemptions.filter(iof_credit_card__isnull=False, date=TODAY).exists(),
+                        'legacy card IOF on the cutoff of today')
+        month_ends = [item for item in redemptions if item.date == _month_end(item.date) and item.date < TODAY]
+        self.assertTrue(any(item.iof_credit_card_id for item in month_ends), 'legacy card IOF on a month-end cutoff')
+        self.assertTrue(any(item.iof_account_id for item in month_ends), 'legacy account IOF on a month-end cutoff')
+        self.assertEqual(redemptions.count(), RewardRedemption.objects.filter(user=legacy).count())
+        self.assertFalse(Transaction.objects.filter(user=legacy).exists(), 'no generated IOF transaction')
+        self.assertTrue(CardInvoice.objects.filter(user=legacy).exists(), 'invoices of the earlier synchronization')
+        self.assertGreater(len(set(BankAccount.objects.filter(user=legacy).values_list('currency', flat=True))), 1)
+        transfers = BankTransfer.objects.filter(user=self.matrix.transfer_owner)
+        same_currency = transfers.filter(fx_rate__isnull=True)
+        between_currencies = transfers.filter(fx_rate__isnull=False)
+        for name, group in (('same currency', same_currency), ('between currencies', between_currencies)):
+            self.assertTrue(group.filter(date__lte=TODAY).exists(), f'past transfer, {name}')
+            self.assertTrue(group.filter(date__gt=TODAY).exists(), f'future transfer, {name}')
+        self.assertEqual(BankMovement.objects.filter(transfer__in=transfers).count(), 2 * transfers.count())
 
     def test_expansion_sites_match_snapshot(self):
-        text = canonical_json(plain(Characterization(self.matrix).sections()))
+        characterization = Characterization(self.matrix)
+        text = canonical_json(plain(characterization.sections()))
+        # A view call that synchronized the legacy owner would change the
+        # input of a later legacy read; the view sections roll their writes back.
+        characterization.require_legacy_iof_state()
         if os.environ.get(UPDATE_VARIABLE) == '1':
             SNAPSHOT_PATH.parent.mkdir(exist_ok=True)
             SNAPSHOT_PATH.write_text(text, encoding='utf-8')

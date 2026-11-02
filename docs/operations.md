@@ -19,6 +19,7 @@ file. Process environment variables always take priority.
 | `ALLOW_SIGNUPS` | Permit new public accounts; existing login remains available | `True` |
 | `TUXEDO_DATA_DIR` | Directory containing `db.sqlite3`; create the directory before use | Project root |
 | `TUXEDO_ENV_FILE` | Environment file path, selected through the process environment | Project-root `.env` |
+| `TUXEDO_TIME_ZONE` | IANA time zone name of the [financial calendar](#financial-calendar); an unknown name stops startup | `America/Sao_Paulo` |
 | `LOG_LEVEL` | Application log level | `INFO` |
 
 `DEBUG` and `HTTPS` are enabled only by the exact value `True`.
@@ -110,20 +111,57 @@ preservation on failure. There is no automatic collection while the process is o
 
 ## Financial calendar
 
-Financial rules obtain today's date through Django's `timezone.localdate()`.
-The current application sets `TIME_ZONE = 'UTC'` and does not activate a
-per-user timezone. Invoice due-state checks, confirmed-payment validation,
-current payment totals, ledger synchronization and default cash/report cutoffs
-therefore share that calendar, independently of the operating system's date
-or the browser's timezone.
+All financial rules use one time zone, the financial time zone.
+`TUXEDO_TIME_ZONE` sets it with an IANA time zone name, for example
+`America/Sao_Paulo` or `UTC`. The default is `America/Sao_Paulo`. The value
+comes from the process environment or else from the selected environment file,
+as for the other settings. An unknown name stops startup with an
+`ImproperlyConfigured` error that names the variable. Django uses this zone as
+`TIME_ZONE`.
 
-Explicit `as_of` and `through_date` arguments remain authoritative for
-historical or projected reads. Stored operation/payment dates are calendar
-dates; this rule does not convert or rewrite them. Aware timestamps retain
-their existing behavior. Demo confirmation guards use the same current day,
-so a future demo reference cannot fabricate an already confirmed payment.
-Changing the application's financial timezone is a separate product decision;
-changing the host timezone alone must not change these financial rules.
+Product code gets today's date from `core.clock.today()` and the date of an
+aware timestamp from `core.clock.local_date()`. Both use the financial time
+zone. The time zone of the host, of the browser or of a zone that code
+activates does not change the result, and the application does not activate a
+per-user time zone. Invoice due states, the future-date check of confirmed
+payments, current payment totals, ledger synchronization, default cash and
+report cutoffs, initial form dates and demo data use this date. The
+[clock guard](../tests/tooling/test_financial_clock.py) fails when another
+product module calls `timezone.localdate`, `date.today`, `datetime.now`,
+`datetime.today` or `datetime.utcnow`, or takes `.date()` directly from
+`timezone.now()` or `timezone.localtime()`. It reads call expressions only: a
+date taken later from a stored `timezone.now()` value, or a template `{% now %}`
+tag, is outside its scope and needs review.
+
+The financial day starts at midnight in the financial time zone. For example,
+at 21:30 on 2026-10-18 in São Paulo (00:30 UTC on 2026-10-19), an invoice due
+on 2026-10-18 is not overdue. It becomes overdue at 00:00 local time.
+
+Timestamps stay stored in UTC. Pages show them in the financial time zone, and
+date lookups on timestamps, such as the creation date of a goal allocation,
+use the same zone. Django also sets the time zone of the application process
+to it, so application log timestamps use that zone. Stored operation and
+payment dates are calendar dates; a change of the time zone does not convert or
+rewrite them. Explicit `as_of` and `through_date` arguments remain
+authoritative for historical or projected reads. The `paid_at` timestamp of a
+manually settled invoice stays at midnight UTC of its last payment date, as in
+earlier versions. Demo confirmation guards use the same current day, so a
+future demo reference cannot fabricate an already confirmed payment.
+
+### Upgrade from the UTC calendar
+
+Earlier versions always used UTC. In São Paulo (UTC−3), the financial day
+therefore changed at 21:00 local time. With the new default, it changes at
+local midnight. From 21:00 to 24:00 local time, today's date is now the local
+date, one day before the UTC date. Due states, confirmed-payment totals and
+default cutoffs change three hours later than before, and log timestamps show
+local time instead of UTC. Pages show stored timestamps in local time, and date
+lookups on timestamps use the local date: for example, an import batch created
+at 22:30 local time (01:30 UTC on the next day) now shows the local date, one
+day earlier than before. The upgrade does not convert stored dates or
+timestamps. Derived ledger rows, such as invoice states, follow the new calendar
+at the next synchronization. To keep the old calendar, set
+`TUXEDO_TIME_ZONE=UTC`.
 
 ## Review opening-date conflicts
 
@@ -145,6 +183,56 @@ This prints identifiers and dates without posting, synchronizing or changing
 records. Keep the output private. Review the source and its actual baseline
 before deliberately editing either; do not mass-redate sources or invent a date
 for unknown legacy openings.
+
+## Repair derived ledger rows
+
+Page loads synchronize the derived ledger rows of a user (movements and card
+invoices) at most once each financial day
+([synchronization state](apps/transactions.md#synchronization-state)). A
+change through the application makes the next page load synchronize again. A
+change that sends no Django signal does not: a direct database edit, for
+example in the `sqlite3` shell, a queryset `update()` or `bulk_create()` in the
+Django shell, or a data migration. Before such a change, make a
+[backup](#sqlite-backup). After it, run this command from the repository root
+with the same environment as the application:
+
+```bash
+uv run python manage.py reconcile_ledger
+uv run python manage.py reconcile_ledger --user YOUR_USERNAME
+```
+
+The command synchronizes the selected users as of today and records their
+state. Without `--user`, it selects all users; repeat `--user` to select more
+than one user. An unknown username stops the command before any change. For a
+Docker installation, run the same `manage.py` command in the `web` container,
+as the [routine commands](docker.md#routine-commands) do.
+
+The output contains only counts and, for each failed user, the username and an
+error code, for example `projection_limit` for a recurring source that exceeds
+the occurrence limit. It never shows amounts or titles. The synchronization of
+each user is atomic, so a failure leaves the rows of that user as they were.
+The command continues with the next user and exits with status 1 when a user
+failed. Correct the reported source in the application, then run the command
+again.
+
+### Upgrade to daily ledger synchronization
+
+The upgrade adds the empty `LedgerSyncState` table
+(`transactions.0005_ledgersyncstate`). Thus the first financial page load of
+each user after the upgrade synchronizes once and records the state. In that
+synchronization, the automatic settlement movement of each card invoice loses
+its stored description, for example "Daily card invoice 2026-10" or "Fatura de
+Daily card de 2026-10". This is one write for each such movement, once. Pages
+show the same label, now calculated in the active language
+([movement labels](apps/banking.md#movement-labels)). Amounts, dates and
+identifiers do not change. To make these writes before the first page load,
+run `reconcile_ledger` after `migrate`.
+
+A later release that changes how synchronization derives rows increases
+`LEDGER_RULES_VERSION` ([rules version](apps/transactions.md#synchronization-state)).
+The next page load of each user then synchronizes once, also on the day of the
+upgrade. No operator step is necessary; `reconcile_ledger` after `migrate`
+makes these writes earlier.
 
 ## Updating dependencies
 

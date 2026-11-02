@@ -21,7 +21,7 @@ from dashboard.services import (_expenses_by_category, _transactions, get_accoun
 from dashboard.tests.fixtures import DashboardFixture
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from transactions.models import Transaction, TransactionSplit
-from transactions.services import sync_user_ledger
+from transactions.services import mark_ledger_stale, sync_user_ledger
 from transactions.tests.queries import writes
 
 
@@ -39,20 +39,28 @@ class ReportingEfficiencyTests(DashboardFixture):
     def test_reports_share_one_owned_source_read_across_chart_islands(self):
         self.transaction()
         self.client.get(reverse('analytics:index'))
+        # The first page load synchronized, so this one does not. All three
+        # chart islands share one categorized read and apply their own date
+        # scopes.
         with CaptureQueriesContext(connection) as captured:
             response = self.client.get(reverse('analytics:index'))
         source_reads = [query for query in captured if 'FROM "transactions_transaction"' in query['sql']]
-        # One read guards recurrence before SQLite's writer; another reloads
-        # sources inside reconciliation. All three chart islands still share
-        # one categorized read and apply their own date scopes.
-        self.assertEqual(len(source_reads), 3)
+        self.assertEqual(len(source_reads), 1)
         self.assertEqual(response.context['instrument_activity']['expense_total'], Decimal('100'))
         self.assertEqual(writes(captured), [])
+        # On a stale ledger, synchronization adds two reads: one guards
+        # recurrence before SQLite's writer; another reloads sources inside
+        # reconciliation.
+        mark_ledger_stale(self.user.pk)
+        with CaptureQueriesContext(connection) as captured:
+            self.client.get(reverse('analytics:index'))
+        source_reads = [query for query in captured if 'FROM "transactions_transaction"' in query['sql']]
+        self.assertEqual(len(source_reads), 3)
 
     def test_summary_preference_queries_do_not_grow_per_event(self):
         UserPreference.for_user(self.user)
         self.transaction(date=date(2026, 9, 1))
-        with patch('dashboard.services.timezone.localdate', return_value=date(2026, 9, 15)):
+        with patch('django.utils.timezone.localdate', return_value=date(2026, 9, 15)):
             with CaptureQueriesContext(connection) as small:
                 get_dashboard_summary(self.user, 2026, 9)
             for index in range(29):

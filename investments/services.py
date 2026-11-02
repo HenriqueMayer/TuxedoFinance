@@ -8,12 +8,12 @@ from uuid import uuid4
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import Q
-from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from banking.models import BankMovement, LoyaltyEntry, LoyaltyProgram
 from banking.services import MissingExchangeRate, convert, create_movement, latest_exchange_rate
 from accounts.models import UserPreference
+from core import clock
 from investments.models import Asset, Investment, InvestmentProduct
 
 
@@ -348,7 +348,7 @@ def available_quantity(operation):
 
 def get_monthly_cash_positions(user, as_of=None):
     """Native monetary balances by product and asset, including openings once."""
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     rows = {}
 
     def position(product, asset):
@@ -393,7 +393,7 @@ def get_portfolio_groups(user, as_of=None, purpose=None, *, snapshot=None):
 
 
 def get_asset_positions(user, as_of=None):
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     positions = {
         asset.pk: {
             'asset': asset,
@@ -422,7 +422,7 @@ def _add_months(year, month, offset):
 
 
 def _months_window(months, offset):
-    today = timezone.localdate()
+    today = clock.today()
     anchor = _add_months(today.year, today.month, offset)
     return [_add_months(*anchor, -(months - 1) + step) for step in range(months)]
 

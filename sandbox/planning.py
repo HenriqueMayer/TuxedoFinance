@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 
 from banking.models import CardInvoiceCredit, LoyaltyEntry, RewardRedemption
 from banking.services import MissingExchangeRate, convert
+from core import clock
 from sandbox.services import money
 from transactions.models import Transaction
 
@@ -35,7 +36,7 @@ def commitment_snapshot(user, start_month, *, month_basis="payment_date"):
     invoices are not added because their individual economic sources are here.
     """
     end = add_months(start_month, 12)
-    captured = timezone.localdate()
+    captured = clock.today()
     rows = []
     rates = {}
 

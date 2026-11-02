@@ -13,7 +13,9 @@ is expressed through owned banking accounts, cards, invoices, and movements.
 - Selection of PIX, debit card, credit card, or direct account as the settlement
   path. Own transfers are recorded separately in Banking.
 - Atomic synchronization of derived `BankMovement` and `CardInvoice` rows
-  through this app's `sync_user_ledger` service.
+  through this app's `sync_user_ledger` service, and the
+  [synchronization state](#synchronization-state) that lets page loads
+  synchronize at most once each financial day.
 
 `INVESTMENT` is removed from `TransactionType`. Investment deposits and
 withdrawals belong to the investments workflow and create banking movements
@@ -29,8 +31,11 @@ public exports keep the existing `transactions.views` imports and URL names.
 The month-filter helpers belong to `views.consultation`; tests should import
 them there rather than depending on incidental exports. `projection.py` owns
 arithmetic occurrence windows and their validation limit; `services.py` retains
-the financial ledger synchronization boundary. `middleware.py` recovers refused
-projections through the authorized transaction list.
+the financial ledger synchronization boundary and its daily check.
+`ledger_state.py` marks the ledger stale when a ledger input changes, and
+`management/commands/reconcile_ledger.py` repairs derived rows after changes
+that send no signal. `middleware.py` recovers refused projections through the
+authorized transaction list.
 
 ## Settlement behavior
 
@@ -171,6 +176,118 @@ not disposable projections, and remain protected when a source or forecast
 horizon changes. Atomic synchronization still uses SQLite's serialized writer
 behavior; skipping unchanged writes does not provide concurrent row locks.
 
+The automatic settlement movement of an invoice is stored without a
+description. Pages show its label in the active language
+([movement labels](banking.md#movement-labels)), so a synchronization in
+another language does not rewrite it.
+
+## Synchronization state
+
+`LedgerSyncState` has one row for each user. `synced_on` is the financial date
+of the last synchronization as of that date, and `horizon_end` is the last date
+that it projected. `rules_version` is the `LEDGER_RULES_VERSION` of the code
+that synchronized. `sync_user_ledger` writes the row as its last step, inside
+its atomic block and after the derived rows:
+
+- A synchronization as of today (`core.clock.today()`) sets `synced_on` to
+  today.
+- A synchronization as of another date, for example demo seeding with
+  `--as-of`, sets `synced_on` to null. The next page load then synchronizes as
+  of today.
+- The row is written only when its values change, so a repeated synchronization
+  still issues no write.
+
+A missing row, or a null `synced_on`, means that the ledger is stale. Deleting
+a user deletes its row.
+
+**Rules version.** `transactions.services.LEDGER_RULES_VERSION` is an integer.
+Increase it in a change that makes synchronization derive other rows from
+unchanged inputs, for example a new due-date, settlement or label rule. The
+characterization snapshot
+(`transactions/tests/test_schedule_characterization.py`) shows such a change
+as a difference in the derived rows. After the deployment, each state recorded
+by the earlier rules is not current, so the next page load of each user
+synchronizes once. Without the increase, a user who loaded a page earlier that
+day keeps the earlier derived rows until the next financial day or the next
+input change.
+
+### Page loads
+
+The views that synchronized on every GET now call
+`transactions.services.ensure_ledger_current(user)` for GET and HEAD: Home,
+Analytics with its HTMX parts, wealth, the bank list and bank detail, both
+invoice lists, invoice detail and Budgets. The function reads the state with
+one SELECT. It calls `sync_user_ledger(user)` only when one of these is true:
+
+- the state row is missing;
+- `synced_on` is not today in the financial time zone;
+- `rules_version` is not the current `LEDGER_RULES_VERSION`;
+- `horizon_end` is before `projection_horizon(today)`.
+
+A current ledger therefore costs one SELECT and no write. The first page load
+of a financial day still synchronizes once, because invoice states and the
+projection horizon depend on the date. Other request methods of these views,
+for example the payment POST of invoice detail, keep the full synchronization.
+Write views keep their explicit `sync_user_ledger` calls. The
+[GET-write audit](../../core/tests/test_get_writes.py) checks both the same-day
+and the later-day behavior.
+
+### Invalidation
+
+Because page loads no longer repair the ledger, each saved or deleted row of a
+ledger input must make the next page load synchronize.
+`transactions.ledger_state` connects `post_save` and `post_delete` receivers
+in `TransactionsConfig.ready()`. Each receiver calls
+`mark_ledger_stale(instance.user_id)`. This is one UPDATE that sets `synced_on`
+to null. It runs in the database transaction of the change, so a rolled-back
+change leaves the state as it was.
+
+| Watched model | What synchronization reads |
+|---|---|
+| `Transaction` | Owner, title (the description of its movements), amount, type, payment channel and instrument, date, recurrence fields, installments, `installment_start`, bill choice and the reward-redemption link. |
+| `CreditCard` | Account, closing day, due day and `manual_settlement_from`. The card name appears only in the displayed invoice label. |
+| `DebitCard` | Account. |
+| `BankAccount` | The identity of the settlement account. The opening date and the owner validate an IOF expense that synchronization backfills. Other fields do not change derived rows; the receiver marks the ledger stale as a precaution. |
+| `CardInvoiceCredit` | Card, amount, date and reference month. |
+| `LoyaltyEntry` | Kind, funding credit card, cash amount and date of points purchases. |
+| `RewardRedemption` | IOF amount, IOF account or card, date and notes, for the IOF expense that synchronization backfills. |
+| `InvoicePayment` | Invoice, amount and date. They set the status of manual invoices and keep invoices that have payments. |
+
+`BankMovement` and `CardInvoice` are not watched, because synchronization
+writes them. Other services also write movements: transfers, rewards, points
+purchases, investments and confirmed payments. Synchronization does not read
+those movements. The payment services also refresh the status of a manual
+invoice; they save an `InvoicePayment` first, and that save marks the ledger
+stale.
+
+Limits:
+
+- Queryset `update()`, `bulk_create()`, `bulk_update()`, raw SQL, historical
+  models in data migrations and direct database edits send no signal. Product
+  code does not write a watched model in these ways. After such a change, run
+  [`reconcile_ledger`](../operations.md#repair-derived-ledger-rows).
+- A receiver marks the owner of the changed row. A legacy row that refers to
+  an instrument of another user does not mark that user.
+- A new model that synchronization reads must be added to `WATCHED_MODELS`,
+  with a save and a delete case in
+  `transactions/tests/test_ledger_sync_state.py`. The test compares only its
+  own list of cases with `WATCHED_MODELS`; it cannot find an input model that
+  neither lists.
+- The marks are conservative: a change that does not alter derived rows, such
+  as a renamed account, also causes one synchronization on the next page load.
+- SQLite's `IMMEDIATE` transaction serializes the synchronization and the
+  state write. Other databases are not supported.
+
+### Repair command
+
+`python manage.py reconcile_ledger` synchronizes every user as of today and
+records the state. `--user USERNAME` selects one user; repeat it for more
+users. An unknown username stops the command before any synchronization. A
+failed user does not stop the command: the command reports the username and an
+error code, continues with the next user and exits with a non-zero status. The
+output contains only counts, usernames and error codes, never amounts or
+titles. See [operations](../operations.md#repair-derived-ledger-rows).
+
 ## Recurrence projection and recovery
 
 The projector calculates each source's first applicable month and occurrence
@@ -194,6 +311,8 @@ for preflight, locked revalidation and rollback behavior.
 
 When an excessive existing source blocks a financial GET, recovery returns to
 Transactions with an explanatory message, including a full navigation for HTMX.
+A refused synchronization records no [state](#synchronization-state), so each
+later financial page load tries again until the owner repairs the source.
 The ordinary transaction list does not synchronize and remains available for
 review and editing. Ordinary source writes that fail the guard roll back;
 transaction forms retain their bound values and errors.

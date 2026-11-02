@@ -1,14 +1,23 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Arithmetic schedules for the monthly ledger projection."""
-from datetime import date
+"""The synchronization horizon and the translated occurrence limit.
+
+The rules are in the occurrence engine, ``transactions.schedule``. This
+module adds what the engine must not read: the financial date of
+``core.clock`` and the translated error. ``occurrence_window`` and
+``occurrence_months`` accept a ``Transaction``; they stay for callers outside
+the transactions app until those callers use the engine directly.
+"""
 from calendar import monthrange
+from datetime import date
 
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from core import clock
+from transactions import schedule
+from transactions.schedule import MAX_MONTHLY_OCCURRENCES, month_at, month_index
 
-MAX_MONTHLY_OCCURRENCES = 1200
+
 DEFAULT_PROJECTION_MONTHS = 12
 
 
@@ -20,45 +29,27 @@ class ProjectionLimitExceeded(ValidationError):
         )
 
 
-def month_index(value):
-    return value.year * 12 + value.month - 1
-
-
-def month_at(index):
-    year, month = divmod(index, 12)
-    return date(year, month + 1, 1)
-
-
 def projection_horizon(reference=None, months=DEFAULT_PROJECTION_MONTHS):
-    reference = reference or timezone.localdate()
+    reference = reference or clock.today()
     target = month_at(month_index(reference) + months)
     return target.replace(day=min(reference.day, monthrange(target.year, target.month)[1]))
 
 
 def occurrence_window(item, horizon):
-    """Count actual billed occurrences without traversing empty calendar gaps."""
-    start = item.billed_month if item.is_credit_card else item.date.replace(day=1)
-    if start is None:
-        return None, 0
-    skipped = getattr(item, 'installment_start', 1) - 1 if item.is_installment_plan else 0
-    if skipped:
-        index = month_index(start) + skipped
-        if index > month_index(date.max):
-            return None, 0
-        start = month_at(index)
-    count = max(0, month_index(horizon) - month_index(start) + 1)
-    if item.is_fixed:
-        if item.last_fixed_offset is not None:
-            # fixed_until is an event offset; billing can shift its last month.
-            count = min(count, item.last_fixed_offset + 1)
-    else:
-        count = min(count, item.installments - skipped if item.is_installment_plan else 1)
-    if count and not item.is_credit_card:
-        last = month_at(month_index(start) + count - 1)
-        effective = last.replace(day=min(item.date.day, monthrange(last.year, last.month)[1]))
-        if effective > horizon:
-            count -= 1
-    return start, count
+    """Return ``(start, count)`` of the occurrence window of a transaction (``schedule.schedule_window``).
+
+    The window does not visit empty calendar gaps. It reads only the calendar
+    fields of ``item``, so the preflight of ``sync_user_ledger`` can pass
+    instances with deferred fields.
+    """
+    card = item.is_credit_card
+    return schedule.schedule_window(
+        item.billed_month if card else item.date.replace(day=1), horizon,
+        settles_on_date=not card, day=item.date.day, is_fixed=item.is_fixed,
+        last_offset=item.last_fixed_offset if item.is_fixed else None,
+        installments=item.installments,
+        installment_start=getattr(item, 'installment_start', 1) if item.is_installment_plan else 1,
+    )
 
 
 def occurrence_months(item, horizon):
@@ -70,6 +61,11 @@ def occurrence_months(item, horizon):
 
 
 def validate_occurrences(item, horizon=None):
+    """Raise ``ProjectionLimitExceeded`` when a fixed transaction has more than 1,200 occurrences.
+
+    The count is the occurrence window through ``horizon`` (default: the
+    synchronization horizon of today).
+    """
     if item.is_fixed and isinstance(item.date, date):
         _start, count = occurrence_window(item, horizon or projection_horizon())
         if count > MAX_MONTHLY_OCCURRENCES:

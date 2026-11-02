@@ -46,9 +46,11 @@ class InvoiceActionContextTests(TestCase):
         self.edit_url = reverse('banking:invoice_payment_edit', args=[self.payment.pk])
         self.delete_url = reverse('banking:invoice_payment_delete', args=[self.payment.pk])
         self.client.force_login(self.user)
-        synchronizer = patch('banking.views.invoices.sync_user_ledger')
-        synchronizer.start()
-        self.addCleanup(synchronizer.stop)
+        # Page loads call ensure_ledger_current; other methods call sync_user_ledger.
+        for name in ('sync_user_ledger', 'ensure_ledger_current'):
+            synchronizer = patch(f'banking.views.invoices.{name}')
+            synchronizer.start()
+            self.addCleanup(synchronizer.stop)
 
     def assert_action_origins(self, response):
         for target in [self.edit_url, self.delete_url]:

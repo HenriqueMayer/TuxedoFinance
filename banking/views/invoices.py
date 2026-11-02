@@ -22,7 +22,7 @@ from banking.models import (
     CreditCard,
     InvoicePayment,
 )
-from transactions.services import sync_user_ledger
+from transactions.services import ensure_ledger_current, sync_user_ledger
 from banking.settlements import save_invoice_payment, delete_invoice_payment
 from banking.credits import save_invoice_credit, delete_invoice_credit
 from .base import _canonical_id
@@ -34,7 +34,8 @@ class InvoiceListView(LoginRequiredMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        sync_user_ledger(self.request.user)
+        # ListView calls this only for GET and HEAD.
+        ensure_ledger_current(self.request.user)
         invoices = CardInvoice.objects.filter(user=self.request.user, card__user=self.request.user,
             card__account__user=self.request.user, card__account__bank__user=self.request.user
         ).select_related('card__account__bank').prefetch_related('payments')
@@ -126,7 +127,12 @@ def _payment_errors(form, error):
 
 @login_required
 def invoice_detail(request, pk):
-    sync_user_ledger(request.user)
+    # A page load synchronizes at most once each financial day; a payment
+    # POST keeps the full synchronization before it reads the invoice.
+    if request.method in ('GET', 'HEAD'):
+        ensure_ledger_current(request.user)
+    else:
+        sync_user_ledger(request.user)
     invoice = get_object_or_404(CardInvoice.objects.select_related('card__account__bank').prefetch_related('payments__account'),
         pk=pk, user=request.user, card__user=request.user,
         card__account__user=request.user, card__account__bank__user=request.user)

@@ -7,9 +7,9 @@ import secrets
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError
-from django.utils import timezone
 
 from accounts.demo_data import seed_demo_profile
+from core import clock
 
 
 class Command(BaseCommand):
@@ -23,7 +23,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         language = options['language']
         username = options['username'] or f'demo_{language}'
-        as_of = options['as_of'] or timezone.localdate()
+        as_of = options['as_of'] or clock.today()
         password = secrets.token_urlsafe(18)
         try:
             if isinstance(as_of, str):

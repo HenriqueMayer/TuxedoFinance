@@ -114,7 +114,7 @@ def _resources(batch, rows):
     matches = defaultdict(list)
     if rows:
         movements = BankMovement.objects.filter(user=batch.user, account=batch.account,
-            effective_date__range=(min(row.date for row in rows), max(row.date for row in rows))).select_related('account')
+            effective_date__range=(min(row.date for row in rows), max(row.date for row in rows))).select_related('account', 'invoice__card')
         for movement in movements:
             matches[(movement.effective_date, movement.signed_amount)].append(movement)
     duplicate_ids = {identity.external_id: identity for identity in ExternalStatementIdentity.objects.filter(
@@ -152,7 +152,7 @@ def review(request, pk):
         form = ReviewRowForm(form_data, row=row, resources=resources, prefix=f'row-{row.pk}')
         candidates = resources['matches'].get((row.date, row.amount), [])
         entries.append({'row': row, 'form': form, 'strong_duplicate': resources['duplicates'].get(row.external_id),
-            'weak_duplicate': any(movement.description.casefold().strip() == row.description.casefold().strip() for movement in candidates),
+            'weak_duplicate': any(movement.label.casefold().strip() == row.description.casefold().strip() for movement in candidates),
             'repeated_identifier': bool(row.external_id and identifier_counts[row.external_id] > 1)})
     if request.method == 'POST':
         # Field names are untrusted. Compare canonical IDs without converting
@@ -206,7 +206,7 @@ def confirmation(request, pk):
             return redirect(return_url(request, reverse('ingestion:detail', args=[batch.pk])))
         except ValidationError as error:
             _error(form, error)
-    rows = batch.rows.select_related('category', 'matched_movement', 'invoice__card', 'counterparty_account__bank')
+    rows = batch.rows.select_related('category', 'matched_movement__invoice__card', 'invoice__card', 'counterparty_account__bank')
     return render(request, 'ingestion/confirmation.html', {'batch': batch, 'rows': rows, 'form': form,
         'return_url': return_url(request, ''), 'cancel_url': return_url(request, reverse('ingestion:review', args=[batch.pk]))})
 
@@ -218,7 +218,7 @@ def detail(request, pk):
     batch = _batch(request.user, pk)
     if batch.status in ('STAGED', 'READY'):
         return redirect(with_return_url(_destination(batch), return_url(request, '')))
-    rows = batch.rows.select_related('category', 'matched_movement', 'invoice__card', 'counterparty_account__bank', 'created_transaction', 'created_payment__invoice', 'created_transfer')
+    rows = batch.rows.select_related('category', 'matched_movement__invoice__card', 'invoice__card', 'counterparty_account__bank', 'created_transaction', 'created_payment__invoice', 'created_transfer')
     return render(request, 'ingestion/detail.html', {'batch': batch, 'rows': rows, 'reconciliation': reconciliation(batch), 'return_url': return_url(request, '')})
 
 

@@ -113,8 +113,9 @@ Arrows mean "calls or imports", not ownership.
   records only. It does not read financial workspaces or call domain services.
 
 - `dashboard` query services compose the ledgers without posting records. Its
-  views first call transaction synchronization, which can write derived banking
-  records. The app owns no financial model.
+  views first call `ensure_ledger_current`, which synchronizes at most once each
+  financial day and then can write derived banking records. The app owns no
+  financial model.
 
 Imports must avoid a model cycle. Cross-domain optional links that would create
 one use string model references or a dedicated service boundary; posting an
@@ -145,9 +146,22 @@ second time.
 
 `transactions.services.sync_user_ledger` owns the idempotent projection of
 transactions into banking movements and card invoices. Transaction mutations
-call it within an atomic save/delete workflow. Dashboard and report views, bank
-list/account detail views, and relevant loyalty operations also invoke it.
-These page reads can therefore update, create, or delete derived rows.
+call it within an atomic save/delete workflow, as do relevant loyalty, credit,
+card and import operations. It also records `LedgerSyncState`: the financial
+date and horizon of the synchronization.
+
+Page loads of Home, Analytics, wealth, the bank list and bank detail, the
+invoice lists, invoice detail and Budgets call
+`transactions.services.ensure_ledger_current` for GET and HEAD. It synchronizes
+only when the state is missing, is not from today in the financial time zone,
+or has a shorter horizon. The first such page load of a financial day can
+therefore update, create or delete derived rows; later page loads of that day
+read one state row and write nothing. `post_save` and `post_delete` receivers on
+the ledger inputs mark the state stale in the transaction of each change, so
+the next page load synchronizes again. Changes that send no signal need
+`manage.py reconcile_ledger`. The
+[Transactions guide](apps/transactions.md#synchronization-state) lists the
+watched models and the limits.
 
 The default projection horizon is twelve months beyond today. Future-effective
 movements may already exist in storage; balance queries filter by effective
@@ -192,10 +206,12 @@ cache. Atomic workflows and `select_for_update` support row locking where the
 database provides it. SQLite serializes writers; neither that call nor fewer
 writes makes concurrent SQLite writers independent.
 
-This keeps a local installation synchronized without a scheduler. As records
-and recurrence history grow, measure request latency, query counts, and SQLite
-write-lock time before changing the synchronization boundary. No asynchronous
-worker, cache, or extra service is required by the current repository structure.
+This keeps a local installation synchronized without a scheduler. The daily
+state is a record of the last synchronization, not a cache of derived values:
+reads still use the stored movements and invoices. As records and recurrence
+history grow, measure request latency, query counts, and SQLite write-lock time
+before changing the synchronization boundary. No asynchronous worker, cache, or
+extra service is required by the current repository structure.
 
 `transactions.projection_plan.build_projection_plan` is the shared pure source
 projection used by synchronization and monthly cash-plan capture. It returns

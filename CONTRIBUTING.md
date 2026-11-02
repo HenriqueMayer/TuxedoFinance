@@ -194,6 +194,8 @@ uses an empty `.env`, generates an ephemeral signing key, and enables signup.
 It migrates that database, starts its own Django server on a free loopback port,
 and passes the URL to Playwright. It never reuses an existing server or the
 installation's `TUXEDO_DATA_DIR`, `.env`, or `E2E_BASE_URL`.
+The disposable server uses `TUXEDO_TIME_ZONE=UTC`, because the specs calculate
+today's date in UTC. Django tests use the default financial time zone.
 The product assistant and provider configuration are removed. Browser checks
 use only disposable local application data and do not authorize external accounts.
 

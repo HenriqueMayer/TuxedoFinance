@@ -2,7 +2,8 @@
 
 **Status:** Planned on 2026-11-01. Owner decisions are recorded below. Phase 0
 added test guards without product changes
-([review](../reviews/v2-phase0-2026-11-01.md)); no v2 product code exists yet.
+([review](../reviews/v2-phase0-2026-11-01.md)). Phase 1 started on 2026-11-01
+at the owner's request; its status is in the [delivery plan](delivery.md#phase-1-engine-and-synchronization-m).
 This plan does not authorize commit, push, merge, release or publication.
 
 **Base:** commit `d46f6bd` on branch `feat/planning-and-project-evolution`. The

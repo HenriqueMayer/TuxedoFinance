@@ -48,7 +48,7 @@ class BankingWorkspaceOrganizationTests(TestCase):
         before = list(CreditCard.objects.values())
         response = self.client.get(reverse('banking:list'))
         self.assertNotContains(response, '/roadmap/')
-        with patch('banking.views.workspace.sync_user_ledger'):
+        with patch('banking.views.workspace.ensure_ledger_current'):
             detail = self.client.get(reverse('banking:detail', args=[self.bank.pk]))
         # One credit-card presentation retains daily and administrative actions.
         self.assertContains(detail, f'id="credit-card-{self.card.pk}"', count=1)
@@ -98,7 +98,7 @@ class BankingWorkspaceOrganizationTests(TestCase):
             self.assertNotContains(response, 'Private debit')
 
     def test_compact_filter_criteria_are_native_complete_and_reveal_invalid_values(self):
-        with patch('banking.views.invoices.sync_user_ledger'):
+        with patch('banking.views.invoices.ensure_ledger_current'):
             unfiltered = self.client.get(reverse('banking:invoices'))
             filtered = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'q': 'Daily', 'bank': self.bank.pk, 'month': '2026-10', 'status': 'PAID'})
             invalid = self.client.get(reverse('banking:invoices'), {'month': 'not-a-month'})
@@ -176,14 +176,14 @@ class BankingWorkspaceOrganizationTests(TestCase):
         invoice = CardInvoice.objects.create(user=self.user, card=self.card, reference_month=date(2026, 10, 1), due_date=date(2026, 11, 10), amount=120, status='PARTIAL', manual_settlement=True)
         CardInvoice.objects.create(user=self.user, card=self.card, reference_month=date(2026, 9, 1), due_date=date(2026, 10, 10), amount=80, status='SCHEDULED')
         original = list(CardInvoice.objects.values())
-        with patch('banking.views.invoices.sync_user_ledger'):
+        with patch('banking.views.invoices.ensure_ledger_current'):
             response = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'q': 'Daily', 'bank': self.bank.pk, 'month': '2026-10', 'status': 'PARTIAL'})
         self.assertEqual(list(response.context['invoices']), [invoice])
         self.assertEqual(response.context['selected_card'], self.card)
         self.assertContains(response, 'data-live-results="invoice-results"')
         self.assertContains(response, 'October 2026')
         self.assertEqual(list(CardInvoice.objects.values()), original)
-        with patch('banking.views.invoices.sync_user_ledger'):
+        with patch('banking.views.invoices.ensure_ledger_current'):
             for key, value in [('card', '9' * 5000), ('bank', '0' + str(self.bank.pk)), ('card', '١')]:
                 self.assertEqual(self.client.get(reverse('banking:invoices'), {key: value}).status_code, 404)
             invalid = self.client.get(reverse('banking:card_invoices', args=[self.card.pk]), {'month': 'not-a-month'})

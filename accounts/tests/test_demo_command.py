@@ -10,13 +10,13 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
 from accounts.demo_data import _month, seed_demo_profile
 from accounts.models import UserPreference
 from banking.models import Bank, BankAccount, BankMovement, BankTransfer, CardInvoice, CreditCard, DebitCard, ExchangeRate, InvoicePayment, LoyaltyEntry, LoyaltyProgram, RewardRedemption
 from banking.services import get_planning_availability
 from categories.models import Category
 from categories.signals import DEFAULT_CATEGORY_NAMES
+from core import clock
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings
 from planning.services import reserved_by_source
@@ -149,13 +149,15 @@ class InsertDemoCommandTests(TestCase):
                 return cls(2026, 10, 22)
 
         instant = datetime(2026, 10, 22, 0, 30, tzinfo=datetime_timezone.utc)
-        with timezone.override('America/Sao_Paulo'), \
+        # The financial time zone is set explicitly, so the test does not
+        # depend on the configured default.
+        with self.settings(TIME_ZONE='America/Sao_Paulo'), \
                 patch('django.utils.timezone.now', return_value=instant), \
                 patch('accounts.demo_data.date', NextDayHostDate):
-            self.assertEqual(timezone.localdate(), date(2026, 10, 21))
+            self.assertEqual(clock.today(), date(2026, 10, 21))
             self.assertEqual(NextDayHostDate.today(), date(2026, 10, 22))
             # December's demo would confirm its October 22 payment if it used
-            # the host date, contradicting the active financial calendar.
+            # the host date, contradicting the financial calendar.
             user = seed_demo_profile(language='en', username='calendar_demo',
                 password='Calendar-demo-isolated-29', as_of=date(2026, 12, 15))
 

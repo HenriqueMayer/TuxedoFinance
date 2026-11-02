@@ -1,4 +1,1373 @@
 {
+  "bank_transfers": {
+    "dashboard.details.composition": {
+      "ledger_2026-10": {
+        "currency": "BRL",
+        "missing": [],
+        "rows": {
+          "Transfer Bank > Checking": {
+            "cents": "370000",
+            "sources": [{"cents": "370000", "label": "Checking", "url": "banking:detail:transfers.bank#account-row-transfers.checking"}]
+          },
+          "Transfer Bank > Savings": {
+            "cents": "30000",
+            "sources": [{"cents": "30000", "label": "Savings", "url": "banking:detail:transfers.bank#account-row-transfers.savings"}]
+          },
+          "Transfer Bank > Travel Dollar": {
+            "cents": "51000",
+            "sources": [{"cents": "51000", "label": "Travel Dollar", "url": "banking:detail:transfers.bank#account-row-transfers.dollar"}]
+          }
+        }
+      },
+      "ledger_2026-12": {
+        "currency": "BRL",
+        "missing": [],
+        "rows": {
+          "Transfer Bank > Checking": {
+            "cents": "531000",
+            "sources": [{"cents": "531000", "label": "Checking", "url": "banking:detail:transfers.bank#account-row-transfers.checking"}]
+          },
+          "Transfer Bank > Savings": {
+            "cents": "15000",
+            "sources": [{"cents": "15000", "label": "Savings", "url": "banking:detail:transfers.bank#account-row-transfers.savings"}]
+          },
+          "Transfer Bank > Travel Dollar": {
+            "cents": "112000",
+            "sources": [{"cents": "112000", "label": "Travel Dollar", "url": "banking:detail:transfers.bank#account-row-transfers.dollar"}]
+          }
+        }
+      }
+    },
+    "dashboard.services.get_account_evolution": {
+      "anchor_date": "2026-11-01",
+      "balance_today": "5540.0000000000",
+      "best_month": "2026-09-01",
+      "closing_balance": "11583.0000000000",
+      "expenses_by_category": {},
+      "missing_currencies": [],
+      "months": {
+        "2026-06": {
+          "balance": "0.00",
+          "closing_balance": "2510.0000000000",
+          "expenses": "0.00",
+          "income": "0.00",
+          "investments": "0.00",
+          "is_future": false,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2026-07": {
+          "balance": "0.00",
+          "closing_balance": "2510.0000000000",
+          "expenses": "0.00",
+          "income": "0.00",
+          "investments": "0.00",
+          "is_future": false,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2026-08": {
+          "balance": "0.00",
+          "closing_balance": "2510.0000000000",
+          "expenses": "0.00",
+          "income": "0.00",
+          "investments": "0.00",
+          "is_future": false,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2026-09": {
+          "balance": "1000.00",
+          "closing_balance": "3510.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": false,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2026-10": {
+          "balance": "1000.00",
+          "closing_balance": "4510.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": false,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2026-11": {
+          "balance": "1000.00",
+          "closing_balance": "5540.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": false,
+          "is_live_month": true,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2026-12": {
+          "balance": "1000.00",
+          "closing_balance": "6580.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": true,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2027-01": {
+          "balance": "1000.00",
+          "closing_balance": "7583.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": true,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2027-02": {
+          "balance": "1000.00",
+          "closing_balance": "8583.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": true,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2027-03": {
+          "balance": "1000.00",
+          "closing_balance": "9583.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": true,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2027-04": {
+          "balance": "1000.00",
+          "closing_balance": "10583.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": true,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        },
+        "2027-05": {
+          "balance": "1000.00",
+          "closing_balance": "11583.0000000000",
+          "expenses": "0.00",
+          "income": "1000.00",
+          "investments": "0.00",
+          "is_future": true,
+          "is_live_month": false,
+          "missing_currencies": [],
+          "withdrawals": "0.00"
+        }
+      },
+      "net_change": "9073.0000000000",
+      "opening_balance": "2510.0000000000",
+      "worst_month": "2026-06-01"
+    },
+    "dashboard.services.get_dashboard_summary": {
+      "2026-09": {
+        "accounts": {
+          "transfers.checking": {"converted_balance": "4160.00", "invoice_obligations": {}, "native_balance": "4160.00", "recorded_native_balance": "4160.00"},
+          "transfers.dollar": {
+            "converted_balance": "1080.0000000000",
+            "invoice_obligations": {},
+            "native_balance": "200.00",
+            "recorded_native_balance": "200.00"
+          },
+          "transfers.savings": {"converted_balance": "300.00", "invoice_obligations": {}, "native_balance": "300.00", "recorded_native_balance": "300.00"}
+        },
+        "balance_month": "1000.0000000000",
+        "cash_change_through_cutoff": "1000.0000000000",
+        "current_balance": "5540.0000000000",
+        "expense_categories": {},
+        "expense_categories_other": null,
+        "expense_category_credit_total": "0.00",
+        "expense_category_positive_total": "0.00",
+        "expense_category_total": "0.00",
+        "missing_currencies": [],
+        "next_invoice": null,
+        "open_invoices": [],
+        "outlook": {
+          "2026-09": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": true,
+            "missing_currencies": [],
+            "projected_balance": "3510.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2026-10": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "4510.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2026-11": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": true,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "5540.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2026-12": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "6580.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-01": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "7583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-02": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "8583.0000000000",
+            "withdrawals": "0.00"
+          }
+        },
+        "performance": {
+          "full_month": {"balance": "1000.00", "expenses": "0.00", "income": "1000.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "remaining": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "through_cutoff": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "missing_currencies": [],
+            "withdrawals": "0.00"
+          }
+        },
+        "period_closing_balance": "3510.0000000000",
+        "period_cutoff": "2026-09-30",
+        "period_kind": "past",
+        "period_opening_balance": "2510.0000000000",
+        "planning_availability": {"available_total": "5540.00", "bank_total": "5540.00", "missing_currencies": [], "reserved_total": "0.00"}
+      },
+      "2026-11": {
+        "accounts": {
+          "transfers.checking": {"converted_balance": "4160.00", "invoice_obligations": {}, "native_balance": "4160.00", "recorded_native_balance": "4160.00"},
+          "transfers.dollar": {
+            "converted_balance": "1080.0000000000",
+            "invoice_obligations": {},
+            "native_balance": "200.00",
+            "recorded_native_balance": "200.00"
+          },
+          "transfers.savings": {"converted_balance": "300.00", "invoice_obligations": {}, "native_balance": "300.00", "recorded_native_balance": "300.00"}
+        },
+        "balance_month": "1030.0000000000",
+        "cash_change_through_cutoff": "1030.0000000000",
+        "current_balance": "5540.0000000000",
+        "expense_categories": {},
+        "expense_categories_other": null,
+        "expense_category_credit_total": "0.00",
+        "expense_category_positive_total": "0.00",
+        "expense_category_total": "0.00",
+        "missing_currencies": [],
+        "next_invoice": null,
+        "open_invoices": [],
+        "outlook": {
+          "2026-11": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": true,
+            "is_selected_month": true,
+            "missing_currencies": [],
+            "projected_balance": "5540.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2026-12": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "6580.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-01": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "7583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-02": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "8583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-03": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "9583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-04": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "10583.0000000000",
+            "withdrawals": "0.00"
+          }
+        },
+        "performance": {
+          "full_month": {"balance": "1000.00", "expenses": "0.00", "income": "1000.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "remaining": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "through_cutoff": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "missing_currencies": [],
+            "withdrawals": "0.00"
+          }
+        },
+        "period_closing_balance": "5540.0000000000",
+        "period_cutoff": "2026-11-10",
+        "period_kind": "current",
+        "period_opening_balance": "4510.0000000000",
+        "planning_availability": {"available_total": "5540.00", "bank_total": "5540.00", "missing_currencies": [], "reserved_total": "0.00"}
+      },
+      "2027-01": {
+        "accounts": {
+          "transfers.checking": {"converted_balance": "4160.00", "invoice_obligations": {}, "native_balance": "4160.00", "recorded_native_balance": "4160.00"},
+          "transfers.dollar": {
+            "converted_balance": "1080.0000000000",
+            "invoice_obligations": {},
+            "native_balance": "200.00",
+            "recorded_native_balance": "200.00"
+          },
+          "transfers.savings": {"converted_balance": "300.00", "invoice_obligations": {}, "native_balance": "300.00", "recorded_native_balance": "300.00"}
+        },
+        "balance_month": "1003.0000000000",
+        "cash_change_through_cutoff": "0.00",
+        "current_balance": "5540.0000000000",
+        "expense_categories": {},
+        "expense_categories_other": null,
+        "expense_category_credit_total": "0.00",
+        "expense_category_positive_total": "0.00",
+        "expense_category_total": "0.00",
+        "missing_currencies": [],
+        "next_invoice": null,
+        "open_invoices": [],
+        "outlook": {
+          "2027-01": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": true,
+            "missing_currencies": [],
+            "projected_balance": "7583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-02": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "8583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-03": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "9583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-04": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "10583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-05": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "11583.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2027-06": {
+            "balance": "1000.00",
+            "expenses": "0.00",
+            "income": "1000.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "12583.0000000000",
+            "withdrawals": "0.00"
+          }
+        },
+        "performance": {
+          "full_month": {"balance": "1000.00", "expenses": "0.00", "income": "1000.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "remaining": {"balance": "1000.00", "expenses": "0.00", "income": "1000.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "through_cutoff": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "period_closing_balance": "7583.0000000000",
+        "period_cutoff": null,
+        "period_kind": "future",
+        "period_opening_balance": "6580.0000000000",
+        "planning_availability": {"available_total": "5540.00", "bank_total": "5540.00", "missing_currencies": [], "reserved_total": "0.00"}
+      }
+    },
+    "dashboard.wealth.wealth_snapshot": {
+      "2026-03-15": {
+        "assets_total": "2510.0000000000",
+        "bank_total": "2510.0000000000",
+        "banks": {
+          "transfers.checking": {"balance": "2000.00", "base_value": "2000.00"},
+          "transfers.dollar": {"balance": "100.00", "base_value": "510.0000000000"},
+          "transfers.savings": {"balance": "0.00", "base_value": "0.00"}
+        },
+        "card_credits": "0.00",
+        "complete": true,
+        "currency": "BRL",
+        "debt_total": "0.00",
+        "debts": {},
+        "missing_currencies": [],
+        "net_worth": "2510.0000000000"
+      },
+      "2026-08-09": {
+        "assets_total": "2510.0000000000",
+        "bank_total": "2510.0000000000",
+        "banks": {
+          "transfers.checking": {"balance": "2000.00", "base_value": "2000.00"},
+          "transfers.dollar": {"balance": "100.00", "base_value": "510.0000000000"},
+          "transfers.savings": {"balance": "0.00", "base_value": "0.00"}
+        },
+        "card_credits": "0.00",
+        "complete": true,
+        "currency": "BRL",
+        "debt_total": "0.00",
+        "debts": {},
+        "missing_currencies": [],
+        "net_worth": "2510.0000000000"
+      },
+      "2026-09-30": {
+        "assets_total": "3510.0000000000",
+        "bank_total": "3510.0000000000",
+        "banks": {
+          "transfers.checking": {"balance": "3000.00", "base_value": "3000.00"},
+          "transfers.dollar": {"balance": "100.00", "base_value": "510.0000000000"},
+          "transfers.savings": {"balance": "0.00", "base_value": "0.00"}
+        },
+        "card_credits": "0.00",
+        "complete": true,
+        "currency": "BRL",
+        "debt_total": "0.00",
+        "debts": {},
+        "missing_currencies": [],
+        "net_worth": "3510.0000000000"
+      },
+      "2026-10-15": {
+        "assets_total": "4510.0000000000",
+        "bank_total": "4510.0000000000",
+        "banks": {
+          "transfers.checking": {"balance": "4000.00", "base_value": "4000.00"},
+          "transfers.dollar": {"balance": "100.00", "base_value": "510.0000000000"},
+          "transfers.savings": {"balance": "0.00", "base_value": "0.00"}
+        },
+        "card_credits": "0.00",
+        "complete": true,
+        "currency": "BRL",
+        "debt_total": "0.00",
+        "debts": {},
+        "missing_currencies": [],
+        "net_worth": "4510.0000000000"
+      },
+      "2026-10-31": {
+        "assets_total": "4510.0000000000",
+        "bank_total": "4510.0000000000",
+        "banks": {
+          "transfers.checking": {"balance": "3700.00", "base_value": "3700.00"},
+          "transfers.dollar": {"balance": "100.00", "base_value": "510.0000000000"},
+          "transfers.savings": {"balance": "300.00", "base_value": "300.00"}
+        },
+        "card_credits": "0.00",
+        "complete": true,
+        "currency": "BRL",
+        "debt_total": "0.00",
+        "debts": {},
+        "missing_currencies": [],
+        "net_worth": "4510.0000000000"
+      },
+      "2026-11-10": {
+        "assets_total": "5540.0000000000",
+        "bank_total": "5540.0000000000",
+        "banks": {
+          "transfers.checking": {"balance": "4160.00", "base_value": "4160.00"},
+          "transfers.dollar": {"balance": "200.00", "base_value": "1080.0000000000"},
+          "transfers.savings": {"balance": "300.00", "base_value": "300.00"}
+        },
+        "card_credits": "0.00",
+        "complete": true,
+        "currency": "BRL",
+        "debt_total": "0.00",
+        "debts": {},
+        "missing_currencies": [],
+        "net_worth": "5540.0000000000"
+      }
+    },
+    "fixture": {
+      "accounts": {
+        "transfers.checking": {"currency": "BRL", "opening_balance": "2000.00", "opening_date": "2025-12-01"},
+        "transfers.dollar": {"currency": "USD", "opening_balance": "100.00", "opening_date": "2025-12-01"},
+        "transfers.savings": {"currency": "BRL", "opening_balance": "0.00", "opening_date": "2025-12-01"}
+      },
+      "transactions": {"transfers.salary": {"amount": "1000.00", "date": "2026-09-05", "instrument": "transfers.checking", "is_fixed": true, "type": "INCOME"}},
+      "transfers": {
+        "transfers.brl_future": {
+          "date": "2026-12-15",
+          "destination": "transfers.checking",
+          "destination_amount": "150.00",
+          "fx_effective_date": null,
+          "fx_rate": null,
+          "fx_snapshot_status": "UNKNOWN",
+          "fx_source_currency": "",
+          "fx_target_currency": "",
+          "source": "transfers.savings",
+          "source_amount": "150.00"
+        },
+        "transfers.brl_past": {
+          "date": "2026-10-20",
+          "destination": "transfers.savings",
+          "destination_amount": "300.00",
+          "fx_effective_date": null,
+          "fx_rate": null,
+          "fx_snapshot_status": "UNKNOWN",
+          "fx_source_currency": "",
+          "fx_target_currency": "",
+          "source": "transfers.checking",
+          "source_amount": "300.00"
+        },
+        "transfers.fx_future": {
+          "date": "2027-01-10",
+          "destination": "transfers.checking",
+          "destination_amount": "115.00",
+          "fx_effective_date": "2027-01-10",
+          "fx_rate": "5.75000000",
+          "fx_snapshot_status": "CAPTURED",
+          "fx_source_currency": "USD",
+          "fx_target_currency": "BRL",
+          "source": "transfers.dollar",
+          "source_amount": "20.00"
+        },
+        "transfers.fx_past": {
+          "date": "2026-11-05",
+          "destination": "transfers.dollar",
+          "destination_amount": "100.00",
+          "fx_effective_date": "2026-11-05",
+          "fx_rate": "0.18518519",
+          "fx_snapshot_status": "CAPTURED",
+          "fx_source_currency": "BRL",
+          "fx_target_currency": "USD",
+          "source": "transfers.checking",
+          "source_amount": "540.00"
+        }
+      }
+    },
+    "sandbox.cash_flow.capture_snapshot": {
+      "cutoff_2026-09-30_months_2": {
+        "account_ids": ["transfers.checking", "transfers.savings", "transfers.dollar"],
+        "accounts": {
+          "transfers.checking": {
+            "balance": "3000.00",
+            "currency": "BRL",
+            "existing_reserve": "0.00",
+            "fx": {"cutoff": "2026-09-30", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "native_balance": "3000.00",
+            "opening_date_unknown": false,
+            "reserve_fx": {"cutoff": "2026-09-30", "effective_date": null, "rate": null, "source": "BRL", "target": "BRL"}
+          },
+          "transfers.dollar": {
+            "balance": "510.00",
+            "currency": "USD",
+            "existing_reserve": "0.00",
+            "fx": {
+              "cutoff": "2026-09-30",
+              "effective_date": "2026-01-01",
+              "inverse": false,
+              "rate": "5.10000000",
+              "rate_id": "transfers.usd_brl_2026-01-01",
+              "source": "USD",
+              "target": "BRL"
+            },
+            "native_balance": "100.00",
+            "opening_date_unknown": false,
+            "reserve_fx": {"cutoff": "2026-09-30", "effective_date": null, "rate": null, "source": "USD", "target": "BRL"}
+          },
+          "transfers.savings": {
+            "balance": "0.00",
+            "currency": "BRL",
+            "existing_reserve": "0.00",
+            "fx": {"cutoff": "2026-09-30", "effective_date": null, "rate": null, "source": "BRL", "target": "BRL"},
+            "native_balance": "0.00",
+            "opening_date_unknown": false,
+            "reserve_fx": {"cutoff": "2026-09-30", "effective_date": null, "rate": null, "source": "BRL", "target": "BRL"}
+          }
+        },
+        "complete": true,
+        "currency": "BRL",
+        "cutoff": "2026-09-30",
+        "end_date": "2026-11-30",
+        "events": {
+          "movement:transfers.brl_past.in": {
+            "account": "transfers.savings",
+            "amount": "300.00",
+            "cash_class": "transfer",
+            "currency": "BRL",
+            "date": "2026-10-20",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-09-30", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-10",
+            "native_amount": "300.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.savings",
+            "transfer_fx": {"effective_date": null, "rate": null, "source": "", "status": "UNKNOWN", "target": ""},
+            "transfer_id": "transfers.brl_past",
+            "transfer_internal": true
+          },
+          "movement:transfers.brl_past.out": {
+            "account": "transfers.checking",
+            "amount": "300.00",
+            "cash_class": "transfer",
+            "currency": "BRL",
+            "date": "2026-10-20",
+            "date_precision": "day",
+            "direction": "out",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-09-30", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-10",
+            "native_amount": "300.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.checking",
+            "transfer_fx": {"effective_date": null, "rate": null, "source": "", "status": "UNKNOWN", "target": ""},
+            "transfer_id": "transfers.brl_past",
+            "transfer_internal": true
+          },
+          "movement:transfers.fx_past.in": {
+            "account": "transfers.dollar",
+            "amount": "510.00",
+            "cash_class": "transfer",
+            "currency": "USD",
+            "date": "2026-11-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {
+              "cutoff": "2026-09-30",
+              "effective_date": "2026-01-01",
+              "inverse": false,
+              "rate": "5.10000000",
+              "rate_id": "transfers.usd_brl_2026-01-01",
+              "source": "USD",
+              "target": "BRL"
+            },
+            "incurred_amount": "0.00",
+            "month": "2026-11",
+            "native_amount": "100.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.dollar",
+            "transfer_fx": {"effective_date": "2026-11-05", "rate": "0.18518519", "source": "BRL", "status": "CAPTURED", "target": "USD"},
+            "transfer_id": "transfers.fx_past",
+            "transfer_internal": true
+          },
+          "movement:transfers.fx_past.out": {
+            "account": "transfers.checking",
+            "amount": "540.00",
+            "cash_class": "transfer",
+            "currency": "BRL",
+            "date": "2026-11-05",
+            "date_precision": "day",
+            "direction": "out",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-09-30", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-11",
+            "native_amount": "540.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.checking",
+            "transfer_fx": {"effective_date": "2026-11-05", "rate": "0.18518519", "source": "BRL", "status": "CAPTURED", "target": "USD"},
+            "transfer_id": "transfers.fx_past",
+            "transfer_internal": true
+          },
+          "transaction:transfers.salary:2026-10": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2026-10-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-09-30", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-10",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2026-11": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2026-11-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-09-30", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-11",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          }
+        },
+        "existing_reserve": "0.00",
+        "missing_currencies": [],
+        "months": 2,
+        "obligations_after_end": {},
+        "opening_balance": "3510.00",
+        "schema_version": 1,
+        "start_month": "2026-10-01"
+      },
+      "cutoff_2026-11-10_months_6": {
+        "account_ids": ["transfers.checking", "transfers.savings", "transfers.dollar"],
+        "accounts": {
+          "transfers.checking": {
+            "balance": "4160.00",
+            "currency": "BRL",
+            "existing_reserve": "0.00",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "native_balance": "4160.00",
+            "opening_date_unknown": false,
+            "reserve_fx": {"cutoff": "2026-11-10", "effective_date": null, "rate": null, "source": "BRL", "target": "BRL"}
+          },
+          "transfers.dollar": {
+            "balance": "1080.00",
+            "currency": "USD",
+            "existing_reserve": "0.00",
+            "fx": {
+              "cutoff": "2026-11-10",
+              "effective_date": "2026-11-01",
+              "inverse": false,
+              "rate": "5.40000000",
+              "rate_id": "transfers.usd_brl_2026-11-01",
+              "source": "USD",
+              "target": "BRL"
+            },
+            "native_balance": "200.00",
+            "opening_date_unknown": false,
+            "reserve_fx": {"cutoff": "2026-11-10", "effective_date": null, "rate": null, "source": "USD", "target": "BRL"}
+          },
+          "transfers.savings": {
+            "balance": "300.00",
+            "currency": "BRL",
+            "existing_reserve": "0.00",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "native_balance": "300.00",
+            "opening_date_unknown": false,
+            "reserve_fx": {"cutoff": "2026-11-10", "effective_date": null, "rate": null, "source": "BRL", "target": "BRL"}
+          }
+        },
+        "complete": true,
+        "currency": "BRL",
+        "cutoff": "2026-11-10",
+        "end_date": "2027-04-30",
+        "events": {
+          "movement:transfers.brl_future.in": {
+            "account": "transfers.checking",
+            "amount": "150.00",
+            "cash_class": "transfer",
+            "currency": "BRL",
+            "date": "2026-12-15",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-12",
+            "native_amount": "150.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.checking",
+            "transfer_fx": {"effective_date": null, "rate": null, "source": "", "status": "UNKNOWN", "target": ""},
+            "transfer_id": "transfers.brl_future",
+            "transfer_internal": true
+          },
+          "movement:transfers.brl_future.out": {
+            "account": "transfers.savings",
+            "amount": "150.00",
+            "cash_class": "transfer",
+            "currency": "BRL",
+            "date": "2026-12-15",
+            "date_precision": "day",
+            "direction": "out",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-12",
+            "native_amount": "150.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.savings",
+            "transfer_fx": {"effective_date": null, "rate": null, "source": "", "status": "UNKNOWN", "target": ""},
+            "transfer_id": "transfers.brl_future",
+            "transfer_internal": true
+          },
+          "movement:transfers.fx_future.in": {
+            "account": "transfers.checking",
+            "amount": "115.00",
+            "cash_class": "transfer",
+            "currency": "BRL",
+            "date": "2027-01-10",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-01",
+            "native_amount": "115.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.checking",
+            "transfer_fx": {"effective_date": "2027-01-10", "rate": "5.75000000", "source": "USD", "status": "CAPTURED", "target": "BRL"},
+            "transfer_id": "transfers.fx_future",
+            "transfer_internal": true
+          },
+          "movement:transfers.fx_future.out": {
+            "account": "transfers.dollar",
+            "amount": "108.00",
+            "cash_class": "transfer",
+            "currency": "USD",
+            "date": "2027-01-10",
+            "date_precision": "day",
+            "direction": "out",
+            "evidence_kind": "scheduled",
+            "fx": {
+              "cutoff": "2026-11-10",
+              "effective_date": "2026-11-01",
+              "inverse": false,
+              "rate": "5.40000000",
+              "rate_id": "transfers.usd_brl_2026-11-01",
+              "source": "USD",
+              "target": "BRL"
+            },
+            "incurred_amount": "0.00",
+            "month": "2027-01",
+            "native_amount": "20.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.dollar",
+            "transfer_fx": {"effective_date": "2027-01-10", "rate": "5.75000000", "source": "USD", "status": "CAPTURED", "target": "BRL"},
+            "transfer_id": "transfers.fx_future",
+            "transfer_internal": true
+          },
+          "transaction:transfers.salary:2026-12": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2026-12-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-12",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2027-01": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2027-01-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-01",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2027-02": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2027-02-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-02",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2027-03": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2027-03-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-03",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2027-04": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2027-04-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-04",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          }
+        },
+        "existing_reserve": "0.00",
+        "missing_currencies": [],
+        "months": 6,
+        "obligations_after_end": {},
+        "opening_balance": "5540.00",
+        "schema_version": 1,
+        "start_month": "2026-11-01"
+      },
+      "cutoff_2026-11-10_months_6_checking_only": {
+        "account_ids": ["transfers.checking"],
+        "accounts": {
+          "transfers.checking": {
+            "balance": "4160.00",
+            "currency": "BRL",
+            "existing_reserve": "0.00",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "native_balance": "4160.00",
+            "opening_date_unknown": false,
+            "reserve_fx": {"cutoff": "2026-11-10", "effective_date": null, "rate": null, "source": "BRL", "target": "BRL"}
+          }
+        },
+        "complete": true,
+        "currency": "BRL",
+        "cutoff": "2026-11-10",
+        "end_date": "2027-04-30",
+        "events": {
+          "movement:transfers.brl_future.in": {
+            "account": "transfers.checking",
+            "amount": "150.00",
+            "cash_class": "transfer",
+            "currency": "BRL",
+            "date": "2026-12-15",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-12",
+            "native_amount": "150.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.checking",
+            "transfer_fx": {"effective_date": null, "rate": null, "source": "", "status": "UNKNOWN", "target": ""},
+            "transfer_id": "transfers.brl_future",
+            "transfer_internal": false
+          },
+          "movement:transfers.fx_future.in": {
+            "account": "transfers.checking",
+            "amount": "115.00",
+            "cash_class": "transfer",
+            "currency": "BRL",
+            "date": "2027-01-10",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-01",
+            "native_amount": "115.00",
+            "source_url": "banking:detail:transfers.bank#account-row-transfers.checking",
+            "transfer_fx": {"effective_date": "2027-01-10", "rate": "5.75000000", "source": "USD", "status": "CAPTURED", "target": "BRL"},
+            "transfer_id": "transfers.fx_future",
+            "transfer_internal": false
+          },
+          "transaction:transfers.salary:2026-12": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2026-12-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2026-12",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2027-01": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2027-01-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-01",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2027-02": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2027-02-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-02",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2027-03": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2027-03-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-03",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          },
+          "transaction:transfers.salary:2027-04": {
+            "account": "transfers.checking",
+            "amount": "1000.00",
+            "cash_class": "income",
+            "currency": "BRL",
+            "date": "2027-04-05",
+            "date_precision": "day",
+            "direction": "in",
+            "evidence_kind": "scheduled",
+            "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+            "incurred_amount": "0.00",
+            "month": "2027-04",
+            "native_amount": "1000.00",
+            "source_url": "transactions:update:transfers.salary",
+            "transfer_id": null
+          }
+        },
+        "existing_reserve": "0.00",
+        "missing_currencies": [],
+        "months": 6,
+        "obligations_after_end": {},
+        "opening_balance": "4160.00",
+        "schema_version": 1,
+        "start_month": "2026-11-01"
+      }
+    },
+    "transactions.services.sync_user_ledger": {
+      "transaction:transfers.salary:2026-09": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2026-09-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2026-10": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2026-10-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2026-11": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2026-11-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2026-12": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2026-12-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-01": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-01-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-02": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-02-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-03": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-03-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-04": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-04-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-05": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-05-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-06": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-06-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-07": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-07-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-08": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-08-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-09": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-09-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-10": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-10-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transaction:transfers.salary:2027-11": {
+        "account": "transfers.checking",
+        "amount": "1000.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-11-05",
+        "kind": "INCOME",
+        "transfer": null
+      },
+      "transfers.brl_future.in": {
+        "account": "transfers.checking",
+        "amount": "150.00",
+        "direction": "CREDIT",
+        "effective_date": "2026-12-15",
+        "kind": "TRANSFER",
+        "transfer": "transfers.brl_future"
+      },
+      "transfers.brl_future.out": {
+        "account": "transfers.savings",
+        "amount": "150.00",
+        "direction": "DEBIT",
+        "effective_date": "2026-12-15",
+        "kind": "TRANSFER",
+        "transfer": "transfers.brl_future"
+      },
+      "transfers.brl_past.in": {
+        "account": "transfers.savings",
+        "amount": "300.00",
+        "direction": "CREDIT",
+        "effective_date": "2026-10-20",
+        "kind": "TRANSFER",
+        "transfer": "transfers.brl_past"
+      },
+      "transfers.brl_past.out": {
+        "account": "transfers.checking",
+        "amount": "300.00",
+        "direction": "DEBIT",
+        "effective_date": "2026-10-20",
+        "kind": "TRANSFER",
+        "transfer": "transfers.brl_past"
+      },
+      "transfers.fx_future.in": {
+        "account": "transfers.checking",
+        "amount": "115.00",
+        "direction": "CREDIT",
+        "effective_date": "2027-01-10",
+        "kind": "TRANSFER",
+        "transfer": "transfers.fx_future"
+      },
+      "transfers.fx_future.out": {
+        "account": "transfers.dollar",
+        "amount": "20.00",
+        "direction": "DEBIT",
+        "effective_date": "2027-01-10",
+        "kind": "TRANSFER",
+        "transfer": "transfers.fx_future"
+      },
+      "transfers.fx_past.in": {
+        "account": "transfers.dollar",
+        "amount": "100.00",
+        "direction": "CREDIT",
+        "effective_date": "2026-11-05",
+        "kind": "TRANSFER",
+        "transfer": "transfers.fx_past"
+      },
+      "transfers.fx_past.out": {
+        "account": "transfers.checking",
+        "amount": "540.00",
+        "direction": "DEBIT",
+        "effective_date": "2026-11-05",
+        "kind": "TRANSFER",
+        "transfer": "transfers.fx_past"
+      }
+    }
+  },
   "banking.credit_reporting.invoice_credit_occurrences": {
     "credit_early_after_due": {"amount_for_month": {"2026-09": "-10.00"}, "date": "2026-09-20"},
     "credit_early_excess": {"amount_for_month": {"2026-10": "-1700.00"}, "date": "2026-10-08"},
@@ -190,6 +1559,104 @@
       "card_manual:2027-01": "299.99",
       "card_manual:2027-02": "299.99"
     }
+  },
+  "banking.views.invoices.invoice_detail": {
+    "card_early_close:2026-01": {"credits": [], "sources": [["early_fixed_until", "150.00"]]},
+    "card_early_close:2026-02": {"credits": [], "sources": [["early_fixed_until", "150.00"]]},
+    "card_early_close:2026-03": {"credits": [], "sources": [["early_fixed_until", "150.00"]]},
+    "card_early_close:2026-04": {"credits": [], "sources": [["early_fixed_until", "150.00"]]},
+    "card_early_close:2026-05": {"credits": [], "sources": [["early_fixed_until", "150.00"]]},
+    "card_early_close:2026-06": {"credits": [], "sources": [["early_fixed_until_day31", "60.00"], ["early_fixed_until", "150.00"]]},
+    "card_early_close:2026-07": {"credits": [], "sources": [["early_fixed_until_day31", "60.00"], ["early_fixed_until", "150.00"]]},
+    "card_early_close:2026-08": {"credits": [], "sources": [["early_fixed_until_day31", "60.00"], ["early_fixed_until", "150.00"]]},
+    "card_early_close:2026-09": {
+      "credits": ["credit_early_after_due"],
+      "sources": [["early_single_day31", "310.00"], ["early_fixed_until_day31", "60.00"], ["early_fixed_until", "150.00"]]
+    },
+    "card_early_close:2026-10": {
+      "credits": ["credit_early_excess"],
+      "sources": [
+        ["early_override_current_after_due", "450.00"],
+        ["early_override_current", "900.00"],
+        ["early_fixed_split", "49.90"],
+        ["early_fixed_until_day31", "60.00"],
+        ["early_fixed_until", "150.00"]
+      ]
+    },
+    "card_early_close:2026-11": {
+      "credits": [],
+      "sources": [
+        ["redemption_card_iof.iof_transaction", "3.80"],
+        ["early_installments_day29", "666.67"],
+        ["early_fixed_split", "49.90"],
+        ["early_fixed_until_day31", "60.00"],
+        ["early_fixed_until", "150.00"]
+      ]
+    },
+    "card_early_close:2026-12": {
+      "credits": [],
+      "sources": [["early_installments_day29", "666.66"], ["early_fixed_split", "49.90"], ["early_fixed_until_day31", "60.00"], ["early_fixed_until", "150.00"]]
+    },
+    "card_early_close:2027-01": {
+      "credits": [],
+      "sources": [["early_installments_day29", "666.66"], ["early_fixed_split", "49.90"], ["early_fixed_until_day31", "60.00"]]
+    },
+    "card_early_close:2027-02": {"credits": [], "sources": [["early_fixed_split", "49.90"]]},
+    "card_early_close:2027-03": {"credits": [], "sources": [["early_fixed_split", "49.90"]]},
+    "card_late_due:2026-02": {"credits": [], "sources": [["late_installments_split", "166.70"]]},
+    "card_late_due:2026-03": {"credits": [], "sources": [["late_single_february", "640.00"], ["late_installments_split", "166.66"]]},
+    "card_late_due:2026-04": {"credits": [], "sources": [["late_installments_split", "166.66"]]},
+    "card_late_due:2026-05": {"credits": [], "sources": [["late_fixed_open_day30", "21.90"], ["late_installments_split", "166.66"]]},
+    "card_late_due:2026-06": {"credits": [], "sources": [["late_fixed_open_day30", "21.90"], ["late_installments_split", "166.66"]]},
+    "card_late_due:2026-07": {
+      "credits": [],
+      "sources": [["late_fixed_open_day30", "21.90"], ["late_opening_import", "208.33"], ["late_installments_split", "166.66"]]
+    },
+    "card_late_due:2026-08": {"credits": [], "sources": [["late_fixed_open_day30", "21.90"], ["late_opening_import", "208.33"]]},
+    "card_late_due:2026-09": {
+      "credits": [],
+      "sources": [["late_single_day29", "280.00"], ["late_fixed_open_day30", "21.90"], ["late_opening_import", "208.33"]]
+    },
+    "card_late_due:2026-10": {
+      "credits": ["credit_late_posted"],
+      "sources": [["late_single_day30", "120.00"], ["late_fixed_open_day30", "21.90"], ["late_opening_import", "208.33"]]
+    },
+    "card_late_due:2026-11": {
+      "credits": ["credit_late_future"],
+      "sources": [["late_single_day31", "95.50"], ["late_fixed_open_day30", "21.90"], ["late_opening_import", "208.33"]]
+    },
+    "card_late_due:2026-12": {
+      "credits": [],
+      "sources": [["late_override_next", "200.00"], ["late_fixed_open_day30", "21.90"], ["late_opening_import", "208.33"]]
+    },
+    "card_late_due:2027-01": {"credits": [], "sources": [["late_fixed_open_day30", "21.90"], ["late_opening_import", "208.33"]]},
+    "card_late_due:2027-02": {"credits": [], "sources": [["late_fixed_open_day30", "21.90"], ["late_opening_import", "208.33"]]},
+    "card_late_due:2027-03": {"credits": [], "sources": [["late_fixed_open_day30", "21.90"]]},
+    "card_manual:2026-07": {"credits": [], "sources": []},
+    "card_manual:2026-08": {"credits": [], "sources": [["manual_single_paid", "800.00"]]},
+    "card_manual:2026-09": {"credits": [], "sources": [["manual_moved_after_payment", "350.00"]]},
+    "card_manual:2026-10": {"credits": [], "sources": [["manual_installments_partial", "300.03"]]},
+    "card_manual:2026-11": {"credits": [], "sources": [["manual_installments_partial", "299.99"]]},
+    "card_manual:2026-12": {"credits": [], "sources": [["manual_installments_partial", "299.99"]]},
+    "card_manual:2027-01": {"credits": [], "sources": [["manual_installments_partial", "299.99"]]},
+    "card_manual:2027-02": {"credits": [], "sources": [["manual_installments_partial", "299.99"]]},
+    "card_manual:2027-03": {"credits": ["credit_manual_without_purchases"], "sources": []}
+  },
+  "banking.views.workspace.BankDetailView": {
+    "bank_alpha": [
+      {"iof_due_date": null, "iof_reference_month": null, "redemption": "redemption_account_iof"},
+      {"iof_due_date": "2026-11-12", "iof_reference_month": "2026-11-01", "redemption": "redemption_card_iof"}
+    ],
+    "legacy.bank": [
+      {"iof_due_date": "2027-01-05", "iof_reference_month": "2026-12-01", "redemption": "legacy.redemption_card_future"},
+      {"iof_due_date": null, "iof_reference_month": null, "redemption": "legacy.redemption_dollar_future"},
+      {"iof_due_date": "2026-12-05", "iof_reference_month": "2026-11-01", "redemption": "legacy.redemption_card_today"},
+      {"iof_due_date": null, "iof_reference_month": null, "redemption": "legacy.redemption_dollar"},
+      {"iof_due_date": null, "iof_reference_month": null, "redemption": "legacy.redemption_account"},
+      {"iof_due_date": null, "iof_reference_month": null, "redemption": "legacy.redemption_account_month_end"},
+      {"iof_due_date": "2026-12-05", "iof_reference_month": "2026-11-01", "redemption": "legacy.redemption_card_month_end"},
+      {"iof_due_date": "2026-12-05", "iof_reference_month": "2026-11-01", "redemption": "legacy.redemption_card_after_closing"}
+    ]
   },
   "dashboard.details.composition": {
     "cashflow_expenses_2026-10_2026-11": {
@@ -1480,6 +2947,746 @@
         "2027-03": "2027-03-31"
       },
       "usd_single_current_month": {"2026-11": "2026-11-05"}
+    }
+  },
+  "dashboard.services.instrument_breakdowns": {
+    "get_expenses_by_category_for_instrument": {
+      "account:account_dollar": {
+        "2026-09": {"Software": {"bar_width": 100.0, "share": 100.0, "total": "100.0000000000"}},
+        "2026-10": {"Software": {"bar_width": 100.0, "share": 100.0, "total": "105.0000000000"}},
+        "2026-11": {
+          "Leisure": {"bar_width": 87.8, "share": 87.8, "total": "825.0000000000"},
+          "Software": {"bar_width": 12.2, "share": 12.2, "total": "115.0000000000"}
+        },
+        "2026-12": {"Software": {"bar_width": 100.0, "share": 100.0, "total": "115.0000000000"}}
+      },
+      "account:account_main": {
+        "2026-09": {
+          "Health": {"bar_width": 5.2, "share": 5.2, "total": "99.90"},
+          "Housing": {"bar_width": 92.8, "share": 92.8, "total": "1800.00"},
+          "Leisure": {"bar_width": 2.1, "share": 2.1, "total": "39.90"}
+        },
+        "2026-10": {
+          "Health": {"bar_width": 18.2, "share": 18.2, "total": "410.35"},
+          "Housing": {"bar_width": 80.0, "share": 80.0, "total": "1800.00"},
+          "Leisure": {"bar_width": 1.8, "share": 1.8, "total": "39.90"}
+        },
+        "2026-11": {
+          "Food": {"bar_width": 12.4, "share": 12.4, "total": "300.00"},
+          "Health": {"bar_width": 4.1, "share": 4.1, "total": "99.90"},
+          "Housing": {"bar_width": 74.4, "share": 74.4, "total": "1800.00"},
+          "Leisure": {"bar_width": 1.6, "share": 1.6, "total": "39.90"},
+          "Restaurants": {"bar_width": 5.5, "share": 5.5, "total": "132.10"},
+          "Transport": {"bar_width": 1.9, "share": 1.9, "total": "45.30"}
+        },
+        "2026-12": {
+          "Health": {"bar_width": 5.2, "share": 5.2, "total": "99.90"},
+          "Housing": {"bar_width": 92.8, "share": 92.8, "total": "1800.00"},
+          "Leisure": {"bar_width": 2.1, "share": 2.1, "total": "39.90"}
+        }
+      },
+      "cc:card_early_close": {
+        "2026-09": {
+          "Food": {"bar_width": 59.6, "share": 59.6, "total": "310.00"},
+          "Health": {"bar_width": 28.8, "share": 28.8, "total": "150.00"},
+          "Leisure": {"bar_width": 0.0, "share": 0.0, "total": "-10.00"},
+          "Transport": {"bar_width": 11.5, "share": 11.5, "total": "60.00"}
+        },
+        "2026-10": {
+          "Health": {"bar_width": 65.2, "share": 65.2, "total": "150.00"},
+          "Leisure": {"bar_width": 0.0, "share": 0.0, "total": "-320.00"},
+          "Software": {"bar_width": 8.7, "share": 8.7, "total": "19.90"},
+          "Transport": {"bar_width": 26.1, "share": 26.1, "total": "60.00"}
+        },
+        "2026-11": {
+          "Health": {"bar_width": 16.1, "share": 16.1, "total": "150.00"},
+          "IOF": {"bar_width": 0.4, "share": 0.4, "total": "3.80"},
+          "Leisure": {"bar_width": 74.9, "share": 74.9, "total": "696.67"},
+          "Software": {"bar_width": 2.1, "share": 2.1, "total": "19.90"},
+          "Transport": {"bar_width": 6.4, "share": 6.4, "total": "60.00"}
+        },
+        "2026-12": {
+          "Health": {"bar_width": 16.2, "share": 16.2, "total": "150.00"},
+          "Leisure": {"bar_width": 75.2, "share": 75.2, "total": "696.66"},
+          "Software": {"bar_width": 2.1, "share": 2.1, "total": "19.90"},
+          "Transport": {"bar_width": 6.5, "share": 6.5, "total": "60.00"}
+        }
+      },
+      "cc:card_late_due": {
+        "2026-09": {"Leisure": {"bar_width": 100.0, "share": 100.0, "total": "510.23"}},
+        "2026-10": {"Leisure": {"bar_width": 100.0, "share": 100.0, "total": "330.23"}},
+        "2026-11": {"Leisure": {"bar_width": 69.2, "share": 69.2, "total": "214.73"}, "Restaurants": {"bar_width": 30.8, "share": 30.8, "total": "95.50"}},
+        "2026-12": {"Leisure": {"bar_width": 100.0, "share": 100.0, "total": "430.23"}}
+      },
+      "cc:card_manual": {
+        "2026-09": {"Housing": {"bar_width": 100.0, "share": 100.0, "total": "350.00"}},
+        "2026-10": {"Housing": {"bar_width": 100.0, "share": 100.0, "total": "300.03"}},
+        "2026-11": {"Housing": {"bar_width": 100.0, "share": 100.0, "total": "299.99"}},
+        "2026-12": {"Housing": {"bar_width": 100.0, "share": 100.0, "total": "299.99"}}
+      },
+      "dc:debit_main": {
+        "2026-09": {"Restaurants": {"bar_width": 100.0, "share": 100.0, "total": "25.00"}},
+        "2026-10": {"Health": {"bar_width": 77.9, "share": 77.9, "total": "88.20"}, "Restaurants": {"bar_width": 22.1, "share": 22.1, "total": "25.00"}},
+        "2026-11": {"Restaurants": {"bar_width": 100.0, "share": 100.0, "total": "25.00"}},
+        "2026-12": {"Restaurants": {"bar_width": 100.0, "share": 100.0, "total": "25.00"}}
+      }
+    },
+    "get_expenses_by_instrument": {
+      "2026-09": {
+        "instruments": [
+          {"key": "account:account_main", "share": 56.5, "total": "1939.80"},
+          {"key": "cc:card_late_due", "share": 14.9, "total": "510.23"},
+          {"key": "cc:card_early_close", "share": 14.8, "total": "510.00"},
+          {"key": "cc:card_manual", "share": 10.2, "total": "350.00"},
+          {"key": "account:account_dollar", "share": 2.9, "total": "100.0000000000"},
+          {"key": "dc:debit_main", "share": 0.7, "total": "25.00"}
+        ],
+        "missing_currencies": [],
+        "shown": 6,
+        "total": "3435.0300000000",
+        "used": 6
+      },
+      "2026-10": {
+        "instruments": [
+          {"key": "account:account_main", "share": 72.6, "total": "2250.25"},
+          {"key": "cc:card_late_due", "share": 10.7, "total": "330.23"},
+          {"key": "cc:card_manual", "share": 9.7, "total": "300.03"},
+          {"key": "dc:debit_main", "share": 3.7, "total": "113.20"},
+          {"key": "account:account_dollar", "share": 3.4, "total": "105.0000000000"},
+          {"key": "cc:card_early_close", "share": 0.0, "total": "-90.10"}
+        ],
+        "missing_currencies": [],
+        "shown": 6,
+        "total": "3008.6100000000",
+        "used": 6
+      },
+      "2026-11": {
+        "instruments": [
+          {"key": "account:account_main", "share": 49.1, "total": "2419.10"},
+          {"key": "account:account_dollar", "share": 19.1, "total": "940.0000000000"},
+          {"key": "cc:card_early_close", "share": 18.9, "total": "930.37"},
+          {"key": "cc:card_late_due", "share": 6.3, "total": "310.23"},
+          {"key": "cc:card_manual", "share": 6.1, "total": "299.99"},
+          {"key": "dc:debit_main", "share": 0.5, "total": "25.00"}
+        ],
+        "missing_currencies": [],
+        "shown": 6,
+        "total": "4924.6900000000",
+        "used": 6
+      },
+      "2026-12": {
+        "instruments": [
+          {"key": "account:account_main", "share": 51.9, "total": "1939.80"},
+          {"key": "cc:card_early_close", "share": 24.8, "total": "926.56"},
+          {"key": "cc:card_late_due", "share": 11.5, "total": "430.23"},
+          {"key": "cc:card_manual", "share": 8.0, "total": "299.99"},
+          {"key": "account:account_dollar", "share": 3.1, "total": "115.0000000000"},
+          {"key": "dc:debit_main", "share": 0.7, "total": "25.00"}
+        ],
+        "missing_currencies": [],
+        "shown": 6,
+        "total": "3736.5800000000",
+        "used": 6
+      },
+      "trailing_3_months": {
+        "instruments": [
+          {"key": "account:account_main", "share": 58.1, "total": "6609.15"},
+          {"key": "cc:card_early_close", "share": 11.9, "total": "1350.27"},
+          {"key": "cc:card_late_due", "share": 10.1, "total": "1150.69"},
+          {"key": "account:account_dollar", "share": 10.1, "total": "1145.0000000000"},
+          {"key": "cc:card_manual", "share": 8.4, "total": "950.02"},
+          {"key": "dc:debit_main", "share": 1.4, "total": "163.20"}
+        ],
+        "missing_currencies": [],
+        "shown": 6,
+        "total": "11368.3300000000",
+        "used": 6
+      }
+    },
+    "get_income_by_account": {
+      "2026-09": {
+        "instruments": [{"key": "account:account_main", "share": 100.0, "total": "8100.00"}],
+        "missing_currencies": [],
+        "shown": 1,
+        "total": "8100.00",
+        "used": 1
+      },
+      "2026-10": {
+        "instruments": [{"key": "account:account_main", "share": 100.0, "total": "8100.00"}],
+        "missing_currencies": [],
+        "shown": 1,
+        "total": "8100.00",
+        "used": 1
+      },
+      "2026-11": {
+        "instruments": [{"key": "account:account_main", "share": 100.0, "total": "9300.00"}],
+        "missing_currencies": [],
+        "shown": 1,
+        "total": "9300.00",
+        "used": 1
+      },
+      "2026-12": {
+        "instruments": [{"key": "account:account_main", "share": 100.0, "total": "8100.00"}],
+        "missing_currencies": [],
+        "shown": 1,
+        "total": "8100.00",
+        "used": 1
+      },
+      "trailing_3_months": {
+        "instruments": [{"key": "account:account_main", "share": 100.0, "total": "25500.00"}],
+        "missing_currencies": [],
+        "shown": 1,
+        "total": "25500.00",
+        "used": 1
+      }
+    },
+    "get_income_by_category_for_account": {
+      "account:account_dollar": {"2026-09": {}, "2026-10": {}, "2026-11": {}, "2026-12": {}},
+      "account:account_main": {
+        "2026-09": {"Salary": {"bar_width": 92.6, "share": 92.6, "total": "7500.00"}, "Side income": {"bar_width": 7.4, "share": 7.4, "total": "600.00"}},
+        "2026-10": {"Salary": {"bar_width": 92.6, "share": 92.6, "total": "7500.00"}, "Side income": {"bar_width": 7.4, "share": 7.4, "total": "600.00"}},
+        "2026-11": {"Salary": {"bar_width": 80.6, "share": 80.6, "total": "7500.00"}, "Side income": {"bar_width": 19.4, "share": 19.4, "total": "1800.00"}},
+        "2026-12": {"Salary": {"bar_width": 92.6, "share": 92.6, "total": "7500.00"}, "Side income": {"bar_width": 7.4, "share": 7.4, "total": "600.00"}}
+      }
+    }
+  },
+  "dashboard.services.legacy_reward_iof": {
+    "dashboard.details.composition": {
+      "cashflow_expenses_2026-10_2026-12": {
+        "currency": "BRL",
+        "missing": [],
+        "rows": {
+          "Bank costs": {
+            "cents": "2004",
+            "sources": [
+              {"cents": "150", "label": "IOF on reward redemption · 04/11/2026", "url": "banking:redemption_update:legacy.redemption_account"},
+              {"cents": "424", "label": "IOF on reward redemption · 06/11/2026", "url": "banking:redemption_update:legacy.redemption_dollar"},
+              {"cents": "330", "label": "IOF on reward redemption · 10/11/2026", "url": "banking:redemption_update:legacy.redemption_card_today"},
+              {"cents": "280", "label": "IOF on reward redemption · 22/11/2026", "url": "banking:redemption_update:legacy.redemption_dollar_future"},
+              {"cents": "210", "label": "IOF on reward redemption · 26/11/2026", "url": "banking:redemption_update:legacy.redemption_card_future"},
+              {"cents": "420", "label": "IOF on reward redemption · 27/10/2026", "url": "banking:redemption_update:legacy.redemption_card_after_closing"},
+              {"cents": "70", "label": "IOF on reward redemption · 31/10/2026", "url": "banking:redemption_update:legacy.redemption_account_month_end"},
+              {"cents": "120", "label": "IOF on reward redemption · 31/10/2026", "url": "banking:redemption_update:legacy.redemption_card_month_end"}
+            ]
+          }
+        }
+      },
+      "cashflow_expenses_2026-11_through_today": {
+        "currency": "BRL",
+        "missing": [],
+        "rows": {
+          "Bank costs": {
+            "cents": "1444",
+            "sources": [
+              {"cents": "150", "label": "IOF on reward redemption · 04/11/2026", "url": "banking:redemption_update:legacy.redemption_account"},
+              {"cents": "424", "label": "IOF on reward redemption · 06/11/2026", "url": "banking:redemption_update:legacy.redemption_dollar"},
+              {"cents": "330", "label": "IOF on reward redemption · 10/11/2026", "url": "banking:redemption_update:legacy.redemption_card_today"},
+              {"cents": "420", "label": "IOF on reward redemption · 27/10/2026", "url": "banking:redemption_update:legacy.redemption_card_after_closing"},
+              {"cents": "120", "label": "IOF on reward redemption · 31/10/2026", "url": "banking:redemption_update:legacy.redemption_card_month_end"}
+            ]
+          }
+        }
+      }
+    },
+    "fixture": {
+      "cards": {"legacy.card": {"account": "legacy.account", "closing_day": 25, "due_day": 5}},
+      "reward_redemptions": {
+        "legacy.redemption_account": {"date": "2026-11-04", "iof_amount": "1.50", "iof_instrument": "legacy.account", "target_amount": "40.00"},
+        "legacy.redemption_account_month_end": {"date": "2026-10-31", "iof_amount": "0.70", "iof_instrument": "legacy.account", "target_amount": "10.00"},
+        "legacy.redemption_card_after_closing": {"date": "2026-10-27", "iof_amount": "4.20", "iof_instrument": "legacy.card", "target_amount": "50.00"},
+        "legacy.redemption_card_future": {"date": "2026-11-26", "iof_amount": "2.10", "iof_instrument": "legacy.card", "target_amount": "25.00"},
+        "legacy.redemption_card_month_end": {"date": "2026-10-31", "iof_amount": "1.20", "iof_instrument": "legacy.card", "target_amount": "15.00"},
+        "legacy.redemption_card_today": {"date": "2026-11-10", "iof_amount": "3.30", "iof_instrument": "legacy.card", "target_amount": "35.00"},
+        "legacy.redemption_dollar": {"date": "2026-11-06", "iof_amount": "0.80", "iof_instrument": "legacy.dollar", "target_amount": "30.00"},
+        "legacy.redemption_dollar_future": {"date": "2026-11-22", "iof_amount": "0.50", "iof_instrument": "legacy.dollar", "target_amount": "20.00"}
+      },
+      "stored_invoices": {
+        "legacy.card:2026-11": {"amount": "8.70", "due_date": "2026-12-05", "status": "SCHEDULED"},
+        "legacy.card:2026-12": {"amount": "2.10", "due_date": "2027-01-05", "status": "SCHEDULED"}
+      }
+    },
+    "get_dashboard_summary": {
+      "2026-09": {
+        "accounts": {
+          "legacy.account": {"converted_balance": "1177.80", "invoice_obligations": {}, "native_balance": "1177.80", "recorded_native_balance": "1177.80"},
+          "legacy.dollar": {"converted_balance": "1055.7600000000", "invoice_obligations": {}, "native_balance": "199.20", "recorded_native_balance": "199.20"}
+        },
+        "balance_month": "0E-10",
+        "cash_change_through_cutoff": "0E-10",
+        "current_balance": "2233.5600000000",
+        "expense_categories": {},
+        "expense_categories_other": null,
+        "expense_category_credit_total": "0.00",
+        "expense_category_positive_total": "0.00",
+        "expense_category_total": "0.00",
+        "missing_currencies": [],
+        "next_invoice": "legacy.card:2026-11",
+        "open_invoices": ["legacy.card:2026-11", "legacy.card:2026-12"],
+        "outlook": {
+          "2026-09": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": true,
+            "missing_currencies": [],
+            "projected_balance": "2000.0000000000",
+            "withdrawals": "0.00"
+          },
+          "2026-10": {
+            "balance": "-0.70",
+            "expenses": "0.70",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2074.3000000000",
+            "withdrawals": "0.00"
+          },
+          "2026-11": {
+            "balance": "-17.2400000000",
+            "expenses": "17.2400000000",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": true,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2335.5200000000",
+            "withdrawals": "0.00"
+          },
+          "2026-12": {
+            "balance": "-2.10",
+            "expenses": "2.10",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2326.8200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-01": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-02": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          }
+        },
+        "performance": {
+          "full_month": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "remaining": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "through_cutoff": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "period_closing_balance": "2000.0000000000",
+        "period_cutoff": "2026-09-30",
+        "period_kind": "past",
+        "period_opening_balance": "2000.0000000000",
+        "planning_availability": {"available_total": "2233.56", "bank_total": "2233.56", "missing_currencies": [], "reserved_total": "0.00"}
+      },
+      "2026-11": {
+        "accounts": {
+          "legacy.account": {"converted_balance": "1177.80", "invoice_obligations": {}, "native_balance": "1177.80", "recorded_native_balance": "1177.80"},
+          "legacy.dollar": {"converted_balance": "1055.7600000000", "invoice_obligations": {}, "native_balance": "199.20", "recorded_native_balance": "199.20"}
+        },
+        "balance_month": "261.2200000000",
+        "cash_change_through_cutoff": "159.2600000000",
+        "current_balance": "2233.5600000000",
+        "expense_categories": {},
+        "expense_categories_other": null,
+        "expense_category_credit_total": "0.00",
+        "expense_category_positive_total": "0.00",
+        "expense_category_total": "0.00",
+        "missing_currencies": [],
+        "next_invoice": "legacy.card:2026-11",
+        "open_invoices": ["legacy.card:2026-11", "legacy.card:2026-12"],
+        "outlook": {
+          "2026-11": {
+            "balance": "-17.2400000000",
+            "expenses": "17.2400000000",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": true,
+            "is_selected_month": true,
+            "missing_currencies": [],
+            "projected_balance": "2335.5200000000",
+            "withdrawals": "0.00"
+          },
+          "2026-12": {
+            "balance": "-2.10",
+            "expenses": "2.10",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2326.8200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-01": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-02": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-03": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-04": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          }
+        },
+        "performance": {
+          "full_month": {
+            "balance": "-17.2400000000",
+            "expenses": "17.2400000000",
+            "income": "0.00",
+            "investments": "0.00",
+            "missing_currencies": [],
+            "withdrawals": "0.00"
+          },
+          "remaining": {
+            "balance": "-2.8000000000",
+            "expenses": "2.8000000000",
+            "income": "0.00",
+            "investments": "0.00",
+            "missing_currencies": [],
+            "withdrawals": "0.00"
+          },
+          "through_cutoff": {
+            "balance": "-14.4400000000",
+            "expenses": "14.4400000000",
+            "income": "0.00",
+            "investments": "0.00",
+            "missing_currencies": [],
+            "withdrawals": "0.00"
+          }
+        },
+        "period_closing_balance": "2335.5200000000",
+        "period_cutoff": "2026-11-10",
+        "period_kind": "current",
+        "period_opening_balance": "2074.3000000000",
+        "planning_availability": {"available_total": "2233.56", "bank_total": "2233.56", "missing_currencies": [], "reserved_total": "0.00"}
+      },
+      "2027-01": {
+        "accounts": {
+          "legacy.account": {"converted_balance": "1177.80", "invoice_obligations": {}, "native_balance": "1177.80", "recorded_native_balance": "1177.80"},
+          "legacy.dollar": {"converted_balance": "1055.7600000000", "invoice_obligations": {}, "native_balance": "199.20", "recorded_native_balance": "199.20"}
+        },
+        "balance_month": "-2.1000000000",
+        "cash_change_through_cutoff": "0.00",
+        "current_balance": "2233.5600000000",
+        "expense_categories": {},
+        "expense_categories_other": null,
+        "expense_category_credit_total": "0.00",
+        "expense_category_positive_total": "0.00",
+        "expense_category_total": "0.00",
+        "missing_currencies": [],
+        "next_invoice": "legacy.card:2026-11",
+        "open_invoices": ["legacy.card:2026-11", "legacy.card:2026-12"],
+        "outlook": {
+          "2027-01": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": true,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-02": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-03": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-04": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-05": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          },
+          "2027-06": {
+            "balance": "0.00",
+            "expenses": "0.00",
+            "income": "0.00",
+            "investments": "0.00",
+            "is_current_month": false,
+            "is_selected_month": false,
+            "missing_currencies": [],
+            "projected_balance": "2324.7200000000",
+            "withdrawals": "0.00"
+          }
+        },
+        "performance": {
+          "full_month": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "remaining": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"},
+          "through_cutoff": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "period_closing_balance": "2324.7200000000",
+        "period_cutoff": null,
+        "period_kind": "future",
+        "period_opening_balance": "2326.8200000000",
+        "planning_availability": {"available_total": "2233.56", "bank_total": "2233.56", "missing_currencies": [], "reserved_total": "0.00"}
+      }
+    },
+    "months": {
+      "2026-01": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-02": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-03": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-04": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-05": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-06": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-07": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-08": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-09": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-10": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {"legacy.redemption_account_month_end": "0.70"}, "total": "0.70"},
+          "monthly_totals": {"balance": "-0.70", "expenses": "0.70", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {"legacy.redemption_account_month_end": "0.70"}, "total": "0.70"},
+          "monthly_totals": {"balance": "-0.70", "expenses": "0.70", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        }
+      },
+      "2026-11": {
+        "full_month": {
+          "banking_expenses_for_month": {
+            "missing_currencies": [],
+            "sources": {
+              "legacy.redemption_account": "1.50",
+              "legacy.redemption_card_after_closing": "4.20",
+              "legacy.redemption_card_month_end": "1.20",
+              "legacy.redemption_card_today": "3.30",
+              "legacy.redemption_dollar": "4.2400000000",
+              "legacy.redemption_dollar_future": "2.8000000000"
+            },
+            "total": "17.2400000000"
+          },
+          "monthly_totals": {
+            "balance": "-17.2400000000",
+            "expenses": "17.2400000000",
+            "income": "0.00",
+            "investments": "0.00",
+            "missing_currencies": [],
+            "withdrawals": "0.00"
+          }
+        },
+        "through_cutoff": {
+          "banking_expenses_for_month": {
+            "missing_currencies": [],
+            "sources": {
+              "legacy.redemption_account": "1.50",
+              "legacy.redemption_card_after_closing": "4.20",
+              "legacy.redemption_card_month_end": "1.20",
+              "legacy.redemption_card_today": "3.30",
+              "legacy.redemption_dollar": "4.2400000000"
+            },
+            "total": "14.4400000000"
+          },
+          "monthly_totals": {
+            "balance": "-14.4400000000",
+            "expenses": "14.4400000000",
+            "income": "0.00",
+            "investments": "0.00",
+            "missing_currencies": [],
+            "withdrawals": "0.00"
+          }
+        }
+      },
+      "2026-12": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {"legacy.redemption_card_future": "2.10"}, "total": "2.10"},
+          "monthly_totals": {"balance": "-2.10", "expenses": "2.10", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": null
+      },
+      "2027-01": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": null
+      },
+      "2027-02": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": null
+      },
+      "2027-03": {
+        "full_month": {
+          "banking_expenses_for_month": {"missing_currencies": [], "sources": {}, "total": "0.00"},
+          "monthly_totals": {"balance": "0.00", "expenses": "0.00", "income": "0.00", "investments": "0.00", "missing_currencies": [], "withdrawals": "0.00"}
+        },
+        "through_cutoff": null
+      }
     }
   },
   "dashboard.wealth.wealth_snapshot": {
@@ -3844,6 +6051,334 @@
       "schema_version": 1,
       "start_month": "2026-11-01"
     }
+  },
+  "sandbox.cash_flow.legacy_reward_iof": {
+    "cutoff_2026-10-31_months_2": {
+      "account_ids": ["legacy.account", "legacy.dollar"],
+      "accounts": {
+        "legacy.account": {
+          "balance": "1074.30",
+          "currency": "BRL",
+          "existing_reserve": "0.00",
+          "fx": {"cutoff": "2026-10-31", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "native_balance": "1074.30",
+          "opening_date_unknown": false,
+          "reserve_fx": {"cutoff": "2026-10-31", "effective_date": null, "rate": null, "source": "BRL", "target": "BRL"}
+        },
+        "legacy.dollar": {
+          "balance": "1000.00",
+          "currency": "USD",
+          "existing_reserve": "0.00",
+          "fx": {
+            "cutoff": "2026-10-31",
+            "effective_date": "2026-01-01",
+            "inverse": false,
+            "rate": "5.00000000",
+            "rate_id": "legacy.usd_brl_2026-01-01",
+            "source": "USD",
+            "target": "BRL"
+          },
+          "native_balance": "200.00",
+          "opening_date_unknown": false,
+          "reserve_fx": {"cutoff": "2026-10-31", "effective_date": null, "rate": null, "source": "USD", "target": "BRL"}
+        }
+      },
+      "complete": true,
+      "currency": "BRL",
+      "cutoff": "2026-10-31",
+      "end_date": "2026-12-31",
+      "events": {
+        "card:legacy.card:invoice:2026-11": {
+          "account": "legacy.account",
+          "amount": "8.70",
+          "cash_class": "consumption",
+          "currency": "BRL",
+          "date": "2026-12-05",
+          "date_precision": "day",
+          "direction": "out",
+          "evidence_kind": "incurred_obligation",
+          "fx": {"cutoff": "2026-10-31", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "5.40",
+          "month": "2026-12",
+          "native_amount": "8.70",
+          "source_url": "banking:invoice_detail:legacy.card:2026-11",
+          "transfer_id": null
+        },
+        "movement:reward-redemption:legacy.redemption_account:iof": {
+          "account": "legacy.account",
+          "amount": "1.50",
+          "cash_class": "consumption",
+          "currency": "BRL",
+          "date": "2026-11-04",
+          "date_precision": "day",
+          "direction": "out",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-10-31", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "1.50",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.account"
+        },
+        "movement:reward-redemption:legacy.redemption_account:reward": {
+          "account": "legacy.account",
+          "amount": "40.00",
+          "cash_class": "income",
+          "currency": "BRL",
+          "date": "2026-11-04",
+          "date_precision": "day",
+          "direction": "in",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-10-31", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "40.00",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.account"
+        },
+        "movement:reward-redemption:legacy.redemption_card_future:reward": {
+          "account": "legacy.account",
+          "amount": "25.00",
+          "cash_class": "income",
+          "currency": "BRL",
+          "date": "2026-11-26",
+          "date_precision": "day",
+          "direction": "in",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-10-31", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "25.00",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.account"
+        },
+        "movement:reward-redemption:legacy.redemption_card_today:reward": {
+          "account": "legacy.account",
+          "amount": "35.00",
+          "cash_class": "income",
+          "currency": "BRL",
+          "date": "2026-11-10",
+          "date_precision": "day",
+          "direction": "in",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-10-31", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "35.00",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.account"
+        },
+        "movement:reward-redemption:legacy.redemption_dollar:iof": {
+          "account": "legacy.dollar",
+          "amount": "4.00",
+          "cash_class": "consumption",
+          "currency": "USD",
+          "date": "2026-11-06",
+          "date_precision": "day",
+          "direction": "out",
+          "evidence_kind": "scheduled",
+          "fx": {
+            "cutoff": "2026-10-31",
+            "effective_date": "2026-01-01",
+            "inverse": false,
+            "rate": "5.00000000",
+            "rate_id": "legacy.usd_brl_2026-01-01",
+            "source": "USD",
+            "target": "BRL"
+          },
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "0.80",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.dollar"
+        },
+        "movement:reward-redemption:legacy.redemption_dollar:reward": {
+          "account": "legacy.account",
+          "amount": "30.00",
+          "cash_class": "income",
+          "currency": "BRL",
+          "date": "2026-11-06",
+          "date_precision": "day",
+          "direction": "in",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-10-31", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "30.00",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.account"
+        },
+        "movement:reward-redemption:legacy.redemption_dollar_future:iof": {
+          "account": "legacy.dollar",
+          "amount": "2.50",
+          "cash_class": "consumption",
+          "currency": "USD",
+          "date": "2026-11-22",
+          "date_precision": "day",
+          "direction": "out",
+          "evidence_kind": "scheduled",
+          "fx": {
+            "cutoff": "2026-10-31",
+            "effective_date": "2026-01-01",
+            "inverse": false,
+            "rate": "5.00000000",
+            "rate_id": "legacy.usd_brl_2026-01-01",
+            "source": "USD",
+            "target": "BRL"
+          },
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "0.50",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.dollar"
+        },
+        "movement:reward-redemption:legacy.redemption_dollar_future:reward": {
+          "account": "legacy.account",
+          "amount": "20.00",
+          "cash_class": "income",
+          "currency": "BRL",
+          "date": "2026-11-22",
+          "date_precision": "day",
+          "direction": "in",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-10-31", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "20.00",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.account"
+        }
+      },
+      "existing_reserve": "0.00",
+      "missing_currencies": [],
+      "months": 2,
+      "obligations_after_end": {},
+      "opening_balance": "2074.30",
+      "schema_version": 1,
+      "start_month": "2026-11-01"
+    },
+    "cutoff_2026-11-10_months_6": {
+      "account_ids": ["legacy.account", "legacy.dollar"],
+      "accounts": {
+        "legacy.account": {
+          "balance": "1177.80",
+          "currency": "BRL",
+          "existing_reserve": "0.00",
+          "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "native_balance": "1177.80",
+          "opening_date_unknown": false,
+          "reserve_fx": {"cutoff": "2026-11-10", "effective_date": null, "rate": null, "source": "BRL", "target": "BRL"}
+        },
+        "legacy.dollar": {
+          "balance": "1055.76",
+          "currency": "USD",
+          "existing_reserve": "0.00",
+          "fx": {
+            "cutoff": "2026-11-10",
+            "effective_date": "2026-11-01",
+            "inverse": false,
+            "rate": "5.30000000",
+            "rate_id": "legacy.usd_brl_2026-11-01",
+            "source": "USD",
+            "target": "BRL"
+          },
+          "native_balance": "199.20",
+          "opening_date_unknown": false,
+          "reserve_fx": {"cutoff": "2026-11-10", "effective_date": null, "rate": null, "source": "USD", "target": "BRL"}
+        }
+      },
+      "complete": true,
+      "currency": "BRL",
+      "cutoff": "2026-11-10",
+      "end_date": "2027-04-30",
+      "events": {
+        "card:legacy.card:invoice:2026-11": {
+          "account": "legacy.account",
+          "amount": "8.70",
+          "cash_class": "consumption",
+          "currency": "BRL",
+          "date": "2026-12-05",
+          "date_precision": "day",
+          "direction": "out",
+          "evidence_kind": "incurred_obligation",
+          "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "8.70",
+          "month": "2026-12",
+          "native_amount": "8.70",
+          "source_url": "banking:invoice_detail:legacy.card:2026-11",
+          "transfer_id": null
+        },
+        "card:legacy.card:invoice:2026-12": {
+          "account": "legacy.account",
+          "amount": "2.10",
+          "cash_class": "consumption",
+          "currency": "BRL",
+          "date": "2027-01-05",
+          "date_precision": "day",
+          "direction": "out",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2027-01",
+          "native_amount": "2.10",
+          "source_url": "banking:invoice_detail:legacy.card:2026-12",
+          "transfer_id": null
+        },
+        "movement:reward-redemption:legacy.redemption_card_future:reward": {
+          "account": "legacy.account",
+          "amount": "25.00",
+          "cash_class": "income",
+          "currency": "BRL",
+          "date": "2026-11-26",
+          "date_precision": "day",
+          "direction": "in",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "25.00",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.account"
+        },
+        "movement:reward-redemption:legacy.redemption_dollar_future:iof": {
+          "account": "legacy.dollar",
+          "amount": "2.65",
+          "cash_class": "consumption",
+          "currency": "USD",
+          "date": "2026-11-22",
+          "date_precision": "day",
+          "direction": "out",
+          "evidence_kind": "scheduled",
+          "fx": {
+            "cutoff": "2026-11-10",
+            "effective_date": "2026-11-01",
+            "inverse": false,
+            "rate": "5.30000000",
+            "rate_id": "legacy.usd_brl_2026-11-01",
+            "source": "USD",
+            "target": "BRL"
+          },
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "0.50",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.dollar"
+        },
+        "movement:reward-redemption:legacy.redemption_dollar_future:reward": {
+          "account": "legacy.account",
+          "amount": "20.00",
+          "cash_class": "income",
+          "currency": "BRL",
+          "date": "2026-11-22",
+          "date_precision": "day",
+          "direction": "in",
+          "evidence_kind": "scheduled",
+          "fx": {"cutoff": "2026-11-10", "effective_date": null, "inverse": false, "rate": "1", "rate_id": null, "source": "BRL", "target": "BRL"},
+          "incurred_amount": "0.00",
+          "month": "2026-11",
+          "native_amount": "20.00",
+          "source_url": "banking:detail:legacy.bank#account-row-legacy.account"
+        }
+      },
+      "existing_reserve": "0.00",
+      "missing_currencies": [],
+      "months": 6,
+      "obligations_after_end": {},
+      "opening_balance": "2233.56",
+      "schema_version": 1,
+      "start_month": "2026-11-01"
+    },
+    "sandbox.cash_captures.load_capture_equals_capture": true
   },
   "sandbox.planning.commitment_snapshot": {
     "bases": {
@@ -9123,6 +11658,511 @@
       "card_manual:2027-01": {"amount": "299.99", "due_date": "2027-02-10", "manual_settlement": true, "paid_at": null, "status": "SCHEDULED"},
       "card_manual:2027-02": {"amount": "299.99", "due_date": "2027-03-10", "manual_settlement": true, "paid_at": null, "status": "SCHEDULED"},
       "card_manual:2027-03": {"amount": "0.00", "due_date": "2027-04-10", "manual_settlement": true, "paid_at": null, "status": "PAID"}
+    }
+  },
+  "transactions.views.consultation": {
+    "export": {
+      "2026-01": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-01-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-01-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-01-01", "category_splits": []}
+      },
+      "2026-02": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-02-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-02-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-02-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-02-01", "category_splits": []},
+        "late_installments_split": {
+          "amount": "166.70",
+          "billed_month": "2026-02-01",
+          "category_splits": [["Leisure", "83.35"], ["Software", "55.57"], ["Health", "27.78"]]
+        }
+      },
+      "2026-03": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-03-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-03-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-03-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-03-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-03-01", "category_splits": []},
+        "late_installments_split": {
+          "amount": "166.66",
+          "billed_month": "2026-03-01",
+          "category_splits": [["Leisure", "83.33"], ["Software", "55.55"], ["Health", "27.78"]]
+        },
+        "late_single_february": {"amount": "640.00", "billed_month": "2026-03-01", "category_splits": []}
+      },
+      "2026-04": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-04-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-04-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-04-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-04-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-04-01", "category_splits": []},
+        "late_installments_split": {
+          "amount": "166.66",
+          "billed_month": "2026-04-01",
+          "category_splits": [["Leisure", "83.33"], ["Software", "55.55"], ["Health", "27.78"]]
+        }
+      },
+      "2026-05": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-05-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-05-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-05-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-05-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-05-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-05-01", "category_splits": []},
+        "late_installments_split": {
+          "amount": "166.66",
+          "billed_month": "2026-05-01",
+          "category_splits": [["Leisure", "83.33"], ["Software", "55.55"], ["Health", "27.78"]]
+        }
+      },
+      "2026-06": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-06-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-06-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-06-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-06-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-06-01", "category_splits": []},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2026-06-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-06-01", "category_splits": []},
+        "late_installments_split": {
+          "amount": "166.66",
+          "billed_month": "2026-06-01",
+          "category_splits": [["Leisure", "83.33"], ["Software", "55.56"], ["Health", "27.77"]]
+        },
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2026-06-01", "category_splits": []}
+      },
+      "2026-07": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-07-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-07-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-07-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-07-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-07-01", "category_splits": []},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2026-07-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-07-01", "category_splits": []},
+        "late_installments_split": {
+          "amount": "166.66",
+          "billed_month": "2026-07-01",
+          "category_splits": [["Leisure", "83.33"], ["Software", "55.55"], ["Health", "27.78"]]
+        },
+        "late_opening_import": {"amount": "208.33", "billed_month": "2026-07-01", "category_splits": []},
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2026-07-01", "category_splits": []}
+      },
+      "2026-08": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-08-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-08-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-08-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-08-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-08-01", "category_splits": []},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2026-08-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-08-01", "category_splits": []},
+        "late_opening_import": {"amount": "208.33", "billed_month": "2026-08-01", "category_splits": []},
+        "manual_single_paid": {"amount": "800.00", "billed_month": "2026-08-01", "category_splits": []},
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2026-08-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2026-08-01", "category_splits": []}
+      },
+      "2026-09": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-09-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-09-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-09-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-09-01", "category_splits": []},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-09-01", "category_splits": []},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2026-09-01", "category_splits": []},
+        "early_single_day31": {"amount": "310.00", "billed_month": "2026-09-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-09-01", "category_splits": []},
+        "late_opening_import": {"amount": "208.33", "billed_month": "2026-09-01", "category_splits": []},
+        "late_single_day29": {"amount": "280.00", "billed_month": "2026-09-01", "category_splits": []},
+        "manual_moved_after_payment": {"amount": "350.00", "billed_month": "2026-09-01", "category_splits": []},
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2026-09-01", "category_splits": []},
+        "pix_income_fixed_until_day29": {"amount": "600.00", "billed_month": "2026-09-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2026-09-01", "category_splits": []}
+      },
+      "2026-10": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-10-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-10-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-10-01", "category_splits": []},
+        "account_single_day31": {"amount": "310.45", "billed_month": "2026-10-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-10-01", "category_splits": []},
+        "debit_single_day29": {"amount": "88.20", "billed_month": "2026-10-01", "category_splits": []},
+        "early_fixed_split": {"amount": "49.90", "billed_month": "2026-10-01", "category_splits": [["Leisure", "30.00"], ["Software", "19.90"]]},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-10-01", "category_splits": []},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2026-10-01", "category_splits": []},
+        "early_override_current": {"amount": "900.00", "billed_month": "2026-10-01", "category_splits": []},
+        "early_override_current_after_due": {"amount": "450.00", "billed_month": "2026-10-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-10-01", "category_splits": []},
+        "late_opening_import": {"amount": "208.33", "billed_month": "2026-10-01", "category_splits": []},
+        "late_single_day30": {"amount": "120.00", "billed_month": "2026-10-01", "category_splits": []},
+        "manual_installments_partial": {"amount": "300.03", "billed_month": "2026-10-01", "category_splits": []},
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2026-10-01", "category_splits": []},
+        "pix_income_fixed_until_day29": {"amount": "600.00", "billed_month": "2026-10-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2026-10-01", "category_splits": []}
+      },
+      "2026-11": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-11-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-11-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-11-01", "category_splits": []},
+        "account_single_split": {"amount": "432.10", "billed_month": "2026-11-01", "category_splits": [["Food", "300.00"], ["Restaurants", "132.10"]]},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-11-01", "category_splits": []},
+        "early_fixed_split": {"amount": "49.90", "billed_month": "2026-11-01", "category_splits": [["Leisure", "30.00"], ["Software", "19.90"]]},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-11-01", "category_splits": []},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2026-11-01", "category_splits": []},
+        "early_installments_day29": {"amount": "666.67", "billed_month": "2026-11-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-11-01", "category_splits": []},
+        "late_opening_import": {"amount": "208.33", "billed_month": "2026-11-01", "category_splits": []},
+        "late_single_day31": {"amount": "95.50", "billed_month": "2026-11-01", "category_splits": []},
+        "manual_installments_partial": {"amount": "299.99", "billed_month": "2026-11-01", "category_splits": []},
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2026-11-01", "category_splits": []},
+        "pix_income_fixed_until_day29": {"amount": "600.00", "billed_month": "2026-11-01", "category_splits": []},
+        "pix_single_expense": {"amount": "45.30", "billed_month": "2026-11-01", "category_splits": []},
+        "pix_single_income_future": {"amount": "1200.00", "billed_month": "2026-11-01", "category_splits": []},
+        "redemption_account_iof.iof_transaction": {"amount": "1.90", "billed_month": "2026-11-01", "category_splits": []},
+        "redemption_card_iof.iof_transaction": {"amount": "3.80", "billed_month": "2026-11-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2026-11-01", "category_splits": []},
+        "usd_single_current_month": {"amount": "150.00", "billed_month": "2026-11-01", "category_splits": []}
+      },
+      "2026-12": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-12-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-12-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-12-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-12-01", "category_splits": []},
+        "early_fixed_split": {"amount": "49.90", "billed_month": "2026-12-01", "category_splits": [["Leisure", "30.00"], ["Software", "19.90"]]},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-12-01", "category_splits": []},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2026-12-01", "category_splits": []},
+        "early_installments_day29": {"amount": "666.66", "billed_month": "2026-12-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-12-01", "category_splits": []},
+        "late_opening_import": {"amount": "208.33", "billed_month": "2026-12-01", "category_splits": []},
+        "late_override_next": {"amount": "200.00", "billed_month": "2026-12-01", "category_splits": []},
+        "manual_installments_partial": {"amount": "299.99", "billed_month": "2026-12-01", "category_splits": []},
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2026-12-01", "category_splits": []},
+        "pix_income_fixed_until_day29": {"amount": "600.00", "billed_month": "2026-12-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2026-12-01", "category_splits": []}
+      },
+      "2027-01": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2027-01-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2027-01-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2027-01-01", "category_splits": []},
+        "early_fixed_split": {"amount": "49.90", "billed_month": "2027-01-01", "category_splits": [["Leisure", "30.00"], ["Software", "19.90"]]},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2027-01-01", "category_splits": []},
+        "early_installments_day29": {"amount": "666.66", "billed_month": "2027-01-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2027-01-01", "category_splits": []},
+        "late_opening_import": {"amount": "208.33", "billed_month": "2027-01-01", "category_splits": []},
+        "manual_installments_partial": {"amount": "299.99", "billed_month": "2027-01-01", "category_splits": []},
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2027-01-01", "category_splits": []},
+        "pix_income_fixed_until_day29": {"amount": "600.00", "billed_month": "2027-01-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2027-01-01", "category_splits": []}
+      },
+      "2027-02": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2027-02-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2027-02-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2027-02-01", "category_splits": []},
+        "early_fixed_split": {"amount": "49.90", "billed_month": "2027-02-01", "category_splits": [["Leisure", "30.00"], ["Software", "19.90"]]},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2027-02-01", "category_splits": []},
+        "late_opening_import": {"amount": "208.33", "billed_month": "2027-02-01", "category_splits": []},
+        "manual_installments_partial": {"amount": "299.99", "billed_month": "2027-02-01", "category_splits": []},
+        "pix_income_fixed_until_day29": {"amount": "600.00", "billed_month": "2027-02-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2027-02-01", "category_splits": []}
+      },
+      "2027-03": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2027-03-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2027-03-01", "category_splits": []},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2027-03-01", "category_splits": []},
+        "early_fixed_split": {"amount": "49.90", "billed_month": "2027-03-01", "category_splits": [["Leisure", "30.00"], ["Software", "19.90"]]},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2027-03-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2027-03-01", "category_splits": []}
+      },
+      "all_months": {
+        "account_fixed_open_day31": {"amount": "1800.00", "billed_month": "2026-01-01", "category_splits": []},
+        "account_fixed_until_day29": {"amount": "99.90", "billed_month": "2026-03-01", "category_splits": []},
+        "account_income_fixed_day30": {"amount": "7500.00", "billed_month": "2026-01-01", "category_splits": []},
+        "account_single_day31": {"amount": "310.45", "billed_month": "2026-10-01", "category_splits": []},
+        "account_single_split": {"amount": "432.10", "billed_month": "2026-11-01", "category_splits": [["Food", "300.00"], ["Restaurants", "132.10"]]},
+        "debit_fixed_february": {"amount": "25.00", "billed_month": "2026-02-01", "category_splits": []},
+        "debit_single_day29": {"amount": "88.20", "billed_month": "2026-10-01", "category_splits": []},
+        "early_fixed_split": {"amount": "49.90", "billed_month": "2026-10-01", "category_splits": [["Leisure", "30.00"], ["Software", "19.90"]]},
+        "early_fixed_until": {"amount": "150.00", "billed_month": "2026-01-01", "category_splits": []},
+        "early_fixed_until_day31": {"amount": "60.00", "billed_month": "2026-06-01", "category_splits": []},
+        "early_installments_day29": {"amount": "1999.99", "billed_month": "2026-11-01", "category_splits": []},
+        "early_override_current": {"amount": "900.00", "billed_month": "2026-10-01", "category_splits": []},
+        "early_override_current_after_due": {"amount": "450.00", "billed_month": "2026-10-01", "category_splits": []},
+        "early_single_day31": {"amount": "310.00", "billed_month": "2026-09-01", "category_splits": []},
+        "late_fixed_open_day30": {"amount": "21.90", "billed_month": "2026-05-01", "category_splits": []},
+        "late_installments_split": {
+          "amount": "1000.00",
+          "billed_month": "2026-02-01",
+          "category_splits": [["Leisure", "500.00"], ["Software", "333.33"], ["Health", "166.67"]]
+        },
+        "late_opening_import": {"amount": "2500.00", "billed_month": "2026-03-01", "category_splits": []},
+        "late_override_next": {"amount": "200.00", "billed_month": "2026-12-01", "category_splits": []},
+        "late_single_day29": {"amount": "280.00", "billed_month": "2026-09-01", "category_splits": []},
+        "late_single_day30": {"amount": "120.00", "billed_month": "2026-10-01", "category_splits": []},
+        "late_single_day31": {"amount": "95.50", "billed_month": "2026-11-01", "category_splits": []},
+        "late_single_february": {"amount": "640.00", "billed_month": "2026-03-01", "category_splits": []},
+        "manual_installments_partial": {"amount": "1499.99", "billed_month": "2026-10-01", "category_splits": []},
+        "manual_moved_after_payment": {"amount": "350.00", "billed_month": "2026-09-01", "category_splits": []},
+        "manual_single_paid": {"amount": "800.00", "billed_month": "2026-08-01", "category_splits": []},
+        "pix_fixed_until_day30": {"amount": "39.90", "billed_month": "2026-06-01", "category_splits": []},
+        "pix_income_fixed_until_day29": {"amount": "600.00", "billed_month": "2026-09-01", "category_splits": []},
+        "pix_single_expense": {"amount": "45.30", "billed_month": "2026-11-01", "category_splits": []},
+        "pix_single_income_future": {"amount": "1200.00", "billed_month": "2026-11-01", "category_splits": []},
+        "redemption_account_iof.iof_transaction": {"amount": "1.90", "billed_month": "2026-11-01", "category_splits": []},
+        "redemption_card_iof.iof_transaction": {"amount": "3.80", "billed_month": "2026-11-01", "category_splits": []},
+        "usd_fixed_day31": {"amount": "20.00", "billed_month": "2026-08-01", "category_splits": []},
+        "usd_single_current_month": {"amount": "150.00", "billed_month": "2026-11-01", "category_splits": []}
+      }
+    },
+    "list": {
+      "2026-01": {
+        "category_choices": ["Health", "Housing", "Salary"],
+        "rows": ["account_fixed_open_day31", "account_income_fixed_day30", "early_fixed_until"],
+        "type_counts": {"ALL": 3, "EXPENSE": 2, "INCOME": 1}
+      },
+      "2026-02": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Software"],
+        "rows": ["debit_fixed_february", "late_installments_split", "account_fixed_open_day31", "account_income_fixed_day30", "early_fixed_until"],
+        "type_counts": {"ALL": 5, "EXPENSE": 4, "INCOME": 1}
+      },
+      "2026-03": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Software"],
+        "rows": [
+          "account_fixed_until_day29",
+          "late_single_february",
+          "debit_fixed_february",
+          "late_installments_split",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 7, "EXPENSE": 6, "INCOME": 1}
+      },
+      "2026-03 category=Health": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Software"],
+        "rows": ["account_fixed_until_day29", "late_installments_split", "early_fixed_until"],
+        "type_counts": {"ALL": 7, "EXPENSE": 6, "INCOME": 1}
+      },
+      "2026-04": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Software"],
+        "rows": [
+          "account_fixed_until_day29",
+          "debit_fixed_february",
+          "late_installments_split",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 6, "EXPENSE": 5, "INCOME": 1}
+      },
+      "2026-05": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Software"],
+        "rows": [
+          "late_fixed_open_day30",
+          "account_fixed_until_day29",
+          "debit_fixed_february",
+          "late_installments_split",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 7, "EXPENSE": 6, "INCOME": 1}
+      },
+      "2026-06": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Software", "Transport"],
+        "rows": [
+          "pix_fixed_until_day30",
+          "early_fixed_until_day31",
+          "late_fixed_open_day30",
+          "account_fixed_until_day29",
+          "debit_fixed_february",
+          "late_installments_split",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 9, "EXPENSE": 8, "INCOME": 1}
+      },
+      "2026-07": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Software", "Transport"],
+        "rows": [
+          "pix_fixed_until_day30",
+          "early_fixed_until_day31",
+          "late_fixed_open_day30",
+          "account_fixed_until_day29",
+          "late_opening_import",
+          "debit_fixed_february",
+          "late_installments_split",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 10, "EXPENSE": 9, "INCOME": 1}
+      },
+      "2026-08": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Software", "Transport"],
+        "rows": [
+          "usd_fixed_day31",
+          "manual_single_paid",
+          "pix_fixed_until_day30",
+          "early_fixed_until_day31",
+          "late_fixed_open_day30",
+          "account_fixed_until_day29",
+          "late_opening_import",
+          "debit_fixed_february",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 11, "EXPENSE": 10, "INCOME": 1}
+      },
+      "2026-09": {
+        "category_choices": ["Food", "Health", "Housing", "Leisure", "Restaurants", "Salary", "Side income", "Software", "Transport"],
+        "rows": [
+          "late_single_day29",
+          "pix_income_fixed_until_day29",
+          "manual_moved_after_payment",
+          "early_single_day31",
+          "usd_fixed_day31",
+          "pix_fixed_until_day30",
+          "early_fixed_until_day31",
+          "late_fixed_open_day30",
+          "account_fixed_until_day29",
+          "late_opening_import",
+          "debit_fixed_february",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 14, "EXPENSE": 12, "INCOME": 2}
+      },
+      "2026-10": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Side income", "Software", "Transport"],
+        "rows": [
+          "account_single_day31",
+          "debit_single_day29",
+          "early_override_current_after_due",
+          "early_override_current",
+          "manual_installments_partial",
+          "late_single_day30",
+          "pix_income_fixed_until_day29",
+          "early_fixed_split",
+          "usd_fixed_day31",
+          "pix_fixed_until_day30",
+          "early_fixed_until_day31",
+          "late_fixed_open_day30",
+          "account_fixed_until_day29",
+          "late_opening_import",
+          "debit_fixed_february",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 18, "EXPENSE": 16, "INCOME": 2}
+      },
+      "2026-11": {
+        "category_choices": ["Food", "Health", "Housing", "IOF", "Leisure", "Restaurants", "Salary", "Side income", "Software", "Transport"],
+        "rows": [
+          "pix_single_income_future",
+          "pix_single_expense",
+          "usd_single_current_month",
+          "account_single_split",
+          "redemption_account_iof.iof_transaction",
+          "redemption_card_iof.iof_transaction",
+          "late_single_day31",
+          "early_installments_day29",
+          "manual_installments_partial",
+          "pix_income_fixed_until_day29",
+          "early_fixed_split",
+          "usd_fixed_day31",
+          "pix_fixed_until_day30",
+          "early_fixed_until_day31",
+          "late_fixed_open_day30",
+          "account_fixed_until_day29",
+          "late_opening_import",
+          "debit_fixed_february",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 21, "EXPENSE": 18, "INCOME": 3}
+      },
+      "2026-11 recurrence=fixed category=Software": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Side income", "Software", "Transport"],
+        "rows": ["early_fixed_split", "usd_fixed_day31"],
+        "type_counts": {"ALL": 21, "EXPENSE": 18, "INCOME": 3}
+      },
+      "2026-11 type=EXPENSE recurrence=installment": {
+        "category_choices": ["Housing", "Leisure"],
+        "rows": ["early_installments_day29", "manual_installments_partial", "late_opening_import"],
+        "type_counts": {"ALL": 21, "EXPENSE": 18, "INCOME": 3}
+      },
+      "2026-11 type=INCOME": {
+        "category_choices": ["Salary", "Side income"],
+        "rows": ["pix_single_income_future", "pix_income_fixed_until_day29", "account_income_fixed_day30"],
+        "type_counts": {"ALL": 21, "EXPENSE": 18, "INCOME": 3}
+      },
+      "2026-12": {
+        "category_choices": ["Health", "Housing", "Leisure", "Restaurants", "Salary", "Side income", "Software", "Transport"],
+        "rows": [
+          "late_override_next",
+          "early_installments_day29",
+          "manual_installments_partial",
+          "pix_income_fixed_until_day29",
+          "early_fixed_split",
+          "usd_fixed_day31",
+          "pix_fixed_until_day30",
+          "early_fixed_until_day31",
+          "late_fixed_open_day30",
+          "account_fixed_until_day29",
+          "late_opening_import",
+          "debit_fixed_february",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30",
+          "early_fixed_until"
+        ],
+        "type_counts": {"ALL": 15, "EXPENSE": 13, "INCOME": 2}
+      },
+      "2027-01": {
+        "category_choices": ["Housing", "Leisure", "Restaurants", "Salary", "Side income", "Software", "Transport"],
+        "rows": [
+          "early_installments_day29",
+          "manual_installments_partial",
+          "pix_income_fixed_until_day29",
+          "early_fixed_split",
+          "usd_fixed_day31",
+          "pix_fixed_until_day30",
+          "early_fixed_until_day31",
+          "late_fixed_open_day30",
+          "late_opening_import",
+          "debit_fixed_february",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30"
+        ],
+        "type_counts": {"ALL": 12, "EXPENSE": 10, "INCOME": 2}
+      },
+      "2027-02": {
+        "category_choices": ["Housing", "Leisure", "Restaurants", "Salary", "Side income", "Software"],
+        "rows": [
+          "manual_installments_partial",
+          "pix_income_fixed_until_day29",
+          "early_fixed_split",
+          "usd_fixed_day31",
+          "late_fixed_open_day30",
+          "late_opening_import",
+          "debit_fixed_february",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30"
+        ],
+        "type_counts": {"ALL": 9, "EXPENSE": 7, "INCOME": 2}
+      },
+      "2027-03": {
+        "category_choices": ["Housing", "Leisure", "Restaurants", "Salary", "Software"],
+        "rows": [
+          "early_fixed_split",
+          "usd_fixed_day31",
+          "late_fixed_open_day30",
+          "debit_fixed_february",
+          "account_fixed_open_day31",
+          "account_income_fixed_day30"
+        ],
+        "type_counts": {"ALL": 6, "EXPENSE": 5, "INCOME": 1}
+      }
     }
   },
   "transactions.views.editing.financial_effect": {

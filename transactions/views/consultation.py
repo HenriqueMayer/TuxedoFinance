@@ -17,6 +17,7 @@ from django.views.generic import ListView
 
 from categories.models import Category
 from core.csv import export_row
+from transactions import schedule
 from transactions.forms import TransactionDateFilterForm
 from transactions.models import Transaction, TransactionSplit
 
@@ -31,19 +32,32 @@ def _requested_billed_month(raw_month):
         return None
     return (parsed.year, parsed.month) if parsed.isoformat()[:7] == raw_month else None
 
+def _billed_month_occurrences(transactions, year, month_number, *, allocations=False):
+    """Return the occurrence of each transaction in a billed month, by transaction primary key.
+
+    A transaction without an amount in that month has no entry. The billed
+    month is the statement month for a credit card and the occurrence month
+    otherwise (``transactions.schedule``).
+    """
+    sources = [item.schedule_source(splits=allocations) for item in transactions]
+    window = schedule.Window.months(date(year, month_number, 1))
+    return {occurrence.source_id: occurrence
+            for occurrence in schedule.expand(sources, window, allocations=allocations)}
+
 def _filter_transactions_by_billed_month(queryset, raw_month):
     requested_month = _requested_billed_month(raw_month)
     if requested_month is None:
         return queryset
-    year, month_number = requested_month
-    return [txn for txn in queryset if txn.amount_for_month(year, month_number)]
+    rows = list(queryset)
+    occurrences = _billed_month_occurrences(rows, *requested_month)
+    return [txn for txn in rows if txn.pk in occurrences]
 
 class TransactionListView(LoginRequiredMixin, ListView):
     """Progressive GET filters over owned economic events.
 
     Type-card counts precede category/recurrence refinement. A billed-month
-    request folds amount_for_month once; otherwise aggregation and filtering
-    remain in SQL. Ordering always has a unique tie-breaker, and amount sorting
+    request expands the sources once with the occurrence engine; otherwise
+    aggregation and filtering remain in SQL. Ordering always has a unique tie-breaker, and amount sorting
     uses the stored full native amount, as displayed in the existing rows.
     """
 
@@ -240,7 +254,13 @@ class TransactionExportView(LoginRequiredMixin, View):
             'category', 'bank_account__bank', 'debit_card__account__bank',
             'credit_card__account__bank',
         ).prefetch_related('splits__category').order_by('-date', '-created_at', '-pk')
-        transactions = _filter_transactions_by_billed_month(transactions, raw_month)
+        occurrences = None
+        if selected_month:
+            # One expansion gives the amount and the category allocations of
+            # each transaction in the billed month.
+            transactions = list(transactions)
+            occurrences = _billed_month_occurrences(transactions, *selected_month, allocations=True)
+            transactions = [item for item in transactions if item.pk in occurrences]
 
         filename = 'transactions.csv'
         if selected_month:
@@ -261,13 +281,17 @@ class TransactionExportView(LoginRequiredMixin, View):
 
         for item in transactions:
             account = item.payment_account
-            if selected_month:
-                year, month_number = selected_month
-                billed_month = date(year, month_number, 1)
-                amount = item.amount_for_month(year, month_number)
+            rows = item.splits.all()
+            if occurrences is not None:
+                occurrence = occurrences[item.pk]
+                billed_month, amount = occurrence.reference_month, occurrence.amount
+                categories = {row.category_id: row.category for row in rows}
+                allocations = [(categories[category_id], value) for category_id, value in occurrence.allocations
+                               ] if rows else []
             else:
                 billed_month = item.billed_month
                 amount = item.amount
+                allocations = item.category_allocations_for(amount) if rows else []
             writer.writerow(export_row((
                 item.date.isoformat(),
                 billed_month.isoformat() if billed_month else '',
@@ -285,7 +309,8 @@ class TransactionExportView(LoginRequiredMixin, View):
                 str(item.is_fixed).lower(),
                 item.fixed_until.isoformat() if item.fixed_until else '',
                 item.notes,
-                json.dumps([{'category_id': category.pk, 'category': category.name, 'amount': str(value)} for category, value in (item.category_allocations_for_month(*selected_month) if selected_month else item.category_allocations_for(amount))], ensure_ascii=False) if item.splits.all() else '',
+                json.dumps([{'category_id': category.pk, 'category': category.name, 'amount': str(value)}
+                            for category, value in allocations], ensure_ascii=False) if rows else '',
                 item.installment_start,
             ), spreadsheet=spreadsheet))
         return response

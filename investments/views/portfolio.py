@@ -11,7 +11,6 @@ from django.db.models import Max
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
-from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 from django.views.generic import TemplateView
@@ -24,6 +23,7 @@ from investments.models import Asset, Investment, InvestmentProduct, PositionPla
 from investments.positions import get_portfolio_valuation
 from investments.services import TIMESERIES_MONTHS, get_monthly_flow_in_base, get_portfolio_groups, get_total_in_base_timeseries
 from accounts.models import UserPreference
+from core import clock
 from core.navigation import return_url, with_return_url
 from .setup import _investment_setup
 
@@ -61,7 +61,7 @@ def _position_row(user, product, asset):
             'unrealized_gain': None, 'valuation': Decimal('0'), 'price_observation': None,
             'unapplied_fees': Decimal('0'), 'baseline_unknown': False, 'history_errors': [], 'configured_only': True}
     observation = row['price_observation']
-    last_date = Investment.objects.filter(user=user, product=product, asset=asset, date__lte=timezone.localdate()).order_by('-date').values_list('date', flat=True).first()
+    last_date = Investment.objects.filter(user=user, product=product, asset=asset, date__lte=clock.today()).order_by('-date').values_list('date', flat=True).first()
     return {**row, 'id': asset.pk, 'name': asset.name, 'code': asset.code, 'currency': asset.currency,
             'evidence_date': observation.date if observation else (last_date or asset.opening_date),
             'valuation_mode': asset.valuation_mode, 'is_archived': asset.is_archived}
@@ -101,7 +101,7 @@ def position_detail(request, product_pk, asset_pk):
     update_url = reverse('investments:position_update', args=[product.pk, asset.pk])
     operations = Investment.objects.filter(user=request.user, product=product, asset=asset).order_by('-date', '-created_at', '-pk')[:10]
     return render(request, 'investments/position.html', {'position': row, 'product': product, 'asset': row,
-        'selected_section': 'positions', 'today': timezone.localdate(), 'history_url': history_url,
+        'selected_section': 'positions', 'today': clock.today(), 'history_url': history_url,
         'update_url': with_return_url(update_url, request.get_full_path()),
         'asset_edit_url': with_return_url(reverse('investments:update_asset', args=[asset.pk]), request.get_full_path()),
         'product_edit_url': with_return_url(reverse('investments:update_product', args=[product.pk]), request.get_full_path()),
@@ -135,12 +135,12 @@ def _parse_offset(request, name):
     try:
         offset = int(request.GET.get(name, '0'))
         start_year, _ = _add_months(
-            timezone.localdate().year,
-            timezone.localdate().month,
+            clock.today().year,
+            clock.today().month,
             offset - TIMESERIES_MONTHS + 1,
         )
         end_year, _ = _add_months(
-            timezone.localdate().year, timezone.localdate().month, offset
+            clock.today().year, clock.today().month, offset
         )
         return offset if date.min.year <= start_year <= end_year <= date.max.year else 0
     except (TypeError, ValueError):
@@ -217,7 +217,7 @@ class InvestmentListView(LoginRequiredMixin, TemplateView):
         user = self.request.user
         context.update(_investment_setup(user))
         base = UserPreference.for_user(user).base_currency
-        today = timezone.localdate()
+        today = clock.today()
         total = Decimal('0')
         missing = set()
         native_totals = {}
@@ -338,7 +338,7 @@ class InvestmentChartsView(InvestmentListView):
         user = self.request.user
         context.update(_investment_setup(user))
         base = UserPreference.for_user(user).base_currency
-        today = timezone.localdate()
+        today = clock.today()
         purpose = self.get_purpose()
         total_offset = _parse_offset(self.request, 'total_offset')
         flow_offset = _parse_offset(self.request, 'flow_offset')

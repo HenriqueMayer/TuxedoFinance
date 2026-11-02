@@ -2,16 +2,22 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Q
-from django.utils import timezone
 
 from banking.models import BankMovement, CardInvoice, CardInvoiceCredit, LoyaltyEntry, RewardRedemption
-from transactions.models import Transaction
+from core import clock
+from transactions.models import LedgerSyncState, Transaction
 from transactions.projection import projection_horizon, validate_occurrences
 from transactions.projection_plan import build_projection_plan
 from banking.services import sync_redemption_iof_transaction
 
 
 ZERO = Decimal('0.00')
+
+# Increase this number in a change that makes the synchronization derive other
+# rows from unchanged inputs, for example a new due-date or settlement rule. A
+# state recorded by other rules is not current, so the next page load of each
+# user synchronizes once (docs/apps/transactions.md#synchronization-state).
+LEDGER_RULES_VERSION = 1
 
 
 def _sources(user):
@@ -41,9 +47,61 @@ def _project_movement(user, existing, source_key, values):
     return _save_derived_changes(movement, values)
 
 
+def ensure_ledger_current(user):
+    """Synchronize the ledger for a page load only when it is not current.
+
+    The ledger is current when its ``LedgerSyncState`` records a
+    synchronization as of today in the financial time zone, by the current
+    ``LEDGER_RULES_VERSION``, with a horizon that reaches
+    ``projection_horizon(today)``. Then this call issues one SELECT and no
+    write. Otherwise it calls ``sync_user_ledger(user)``. Return True when the
+    call synchronized.
+    """
+    today = clock.today()
+    state = LedgerSyncState.objects.filter(user=user).values_list(
+        'synced_on', 'horizon_end', 'rules_version').first()
+    if state is not None:
+        synced_on, horizon_end, rules_version = state
+        if (synced_on == today and rules_version == LEDGER_RULES_VERSION
+                and horizon_end is not None and horizon_end >= projection_horizon(today)):
+            return False
+    sync_user_ledger(user)
+    return True
+
+
+def mark_ledger_stale(user_id):
+    """Make the next page load of the user synchronize the ledger.
+
+    One UPDATE; a user without a state row needs no change, because a missing
+    state is stale too. The ledger-input signal receivers in
+    ``transactions.ledger_state`` call this in the transaction of the change.
+    """
+    LedgerSyncState.objects.filter(user_id=user_id, synced_on__isnull=False).update(synced_on=None)
+
+
+def _record_sync_state(user, through_date, horizon):
+    # Only a synchronization as of today makes the ledger current. A
+    # synchronization as of another date, for example demo seeding, leaves it
+    # stale, so the next page load synchronizes as of today. Compare before
+    # the write: a repeated synchronization keeps its "no unchanged writes"
+    # property. This runs last, after the writes of the synchronization, which
+    # can mark the ledger stale (the IOF backfill saves a Transaction).
+    synced_on = through_date if through_date == clock.today() else None
+    values = {'synced_on': synced_on, 'horizon_end': horizon, 'rules_version': LEDGER_RULES_VERSION}
+    recorded = LedgerSyncState.objects.filter(user=user).values(*values).first()
+    if recorded is None:
+        LedgerSyncState.objects.create(user=user, **values)
+    elif recorded != values:
+        LedgerSyncState.objects.filter(user=user).update(**values)
+
+
 def sync_user_ledger(user, through_date=None, projection_months=12):
-    """Idempotently project transactions into account movements and invoices."""
-    through_date = through_date or timezone.localdate()
+    """Idempotently project transactions into account movements and invoices.
+
+    The synchronization also records its date and horizon in
+    ``LedgerSyncState`` (see ``ensure_ledger_current``).
+    """
+    through_date = through_date or clock.today()
     horizon = projection_horizon(through_date, projection_months)
     # Reject legacy/direct-ORM workloads before acquiring SQLite's writer.
     # Existing callers may already own an atomic source mutation; it rolls back
@@ -137,3 +195,4 @@ def _sync_user_ledger(user, through_date, horizon):
     ]
     if stale_invoice_movement_ids:
         BankMovement.objects.filter(user=user, pk__in=stale_invoice_movement_ids).delete()
+    _record_sync_state(user, through_date, horizon)

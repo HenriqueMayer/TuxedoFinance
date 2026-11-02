@@ -15,6 +15,7 @@ from django.utils.translation import gettext_lazy as _
 
 from accounts.models import UserPreference
 from banking.services import ConversionContext, MissingExchangeRate
+from core import clock
 from investments.models import Asset, Investment, PriceObservation
 
 ZERO = Decimal('0')
@@ -27,7 +28,7 @@ def replay_positions(assets, operations, as_of=None, *, strict=False):
     Unit yields retain their declared entry value. Fee currency is deliberately
     opt-in: old fees remain metadata, and cash_amount is never inferred.
     """
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     positions = {}
 
     def position(product, asset):
@@ -255,7 +256,7 @@ def value_positions(user, rows, prices, base, as_of, *, historical=False, openin
 
 def get_portfolio_valuation(user, as_of=None, purpose=None, base_currency=None, *, historical=False, opening_fallback_date=None, conversion=None):
     """Public wealth snapshot, including archived positions and explicit gaps."""
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     base = base_currency or UserPreference.for_user(user).base_currency
     assets, operations, prices = load_position_sources(user, purpose)
     rows = replay_positions(assets, operations, as_of)

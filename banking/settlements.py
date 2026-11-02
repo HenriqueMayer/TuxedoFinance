@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-from datetime import datetime, time
+from datetime import UTC, datetime, time
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum
-from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from banking.models import BankMovement, CardInvoice, CardInvoiceCredit, InvoicePayment
+from core import clock
 
 ZERO = Decimal('0.00')
 
@@ -50,7 +50,11 @@ def invoice_projection(invoice, through_date, *, statement_amount=None):
         status = CardInvoice.Status.OVERDUE
     else:
         status = CardInvoice.Status.SCHEDULED
-    paid_at = timezone.make_aware(datetime.combine(max(payment.date for payment in payments), time.min)) if status == CardInvoice.Status.PAID and payments else None
+    # paid_at is midnight UTC of the last payment date, as earlier versions
+    # stored it with TIME_ZONE = 'UTC'. The financial time zone does not
+    # change it, so an upgrade does not rewrite paid invoices. The payment
+    # dates are the financial record; do not show paid_at as a local time.
+    paid_at = datetime.combine(max(payment.date for payment in payments), time.min, tzinfo=UTC) if status == CardInvoice.Status.PAID and payments else None
     return {'status': status, 'paid_at': paid_at, 'manual_settlement': True, 'movement_amount': None}
 
 
@@ -82,7 +86,7 @@ def save_invoice_payment(payment):
             return previous
     payment.full_clean()
     others = invoice.payments.exclude(pk=payment.pk).aggregate(total=Sum('amount'))['total'] or ZERO
-    if others + payment.amount > _statement_amount_at(invoice, timezone.localdate()):
+    if others + payment.amount > _statement_amount_at(invoice, clock.today()):
         raise ValidationError({'amount': _('Payments cannot exceed the current invoice amount.')})
     payment.save()
     key = f'invoice-payment:{payment.pk}'
@@ -99,7 +103,7 @@ def save_invoice_payment(payment):
 
 
 def _refresh(invoice):
-    projected = invoice_projection(invoice, timezone.localdate())
+    projected = invoice_projection(invoice, clock.today())
     for field in ('status', 'paid_at', 'manual_settlement'):
         setattr(invoice, field, projected[field])
     invoice.save(update_fields=['status', 'paid_at', 'manual_settlement', 'updated_at'])

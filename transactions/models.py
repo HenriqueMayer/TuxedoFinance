@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy
 
 from banking.models import BankAccount, CreditCard, DebitCard
 from categories.models import Category
+from transactions import schedule
 from transactions.projection import validate_occurrences, ProjectionLimitExceeded
 
 
@@ -263,48 +264,38 @@ class Transaction(models.Model):
     def is_installment_plan(self):
         return self.installments > 1
 
+    # The schedule helpers below are thin wrappers over the rule functions of
+    # the occurrence engine, transactions.schedule. Each answers one month in
+    # constant time; they stay until the readers in other apps use
+    # schedule.expand (docs/apps/transactions.md#occurrence-engine).
+
     @property
     def installment_amount(self):
-        if not self.is_installment_plan:
-            return self.amount
-        return (self.amount / self.installments).quantize(
-            Decimal('0.01'), rounding=ROUND_DOWN
-        )
+        return schedule.installment_amount(self.amount, self.installments)
 
     @property
     def first_installment_amount(self):
-        if not self.is_installment_plan:
-            return self.amount
-        return self.amount - self.installment_amount * (self.installments - 1)
+        return schedule.first_installment_amount(self.amount, self.installments)
 
     def calendar_months_to(self, year, month):
-        return (year - self.date.year) * 12 + (month - self.date.month)
+        return schedule.months_between(self.date, year, month)
 
     @property
     def billing_offset(self):
         if not self.is_credit_card or not self.credit_card_id:
             return 0
-        statement_month = self.credit_card.statement_month(
-            self.date, override=self.billing_override
-        )
-        return self.calendar_months_to(statement_month.year, statement_month.month)
+        return schedule.billing_offset(self.date, self.credit_card.closing_day, self.billing_override)
 
     def months_from_start(self, year, month):
-        return self.calendar_months_to(year, month) - self.billing_offset
+        return schedule.months_between(self.date, year, month) - self.billing_offset
 
     @property
     def last_fixed_offset(self):
-        if not self.is_fixed or self.fixed_until is None:
-            return None
-        return max(0, self.calendar_months_to(self.fixed_until.year, self.fixed_until.month))
+        return schedule.last_fixed_offset(self.is_fixed, self.date, self.fixed_until)
 
     @property
     def billed_month(self):
-        index = self.date.year * 12 + self.date.month - 1 + self.billing_offset
-        year, month = divmod(index, 12)
-        if not date.min.year <= year <= date.max.year:
-            return None
-        return date(year, month + 1, 1)
+        return schedule.offset_month(self.date, self.billing_offset)
 
     @property
     def payment_date(self):
@@ -314,58 +305,29 @@ class Transaction(models.Model):
         return self.credit_card.due_date_for(billed) if billed else None
 
     def amount_for_month(self, year, month):
-        offset = self.months_from_start(year, month)
-        if offset < 0:
-            return ZERO
-        if self.is_fixed:
-            last_offset = self.last_fixed_offset
-            return ZERO if last_offset is not None and offset > last_offset else self.amount
-        if self.is_installment_plan:
-            # A reviewed opening import can omit already settled installments
-            # without changing the original purchase date, total or numbering.
-            if offset < self.installment_start - 1 or offset >= self.installments:
-                return ZERO
-            if offset == 0:
-                return self.first_installment_amount
-            return self.installment_amount
-        return self.amount if offset == 0 else ZERO
+        is_fixed = self.is_fixed
+        return schedule.amount_at(
+            self.months_from_start(year, month), self.amount, is_fixed,
+            self.last_fixed_offset if is_fixed else None, self.installments, self.installment_start,
+        )
 
     def amount_through_month(self, year, month):
-        offset = self.months_from_start(year, month)
-        if offset < 0:
-            return ZERO
-        if self.is_fixed:
-            if self.last_fixed_offset is not None:
-                offset = min(offset, self.last_fixed_offset)
-            return self.amount * (offset + 1)
-        if self.is_installment_plan:
-            paid = min(offset + 1, self.installments)
-            tracked = max(0, paid - self.installment_start + 1)
-            if not tracked:
-                return ZERO
-            return (self.first_installment_amount + self.installment_amount * (tracked - 1)
-                    if self.installment_start == 1 else self.installment_amount * tracked)
-        return self.amount
+        is_fixed = self.is_fixed
+        return schedule.amount_through(
+            self.months_from_start(year, month), self.amount, is_fixed,
+            self.last_fixed_offset if is_fixed else None, self.installments, self.installment_start,
+        )
 
     @staticmethod
     def _split_amount(amount, capacities):
-        total = sum(capacities, ZERO)
-        if not amount or not total:
-            return [ZERO for _value in capacities]
-        exact = [amount * value / total for value in capacities]
-        values = [value.quantize(Decimal('0.01'), rounding=ROUND_DOWN) for value in exact]
-        cents = int((amount - sum(values, ZERO)) * 100)
-        ranking = sorted(range(len(values)), key=lambda index: (-(exact[index] - values[index]), index))
-        for index in ranking[:cents]:
-            values[index] += Decimal('0.01')
-        return values
+        return schedule.split_amount(amount, capacities)
 
     def category_allocations_for(self, amount):
         """Allocate one event with deterministic largest-remainder cents."""
         rows = list(self.splits.all()) if self.pk else []
         if not rows:
             return [(self.category, amount)]
-        return [(row.category, value) for row, value in zip(rows, self._split_amount(amount, [row.amount for row in rows]))]
+        return [(row.category, value) for row, value in zip(rows, schedule.split_amount(amount, [row.amount for row in rows]))]
 
     def category_allocations_for_month(self, year, month):
         amount = self.amount_for_month(year, month)
@@ -374,15 +336,36 @@ class Transaction(models.Model):
         rows = list(self.splits.all()) if self.pk else []
         if not rows:
             return [(self.category, amount)]
-        remaining = [row.amount for row in rows]
-        # Allocate each installment against the remaining category capacities.
-        # Independent cumulative rounding can make a tiny final category
-        # negative; this replay keeps every row nonnegative and closes exactly.
-        for index in range(self.months_from_start(year, month) + 1):
-            installment = self.first_installment_amount if index == 0 else self.installment_amount
-            values = self._split_amount(installment, remaining)
-            remaining = [capacity - value for capacity, value in zip(remaining, values)]
+        values = schedule.installment_split(
+            self.months_from_start(year, month), [row.amount for row in rows],
+            self.first_installment_amount, self.installment_amount,
+        )
         return [(row.category, value) for row, value in zip(rows, values)]
+
+    def schedule_source(self, *, splits=False):
+        """Return the occurrence-engine value of this transaction (``schedule.ScheduleSource``).
+
+        The value uses the loaded instrument objects. ``splits=True`` adds the
+        split capacities for ``schedule.expand(..., allocations=True)``; it
+        reads ``self.splits``, so prefetch them for many transactions. An
+        unsaved transaction has no split rows.
+        """
+        account = self.payment_account
+        card = self.credit_card if self.is_credit_card and self.credit_card_id else None
+        # ``id`` is the primary key of both models; the ``pk`` property is
+        # slower, and synchronization calls this for every source.
+        instrument = schedule.Instrument(
+            self.payment_channel, self.bank_account_id or self.debit_card_id or self.credit_card_id,
+            account.id if account is not None else None,
+            card.closing_day if card is not None else None, card.due_day if card is not None else None,
+        )
+        rows = (tuple((row.category_id, row.amount) for row in self.splits.all()) if self.id else ()) if splits else None
+        return schedule.ScheduleSource(
+            schedule.TRANSACTION, self.id, self.date, self.amount,
+            account.currency if account is not None else '', self.transaction_type, instrument,
+            self.is_fixed, self.fixed_until, self.installments, self.installment_start,
+            self.billing_override, self.category_id, rows,
+        )
 
 
 class TransactionSplit(models.Model):
@@ -403,3 +386,22 @@ class TransactionSplit(models.Model):
                 raise ValidationError({'category': _('This category must belong to the transaction owner.')})
             if self.category.transaction_type and self.category.transaction_type != self.transaction.transaction_type:
                 raise ValidationError({'category': _('Choose a category compatible with the transaction type.')})
+
+
+class LedgerSyncState(models.Model):
+    """The last ledger synchronization of one user (docs/apps/transactions.md#synchronization-state).
+
+    ``transactions.services.sync_user_ledger`` writes this row. ``synced_on``
+    is the financial date of a synchronization as of that date. It is null
+    when the ledger is stale: a ledger input changed after the
+    synchronization, or the synchronization used another date.
+    ``horizon_end`` is the last date that the synchronization projected.
+    ``rules_version`` is the ``transactions.services.LEDGER_RULES_VERSION`` of
+    the code that synchronized; a state of other rules is not current.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='ledger_sync_state')
+    synced_on = models.DateField(null=True)
+    horizon_end = models.DateField(null=True)
+    rules_version = models.PositiveSmallIntegerField(default=0)

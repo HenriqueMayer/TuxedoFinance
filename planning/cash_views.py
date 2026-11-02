@@ -26,6 +26,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
+from core import clock
 from planning.cash_forms import CashAdjustmentFormSet, CashIncomeFormSet, CashPlanForm
 from sandbox.cash_captures import load_capture, store_capture
 from sandbox.cash_flow import calculate_cash_flow, capture_snapshot, compare_snapshots, snapshot_start
@@ -254,7 +255,7 @@ def _load_state(request, pk):
             return CashPlanState(request, draft, snapshot, store_capture(request.user, snapshot),
                                  _query(draft.payload['inputs']), draft.updated_at.isoformat())
         try:
-            snapshot = capture_snapshot(request.user, timezone.localdate())
+            snapshot = capture_snapshot(request.user, clock.today())
         except ValidationError as error:
             return render(request, 'planning/cash_invalid.html', {'errors': error.messages}, status=400)
         return CashPlanState(request, None, snapshot, store_capture(request.user, snapshot), _default_data(snapshot), '')
@@ -418,7 +419,7 @@ def _context(state, valid):
         'orphaned': _orphan_keys(state.data, state.pending) if state.pending else [],
         'chart_data': _chart(result), 'captured_at': captured,
         # A saved plan keeps old evidence on purpose. Make its age explicit.
-        'capture_is_old': bool(captured and captured.date() < timezone.localdate()),
+        'capture_is_old': bool(captured and clock.local_date(captured) < clock.today()),
         'cutoff_date': date.fromisoformat(snapshot['cutoff']), 'end_date': date.fromisoformat(snapshot['end_date']),
         'source_events': [{**event, 'display_date': date.fromisoformat(event['date']) if event['date'] else None}
                           for event in snapshot['events']],

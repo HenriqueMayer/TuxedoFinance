@@ -253,7 +253,7 @@ def capture_snapshot(user, cutoff, months=6, account_ids=None, currency=None):
         .exclude(source_key__startswith='transaction:')
         .exclude(source_key__startswith='invoice:')
         .select_related(
-            'account__bank', 'transfer__source_account__bank', 'transfer__destination_account__bank', 'invoice'
+            'account__bank', 'transfer__source_account__bank', 'transfer__destination_account__bank', 'invoice__card'
         )
     )
     # A legacy movement attached to an owned account must not silently alter its balance.
@@ -299,7 +299,7 @@ def capture_snapshot(user, cutoff, months=6, account_ids=None, currency=None):
                     'kind': movement.kind,
                     'amount': movement.amount,
                     'effective_date': movement.effective_date,
-                    'description': movement.description,
+                    'description': movement.label,
                     **transfer_data,
                 },
                 'confirmed_payment' if movement.source_key.startswith('invoice-payment:') else 'scheduled',
@@ -396,6 +396,9 @@ def capture_snapshot(user, cutoff, months=6, account_ids=None, currency=None):
                 )
         movement = entry['movement_values']
         if movement:
+            # The plan stores an automatic settlement without a description.
+            # Its event shows the label of the bank page (BankMovement.label).
+            movement = {**movement, 'description': BankMovement.invoice_label(entry['card'].name, reference)}
             if movement['effective_date'] <= cutoff or movement['effective_date'] > end:
                 # Folded into the opening or outside the period: no obligation
                 # evidence is read from this movement.

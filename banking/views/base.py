@@ -7,9 +7,9 @@ from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import DeleteView, FormView
+from core import clock
 from core.navigation import ReturnContextMixin, return_url
 from banking.models import (
     BankAccount,
@@ -144,7 +144,7 @@ class OperationFormMixin(ReturnContextMixin, LoginRequiredMixin, FormView):
 
     def get_initial(self):
         initial = super().get_initial()
-        initial['date'] = timezone.localdate()
+        initial['date'] = clock.today()
         for field in ('source_account', 'destination_account', 'program', 'invoice'):
             value = self.request.GET.get(field)
             if value:

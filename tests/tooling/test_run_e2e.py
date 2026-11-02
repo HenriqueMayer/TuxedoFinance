@@ -28,6 +28,7 @@ with (root / 'events.jsonl').open('a') as stream:
         'data': os.environ['TUXEDO_DATA_DIR'], 'url': os.environ['E2E_BASE_URL'],
         'env_file': os.environ['TUXEDO_ENV_FILE'], 'signup': os.environ['ALLOW_SIGNUPS'],
         'https': os.environ['HTTPS'], 'settings': os.environ['DJANGO_SETTINGS_MODULE'],
+        'time_zone': os.environ.get('TUXEDO_TIME_ZONE'),
         'retired_environment': [key for key in os.environ if key.startswith('ASSISTANT_')]}) + '\\n')
 assert Path(os.environ['TUXEDO_ENV_FILE']).read_text() == ''
 assert Path(os.environ['TUXEDO_DATA_DIR']) != root
@@ -93,7 +94,8 @@ class RunnerTests(unittest.TestCase):
         self.env = dict(
             os.environ, PATH=f'{self.root}{os.pathsep}{os.environ.get("PATH", "")}',
             SECRET_KEY='personal-secret', TUXEDO_DATA_DIR=str(self.root),
-            TUXEDO_ENV_FILE=str(self.root / '.env'), ALLOW_SIGNUPS='False', HTTPS='True',
+            TUXEDO_ENV_FILE=str(self.root / '.env'), TUXEDO_TIME_ZONE='Pacific/Kiritimati',
+            ALLOW_SIGNUPS='False', HTTPS='True',
             DJANGO_SETTINGS_MODULE='personal.settings', E2E_BASE_URL='http://127.0.0.1:1',
             ASSISTANT_OPENAI_AUTH_ENABLED='True', ASSISTANT_PRIVATE_DIR=str(self.private_dir),
             ASSISTANT_OPENAI_INFERENCE_ENABLED='True',
@@ -143,6 +145,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(migration['signup'], 'True')
         self.assertEqual(migration['https'], 'False')
         self.assertEqual(migration['settings'], 'core.settings')
+        # The specs compute today's date in UTC; the developer's zone is not used.
+        self.assertEqual(migration['time_zone'], 'UTC')
         self.assertNotEqual(migration['url'], self.env['E2E_BASE_URL'])
         self.assertFalse(Path(migration['env_file']).exists())
 
@@ -226,3 +230,16 @@ class RunnerTests(unittest.TestCase):
         env = start.call_args.kwargs['env']
         self.assertEqual(env['E2E_BASE_URL'], app.url)
         self.assertFalse(any(key.startswith('ASSISTANT_') for key in env))
+
+    def test_docker_server_uses_the_utc_calendar_of_the_browser_specs(self):
+        installation = mock.MagicMock()
+        installation.__enter__.return_value.url = 'http://127.0.0.1:32123'
+        browser = mock.MagicMock()
+        browser.wait.return_value = 0
+        with mock.patch.dict(os.environ, self.env), mock.patch.object(
+            run_e2e, 'Installation', return_value=installation,
+        ) as owned, mock.patch.object(run_e2e.subprocess, 'Popen', return_value=browser), mock.patch.object(
+            run_e2e, 'stop',
+        ):
+            self.assertEqual(run_e2e.run_docker('local:test', ['fixture-browser']), 0)
+        owned.assert_called_once_with('local:test', settings={'TUXEDO_TIME_ZONE': 'UTC'})

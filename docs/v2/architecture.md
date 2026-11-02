@@ -89,9 +89,11 @@ assistant tools.
 
 **Step A (synchronize at most once each day).**
 
-- New table `LedgerSyncState(user, synced_on, horizon_end)`.
+- New table `LedgerSyncState(user, synced_on, horizon_end, rules_version)`.
 - GET views call `ensure_ledger_current(user)`. It synchronizes only when
-  `synced_on` is before today in the financial time zone. Writes still
+  `synced_on` is not today in the financial time zone, the horizon is short or
+  the state comes from another `LEDGER_RULES_VERSION`. Saves and deletes of
+  ledger inputs mark the state stale through signals. Writes still
   synchronize as now.
 - New management command `reconcile_ledger` repairs derived rows after direct
   database edits.
@@ -229,8 +231,8 @@ repairs a difference only by explicit confirmation (D7, A18).
 
 | App | 2.0.0 schema change | Data migration |
 |---|---|---|
-| `transactions` | `ScheduleAmount`, `OccurrenceOverride`, `Transaction.requires_confirmation` | None |
-| `banking` | `BalanceCheckpoint`; `LedgerSyncState` (or in `transactions`) | None |
+| `transactions` | `LedgerSyncState` (phase 1, `0005`), `ScheduleAmount`, `OccurrenceOverride`, `Transaction.requires_confirmation` | None |
+| `banking` | `BalanceCheckpoint` | None |
 | `planning` | `CategoryBudget.end_month`, `SpendingTarget`, `FinancialGoal.monthly_contribution` | `end_month = month` for existing budgets |
 | `sandbox` | `ScenarioDraft.schema_version`, `revision`, `base_month` | Copy versions from payloads |
 | `assistant` | New models from migration `0007` ([Assistant](assistant.md#data-compatibility)) | None |

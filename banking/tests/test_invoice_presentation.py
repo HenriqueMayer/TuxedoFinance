@@ -24,9 +24,11 @@ class InvoicePresentationTests(TestCase):
             reference_month=date(2026, 10, 1), due_date=date(2026, 11, 28),
             amount=Decimal('84.90'), manual_settlement=True)
         self.client.force_login(self.user)
-        sync = patch('banking.views.invoices.sync_user_ledger')
-        sync.start()
-        self.addCleanup(sync.stop)
+        # Page loads call ensure_ledger_current; other methods call sync_user_ledger.
+        for name in ('sync_user_ledger', 'ensure_ledger_current'):
+            sync = patch(f'banking.views.invoices.{name}')
+            sync.start()
+            self.addCleanup(sync.stop)
 
     def test_card_history_keeps_identity_native_filters_and_individual_invoice_values(self):
         path = reverse('banking:card_invoices', args=[self.card.pk])

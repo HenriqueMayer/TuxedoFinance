@@ -31,16 +31,23 @@ def private_preview_host(value):
     return str(address)
 
 
-def preview_environment(directory, inherited=None, *, bind_host='127.0.0.1'):
+def preview_environment(directory, inherited=None, *, bind_host='127.0.0.1', configured=None):
     bind_host = private_preview_host(bind_host)
     allowed_hosts = 'localhost,127.0.0.1'
     if bind_host not in {'localhost', '127.0.0.1'}:
         allowed_hosts += f',{bind_host}'
-    return {**(os.environ if inherited is None else inherited),
-            'TUXEDO_DATA_DIR': str(Path(directory).resolve()), 'TUXEDO_ENV_FILE': os.devnull,
-            'DJANGO_SETTINGS_MODULE': 'core.settings',
-            'SECRET_KEY': secrets.token_urlsafe(48), 'DEBUG': 'True', 'HTTPS': 'False',
-            'ALLOWED_HOSTS': allowed_hosts, 'ALLOW_SIGNUPS': 'False'}
+    env = {**(os.environ if inherited is None else inherited),
+           'TUXEDO_DATA_DIR': str(Path(directory).resolve()), 'TUXEDO_ENV_FILE': os.devnull,
+           'DJANGO_SETTINGS_MODULE': 'core.settings',
+           'SECRET_KEY': secrets.token_urlsafe(48), 'DEBUG': 'True', 'HTTPS': 'False',
+           'ALLOWED_HOSTS': allowed_hosts, 'ALLOW_SIGNUPS': 'False'}
+    # The copy keeps the installation's financial calendar. The preview reads no
+    # environment file, so a TUXEDO_TIME_ZONE that only the installation's file
+    # sets is copied here; a process value keeps priority, as in settings.
+    time_zone = (configured or {}).get('TUXEDO_TIME_ZONE')
+    if time_zone and 'TUXEDO_TIME_ZONE' not in env:
+        env['TUXEDO_TIME_ZONE'] = time_zone
+    return env
 
 
 def main(argv=None):
@@ -58,7 +65,7 @@ def main(argv=None):
         parser.error('Source database does not exist. Pass --source-database explicitly.')
     with tempfile.TemporaryDirectory(prefix='tuxedo-manual-preview-') as directory:
         copy_database(source, Path(directory) / 'db.sqlite3')
-        env = preview_environment(directory, bind_host=args.bind)
+        env = preview_environment(directory, bind_host=args.bind, configured=configured)
         print('Verified disposable copy created. Only this copy will be migrated.', flush=True)
         migrate = subprocess.run([sys.executable, 'manage.py', 'migrate', '--noinput'], cwd=ROOT, env=env)
         if migrate.returncode:

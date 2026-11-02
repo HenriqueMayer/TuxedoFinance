@@ -9,9 +9,9 @@ from django.db.models import Case, Count, DecimalField, Exists, F, IntegerField,
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, ListView, UpdateView
+from core import clock
 from core.navigation import return_url, with_return_url
 from banking.forms import LoyaltyEntryForm, LoyaltyProgramForm, RewardRedemptionForm
 from banking.models import (
@@ -163,7 +163,7 @@ class LoyaltyEntryCreateView(OwnedFormMixin, CreateView):
 
     def get_initial(self):
         initial = super().get_initial()
-        initial['date'] = timezone.localdate()
+        initial['date'] = clock.today()
         for field in ('program', 'invoice'):
             value = self.request.GET.get(field)
             if value:

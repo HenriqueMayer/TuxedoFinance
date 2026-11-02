@@ -10,6 +10,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
+from core import clock
 from ingestion.open_finance.client import PilotError, PluggyClient
 from ingestion.open_finance.report import build_report, check_item, closed_bills, identifier, reusable
 from ingestion.open_finance.storage import PilotStore
@@ -68,7 +69,7 @@ class Command(BaseCommand):
         # A file lock serializes attempts without holding any SQLite transaction.
         key = f'{mode}:{item_id}'
         now = timezone.now()
-        today = timezone.localdate(now)
+        today = clock.local_date(now)
         with store.lock(key):
             previous = store.load(key)
             if reusable(previous, mode=mode, item_id=item_id, card_id=card_id, bill_id=bill_id,

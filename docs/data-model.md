@@ -32,6 +32,7 @@ erDiagram
     USER ||--o{ FINANCIAL_GOAL : owns
     USER ||--o{ GOAL_ALLOCATION : reserves
     USER ||--o| SIGNAL_SETTINGS : configures
+    USER ||--o| LEDGER_SYNC_STATE : records_last_sync
     USER ||--o{ SIGNAL_DECISION : reviews
     USER ||--o{ IMPORT_BATCH : reviews
     USER ||--o{ CONVERSATION : owns
@@ -222,7 +223,7 @@ archived goals, preserving the reservation's native denomination.
 | `direction` | `CREDIT` or `DEBIT`; determines the sign. |
 | `kind` | `INCOME`, `EXPENSE`, `TRANSFER`, `INVOICE`, `INVESTMENT`, `REWARD`, or `ADJUSTMENT`. |
 | `effective_date` | Settlement date used for balance calculation. |
-| `description` | Optional user-facing movement description. |
+| `description` | Optional stored text. The automatic settlement of an invoice stores none; pages show `label` ([movement labels](apps/banking.md#movement-labels)). |
 | `invoice` | Optional one-to-one invoice settlement link. |
 | `transfer` | Optional link to the two-sided `BankTransfer`. |
 | `source_key` | Optional per-user idempotency key for a source-backed movement. |
@@ -318,6 +319,21 @@ Fixed recurrences reuse the source split. CSV appends JSON `category_splits`,
 using full allocations or the selected month's cents. The deliberate
 spreadsheet variant neutralizes formula-like text and is separate from the
 verbatim interchange export.
+
+### `LedgerSyncState`
+
+| Field | Meaning |
+|---|---|
+| `user` | Owner; one-to-one, deleted with the user. |
+| `synced_on` | Financial date of the last synchronization as of that date; null when the ledger is stale. |
+| `horizon_end` | Last date that the last synchronization projected. The first synchronization creates the row, and each synchronization writes this date. |
+| `rules_version` | `LEDGER_RULES_VERSION` of the code that synchronized. |
+
+`sync_user_ledger` writes this row; it stores no financial value. Page loads
+synchronize only when `synced_on` is not today, `rules_version` is not the
+current version or `horizon_end` is before the default horizon. Each saved or deleted row of a ledger input sets `synced_on`
+to null. A synchronization as of another date also leaves it null. See the
+[synchronization state](apps/transactions.md#synchronization-state).
 
 ## Categories
 
@@ -697,7 +713,9 @@ and credit cards retain their account links, amounts and settlement behavior;
 the migration introduces no financial posting.
 
 `transactions.0003_transactionsplit` adds optional allocations without changing
-old categories or source amounts. `planning.0001_initial` and
+old categories or source amounts. `transactions.0005_ledgersyncstate` adds an
+empty `LedgerSyncState` table, so the first page load of each user after the
+upgrade synchronizes once. `planning.0001_initial` and
 `ingestion.0001_initial` create the new operational planning and local evidence
 tables; no existing financial records are imported or reserved automatically.
 Retain the full migration chain. A code/image downgrade alone cannot reverse

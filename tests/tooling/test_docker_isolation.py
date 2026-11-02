@@ -49,6 +49,24 @@ class DockerIsolationTests(TestCase):
                     env = run.call_args.kwargs['env']
                     self.assertFalse(any(key.startswith('ASSISTANT_') for key in env))
 
+    def test_owned_config_adds_requested_settings_and_discards_the_parent_time_zone(self):
+        with tempfile.TemporaryDirectory(prefix='tuxedo-docker-settings-') as directory:
+            root = Path(directory)
+            (root / 'compose.yaml').write_text('services: {}\n')
+            with mock.patch.object(docker_smoke, 'ROOT', root), mock.patch.dict(
+                os.environ, {'TUXEDO_TIME_ZONE': 'Pacific/Kiritimati'},
+            ), mock.patch.object(
+                Installation, 'compose', return_value=subprocess.CompletedProcess([], 0, b'log', b''),
+            ):
+                self.assertNotIn('TUXEDO_TIME_ZONE', isolated_environment())
+                # Without settings, Compose applies its default time zone.
+                with Installation('local:test') as default:
+                    self.assertNotIn('TUXEDO_TIME_ZONE', (Path(default.directory.name) / '.env').read_text())
+                with Installation('local:test', settings={'TUXEDO_TIME_ZONE': 'UTC'}) as pinned:
+                    config = (Path(pinned.directory.name) / '.env').read_text()
+                    self.assertEqual(config.splitlines()[-1], 'TUXEDO_TIME_ZONE=UTC')
+                    self.assertNotIn('Pacific/Kiritimati', config)
+
     def test_each_run_owns_a_distinct_compose_project(self):
         first, second = Installation('local:test'), Installation('local:test')
         self.assertNotEqual(first.project, second.project)

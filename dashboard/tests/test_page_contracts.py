@@ -86,7 +86,7 @@ class DashboardPageContractTests(DashboardFixture):
                 amount='10.00',
             )
 
-        with patch('dashboard.views.sync_user_ledger'):
+        with patch('dashboard.views.ensure_ledger_current'):
             response = self.client.get(reverse('dashboard:index'))
 
         self.assertContains(response, '1 more account')
@@ -100,7 +100,7 @@ class DashboardPageContractTests(DashboardFixture):
     def test_views_sync_before_render_and_show_current_headings(self):
         for name in ('dashboard:index', 'analytics:index'):
             with self.subTest(name=name), patch(
-                'dashboard.views.sync_user_ledger'
+                'dashboard.views.ensure_ledger_current'
             ) as ledger_sync:
                 response = self.client.get(reverse(name))
                 self.assertEqual(response.status_code, 200)
@@ -127,7 +127,7 @@ class DashboardPageContractTests(DashboardFixture):
         expected = f'{date(*first, 1):%b %Y} &ndash; {date(*last, 1):%b %Y}'
         self.assertContains(response, expected)
 
-    @patch('dashboard.services.timezone.localdate', return_value=date(2026, 9, 7))
+    @patch('django.utils.timezone.localdate', return_value=date(2026, 9, 7))
     def test_report_cards_separate_live_cash_monthly_result_and_window_change(self, localdate):
         self.transaction(
             amount='500.00', transaction_type=Transaction.TransactionType.INCOME,

@@ -25,6 +25,11 @@ class BenchmarkIsolationTests(TestCase):
         self.assertNotIn('COMPOSE_PROJECT_NAME', first)
         self.assertNotIn('E2E_BASE_URL', first)
 
+    def test_time_zone_is_explicit_and_never_inherited(self):
+        with patch.dict(os.environ, {'TUXEDO_TIME_ZONE': 'Europe/Lisbon'}):
+            self.assertNotIn('TUXEDO_TIME_ZONE', benchmark_environment('/disposable'))
+            self.assertEqual(benchmark_environment('/disposable', 'UTC')['TUXEDO_TIME_ZONE'], 'UTC')
+
     def test_worker_refuses_an_already_configured_installation(self):
         configured = SimpleNamespace(settings=SimpleNamespace(configured=True))
         with patch.dict(sys.modules, {'django.conf': configured}):

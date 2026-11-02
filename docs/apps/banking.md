@@ -69,10 +69,13 @@ belongs to the start of that date, before its movements. This wording does not
 reinterpret an opening as current cash or an income transaction. A new nonzero
 baseline still requires a date; existing unknown dates are not inferred.
 
-Bank list and account detail views synchronize derived transactions and invoices
-before reading balances. These requests may write to the ledger; the balance
-helpers themselves only query it. The synchronization service lives in
-`transactions`, while `banking` owns the resulting models.
+Bank list and account detail views call `ensure_ledger_current` before reading
+balances. The first page load of a financial day, and the first page load after
+a change of a ledger input, synchronize derived transactions and invoices, so
+these requests may write to the ledger. Later page loads of the same day only
+read the [synchronization state](transactions.md#synchronization-state). The
+balance helpers themselves only query the ledger. The synchronization service
+lives in `transactions`, while `banking` owns the resulting models.
 
 ## Immediate and deferred settlement
 
@@ -164,10 +167,13 @@ for due-date forecasts. These planned obligations do not post cash or count as
 another expense. Historical readers filter confirmations by their actual date
 and must not use today's paid flag as evidence of an earlier payment.
 
-Invoice properties and payment validation use the same Django current day as
-settlement and default balance reads. The operating system's local date must
-not independently include a payment, reject its date or mark an invoice overdue.
-See the shared [financial calendar](../operations.md#financial-calendar).
+Invoice properties and payment validation use the same financial day as
+settlement and default balance reads: `core.clock.today()` in the financial time
+zone. The operating system's local date and a time zone activated with
+`django.utils.timezone.override()` must not include a payment, reject its date
+or mark an invoice overdue. In tests, change the financial day with the
+`TIME_ZONE` setting or a fixed clock. See the shared
+[financial calendar](../operations.md#financial-calendar).
 
 ### Invoice credits
 
@@ -203,6 +209,36 @@ areas.
 This operator-reviewed source capability does not reopen the paused statement
 import interface or connect to a bank. Apply the additive banking/transactions
 migrations before starting the updated application.
+
+### Movement labels
+
+Pages and exports show `BankMovement.label`, not the stored `description`.
+
+- **Automatic invoice settlement** (an `INVOICE` movement linked to its
+  invoice): synchronization stores an empty description. The label is
+  calculated on display from the card name and the reference month, in the
+  active language, with the msgid `%(card_name)s invoice %(reference_month)s`
+  (for example "Daily card invoice 2026-10", in Brazilian Portuguese "Fatura de
+  Daily card de 2026-10"). A synchronization in another language therefore
+  writes nothing, and a renamed card shows its new name at once. The cash-plan
+  capture uses the same label for these events.
+- **Other movements**: the label is the stored description. An explicit action
+  wrote it once, in the language of that request, and it does not change with
+  a later language choice. This applies to the confirmed manual invoice payment
+  (`%(card)s confirmed invoice payment`), the points purchase funded by an
+  account (`Points purchase: %(program)s`), the account debit of a redemption
+  IOF (`IOF on reward redemption: %(notes)s`), investment cash legs, transfers
+  (their notes) and reward credits (the redemption notes). The generated IOF
+  expense is a `Transaction`; its stored title is a fixed English value that
+  `Transaction.display_title` translates.
+
+Load `invoice__card` with `select_related` where movements are listed, so the
+label adds no query for each row. The bank detail view, the cash-plan capture
+and the statement-import pages do this. The import review also compares the
+label, not the stored description, in its similar-description hint. After
+the upgrade to the version with this rule, the first
+synchronization of each user empties the stored description of its existing
+automatic invoice movements once ([upgrade note](../operations.md#upgrade-to-daily-ledger-synchronization)).
 
 ## Loyalty
 

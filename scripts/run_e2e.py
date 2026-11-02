@@ -27,6 +27,10 @@ else:
 
 
 ROOT = Path(__file__).resolve().parent.parent
+# Browser specs compute today's date as the UTC date (new Date().toISOString()).
+# The disposable server keeps the UTC financial calendar of earlier versions,
+# so the specs and the server agree on today's date at every hour.
+SERVER_TIME_ZONE = 'UTC'
 
 
 class Interrupted(Exception):
@@ -80,7 +84,7 @@ def run_docker(image, command):
     """Run the same browser suite against an owned, disposable container."""
     previous = {}
     try:
-        with Installation(image) as app:
+        with Installation(image, settings={'TUXEDO_TIME_ZONE': SERVER_TIME_ZONE}) as app:
             process = None
             try:
                 app.start()
@@ -133,6 +137,7 @@ def run(args):
             DJANGO_SETTINGS_MODULE='core.settings',
             TUXEDO_ENV_FILE=str(env_file),
             TUXEDO_DATA_DIR=directory,
+            TUXEDO_TIME_ZONE=SERVER_TIME_ZONE,
             SECRET_KEY=secrets.token_urlsafe(48),
             DEBUG='True',
             HTTPS='False',

@@ -28,7 +28,9 @@ uv run python scripts/preview_branch.py --source-database /absolute/path/db.sqli
 
 The helper uses SQLite's read-only online backup API, checks the copy's
 integrity, gives it private file permissions and migrates **only the temporary
-copy**. The loopback server has an ephemeral signing key and signups disabled.
+copy**. The loopback server has an ephemeral signing key and signups disabled. It uses
+the installation's `TUXEDO_TIME_ZONE` (process value first, then the configured
+environment file), so due states and today's date match the installation.
 Existing login credentials work; existing browser sessions do not transfer.
 Stop with Ctrl+C. The preview and its edits are discarded. Rerunning it starts
 with a fresh copy; changes made during preview are not promoted automatically.

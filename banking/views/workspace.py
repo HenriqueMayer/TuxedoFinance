@@ -40,7 +40,7 @@ from banking.models import (
     RewardRedemption,
 )
 from banking.services import get_planning_availability, set_position_planning
-from transactions.services import sync_user_ledger
+from transactions.services import ensure_ledger_current, sync_user_ledger
 from .base import _canonical_id
 
 
@@ -76,6 +76,15 @@ def _bank_index(user):
             filter=Q(accounts__user=user, accounts__debit_cards__user=user), distinct=True,
         ),
     ).annotate(card_count=F('owned_credit_count') + F('owned_debit_count')).order_by('name', 'pk')
+
+
+def _synchronize_ledger(request):
+    # Page loads synchronize at most once each financial day. Other methods
+    # reach dispatch too and keep the full synchronization.
+    if request.method in ('GET', 'HEAD'):
+        ensure_ledger_current(request.user)
+    else:
+        sync_user_ledger(request.user)
 
 
 def _decorate_banks(banks, availability):
@@ -170,7 +179,7 @@ class BankListView(LoginRequiredMixin, ListView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            sync_user_ledger(request.user)
+            _synchronize_ledger(request)
             # Older native planning returns use ?open=. Resolve that owned
             # destination to the same canonical URL used by the inline tabs.
             selected = request.GET.get('open') if request.method == 'GET' else None
@@ -211,7 +220,7 @@ class BankDetailView(LoginRequiredMixin, DetailView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            sync_user_ledger(request.user)
+            _synchronize_ledger(request)
         return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
@@ -234,9 +243,10 @@ class BankDetailView(LoginRequiredMixin, DetailView):
         context['banks'] = _bank_index(self.request.user)
         context['selected_bank'] = self.object
         context['reserve_open'] = self.request.GET.get('reserves') == str(self.object.pk)
+        # invoice__card gives BankMovement.label without a query for each row.
         context['movements'] = BankMovement.objects.filter(
             user=self.request.user, account_id__in=account_ids
-        ).select_related('account').order_by('-effective_date', '-created_at')[:20]
+        ).select_related('account', 'invoice__card').order_by('-effective_date', '-created_at')[:20]
         context['invoices'] = CardInvoice.objects.filter(
             user=self.request.user, card__account_id__in=account_ids
         ).select_related('card__account').order_by('-reference_month')[:12]

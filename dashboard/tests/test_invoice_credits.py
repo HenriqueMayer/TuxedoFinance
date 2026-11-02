@@ -33,7 +33,7 @@ class InvoiceCreditReportingTests(DashboardFixture):
         return CardInvoiceCredit.objects.create(**values)
 
     def summary(self, day):
-        with patch('dashboard.services.timezone.localdate', return_value=day):
+        with patch('django.utils.timezone.localdate', return_value=day):
             return get_dashboard_summary(self.user, 2026, 10)
 
     def test_credit_reduces_category_instrument_and_oneoff_expenses_never_income(self):

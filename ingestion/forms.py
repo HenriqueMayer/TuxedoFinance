@@ -89,7 +89,7 @@ class CachedModelChoice(forms.ModelChoiceField):
 
     def label_from_instance(self, record):
         if hasattr(record, 'source_key'):
-            return f'{record.get_kind_display()} · {record.description} · #{record.pk}'
+            return f'{record.get_kind_display()} · {record.label} · #{record.pk}'
         return str(record)
 
     def to_python(self, value):

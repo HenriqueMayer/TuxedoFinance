@@ -9,6 +9,7 @@ services:
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
       ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-True}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      TUXEDO_TIME_ZONE: ${TUXEDO_TIME_ZONE:-America/Sao_Paulo}
       TUXEDO_DATA_DIR: /data
       TUXEDO_ENV_FILE: /dev/null
     ports:

@@ -11,11 +11,11 @@ from django.core.exceptions import ValidationError
 from django.http import HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from accounts.models import UserPreference
+from core import clock
 from sandbox.forms import (
     DraftNameForm, SalarySandboxForm, YieldSimulationForm, parse_month,
     variable_rows, variables_from_data,
@@ -192,11 +192,11 @@ def _workspace(request, kind='budget', draft=None):
     snapshot = None
     forecast = None
     if kind == 'budget':
-        raw_month = (data or {}).get('planning_month') or timezone.localdate().strftime('%Y-%m')
+        raw_month = (data or {}).get('planning_month') or clock.today().strftime('%Y-%m')
         try:
             month = parse_month(raw_month)
         except ValidationError:
-            month = timezone.localdate().replace(day=1)
+            month = clock.today().replace(day=1)
         saved_snapshot = deepcopy(draft.payload.get('snapshot')) if draft and not posted else None
         snapshot, forecast = _expense_forecast(request.user, month, saved_snapshot)
     result = None
@@ -316,7 +316,7 @@ def compare(request):
             try:
                 month = parse_month(data.get('planning_month'))
             except ValidationError:
-                month = timezone.localdate().replace(day=1)
+                month = clock.today().replace(day=1)
             _saved_snapshot, forecast = _expense_forecast(
                 request.user, month, deepcopy(draft.payload.get('snapshot')),
             )

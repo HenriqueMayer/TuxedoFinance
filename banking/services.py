@@ -4,7 +4,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Case, DecimalField, F, Sum, Value, When
 from django.db.models.functions import Coalesce
-from django.utils import timezone
 from django.utils.translation import gettext
 
 from banking.models import (
@@ -16,6 +15,7 @@ from banking.models import (
     LoyaltyProgram,
     RewardRedemption,
 )
+from core import clock
 
 
 ZERO = Decimal('0.00')
@@ -32,7 +32,7 @@ def _opening_balance_as_of(account, as_of):
 
 
 def account_balance(account, as_of=None):
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     queryset = account.movements.filter(effective_date__lte=as_of)
     amount_field = DecimalField(max_digits=16, decimal_places=2)
     movement_total = queryset.aggregate(
@@ -53,7 +53,7 @@ def account_balance(account, as_of=None):
 
 def account_balances(user, as_of=None):
     """Read all native balances with one grouped movement query."""
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     amount_field = DecimalField(max_digits=20, decimal_places=2)
     movements = BankMovement.objects.filter(user=user, effective_date__lte=as_of)
     totals = dict(movements.order_by().values('account_id').annotate(
@@ -88,7 +88,7 @@ def get_planning_availability(user, as_of=None, *, conversion=None):
     from investments.services import get_monthly_cash_positions
     from planning.services import reserved_by_source
 
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     if conversion is None:
         # This read service also works before a preference row is initialized.
         base = UserPreference.objects.filter(user=user).values_list('base_currency', flat=True).first() or 'BRL'
@@ -385,7 +385,7 @@ def delete_transfer(*, user, transfer):
 def latest_exchange_rate(user, from_currency, to_currency, as_of=None):
     if from_currency == to_currency:
         return None
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     return (
         ExchangeRate.objects.filter(
             user=user,
@@ -413,7 +413,7 @@ def convert(user, amount, from_currency, to_currency, as_of=None):
         % {
             'from_currency': from_currency,
             'to_currency': to_currency,
-            'date': as_of or timezone.localdate(),
+            'date': as_of or clock.today(),
         }
     )
 
@@ -434,7 +434,7 @@ class ConversionContext:
             base_currency if base_currency is not None
             else UserPreference.for_user(user).base_currency
         )
-        self.today = timezone.localdate()
+        self.today = clock.today()
         self._rates = {}
 
     def check_user(self, user):

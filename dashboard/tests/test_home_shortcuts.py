@@ -30,7 +30,7 @@ class HomeShortcutTests(TestCase):
                 amount='25.00', status=status, manual_settlement=True))
         # Isolate the rendered link contract from ledger rebuilding: these are
         # explicit pending/paid fixtures, rather than generated purchase history.
-        with patch('dashboard.views.sync_user_ledger'):
+        with patch('dashboard.views.ensure_ledger_current'):
             response = self.client.get(reverse('dashboard:index'), {'month': '2026-09'})
         self.assertContains(response, 'Outstanding invoices')
         self.assertNotContains(response, 'Upcoming invoices')

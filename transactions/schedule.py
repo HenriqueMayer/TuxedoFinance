@@ -1,0 +1,580 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""The occurrence engine (docs/apps/transactions.md#occurrence-engine).
+
+A *source* is a recorded event with a schedule: a single event, a fixed
+(recurring) schedule or an installment plan. An *occurrence* is one dated
+amount of a source in one month. ``expand`` changes sources into
+occurrences, and ``statement_totals`` adds the credit-card occurrences of each
+card and month into the gross total of that card statement.
+
+Offsets. The schedule of a source counts months from its first month, offset
+0. For a source that settles through a credit card, offset 0 is the statement
+month of the source date (``billing_offset`` months after the month of the
+date). For other sources, offset 0 is the month of the date.
+
+This module is pure. It imports only the standard library and
+``banking.card_calendar``. It reads no model, database, setting, translation
+or clock: callers supply the sources, the window and the horizon.
+``Transaction`` methods and ``transactions.projection`` call the rule
+functions of this module, so each rule has one implementation.
+"""
+from dataclasses import dataclass
+from datetime import date
+from decimal import ROUND_DOWN, Decimal
+from itertools import islice
+
+from banking import card_calendar
+from banking.card_calendar import days_in_month
+
+
+ZERO = Decimal('0.00')
+CENT = Decimal('0.01')
+# A fixed source may have at most this number of monthly occurrences through
+# the synchronization horizon (docs/apps/transactions.md#recurrence-projection-and-recovery).
+MAX_MONTHLY_OCCURRENCES = 1200
+# The payment channel of a source that settles through a credit-card statement.
+CREDIT_CARD = 'CREDIT_CARD'
+# Source types.
+TRANSACTION = 'transaction'
+LOYALTY_PURCHASE = 'loyalty_purchase'
+# The status of every occurrence until R4 adds overrides.
+SCHEDULED = 'SCHEDULED'
+
+
+def month_index(value):
+    """Return the number of months from January of year 0 to the month of ``value``."""
+    return value.year * 12 + value.month - 1
+
+
+def month_at(index):
+    """Return the first day of the month with this month index."""
+    year, month = divmod(index, 12)
+    return date(year, month + 1, 1)
+
+
+LAST_MONTH_INDEX = month_index(date.max)
+
+
+def months_between(start, year, month):
+    """Return the number of calendar months from the month of ``start`` to ``(year, month)``."""
+    return (year - start.year) * 12 + (month - start.month)
+
+
+def day_in_month(index, day):
+    """Return the date of ``day`` in the month with this index.
+
+    A day after the end of the month becomes the last day of the month.
+    """
+    year, month = divmod(index, 12)
+    month += 1
+    return date(year, month, min(day, days_in_month(year, month)))
+
+
+def offset_month(value, offset):
+    """Return the first day of the month ``offset`` months after the month of ``value``.
+
+    Return None when that month is outside the date range.
+    """
+    year, month = divmod(month_index(value) + offset, 12)
+    if not date.min.year <= year <= date.max.year:
+        return None
+    return date(year, month + 1, 1)
+
+
+def billing_offset(purchase_date, closing_day, override=None):
+    """Return the months from the month of ``purchase_date`` to its statement month.
+
+    ``closing_day`` is None for a source that does not settle through a credit
+    card; the offset is then 0. For a card, the offset is 0 or 1
+    (``banking.card_calendar.statement_month``), and a statement month after
+    December 9999 raises ``ValueError``.
+    """
+    if closing_day is None:
+        return 0
+    statement = card_calendar.statement_month(closing_day, purchase_date, override)
+    return months_between(purchase_date, statement.year, statement.month)
+
+
+def last_fixed_offset(is_fixed, start, fixed_until):
+    """Return the offset of the last occurrence of an ended fixed schedule.
+
+    ``fixed_until`` is an event date: the offset counts calendar months from
+    the month of ``start`` and does not include the billing offset. Return None
+    for a schedule without an end and for a source that is not fixed.
+    """
+    if not is_fixed or fixed_until is None:
+        return None
+    return max(0, months_between(start, fixed_until.year, fixed_until.month))
+
+
+def installment_amount(amount, installments):
+    """Return each installment after the first: the total divided by the count, rounded down to the cent.
+
+    A source with one installment returns its amount.
+    """
+    if installments <= 1:
+        return amount
+    return (amount / installments).quantize(CENT, rounding=ROUND_DOWN)
+
+
+def first_installment_amount(amount, installments):
+    """Return the first installment: the total minus the other installments.
+
+    The first installment receives the rounding remainder, so the installments
+    add up to the total.
+    """
+    if installments <= 1:
+        return amount
+    return amount - installment_amount(amount, installments) * (installments - 1)
+
+
+def amount_at(offset, amount, is_fixed, last_offset, installments, installment_start, first=None, each=None):
+    """Return the amount that a schedule assigns to the month at ``offset``.
+
+    - A fixed schedule has its amount at each offset from 0 through
+      ``last_offset`` (no end when None). Installment fields do not apply.
+    - An installment plan (more than one installment) has the first
+      installment at offset 0 and the other installments at offsets 1 through
+      ``installments - 1``. Offsets before ``installment_start - 1`` have no
+      amount.
+    - A single source has its amount at offset 0.
+
+    Other offsets return ``ZERO``. ``first`` and ``each`` can supply the
+    installment amounts that a caller calculated before.
+    """
+    if offset < 0:
+        return ZERO
+    if is_fixed:
+        return ZERO if last_offset is not None and offset > last_offset else amount
+    if installments > 1:
+        # A reviewed opening import can omit already settled installments
+        # without changing the original purchase date, total or numbering.
+        if offset < installment_start - 1 or offset >= installments:
+            return ZERO
+        if offset == 0:
+            return first_installment_amount(amount, installments) if first is None else first
+        return installment_amount(amount, installments) if each is None else each
+    return amount if offset == 0 else ZERO
+
+
+def amount_through(offset, amount, is_fixed, last_offset, installments, installment_start):
+    """Return the total that a schedule assigns from its first month through the month at ``offset``.
+
+    Installments before ``installment_start`` are not included. When the first
+    tracked installment is not the first one, every tracked installment has
+    the rounded-down amount: the remainder of the first installment is not
+    charged again.
+    """
+    if offset < 0:
+        return ZERO
+    if is_fixed:
+        if last_offset is not None:
+            offset = min(offset, last_offset)
+        return amount * (offset + 1)
+    if installments > 1:
+        paid = min(offset + 1, installments)
+        tracked = max(0, paid - installment_start + 1)
+        if not tracked:
+            return ZERO
+        each = installment_amount(amount, installments)
+        if installment_start == 1:
+            return first_installment_amount(amount, installments) + each * (tracked - 1)
+        return each * tracked
+    return amount
+
+
+def split_amount(amount, capacities):
+    """Allocate ``amount`` to the capacities in proportion, in whole cents.
+
+    Each share is first rounded down to the cent. The remaining cents go to
+    the shares with the largest rounded-off remainders; equal remainders go
+    in capacity order (the largest-remainder method). Return one value for
+    each capacity, in capacity order.
+    """
+    total = sum(capacities, ZERO)
+    if not amount or not total:
+        return [ZERO for _value in capacities]
+    exact = [amount * value / total for value in capacities]
+    values = [value.quantize(CENT, rounding=ROUND_DOWN) for value in exact]
+    cents = int((amount - sum(values, ZERO)) * 100)
+    ranking = sorted(range(len(values)), key=lambda index: (-(exact[index] - values[index]), index))
+    for index in ranking[:cents]:
+        values[index] += CENT
+    return values
+
+
+def _installment_splits(capacities, first, each):
+    """Yield the category values of installment 1, 2, ... of a split installment plan.
+
+    Each installment is allocated against the capacities that the earlier
+    installments left. Independent cumulative rounding can make a small final
+    category negative; this replay keeps every value nonnegative and makes the
+    plan close exactly on the split amounts.
+    """
+    remaining = list(capacities)
+    index = 0
+    while True:
+        values = split_amount(first if index == 0 else each, remaining)
+        remaining = [capacity - value for capacity, value in zip(remaining, values)]
+        yield values
+        index += 1
+
+
+def installment_split(offset, capacities, first, each):
+    """Return the category values of the installment at ``offset`` (0 or more)."""
+    return next(islice(_installment_splits(capacities, first, each), offset, None))
+
+
+def schedule_window(first_month, horizon, *, settles_on_date, day, is_fixed, last_offset,
+                    installments, installment_start):
+    """Return ``(start, count)``: the first month and the number of months of an occurrence window.
+
+    The window is the run of months that synchronization visits for a source
+    through ``horizon``. It does not visit empty calendar gaps:
+
+    - ``first_month`` is the month at offset 0, or None outside the date range.
+    - An installment plan starts at its first tracked installment. A start
+      after December 9999 gives ``(None, 0)``.
+    - The count ends at the horizon month, at the last fixed occurrence, after
+      the last installment, or after one month for a single source.
+    - For a source that ``settles_on_date`` (no credit card), the last month
+      does not count when the source day in that month is after the horizon.
+
+    The 1,200 occurrence limit applies to this count.
+    """
+    if first_month is None:
+        return None, 0
+    skipped = installment_start - 1 if installments > 1 else 0
+    start = first_month
+    if skipped:
+        index = month_index(first_month) + skipped
+        if index > LAST_MONTH_INDEX:
+            return None, 0
+        start = month_at(index)
+    count = max(0, month_index(horizon) - month_index(start) + 1)
+    if is_fixed:
+        if last_offset is not None:
+            # fixed_until is an event offset; billing can shift its last month.
+            count = min(count, last_offset + 1)
+    else:
+        count = min(count, installments - skipped if installments > 1 else 1)
+    if count and settles_on_date:
+        if day_in_month(month_index(start) + count - 1, day) > horizon:
+            count -= 1
+    return start, count
+
+
+@dataclass(frozen=True, slots=True)
+class Instrument:
+    """How a source settles.
+
+    ``channel`` is the payment channel (``ACCOUNT``, ``PIX``, ``DEBIT_CARD`` or
+    ``CREDIT_CARD``). ``instrument_id`` identifies the bank account, debit
+    card or credit card. ``account_id`` is the settlement account. A credit
+    card also has its ``closing_day`` and ``due_day``; other instruments have
+    None.
+    """
+
+    channel: str
+    instrument_id: int | None
+    account_id: int | None
+    closing_day: int | None = None
+    due_day: int | None = None
+
+    @property
+    def is_credit_card(self):
+        """Return whether the source settles through a credit-card statement."""
+        return self.channel == CREDIT_CARD
+
+
+@dataclass(frozen=True, slots=True)
+class ScheduleSource:
+    """What the engine needs from one source.
+
+    ``source_id`` is None for an unsaved source, for example in the effect
+    preview of a form. ``flow`` is the transaction type (``INCOME`` or
+    ``EXPENSE``). ``currency`` is the currency of the settlement account, or
+    an empty text when the caller did not load it. ``splits`` contains the
+    ``(category_id, amount)`` capacities of the category split in split order:
+    an empty tuple for a source without a split, and None when the caller did
+    not load the split rows. ``expand(..., allocations=True)`` needs them.
+    """
+
+    source_type: str
+    source_id: int | None
+    date: date
+    amount: Decimal
+    currency: str
+    flow: str
+    instrument: Instrument
+    is_fixed: bool = False
+    fixed_until: date | None = None
+    installments: int = 1
+    installment_start: int = 1
+    billing_override: int | None = None
+    category_id: int | None = None
+    splits: tuple | None = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Occurrence:
+    """One dated amount of a source.
+
+    - ``key``: ``{source_type}:{source_id}:{YYYY-MM}`` with the reference
+      month. For a transaction that does not settle through a credit card,
+      this is the source key of its ledger movement. None for an unsaved
+      source.
+    - ``economic_date``: the modeled date of the event. Single sources and
+      installments have the source date. A fixed occurrence has the source day
+      in its event month (the reference month minus the billing offset),
+      clamped to the month length.
+    - ``reference_month``: the first day of the month that receives the
+      amount: the statement month for a credit card, the occurrence month
+      otherwise.
+    - ``cash_date``: when the occurrence changes cash. For a credit card, the
+      due date of the statement. Otherwise the source date, or, for a fixed
+      source, the source day in the reference month, clamped to the month
+      length.
+    - ``amount``: the amount of the reference month, never zero.
+    - ``allocations``: ``(category_id, amount)`` pairs that add up to
+      ``amount``, or None when ``expand`` was not asked for them.
+    - ``installment``: ``(number, count)`` when the source has more than one
+      installment, otherwise None. The number of the first tracked
+      installment is ``installment_start``.
+    - ``status``: ``SCHEDULED``.
+    """
+
+    key: str | None
+    source_type: str
+    source_id: int | None
+    economic_date: date
+    reference_month: date
+    cash_date: date | None
+    amount: Decimal
+    currency: str
+    flow: str
+    instrument: Instrument
+    allocations: tuple | None
+    installment: tuple | None
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class Window:
+    """The occurrences that ``expand`` returns.
+
+    - ``Window.through(horizon)`` is the synchronization window. It contains
+      the occurrence window of each source (``occurrence_window``) through
+      the horizon: credit-card occurrences with a reference month through the
+      horizon month, and other occurrences with a cash date on or before the
+      horizon.
+    - ``Window.months(first, last)`` contains the occurrences with a
+      reference month from the month of ``first`` through the month of
+      ``last``, for readers of these months.
+    """
+
+    horizon: date | None = None
+    first_month: date | None = None
+    last_month: date | None = None
+
+    def __post_init__(self):
+        if self.horizon is not None:
+            if self.first_month is not None or self.last_month is not None:
+                raise ValueError('A window has a horizon or a month range, not both.')
+        elif self.first_month is None or self.last_month is None:
+            raise ValueError('A window needs a horizon or a first and a last month.')
+        elif month_index(self.first_month) > month_index(self.last_month):
+            raise ValueError('The first month of a window cannot follow its last month.')
+
+    @classmethod
+    def through(cls, horizon):
+        """Return the synchronization window through ``horizon``."""
+        return cls(horizon=horizon)
+
+    @classmethod
+    def months(cls, first, last=None):
+        """Return the window of the months from ``first`` through ``last`` (default: ``first``)."""
+        return cls(first_month=first, last_month=first if last is None else last)
+
+
+def _first_month(source, billing):
+    if source.instrument.is_credit_card:
+        return offset_month(source.date, billing)
+    return source.date.replace(day=1)
+
+
+def occurrence_window(source, horizon):
+    """Return ``(start, count)`` of the occurrence window of a source through ``horizon`` (``schedule_window``)."""
+    return _occurrence_window(source, horizon, billing_offset(
+        source.date, source.instrument.closing_day, source.billing_override))
+
+
+def _occurrence_window(source, horizon, billing):
+    return schedule_window(
+        _first_month(source, billing), horizon,
+        settles_on_date=not source.instrument.is_credit_card, day=source.date.day,
+        is_fixed=source.is_fixed,
+        last_offset=last_fixed_offset(source.is_fixed, source.date, source.fixed_until),
+        installments=source.installments, installment_start=source.installment_start,
+    )
+
+
+def statement_due_date(instrument, reference_month):
+    """Return the due date of the statement of ``reference_month`` for a credit-card instrument.
+
+    Return None for an instrument without a card calendar.
+    """
+    if instrument.closing_day is None:
+        return None
+    return card_calendar.due_date(instrument.closing_day, instrument.due_day, reference_month)
+
+
+def _month_text(year, month):
+    """Return the ``YYYY-MM`` text of a key month."""
+    # strftime('%Y') does not pad a year before 1000 on every platform. Keep
+    # its exact text there, so that stored movement keys do not change.
+    if year >= 1000:
+        return f'{year}-{month:02d}'
+    return f'{date(year, month, 1):%Y-%m}'
+
+
+def _offsets(source, window, billing, base, last):
+    """Return the range of offsets that the window contains for a source."""
+    if window.horizon is not None:
+        if not source.is_fixed and not source.instrument.is_credit_card:
+            # A source without recurrence and without a credit card settles
+            # once, on its date. Model validation allows installments only
+            # on credit cards; for a legacy installment row on an account,
+            # synchronization posts only the first installment.
+            return range(0, 1 if source.date <= window.horizon else 0)
+        start, count = _occurrence_window(source, window.horizon, billing)
+        if not count:
+            return range(0)
+        low = month_index(start) - base
+        return range(low, low + count)
+    if source.is_fixed:
+        low = 0
+        high = LAST_MONTH_INDEX - base if last is None else last
+    elif source.installments > 1:
+        low, high = source.installment_start - 1, source.installments - 1
+    else:
+        low = high = 0
+    low = max(low, month_index(window.first_month) - base)
+    high = min(high, month_index(window.last_month) - base, LAST_MONTH_INDEX - base)
+    return range(low, high + 1)
+
+
+def _expand_source(source, window, allocations, occurrences):
+    instrument = source.instrument
+    card = instrument.channel == CREDIT_CARD
+    start = source.date
+    amount = source.amount
+    installments = source.installments
+    installment_start = source.installment_start
+    is_fixed = source.is_fixed
+    plan = installments > 1
+    # The billing offset and the installment amounts are calculated once for
+    # each source; the months are then arithmetic.
+    billing = 0 if instrument.closing_day is None else billing_offset(
+        start, instrument.closing_day, source.billing_override)
+    base = start.year * 12 + start.month - 1 + billing
+    last = last_fixed_offset(is_fixed, start, source.fixed_until) if is_fixed else None
+    first = first_installment_amount(amount, installments) if plan else amount
+    each = installment_amount(amount, installments) if plan else amount
+    offsets = _offsets(source, window, billing, base, last)
+    if not offsets:
+        return
+    horizon = window.horizon
+    allocated = None
+    if allocations:
+        if source.splits is None:
+            raise ValueError('Allocations need the split capacities of each source.')
+        if source.splits:
+            category_ids = tuple(category_id for category_id, _capacity in source.splits)
+            capacities = [capacity for _category_id, capacity in source.splits]
+            if plan:
+                replay = _installment_splits(capacities, first, each)
+                replayed, values = -1, None
+    source_type, source_id = source.source_type, source.source_id
+    prefix = None if source_id is None else f'{source_type}:{source_id}:'
+    day = start.day
+    for offset in offsets:
+        value = amount_at(offset, amount, is_fixed, last, installments, installment_start, first, each)
+        if not value:
+            continue
+        index = base + offset
+        year, month = divmod(index, 12)
+        month += 1
+        reference = date(year, month, 1)
+        if card:
+            cash = statement_due_date(instrument, reference)
+        elif is_fixed:
+            cash = day_in_month(index, day)
+        else:
+            cash = start
+        if horizon is not None and not card and cash > horizon:
+            continue
+        if plan or not is_fixed:
+            economic = start
+        elif billing:
+            economic = day_in_month(index - billing, day)
+        else:
+            economic = cash if not card else day_in_month(index, day)
+        if allocations:
+            if not source.splits:
+                allocated = ((source.category_id, value),)
+            elif plan:
+                while replayed < offset:
+                    values = next(replay)
+                    replayed += 1
+                allocated = tuple(zip(category_ids, values))
+            else:
+                allocated = tuple(zip(category_ids, split_amount(value, capacities)))
+        occurrences.append(Occurrence(
+            None if prefix is None else prefix + _month_text(year, month), source_type, source_id,
+            economic, reference, cash, value, source.currency, source.flow, instrument, allocated,
+            (offset + 1, installments) if plan else None, SCHEDULED,
+        ))
+
+
+def expand(sources, window, overrides=(), *, allocations=False):
+    """Return the occurrences of ``sources`` in ``window``.
+
+    The order is deterministic: sources in the given order, and the
+    occurrences of each source in month order. Months without an amount have
+    no occurrence. ``allocations=True`` adds the category allocations of each
+    occurrence; each source must then have its split capacities.
+    ``overrides`` is reserved for R4 and must be empty; another value raises
+    ``ValueError``.
+
+    The caller limits the window: ``transactions.projection.validate_occurrences``
+    rejects a fixed source with more than ``MAX_MONTHLY_OCCURRENCES`` months
+    before synchronization expands it.
+    """
+    if overrides:
+        raise ValueError('Occurrence overrides are not supported yet.')
+    if not isinstance(window, Window):
+        raise TypeError('window must be a transactions.schedule.Window.')
+    occurrences = []
+    for source in sources:
+        _expand_source(source, window, allocations, occurrences)
+    return occurrences
+
+
+def statement_totals(occurrences, totals=None):
+    """Add the credit-card occurrences into gross statement totals.
+
+    Return a dictionary from ``(card id, reference month)`` to the sum of the
+    amounts. Each total starts at ``ZERO``, so it has at least two decimal
+    places. Occurrences that do not settle through a credit card are ignored.
+    ``totals`` is an existing dictionary to add to; its keys keep their order
+    and new keys follow in the order of the occurrences.
+    """
+    if totals is None:
+        totals = {}
+    for occurrence in occurrences:
+        instrument = occurrence.instrument
+        if instrument.is_credit_card:
+            key = (instrument.instrument_id, occurrence.reference_month)
+            totals[key] = totals.get(key, ZERO) + occurrence.amount
+    return totals

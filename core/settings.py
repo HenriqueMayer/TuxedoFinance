@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 import os
 from pathlib import Path
+import zoneinfo
 
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
@@ -169,7 +170,18 @@ LOCALE_PATHS = [BASE_DIR / 'locale']
 FORMAT_MODULE_PATH = 'core.formats'
 USE_THOUSAND_SEPARATOR = True
 
-TIME_ZONE = 'UTC'
+# The financial time zone. core.clock gets today's date in this zone, and
+# templates show datetimes in it. Stored datetimes stay in UTC (USE_TZ).
+# Earlier versions always used UTC; TUXEDO_TIME_ZONE=UTC keeps that calendar.
+# See docs/operations.md#financial-calendar.
+TIME_ZONE = os.environ.get('TUXEDO_TIME_ZONE', 'America/Sao_Paulo').strip()
+try:
+    zoneinfo.ZoneInfo(TIME_ZONE)
+except (zoneinfo.ZoneInfoNotFoundError, ValueError) as error:
+    raise ImproperlyConfigured(
+        f'TUXEDO_TIME_ZONE must be an IANA time zone name, for example '
+        f'America/Sao_Paulo or UTC. {TIME_ZONE!r} is not a known time zone.'
+    ) from error
 
 USE_I18N = True
 

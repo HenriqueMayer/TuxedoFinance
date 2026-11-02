@@ -1,4 +1,7 @@
-"""Invoice rules use Django's financial day across host midnight boundaries.
+"""Invoice rules use the financial day of core.clock across host midnight boundaries.
+
+The class pins the financial time zone to UTC. A test changes it with
+TIME_ZONE; an activated time zone does not change the financial day.
 
 SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """
@@ -20,6 +23,7 @@ from banking.settlements import (
     invoice_projection, manual_invoice_obligations, save_invoice_payment,
 )
 from categories.models import Category
+from core import clock
 from transactions.models import Transaction
 from transactions.services import sync_user_ledger
 
@@ -96,12 +100,15 @@ class FinancialCalendarTests(TestCase):
         yield CardInvoice.objects.prefetch_related('payments').get(pk=self.invoice.pk)
 
     def test_overdue_uses_django_today_and_keeps_the_due_day_inclusive(self):
-        self.assertEqual(timezone.localdate(), OCTOBER_19)
+        self.assertEqual(clock.today(), OCTOBER_19)
         self.assertEqual(HostCalendarDate.today(), OCTOBER_18)
         self.assertTrue(self.invoice.is_overdue)
+        with self.settings(TIME_ZONE='America/Sao_Paulo'):
+            self.assertEqual(clock.today(), OCTOBER_18)
+            self.assertFalse(self.invoice.is_overdue)
         with timezone.override('America/Sao_Paulo'):
             self.assertEqual(timezone.localdate(), OCTOBER_18)
-            self.assertFalse(self.invoice.is_overdue)
+            self.assertTrue(self.invoice.is_overdue)
         self.invoice.status = CardInvoice.Status.PAID
         self.assertFalse(self.invoice.is_overdue)
 
@@ -119,15 +126,15 @@ class FinancialCalendarTests(TestCase):
         self.assertFalse(BankMovement.objects.filter(invoice=self.invoice).exists())
         self.assertEqual(account_balance(self.account), Decimal('960.00'))
         for zone in ['UTC', 'America/Sao_Paulo']:
-            with self.subTest(zone=zone), timezone.override(zone):
+            with self.subTest(zone=zone), self.settings(TIME_ZONE=zone):
                 self.assertEqual(account_balance(self.account, as_of=OCTOBER_18), Decimal('1000.00'))
                 self.assertEqual(account_balance(self.account, as_of=OCTOBER_19), Decimal('960.00'))
 
-    def test_future_confirmation_uses_the_active_django_timezone(self):
-        with timezone.override('America/Sao_Paulo'), patch.object(
+    def test_future_confirmation_uses_the_financial_time_zone(self):
+        with self.settings(TIME_ZONE='America/Sao_Paulo'), patch.object(
             HostCalendarDate, 'today', return_value=OCTOBER_19,
         ):
-            self.assertEqual(timezone.localdate(), OCTOBER_18)
+            self.assertEqual(clock.today(), OCTOBER_18)
             payment = self.payment('40.00', OCTOBER_19)
             with self.assertRaises(ValidationError) as invalid:
                 payment.full_clean()
@@ -145,11 +152,11 @@ class FinancialCalendarTests(TestCase):
             with self.subTest(prefetched=bool(prefetched)):
                 self.assertEqual(invoice.confirmed_amount, Decimal('80.00'))
                 self.assertEqual(invoice.remaining_amount, Decimal('20.00'))
-                with timezone.override('America/Sao_Paulo'):
+                with self.settings(TIME_ZONE='America/Sao_Paulo'):
                     self.assertEqual(invoice.confirmed_amount, Decimal('30.00'))
                     self.assertEqual(invoice.remaining_amount, Decimal('70.00'))
         for zone in ['UTC', 'America/Sao_Paulo']:
-            with self.subTest(zone=zone), timezone.override(zone):
+            with self.subTest(zone=zone), self.settings(TIME_ZONE=zone):
                 obligations = manual_invoice_obligations(self.user, OCTOBER_18)
                 self.assertEqual(obligations[0].remaining_amount_at_cutoff, Decimal('70.00'))
                 obligations = manual_invoice_obligations(self.user, OCTOBER_19)
@@ -171,7 +178,7 @@ class FinancialCalendarTests(TestCase):
                 self.assertEqual(invoice.amount, Decimal('60.00'))
                 self.assertEqual(invoice.overpaid_amount, Decimal('20.00'))
                 self.assertEqual(invoice.remaining_amount, Decimal('0.00'))
-                with timezone.override('America/Sao_Paulo'):
+                with self.settings(TIME_ZONE='America/Sao_Paulo'):
                     self.assertEqual(invoice.overpaid_amount, Decimal('0.00'))
                     self.assertEqual(invoice.remaining_amount, Decimal('30.00'))
         self.assertEqual(list(InvoicePayment.objects.values('pk', 'date', 'amount', 'movement_id')), payments)
@@ -196,8 +203,8 @@ class FinancialCalendarTests(TestCase):
         self.assertEqual(list(BankMovement.objects.values('pk', 'effective_date', 'amount', 'source_key')), movements)
 
     def test_paid_invoice_and_default_home_reports_keep_the_same_financial_day(self):
-        # Clear the active override: the real default remains UTC even while
-        # the host decoy still reports the previous Sao Paulo calendar date.
+        # Clear the active override: the pinned financial time zone remains UTC
+        # even while the host decoy still reports the previous Sao Paulo date.
         with timezone.override(None):
             self.assertEqual(timezone.get_current_timezone_name(), 'UTC')
             self.assertEqual(timezone.localdate(), OCTOBER_19)

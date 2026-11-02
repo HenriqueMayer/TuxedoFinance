@@ -14,6 +14,7 @@ priority over `.env`, including in CI.
 | `core/settings.py` | Django settings and supported UI languages; no user-facing currency setting. |
 | `core/urls.py` | Root URLconf, including Django's `i18n/` routes and the domain apps. |
 | `core/context_processors.py` | The authenticated user's currency context, registered in `TEMPLATES[0]['OPTIONS']['context_processors']`. |
+| `core/clock.py` | Today's date and the calendar date of an aware datetime in the financial time zone. Product code gets dates only from this module. |
 | `core/dates.py` | Preferred complete-date widgets and parsing; machine dates remain ISO. |
 | `core/widgets.py` | Shared native segmented-choice rendering for approved short options. |
 | `core/navigation.py` | Explicit validated local return destinations; never inferred from Referer. |
@@ -37,10 +38,15 @@ financial records. The installation owner is responsible for file access,
 protection and backup; see
 [`../operations.md`](../operations.md) for the supported procedure.
 
-Settings use `TIME_ZONE = 'UTC'` with timezone-aware Django datetimes. This is a
-code-level setting, not an advertised `TIME_ZONE` environment variable or a
-per-user timezone preference. Complete-date presentation is a separate DMY/MDY
-setting; see the [shared date component](../frontend/forms.md#shared-complete-date-dialog).
+`TIME_ZONE` is the financial time zone. It comes from `TUXEDO_TIME_ZONE`
+(default `America/Sao_Paulo`); an unknown zone name stops startup. Datetimes are
+timezone-aware and stored in UTC. There is no per-user time zone preference.
+`core.clock.today()` and `core.clock.local_date()` give the financial calendar
+date, and `tests/tooling/test_financial_clock.py` rejects other clocks in
+product code. The [financial calendar](../operations.md#financial-calendar)
+section describes the rule and the upgrade from the UTC calendar. Complete-date
+presentation is a separate DMY/MDY setting; see the
+[shared date component](../frontend/forms.md#shared-complete-date-dialog).
 
 ## Context processors
 

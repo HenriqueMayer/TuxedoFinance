@@ -4,8 +4,13 @@
 The synchronizer applies these targets atomically; read-only scenarios consume
 the same schedule and settlement rules. Callers supply owned, related sources
 and prefetch existing invoice payments. No input object is changed.
+
+The occurrences and the gross statement totals come from the occurrence
+engine (``transactions.schedule``) in the synchronization window of the
+horizon. Card-funded points purchases are engine sources too, so all gross
+statement totals come from ``schedule.statement_totals``. Invoice credits are
+not occurrences: this module subtracts them from the gross totals.
 """
-from calendar import monthrange
 from collections import defaultdict
 from copy import copy
 from decimal import Decimal
@@ -15,11 +20,33 @@ from django.utils.translation import gettext as _
 
 from banking.models import BankMovement, CardInvoice
 from banking.settlements import invoice_projection
+from transactions import schedule
 from transactions.models import Transaction
-from transactions.projection import occurrence_months, validate_occurrences
+from transactions.projection import validate_occurrences
 
 
 ZERO = Decimal('0.00')
+
+
+def loyalty_purchase_source(entry, currency=''):
+    """Return the engine source of a points purchase that a credit card paid.
+
+    The source has one occurrence: the cash amount in the automatic statement
+    month of the funding card. ``currency`` is the currency of the card
+    account. Synchronization loads the card without its account and does not
+    need the currency, so the default is an empty text.
+    """
+    card = entry.funding_credit_card
+    # A points purchase is an outflow; reports count it as a bank cost.
+    return schedule.ScheduleSource(
+        schedule.LOYALTY_PURCHASE, entry.pk, entry.date, entry.cash_amount, currency,
+        Transaction.TransactionType.EXPENSE.value,
+        schedule.Instrument(schedule.CREDIT_CARD, card.pk, card.account_id, card.closing_day, card.due_day),
+    )
+
+
+def _too_many_targets():
+    return ValidationError(_('This plan has too many cash events. Reduce its accounts or duration.'))
 
 
 def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
@@ -28,58 +55,46 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
     loyalty_purchases = list(loyalty_purchases)
     invoice_credits = list(invoice_credits)
     existing_invoices = list(existing_invoices)
+    window = schedule.Window.through(horizon)
     movements = {}
+    credit_transactions = []
+    card_sources = []
     for item in transactions:
         validate_occurrences(item, horizon)
-        if item.is_credit_card or item.reward_redemption_id:
+        if item.is_credit_card:
+            credit_transactions.append(item)
+            card_sources.append(item.schedule_source())
             continue
-        occurrences = occurrence_months(item, horizon) if item.is_fixed else [item.date]
-        for occurrence in occurrences:
-            amount = item.amount_for_month(occurrence.year, occurrence.month)
-            if not amount:
-                continue
-            effective = item.date if not item.is_fixed else occurrence.replace(
-                day=min(item.date.day, monthrange(occurrence.year, occurrence.month)[1]))
-            if effective > horizon:
-                continue
-            income = item.transaction_type == Transaction.TransactionType.INCOME
-            movements[f'transaction:{item.pk}:{occurrence:%Y-%m}'] = {
-                'account_id': item.payment_account.pk,
+        if item.reward_redemption_id:
+            continue
+        income = item.transaction_type == Transaction.TransactionType.INCOME
+        for occurrence in schedule.expand((item.schedule_source(),), window):
+            movements[occurrence.key] = {
+                'account_id': occurrence.instrument.account_id,
                 'direction': BankMovement.Direction.CREDIT if income else BankMovement.Direction.DEBIT,
                 'kind': BankMovement.Kind.INCOME if income else BankMovement.Kind.EXPENSE,
-                'amount': amount, 'effective_date': effective, 'description': item.title,
+                'amount': occurrence.amount, 'effective_date': occurrence.cash_date, 'description': item.title,
                 'invoice_id': None, 'transfer_id': None,
             }
             if max_targets is not None and len(movements) > max_targets:
-                raise ValidationError(_('This plan has too many cash events. Reduce its accounts or duration.'))
+                raise _too_many_targets()
 
-    credit_transactions = [item for item in transactions if item.is_credit_card]
+    loyalty_sources = [loyalty_purchase_source(entry) for entry in loyalty_purchases]
     credits_by_key = {}
     credit_sources = defaultdict(list)
-    transactions_by_card = defaultdict(list)
-    purchases_by_card = defaultdict(list)
-    for item in credit_transactions:
-        transactions_by_card[item.credit_card_id].append(item)
-    for entry in loyalty_purchases:
-        purchases_by_card[entry.funding_credit_card_id].append(entry)
+    sources_by_card = defaultdict(list)
+    for source in [*card_sources, *loyalty_sources]:
+        sources_by_card[source.instrument.instrument_id].append(source)
     for credit in invoice_credits:
         key = (credit.card_id, credit.reference_month)
         credits_by_key[key] = credits_by_key.get(key, ZERO) + credit.amount
         credit_sources[key].append(credit)
     computed = {}
-    for item in credit_transactions:
-        for reference in occurrence_months(item, horizon):
-            amount = item.amount_for_month(reference.year, reference.month)
-            if amount:
-                key = (item.credit_card_id, reference)
-                computed[key] = computed.get(key, ZERO) + amount
-                if max_targets is not None and len(movements) + len(computed) > max_targets:
-                    raise ValidationError(_('This plan has too many cash events. Reduce its accounts or duration.'))
-    for entry in loyalty_purchases:
-        reference = entry.funding_credit_card.statement_month(entry.date)
-        if reference <= horizon:
-            key = (entry.funding_credit_card_id, reference)
-            computed[key] = computed.get(key, ZERO) + entry.cash_amount
+    for source in card_sources:
+        schedule.statement_totals(schedule.expand((source,), window), computed)
+        if max_targets is not None and len(movements) + len(computed) > max_targets:
+            raise _too_many_targets()
+    schedule.statement_totals(schedule.expand(loyalty_sources, window), computed)
     for key in credits_by_key:
         if key[1] <= horizon:
             computed.setdefault(key, ZERO)
@@ -91,11 +106,11 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
     for key, invoice in existing_by_key.items():
         if key in computed or not invoice.payments.all():
             continue
+        # A statement with confirmed payments stays, also outside the horizon.
+        # Its gross total comes from the same sources, for its month only.
         card_id, reference = key
-        computed[key] = sum((item.amount_for_month(reference.year, reference.month)
-                             for item in transactions_by_card[card_id]), ZERO) + sum((
-            entry.cash_amount for entry in purchases_by_card[card_id]
-            if entry.funding_credit_card.statement_month(entry.date) == reference), ZERO)
+        totals = schedule.statement_totals(schedule.expand(sources_by_card[card_id], schedule.Window.months(reference)))
+        computed[key] = totals.get((card_id, reference.replace(day=1)), ZERO)
     invoices = {}
     for key, gross in computed.items():
         card_id, reference = key
@@ -118,11 +133,11 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
             field: projection[field] for field in ('status', 'paid_at', 'manual_settlement')}}
         movement = None
         if projection['movement_amount'] is not None and projection['movement_amount'] > ZERO:
+            # No stored description: BankMovement.label shows the card and
+            # month in the active language, so the row has no language.
             movement = {'account_id': card.account_id, 'direction': BankMovement.Direction.DEBIT,
                         'kind': BankMovement.Kind.INVOICE, 'amount': projection['movement_amount'],
-                        'effective_date': due, 'description': _('%(card_name)s invoice %(reference_month)s') % {
-                            'card_name': card.name, 'reference_month': reference.strftime('%Y-%m')},
-                        'transfer_id': None}
+                        'effective_date': due, 'description': '', 'transfer_id': None}
         invoices[key] = {'card': card, 'invoice': stored, 'values': values,
                          'movement_values': movement, 'statement_at_cutoff': statement,
                          'gross_amount': gross}

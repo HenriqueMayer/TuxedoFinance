@@ -5,8 +5,10 @@ and investments. It owns no model and never treats raw transaction amounts as an
 account ledger.
 
 Before composing either dashboard or reports, the views call
-`sync_user_ledger`. Query helpers are read-only, but the complete request can
-write derived movements and invoices. See the
+`ensure_ledger_current`. It synchronizes the ledger only on the first page load
+of a financial day or after a ledger input changed
+([page loads](transactions.md#page-loads)). Query helpers are read-only, but
+such a request can write derived movements and invoices. See the
 [synchronization boundary](../architecture.md#request-time-synchronization).
 
 ## Overview

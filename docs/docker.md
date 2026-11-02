@@ -88,6 +88,7 @@ from `.env.docker.example` (the release asset is named `docker.env.example`):
 | `ALLOW_SIGNUPS` | Default `True`; set `False` after creating the intended accounts |
 | `HTTPS` | Default `False`; set `True` only with a correctly configured TLS proxy |
 | `LOG_LEVEL` | Default `INFO` |
+| `TUXEDO_TIME_ZONE` | Default `America/Sao_Paulo`; IANA time zone name of the [financial calendar](operations.md#financial-calendar). `UTC` keeps the calendar of earlier versions |
 
 The Compose service fixes `DEBUG=False`, `TUXEDO_DATA_DIR=/data` and
 `TUXEDO_ENV_FILE=/dev/null`. The native checkout's `.env` and database are not
@@ -272,7 +273,9 @@ npm run test:e2e -- --docker-image tuxedo-finance:test
 
 Both runners own fresh Compose projects, keys, volumes and loopback ports and
 remove only their own resources. They never consume the developer's `.env`,
-`TUXEDO_DATA_DIR` or `E2E_BASE_URL`. Failure logs remain under `.local/test-results/`.
+`TUXEDO_DATA_DIR`, `TUXEDO_TIME_ZONE` or `E2E_BASE_URL`. The browser runner sets
+`TUXEDO_TIME_ZONE=UTC` in its own configuration, because the browser specs
+compute today's date in UTC. Failure logs remain under `.local/test-results/`.
 The lifecycle runner checks non-root operation, configuration failures, assets,
 translations, financial-record persistence, repeated startup, backup/restore,
 shutdown and health checks. The browser runner exercises the real container.

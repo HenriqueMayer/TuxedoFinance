@@ -12,12 +12,12 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Prefetch, Sum
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from banking.models import BankMovement
 from banking.services import MissingExchangeRate, account_balances, convert
 from categories.models import Category
+from core import clock
 from investments.services import get_monthly_cash_positions
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings
 from transactions.models import Transaction
@@ -118,7 +118,7 @@ def _occurrence_date(operation, month):
 
 def budget_progress(user, month, *, as_of=None):
     """Categorised expenses in invoice/reference months, with explicit FX gaps."""
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     month = month.replace(day=1)
     month_end = month.replace(day=calendar.monthrange(month.year, month.month)[1])
     rate_date = min(month_end, as_of)
@@ -214,7 +214,7 @@ def reserved_by_source(user, as_of=None):
 
 def goal_sources(user, as_of=None):
     """Known owned cash sources; this function never opens or creates a source."""
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     result = {}
     for row in account_balances(user, as_of=as_of):
         account = row['account']
@@ -292,7 +292,7 @@ def set_goal_archived(goal, archived):
 
 
 def goal_progress(user, *, as_of=None, include_archived=False):
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     sources = goal_sources(user, as_of)
     active = _active_allocations(user, as_of)
     by_source = defaultdict(list)
@@ -375,7 +375,7 @@ def _fingerprint(operation):
 
 def local_signals(user, *, as_of=None):
     """Deterministic suggestions, based only on recorded local evidence."""
-    as_of = as_of or timezone.localdate()
+    as_of = as_of or clock.today()
     settings = signal_settings(user)
     signals = []
     notices = []
@@ -438,7 +438,7 @@ def local_signals(user, *, as_of=None):
             # appear among future cash movements, possibly on another account.
             # Forecast only the still unconfirmed remainder on the card account.
             later_paid = sum((payment.amount for payment in invoice.payments.all()
-                              if as_of < payment.date <= timezone.localdate()), ZERO)
+                              if as_of < payment.date <= clock.today()), ZERO)
             invoice.forecast_remainder = max(ZERO, invoice.remaining_amount_at_cutoff - later_paid)
             if invoice.forecast_remainder and max(as_of, invoice.due_date) <= end:
                 obligations[invoice.card.account_id].append(invoice)

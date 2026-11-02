@@ -9,9 +9,11 @@ find a case.
 | `<app>/tests/test_*.py` | Django domain, ownership, model, service and rendered-response checks grouped by responsibility inside the owning app. |
 | `<app>/tests/fixtures.py`, `factories.py`, `samples.py`, `snapshots.py`, `queries.py` | Reusable test setup and evidence helpers; only the files needed by each app exist. These modules are not test-discovery entry points. |
 | [core/tests/test_retired_assistant.py](../core/tests/test_retired_assistant.py) | Historical schema and user-deletion compatibility; absent product routes/configuration; unchanged synthetic vault and environment material. |
-| [core/tests/test_get_writes.py](../core/tests/test_get_writes.py) | GET-write audit for the 2.0.0 plan (R3): requests every named route; `WRITING_ROUTES` lists the GETs that write today and only gets smaller. |
+| [core/tests/test_get_writes.py](../core/tests/test_get_writes.py) | GET-write audit for the 2.0.0 plan (R3): requests every named route on the same day after an input change (`WRITING_ROUTES`) and twice on a later day (`LATER_DAY_FIRST_GET`, `LATER_DAY_SECOND_GET`), and counts the ledger synchronizations. The allowlists only get smaller. |
 | [transactions/tests/test_schedule_characterization.py](../transactions/tests/test_schedule_characterization.py) | Snapshot of every current schedule expansion site for the 2.0.0 occurrence engine (R1). Regenerate `transactions/tests/data/schedule_characterization.json` only for a reviewed, intended change. |
 | [tooling/test_import_layers.py](tooling/test_import_layers.py) | Import-layer order and cross-app private names for the 2.0.0 app boundaries (R7); its allowlists only get smaller. |
+| [core/tests/test_clock.py](../core/tests/test_clock.py) | `TUXEDO_TIME_ZONE` settings and the financial calendar helpers in `core.clock` (R10), with a fixed clock. |
+| [tooling/test_financial_clock.py](tooling/test_financial_clock.py) | Static guard: product code gets today's date only from `core.clock` (R10). |
 | `e2e/banking/` | Accounts, cards, invoices, loyalty, exchange rates and internal bank workspaces. |
 | `e2e/categories/` | Category forms, filters and hierarchy integrity. |
 | `e2e/dashboard/` | Authenticated Home, reports, period controls and source return context. |
@@ -60,8 +62,11 @@ ledger write classification lives in `transactions.tests.queries` and is also
 used by dashboard read-model tests.
 
 When code moves, patch the module where the dependency is looked up. For
-example, invoice views use `banking.views.invoices.sync_user_ledger`, while bank
-workspaces use `banking.views.workspace.sync_user_ledger`. Public view/form
+example, invoice views use `banking.views.invoices.ensure_ledger_current` for
+page loads and `banking.views.invoices.sync_user_ledger` for other methods,
+while bank workspaces use the same names in `banking.views.workspace`. To count
+every synchronization, wrap `transactions.services._sync_user_ledger`, which
+each `sync_user_ledger` call runs. Public view/form
 package exports preserve application imports; they do not proxy mutable globals.
 Compare discovered app/class/method identities when regrouping tests, preserving
 assertions, decorators, native fallback and ownership coverage.

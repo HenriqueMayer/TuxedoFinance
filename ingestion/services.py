@@ -15,6 +15,7 @@ from banking.models import BankAccount, BankMovement, BankTransfer, CardInvoice,
 from banking.services import account_balance, create_transfer
 from banking.settlements import delete_invoice_payment, save_invoice_payment
 from categories.models import Category
+from core import clock
 from ingestion.models import ExternalStatementIdentity, ImportBatch, ImportedRow
 from ingestion.parsers import MAX_BYTES, MAX_ROWS, inspect_csv, parse_csv, parse_ofx
 from transactions.models import Transaction
@@ -108,7 +109,7 @@ def map_csv_batch(user, batch_id, mapping):
 def exact_movement_candidates(row):
     direction = 'CREDIT' if row.amount > ZERO else 'DEBIT'
     return BankMovement.objects.filter(user_id=row.batch.user_id, account_id=row.batch.account_id,
-        effective_date=row.date, amount=abs(row.amount), direction=direction).select_related('account')
+        effective_date=row.date, amount=abs(row.amount), direction=direction).select_related('account', 'invoice__card')
 
 
 def row_suggestions(row):
@@ -119,7 +120,7 @@ def row_suggestions(row):
             account_id=row.batch.account_id, external_id=row.external_id).select_related('row__batch').first()
     candidates = list(exact_movement_candidates(row))
     return {'strong_duplicate': duplicate, 'matches': candidates,
-            'weak_duplicate': any(item.description.casefold().strip() == row.description.casefold().strip() for item in candidates)}
+            'weak_duplicate': any(item.label.casefold().strip() == row.description.casefold().strip() for item in candidates)}
 
 
 def _related(model, user_id, pk, message):
@@ -140,7 +141,7 @@ def validate_decision(row):
     _baseline(account, row.date, require_known=True)
     if row.currency != account.currency:
         raise ValidationError(_('The account currency changed after staging. Upload the statement for the correct account.'))
-    if row.date > timezone.localdate():
+    if row.date > clock.today():
         raise ValidationError(_('Statement cash entries cannot be dated in the future.'))
     if row.external_id and ExternalStatementIdentity.objects.filter(
         user_id=user_id, account=account, external_id=row.external_id,

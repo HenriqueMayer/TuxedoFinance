@@ -38,8 +38,11 @@ def isolated_environment():
 class Installation:
     """Own the configuration, volume and port; never accept an existing target."""
 
-    def __init__(self, image):
+    def __init__(self, image, settings=None):
         self.image = image
+        # Extra variables for the owned Compose environment file. All other
+        # values come from the defaults in compose.yaml.
+        self.settings = dict(settings or {})
         self.project = 'tuxedo-test-' + uuid.uuid4().hex[:12]
         self.directory = None
 
@@ -53,6 +56,7 @@ class Installation:
         env_file.write_text(
             f'TUXEDO_IMAGE={self.image}\nSECRET_KEY={secrets.token_urlsafe(64)}\n'
             'TUXEDO_PORT=0\nALLOW_SIGNUPS=True\n'
+            + ''.join(f'{key}={value}\n' for key, value in self.settings.items())
         )
         env_file.chmod(0o600)
         self.command = [

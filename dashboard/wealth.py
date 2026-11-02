@@ -8,11 +8,11 @@ from decimal import Decimal
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
-from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from banking.models import CardInvoice, CardInvoiceCredit, LoyaltyEntry
 from banking.services import ConversionContext, MissingExchangeRate, account_balances
+from core import clock
 from investments.positions import get_portfolio_valuation
 from transactions.models import Transaction
 
@@ -133,7 +133,7 @@ class WealthRangeForm(forms.Form):
 
     def clean_start_month(self):
         value = self.cleaned_data['start_month'].replace(day=1)
-        today = timezone.localdate()
+        today = clock.today()
         if value > today or value < _month(today.replace(day=1), -119):
             raise forms.ValidationError(_('Choose a start month within the last ten years.'))
         return value
@@ -141,9 +141,13 @@ class WealthRangeForm(forms.Form):
 
 @login_required
 def wealth_view(request):
-    from transactions.services import sync_user_ledger
-    sync_user_ledger(request.user)
-    today = timezone.localdate()
+    from transactions.services import ensure_ledger_current, sync_user_ledger
+    # Page loads synchronize at most once each financial day.
+    if request.method in ('GET', 'HEAD'):
+        ensure_ledger_current(request.user)
+    else:
+        sync_user_ledger(request.user)
+    today = clock.today()
     default = _month(today.replace(day=1), -11)
     form = WealthRangeForm(request.GET or None, initial={'start_month': default})
     start = form.cleaned_data['start_month'] if form.is_bound and form.is_valid() else default

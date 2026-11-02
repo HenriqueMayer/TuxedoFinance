@@ -30,7 +30,7 @@ class ReportingIntegrityTests(DashboardFixture):
         ExchangeRate.objects.create(user=self.user, from_currency='USD', to_currency='BRL',
                                     rate='6', effective_date=date(2026, 10, 20))
 
-    @patch('dashboard.services.timezone.localdate', return_value=TODAY)
+    @patch('django.utils.timezone.localdate', return_value=TODAY)
     def test_realized_fx_and_category_composition_match_budget_cutoff(self, localdate):
         self.foreign_account()
         self.rates()
@@ -49,7 +49,7 @@ class ReportingIntegrityTests(DashboardFixture):
         self.assertEqual(detail['rows'][0]['cents'], '50000')
         self.assertEqual(detail['rows'][0]['sources'][0]['cents'], '50000')
 
-    @patch('dashboard.services.timezone.localdate', return_value=TODAY)
+    @patch('django.utils.timezone.localdate', return_value=TODAY)
     def test_planned_activity_excludes_fx_revaluation_of_realized_occurrences(self, localdate):
         self.foreign_account()
         self.rates()
@@ -61,7 +61,7 @@ class ReportingIntegrityTests(DashboardFixture):
         self.assertEqual(performance['remaining']['expenses'], Decimal('150'))
         self.assertEqual(performance['full_month']['expenses'], Decimal('650'))
 
-    @patch('dashboard.services.timezone.localdate', return_value=TODAY)
+    @patch('django.utils.timezone.localdate', return_value=TODAY)
     def test_future_rate_does_not_hide_missing_realized_rate(self, localdate):
         self.foreign_account()
         ExchangeRate.objects.create(user=self.user, from_currency='USD', to_currency='BRL',
@@ -75,7 +75,7 @@ class ReportingIntegrityTests(DashboardFixture):
         self.assertEqual(summary['performance']['full_month']['missing_currencies'], ['USD'])
         self.assertEqual(summary['performance']['remaining']['expenses'], Decimal('0'))
 
-    @patch('dashboard.services.timezone.localdate', return_value=TODAY)
+    @patch('django.utils.timezone.localdate', return_value=TODAY)
     def test_points_cost_and_its_cashflow_sources_use_the_same_cutoff(self, localdate):
         self.foreign_account()
         self.rates()

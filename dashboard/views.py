@@ -4,11 +4,11 @@ from calendar import monthrange
 from dashboard.selection import selection_data, attach_details
 from banking.services import ConversionContext
 from dashboard.ledger_read import LedgerReadContext
+from core import clock
 from core.features import feature_available
 from core.onboarding import setup_steps
 
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
@@ -30,7 +30,7 @@ from dashboard.services import (
     get_expenses_by_recurrence,
     get_instrument_activity,
 )
-from transactions.services import sync_user_ledger
+from transactions.services import ensure_ledger_current
 
 
 # The legacy ALL query value selects a rolling year, not the full ledger.
@@ -38,7 +38,7 @@ HISTORY_MONTHS = 12
 
 
 def _selected_month(request, in_range):
-    today = timezone.localdate()
+    today = clock.today()
     year_part, _, month_part = request.GET.get('month', '').partition('-')
     if year_part.isdigit() and month_part.isdigit():
         year, month = int(year_part), int(month_part)
@@ -54,7 +54,7 @@ def _is_representable(year, month):
 def _is_projectable(year, month):
     earliest_year, _ = add_months(year, month, -1)
     latest_year, _ = add_months(year, month, OUTLOOK_MONTHS - 1)
-    today = timezone.localdate()
+    today = clock.today()
     max_year, max_month = add_months(today.year, today.month, 12 - OUTLOOK_MONTHS)
     return (date.min.year <= earliest_year and latest_year <= date.max.year
             and (year, month) <= (max_year, max_month))
@@ -78,7 +78,7 @@ def _parse_charts_offset(request, in_range):
         offset = int(request.GET.get('charts_offset', '').strip())
     except ValueError:
         return 0
-    today = timezone.localdate()
+    today = clock.today()
     if not in_range(*add_months(today.year, today.month, offset)):
         return 0
     return offset
@@ -89,7 +89,7 @@ def _is_offset_window_safe(year, month):
     latest_year, latest_month = add_months(
         year, month, EVOLUTION_MONTHS - EVOLUTION_PAST_MONTHS - 1
     )
-    today = timezone.localdate()
+    today = clock.today()
     # The ledger horizon ends on today's day next year, so its last calendar
     # month is only partial. Display at most the preceding complete month.
     max_year, max_month = add_months(today.year, today.month, 11)
@@ -105,7 +105,7 @@ def monthly_context(request, conversion, *, transactions=None, category_selectio
     year, month = _selected_month(request, _is_projectable)
     context = get_dashboard_summary(request.user, year, month, conversion=conversion,
                                     transactions=transactions, ledger=ledger)
-    today = timezone.localdate()
+    today = clock.today()
     if category_selection:
         context['category_selection'] = selection_data(
             context['expense_categories'], [('total', _('Expenses'))], label='name')
@@ -126,7 +126,8 @@ class DashboardIndexView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        sync_user_ledger(self.request.user)
+        # TemplateView calls this only for GET and HEAD.
+        ensure_ledger_current(self.request.user)
         conversion = ConversionContext(self.request.user)
         context.update(monthly_context(self.request, conversion))
         context['setup_steps'] = setup_steps(self.request.user, self.request.get_full_path())
@@ -151,7 +152,7 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
     def get_installment_month(self):
         raw = self.request.GET.get('installment_month', '').strip().upper()
         if not raw:
-            today = timezone.localdate()
+            today = clock.today()
             return f'{today:%Y-%m}', today.year, today.month
         return _parse_month_or_all(
             self.request, 'installment_month', _is_representable
@@ -160,7 +161,8 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
-        sync_user_ledger(user)
+        # TemplateView calls this only for GET and HEAD, including the HTMX parts.
+        ensure_ledger_current(user)
         conversion = ConversionContext(user)
         ledger = LedgerReadContext(user)
         transactions = _transactions(user)
@@ -235,7 +237,7 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
 
         # This chart has its own monthly cursor. Never derive it from the
         # balance/cash-flow window; absent or obsolete filters mean this month.
-        today = timezone.localdate()
+        today = clock.today()
         raw_period = self.request.GET.get('instrument_month', '').strip().upper()
         period_value, period_year, period_month = _parse_month_or_all(
             self.request, 'instrument_month', _is_representable,

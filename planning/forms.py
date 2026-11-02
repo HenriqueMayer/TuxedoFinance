@@ -5,10 +5,10 @@ from decimal import Decimal
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Q
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from categories.models import Category
+from core import clock
 from core.dates import configure_date_fields
 from investments.appearance import icon_identity, position_appearance_map
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalSettings
@@ -80,7 +80,7 @@ class MonthForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.initial.setdefault('month', timezone.localdate().strftime('%Y-%m'))
+        self.initial.setdefault('month', clock.today().strftime('%Y-%m'))
         style_fields(self)
 
     def clean_month(self):
@@ -104,7 +104,7 @@ class CategoryBudgetForm(forms.ModelForm):
         if self.instance.pk:
             self.initial['month'] = self.instance.month.strftime('%Y-%m')
         else:
-            self.initial.setdefault('month', timezone.localdate().strftime('%Y-%m'))
+            self.initial.setdefault('month', clock.today().strftime('%Y-%m'))
         style_fields(self)
 
     def clean_month(self):

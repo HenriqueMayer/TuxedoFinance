@@ -26,16 +26,25 @@ OPERATIONS = ('sync', 'dashboard', 'reports', 'monthly_partial', 'charts_partial
               'cash_capture', 'cash_plan')
 
 
-def benchmark_environment(directory):
-    """Never inherit an installation database, environment file or signing key."""
-    return dict(isolated_environment(), TUXEDO_DATA_DIR=str(directory),
-                TUXEDO_ENV_FILE=str(Path(directory) / '.env'),
-                SECRET_KEY=secrets.token_urlsafe(48), DEBUG='True', HTTPS='False',
-                ALLOW_SIGNUPS='False', ALLOWED_HOSTS='testserver', LOG_LEVEL='ERROR',
-                DJANGO_SETTINGS_MODULE='core.settings', PYTHONDONTWRITEBYTECODE='1')
+def benchmark_environment(directory, time_zone=None):
+    """Never inherit an installation database, environment file or signing key.
+
+    The installation's TUXEDO_TIME_ZONE is not inherited either. ``time_zone``
+    sets it explicitly: an A/B comparison with an archive whose calendar is
+    UTC uses ``UTC``, so both fixtures start from the same date. An archive
+    without the setting ignores the variable.
+    """
+    environment = dict(isolated_environment(), TUXEDO_DATA_DIR=str(directory),
+                       TUXEDO_ENV_FILE=str(Path(directory) / '.env'),
+                       SECRET_KEY=secrets.token_urlsafe(48), DEBUG='True', HTTPS='False',
+                       ALLOW_SIGNUPS='False', ALLOWED_HOSTS='testserver', LOG_LEVEL='ERROR',
+                       DJANGO_SETTINGS_MODULE='core.settings', PYTHONDONTWRITEBYTECODE='1')
+    if time_zone:
+        environment['TUXEDO_TIME_ZONE'] = time_zone
+    return environment
 
 
-def measure(count, samples, operations=None):
+def measure(count, samples, operations=None, time_zone=None):
     """Own a fresh installation, even when called without the CLI launcher."""
     from django.conf import settings
 
@@ -43,7 +52,7 @@ def measure(count, samples, operations=None):
         raise RuntimeError('Run the benchmark in a fresh process, outside an existing Django installation.')
     with tempfile.TemporaryDirectory(prefix='tuxedo-report-benchmark-') as directory:
         (Path(directory) / '.env').touch()
-        environment = benchmark_environment(directory)
+        environment = benchmark_environment(directory, time_zone)
         # Direct callers have the same isolation as CLI subprocesses: updating
         # alone would retain removed installation/private-directory settings.
         os.environ.clear()
@@ -196,7 +205,7 @@ def _measure(count, samples, directory, operations=None):
         **{name: profile(actions[name], name) for name in operations},
         'environment': {'python': platform.python_version(), 'django': django.get_version(),
                         'sqlite': sqlite3.sqlite_version, 'platform': platform.platform(),
-                        'as_of': today.isoformat(), 'debug': True},
+                        'as_of': today.isoformat(), 'time_zone': settings.TIME_ZONE, 'debug': True},
     }
     connection.close()
     print(json.dumps(report))
@@ -209,14 +218,18 @@ def main(argv=None):
     parser.add_argument('--operations', nargs='+', choices=OPERATIONS, default=list(OPERATIONS))
     parser.add_argument('--output', type=Path, help='Optional JSON result; creates the parent directory if needed.')
     parser.add_argument('--source-revision', help='Exact archived revision when the source tree has no .git directory.')
+    parser.add_argument('--time-zone', help='TUXEDO_TIME_ZONE of the synthetic installation, for example UTC to compare '
+                                            'with an archive from before the setting. Default: the application default.')
     args = parser.parse_args(argv)
     if args.samples < 3 or any(count < 0 for count in args.counts):
         parser.error('Use at least 3 samples and nonnegative record counts.')
     reports = []
     for count in args.counts:
         print(f'Measuring {count} synthetic transactions ({args.samples} warm samples)...', file=sys.stderr, flush=True)
-        worker = 'from scripts.benchmark_reporting import measure; import sys; measure(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3].split(","))'
-        result = subprocess.run([sys.executable, '-B', '-c', worker, str(count), str(args.samples), ','.join(args.operations)],
+        worker = ('from scripts.benchmark_reporting import measure; import sys; '
+                  'measure(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3].split(","), sys.argv[4] or None)')
+        result = subprocess.run([sys.executable, '-B', '-c', worker, str(count), str(args.samples), ','.join(args.operations),
+                                 args.time_zone or ''],
                                 cwd=ROOT, env=isolated_environment(),
                                 check=True, stdout=subprocess.PIPE, text=True)
         reports.append(json.loads(result.stdout))
@@ -226,7 +239,9 @@ def main(argv=None):
               'harness_sha256': sha256(Path(__file__).read_bytes()).hexdigest(),
               'method': 'Five years of synthetic BRL expenses: up to 12 fixed recurrences, '
                         '10% of remaining sources in six credit installments, one bank account. '
-                        'Full authenticated Django test-client GETs include ledger reconciliation and template rendering. '
+                        'Full authenticated Django test-client GETs include template rendering and the page-load ledger '
+                        'synchronization of the measured revision: a full reconciliation on every GET before the daily '
+                        'ledger state (2.0.0 plan, R3 step A), one state check for a current ledger after it. '
                         'Partial requests target the monthly or charts island with current asset/shell headers. '
                         'The daily mutation uses the ordinary transaction POST; its outer synthetic transaction '
                         'is rolled back and client cookies restored after each sample so source counts remain fixed. '

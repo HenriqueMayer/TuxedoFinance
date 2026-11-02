@@ -25,22 +25,24 @@ from core.onboarding import setup_steps
 from transactions.forms import (
     BaseTransactionSplitFormSet, TransactionForm, TransactionSplitForm,
 )
+from transactions import schedule
 from transactions.models import Transaction, TransactionSplit
 from transactions.services import sync_user_ledger
-from transactions.projection import ProjectionLimitExceeded, occurrence_window, validate_occurrences
+from transactions.projection import ProjectionLimitExceeded, validate_occurrences
 
 
 def financial_effect(item):
     """Explain validated source semantics without synchronizing or posting rows."""
-    billed_month = item.billed_month
-    payment_date = item.date
-    if item.is_credit_card:
+    source = item.schedule_source()
+    if source.instrument.is_credit_card:
         # Opening installment imports skip earlier invoices. Reuse the same
         # first tracked month as projection, rather than showing a skipped bill.
-        billed_month, _count = occurrence_window(item, date.max)
-        payment_date = item.credit_card.due_date_for(billed_month) if billed_month else None
+        billed_month, _count = schedule.occurrence_window(source, date.max)
+        payment_date = schedule.statement_due_date(source.instrument, billed_month) if billed_month else None
+    else:
+        billed_month, payment_date = schedule.offset_month(source.date, 0), source.date
     return {
-        'item': item, 'currency': item.native_currency,
+        'item': item, 'currency': source.currency,
         'account': item.payment_account, 'billed_month': billed_month,
         'payment_date': payment_date,
     }

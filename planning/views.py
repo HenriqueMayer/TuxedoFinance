@@ -5,21 +5,21 @@ from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from core import clock
 from core.navigation import return_url
 from planning.forms import CategoryBudgetForm, FinancialGoalForm, GoalCreationForm, GoalAllocationForm, MonthForm, SignalSettingsForm
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision
 from planning.monthly import monthly_outlook
-from transactions.services import sync_user_ledger
+from transactions.services import ensure_ledger_current, sync_user_ledger
 from planning.services import budget_progress, copy_previous_budgets, create_goal, goal_progress, local_signals, save_allocation, save_budget, set_goal_archived, signal_settings
 
 
 def _month(request):
     form = MonthForm(request.GET or None)
-    month = timezone.localdate().replace(day=1)
+    month = clock.today().replace(day=1)
     if form.is_bound and form.is_valid():
         month = form.cleaned_data['month']
     return form, month
@@ -38,11 +38,15 @@ def index(request):
 @login_required
 def budgets(request):
     form, month = _month(request)
-    sync_user_ledger(request.user)
+    # Page loads synchronize at most once each financial day.
+    if request.method in ('GET', 'HEAD'):
+        ensure_ledger_current(request.user)
+    else:
+        sync_user_ledger(request.user)
     budget_rows = budget_progress(request.user, month)
     return render(request, 'planning/index.html', {
         'section': 'budgets', 'month': month, 'month_form': form, 'rows': budget_rows,
-        'current_month': timezone.localdate().strftime('%Y-%m'),
+        'current_month': clock.today().strftime('%Y-%m'),
         'outlook': monthly_outlook(request.user, month), 'budget_count': len(budget_rows),
         'budget_attention_count': sum(row['over_budget'] or row['forecast_over_budget'] or not row['complete'] for row in budget_rows),
         'goal_count': FinancialGoal.objects.filter(user=request.user, is_archived=False).count(),

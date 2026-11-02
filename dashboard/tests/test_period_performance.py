@@ -13,7 +13,7 @@ from dashboard.tests.fixtures import DashboardFixture
 
 class DashboardPeriodPerformanceTests(DashboardFixture):
     @patch(
-        'dashboard.services.timezone.localdate', return_value=date(2026, 9, 15)
+        'django.utils.timezone.localdate', return_value=date(2026, 9, 15)
     )
     def test_current_month_splits_modeled_activity_at_today(self, localdate):
         food = Category.objects.create(user=self.user, name='Food')
@@ -75,7 +75,7 @@ class DashboardPeriodPerformanceTests(DashboardFixture):
         )
 
     @patch(
-        'dashboard.services.timezone.localdate', return_value=date(2026, 9, 15)
+        'django.utils.timezone.localdate', return_value=date(2026, 9, 15)
     )
     def test_past_is_complete_and_future_is_entirely_planned(self, localdate):
         self.transaction(amount='75.00', date=date(2026, 8, 25))
@@ -110,11 +110,11 @@ class DashboardPeriodPerformanceTests(DashboardFixture):
         self.transaction(amount='80.00', date=date(2027, 1, 31), is_fixed=True)
 
         with patch(
-            'dashboard.services.timezone.localdate', return_value=date(2027, 2, 27)
+            'django.utils.timezone.localdate', return_value=date(2027, 2, 27)
         ):
             before = get_dashboard_summary(self.user, 2027, 2)
         with patch(
-            'dashboard.services.timezone.localdate', return_value=date(2027, 2, 28)
+            'django.utils.timezone.localdate', return_value=date(2027, 2, 28)
         ):
             on_date = get_dashboard_summary(self.user, 2027, 2)
 
@@ -129,7 +129,7 @@ class DashboardPeriodPerformanceTests(DashboardFixture):
         )
 
     @patch(
-        'dashboard.services.timezone.localdate', return_value=date(2026, 9, 15)
+        'django.utils.timezone.localdate', return_value=date(2026, 9, 15)
     )
     def test_investments_and_withdrawals_follow_the_cutoff(self, localdate):
         product = InvestmentProduct.objects.create(
@@ -192,7 +192,7 @@ class DashboardPeriodPerformanceTests(DashboardFixture):
         )
 
     @patch(
-        'dashboard.services.timezone.localdate', return_value=date(2026, 9, 15)
+        'django.utils.timezone.localdate', return_value=date(2026, 9, 15)
     )
     def test_category_breakdown_is_ranked_and_limited_to_six(self, localdate):
         for index in range(1, 8):

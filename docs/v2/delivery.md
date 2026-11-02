@@ -1,7 +1,8 @@
 # Delivery plan for 2.0.0
 
 **Status:** Phase 0 complete on 2026-11-01 ([review](../reviews/v2-phase0-2026-11-01.md)).
-Phase 1 starts only after an owner request. This plan orders the work of the
+Phase 1 started on 2026-11-01 at the owner's request; see its
+[status](#phase-1-engine-and-synchronization-m). This plan orders the work of the
 [2.0.0 plan](README.md). It authorizes no commit, push, merge, release or
 publication. Effort classes
 are estimates from the architecture audit: S is up to one week, M is one to
@@ -70,9 +71,18 @@ one of these callers first adds its characterization.
 
 | WP | Role | Editable paths | Depends on | Acceptance |
 |---|---|---|---|---|
-| 1.1 | Backend domain | `transactions/schedule.py` (new), `transactions/projection_plan.py`, `transactions/projection.py`, callers of the old expansion helpers | 0.1 | R1 complete. Characterization results are identical, including the exact decimal strings. Paths that phase 0 did not characterize get characterization before their callers move. Derived labels are stored without language. |
-| 1.2 | Backend web | `transactions/services.py` (synchronization entry points), the 8 GET views that synchronize, new `LedgerSyncState` migration, new `reconcile_ledger` command, `core/tests/test_get_writes.py` | 0.3 | R3 step A complete. The GET-write audit gets a pass on a later day with its own allowlist: the first GET of a day synchronizes, later GETs of that day do not write. |
+| 1.1a | QA with Backend domain | `transactions/tests/test_schedule_characterization.py` and its snapshot | 0.1 | The paths that phase 0 did not characterize get sections: transaction consultation, invoice detail, instrument breakdowns, bank transfers, legacy reward IOF (card and account, on and before closing and cutoff days) and the bank detail list. Each section fails for a probe of the code that it reads. |
+| 1.1b | Backend domain | `transactions/schedule.py` (new), `banking/card_calendar.py` (new), `transactions/projection_plan.py`, `transactions/projection.py`, the expansion helpers in `transactions/models.py` and `banking/models.py` (kept as thin wrappers), transactions views | 1.1a, 1.2 | R1 engine with unit tests. Synchronization and transactions readers use it. Characterization results are identical, including the exact decimal strings. Synchronization time stays within 10% of the phase 0 base. |
+| 1.1c | Backend domain (two owners with disjoint paths) | Group D: `dashboard/services.py`, `dashboard/details.py`, `dashboard/wealth.py`, chart services. Group P: `planning/services.py`, `sandbox/planning.py`, `sandbox/cash_flow.py`, banking views through the wrappers | 1.1b | The remaining readers use the engine. `transactions/schedule.py` is read-only for both groups. Characterization results are identical. |
+| 1.2 | Backend web | `transactions/services.py` (synchronization entry points), the 8 GET views that synchronize, new `LedgerSyncState` migration, new `reconcile_ledger` command, `core/tests/test_get_writes.py`, the display sites of movement labels | 0.3 | R3 step A complete. The GET-write audit gets a pass on a later day with its own allowlist: the first GET of a day synchronizes, later GETs of that day do not write. Derived labels are stored without language. A change of derivation rules increases `LEDGER_RULES_VERSION`. |
 | 1.3 | Backend web | `core/settings.py` (time zone), the "today" helper and its callers | — | R10 complete. Tests use a fixed clock. |
+
+The owner's order is 1.3 with 1.1a (disjoint paths), then 1.2, then 1.1b and
+1.1c. The label work moved from 1.1 to 1.2, because the label is read where
+the GET views synchronize.
+
+Status on 2026-11-01: 1.3, 1.1a and 1.2 are integrated in the working tree,
+each with independent QA. 1.1b and 1.1c are open. The phase gate has not run.
 
 Gate: Django suite; characterization tests; benchmark compared with an archive of
 the phase 0 base in the same session ([performance checks](architecture.md#performance-checks)).
@@ -83,7 +93,7 @@ the phase 0 base in the same session ([performance checks](architecture.md#perfo
 |---|---|---|---|---|
 | 2.1 | Tech lead with Backend domain | New `queries/` app | 1.1 | R2 core: `balances`, `availability`, `spending`, `invoices`, `card_debt`, `commitments`, `forecast`. Equality tests on the demo and benchmark fixtures. |
 | 2.2 | Backend web with Frontend and Charts | `dashboard/` views and services, Analytics templates | 2.1 | Home and Analytics read through R2. R9: payment basis by default; Analytics option for the statement basis. |
-| 2.3 | Backend domain | `banking/settlements.py`, invoice views, synchronization | 2.1, 1.2 | R3 step B: financial GETs issue no writes, also on a later day. The GET-write allowlist keeps only the private cash-plan captures of the current Plan. |
+| 2.3 | Backend domain | `banking/settlements.py`, invoice views, synchronization | 2.1, 1.2 | R3 step B: financial GETs issue no writes, also on a later day. The GET-write allowlist keeps only the private cash-plan captures of the current Plan. A `LEDGER_RULES_VERSION` change gets a trigger that is not a page load, for example `reconcile_ledger` after `migrate`. |
 | 2.4 | Tech lead | Moves listed in [R7](architecture.md#r7-app-boundaries) | 2.1 | The import-layer allowlist gets smaller. The pairs that R7 does not list get a decision: move, keep with a reason, or change the layer map. |
 
 Gate: Django suite; equality tests; no-write test; benchmark; affected browser
@@ -93,7 +103,7 @@ specs for Home and Analytics.
 
 | WP | Role | Editable paths | Depends on | Acceptance |
 |---|---|---|---|---|
-| 3.1 | Backend domain with Finance | `transactions/models.py`, migrations, `transactions/schedule.py`, services | 1.1 | R4 models and engine. Results without new rows are identical. |
+| 3.1 | Backend domain with Finance | `transactions/models.py`, migrations, `transactions/schedule.py`, services | 1.1 | R4 models and engine. Results without new rows are identical. `ScheduleAmount` and `OccurrenceOverride` join `transactions.ledger_state.WATCHED_MODELS`, with save and delete cases in the ledger-state tests. |
 | 3.2 | Frontend with JavaScript and UX | Transaction templates, forms and views for the new actions | 3.1 | Change amount from a month, skip, adjust and confirm, with keyboard browser tests and native fallbacks. |
 | 3.3 | Backend domain with Frontend; Security review | `banking/` models, services, views and templates for checkpoints | 2.1 | R8: checkpoint, difference, confirmed adjustment, removal. No automatic adjustment. |
 

@@ -4,9 +4,8 @@ from calendar import monthrange
 from datetime import date
 from decimal import Decimal
 
-from django.utils import timezone
-
 from banking.services import ConversionContext, MissingExchangeRate, get_planning_availability
+from core import clock
 from dashboard.services import add_months, get_ledger_snapshot
 
 
@@ -14,7 +13,7 @@ ZERO = Decimal('0.00')
 
 
 def monthly_outlook(user, month, *, conversion=None):
-    today = timezone.localdate()
+    today = clock.today()
     end = date(month.year, month.month, monthrange(month.year, month.month)[1])
     cutoff = min(today, end)
     conversion = ConversionContext(user) if conversion is None else conversion.check_user(user)

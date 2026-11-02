@@ -93,6 +93,23 @@ class StatementImportTests(TestCase):
         self.assertEqual(Transaction.objects.filter(pk=original.pk).values().get(), source_values)
         self.assertEqual(BankMovement.objects.filter(pk=movement.pk).values().get(), movement_values)
 
+    def test_invoice_settlement_candidates_show_their_label(self):
+        # Synchronization stores an automatic invoice settlement without a
+        # description (docs/apps/banking.md#movement-labels). The review choice,
+        # the similar-description hint and the confirmed detail use its label.
+        card = CreditCard.objects.create(user=self.user, account=self.account, name='Statement card', closing_day=25, due_day=5)
+        Transaction.objects.create(user=self.user, title='Groceries', amount=Decimal('60'), transaction_type='EXPENSE', category=self.category,
+            payment_channel='CREDIT_CARD', credit_card=card, date=date(2026, 8, 10))
+        sync_user_ledger(self.user, through_date=date(2026, 10, 1))
+        settlement = BankMovement.objects.get(kind='INVOICE')
+        self.assertEqual((settlement.effective_date, settlement.description), (date(2026, 9, 5), ''))
+        batch = self.staged('2026-09-05,Statement card invoice 2026-08,-60.00,inv1\n')
+        self.assertTrue(row_suggestions(batch.rows.get())['weak_duplicate'])
+        response = self.client.get(reverse('ingestion:review', args=[batch.pk]))
+        self.assertContains(response, f'Statement card invoice 2026-08 · #{settlement.pk}')
+        self.confirm(batch, self.decisions(batch, action='MATCH', category_id=None, matched_movement_id=settlement.pk))
+        self.assertContains(self.client.get(reverse('ingestion:detail', args=[batch.pk])), 'Statement card invoice 2026-08')
+
     def test_strong_identifier_blocks_new_file_and_is_released_on_undo(self):
         first = self.staged()
         self.confirm(first)

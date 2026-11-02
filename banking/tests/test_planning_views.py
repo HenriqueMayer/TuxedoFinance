@@ -47,6 +47,9 @@ class PlanningAccountViewTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 200)
         for index in range(24):
             BankAccount.objects.create(user=self.user, bank=self.bank, name=f'Extra {index}', currency='BRL')
+        # A saved account marks the ledger stale, so the next page load
+        # synchronizes once. Measure the load after it, as for single.
+        self.client.get(url)
         with CaptureQueriesContext(connection) as many:
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)

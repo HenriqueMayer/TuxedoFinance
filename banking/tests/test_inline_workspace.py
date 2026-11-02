@@ -28,9 +28,11 @@ class InlineBankWorkspaceTests(TestCase):
         # Legacy cross-owner references must not enter either tab counts or rows.
         CreditCard.objects.create(user=self.other, account=self.account, name='Private credit', closing_day=20, due_day=28)
         self.client.force_login(self.user)
-        synchronizer = patch('banking.views.workspace.sync_user_ledger')
-        synchronizer.start()
-        self.addCleanup(synchronizer.stop)
+        # Page loads call ensure_ledger_current; other methods call sync_user_ledger.
+        for name in ('sync_user_ledger', 'ensure_ledger_current'):
+            synchronizer = patch(f'banking.views.workspace.{name}')
+            synchronizer.start()
+            self.addCleanup(synchronizer.stop)
 
     def test_overview_always_exposes_the_same_balance_breakdown(self):
         response = self.client.get(reverse('banking:list'))

@@ -9,7 +9,6 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.http import JsonResponse
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 from django.views.decorators.cache import never_cache
@@ -19,6 +18,7 @@ from banking.models import LoyaltyEntry
 from banking.credit_reporting import InvoiceCreditOccurrence
 from banking.services import ConversionContext, MissingExchangeRate
 from categories.models import Category
+from core import clock
 from dashboard.services import (_transactions, _transaction_category_values, _transaction_occurrence_date,
     _month_end, add_months, _instrument, _banking_expenses_for_month, get_ledger_snapshot)
 from investments.models import Investment, InvestmentProduct
@@ -33,7 +33,7 @@ def composition(user, query, *, conversion=None):
         # including future periods; do not fall back to today's trailing year.
         targets = [tuple(map(int, value.split('-'))) for value in query['periods']]
     elif period == 'ALL':
-        today = timezone.localdate()
+        today = clock.today()
         targets = [add_months(today.year, today.month, -step) for step in range(12)]
     else:
         year, month = map(int, period.split('-'))

@@ -3,9 +3,9 @@
 
 import re
 from django import forms
-from django.utils import timezone
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
+from core import clock
 from core.widgets import ColorPicker
 from banking.models import BankAccount, CreditCard, DebitCard
 from .base import OwnedModelForm
@@ -136,6 +136,6 @@ class CreditCardForm(CardForm):
     def clean_manual_settlement_from(self):
         value = self.cleaned_data.get('manual_settlement_from')
         original = CreditCard.objects.filter(pk=self.instance.pk).values_list('manual_settlement_from', flat=True).first() if self.instance.pk else None
-        if value and value != original and value < timezone.localdate():
+        if value and value != original and value < clock.today():
             raise forms.ValidationError(_('Choose today or a future date to preserve historical automatic payments.'))
         return value

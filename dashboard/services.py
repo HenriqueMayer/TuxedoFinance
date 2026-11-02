@@ -4,7 +4,6 @@ from calendar import monthrange
 from datetime import date
 from decimal import Decimal
 
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from banking.models import (
@@ -14,6 +13,7 @@ from banking.models import (
 )
 from banking.services import ConversionContext, MissingExchangeRate, get_planning_availability
 from banking.credit_reporting import invoice_credit_occurrences
+from core import clock
 from investments.models import Investment, InvestmentProduct
 from transactions.models import Transaction
 from dashboard.ledger_read import LedgerReadContext
@@ -380,7 +380,7 @@ def _banking_expenses_for_month(user, year, month, cutoff=None, *, sources=None,
 def get_dashboard_summary(user, year=None, month=None, *, conversion=None, transactions=None, ledger=None):
     conversion = _conversion_context(user, conversion)
     ledger = LedgerReadContext(user) if ledger is None else ledger.check_user(user)
-    today = timezone.localdate()
+    today = clock.today()
     year = year or today.year
     month = month or today.month
     transactions = _report_transactions(user, transactions)
@@ -621,7 +621,7 @@ def _instrument_breakdown(user, transaction_type, year=None, month=None, months=
     conversion = _conversion_context(user, conversion)
     transactions = _transactions(user)
     if year is None or month is None:
-        today = timezone.localdate()
+        today = clock.today()
         targets = [add_months(today.year, today.month, -step) for step in range(months)]
     else:
         targets = [(year, month)]
@@ -675,7 +675,7 @@ def get_instrument_activity(user, year=None, month=None, months=1, *, window=Non
     if window is not None:
         targets = list(window)
     elif year is None or month is None:
-        today = timezone.localdate()
+        today = clock.today()
         targets = [add_months(today.year, today.month, -step) for step in range(months)]
     else:
         targets = [(year, month)]
@@ -789,7 +789,7 @@ def get_income_by_category_for_account(user, key, year, month, *, conversion=Non
 def get_account_evolution(user, offset=0, *, conversion=None, transactions=None, ledger=None):
     conversion = _conversion_context(user, conversion)
     ledger = LedgerReadContext(user) if ledger is None else ledger.check_user(user)
-    today = timezone.localdate()
+    today = clock.today()
     anchor_year, anchor_month = add_months(today.year, today.month, offset)
     start_year, start_month = add_months(
         anchor_year, anchor_month, -EVOLUTION_PAST_MONTHS
@@ -849,7 +849,7 @@ def get_expenses_by_recurrence(user, year=None, month=None, months=1, *, convers
     conversion = _conversion_context(user, conversion)
     transactions = _report_transactions(user, transactions)
     if year is None or month is None:
-        today = timezone.localdate()
+        today = clock.today()
         targets = [add_months(today.year, today.month, -step) for step in range(months)]
     else:
         targets = [(year, month)]

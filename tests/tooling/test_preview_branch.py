@@ -20,6 +20,16 @@ class BranchPreviewIsolationTests(unittest.TestCase):
             self.assertEqual(env['ALLOWED_HOSTS'], 'localhost,127.0.0.1')
             self.assertEqual(inherited['TUXEDO_DATA_DIR'], '/installation')
 
+    def test_preview_keeps_the_installation_time_zone(self):
+        with tempfile.TemporaryDirectory() as directory:
+            configured = {'TUXEDO_TIME_ZONE': 'UTC', 'SECRET_KEY': 'installation-secret'}
+            env = preview_environment(directory, {}, configured=configured)
+            self.assertEqual(env['TUXEDO_TIME_ZONE'], 'UTC')
+            self.assertNotEqual(env['SECRET_KEY'], 'installation-secret')
+            process = preview_environment(directory, {'TUXEDO_TIME_ZONE': 'Europe/Lisbon'}, configured=configured)
+            self.assertEqual(process['TUXEDO_TIME_ZONE'], 'Europe/Lisbon')
+            self.assertNotIn('TUXEDO_TIME_ZONE', preview_environment(directory, {}))
+
     def test_private_lan_is_explicit_and_has_exact_allowed_host(self):
         with tempfile.TemporaryDirectory() as directory:
             env = preview_environment(directory, {'ALLOWED_HOSTS': '*'}, bind_host='192.168.1.25')

@@ -4,9 +4,9 @@ from itertools import zip_longest
 
 from django import forms
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from core import clock
 from sandbox.services import CustomVariable
 
 
@@ -70,14 +70,14 @@ class SalarySandboxForm(forms.Form):
                 if isinstance(field, (forms.DecimalField, forms.IntegerField)):
                     field.widget = forms.TextInput(attrs={**field.widget.attrs, 'inputmode': 'decimal'})
         if not self.is_bound:
-            self.initial.setdefault('planning_month', timezone.localdate().strftime('%Y-%m'))
+            self.initial.setdefault('planning_month', clock.today().strftime('%Y-%m'))
 
     def clean(self):
         cleaned = super().clean()
         if self.require_salary and not cleaned.get('gross_salary'):
             self.add_error('gross_salary', _('Enter the gross monthly salary.'))
         try:
-            cleaned['planning_month'] = parse_month(cleaned.get('planning_month') or timezone.localdate().strftime('%Y-%m'))
+            cleaned['planning_month'] = parse_month(cleaned.get('planning_month') or clock.today().strftime('%Y-%m'))
         except ValidationError as error:
             self.add_error('planning_month', error)
         try:
@@ -165,7 +165,7 @@ class YieldSimulationForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.initial.setdefault('start_month', timezone.localdate().strftime('%Y-%m'))
+        self.initial.setdefault('start_month', clock.today().strftime('%Y-%m'))
         period = self.data.get('rate_period') if self.is_bound else self.initial.get('rate_period', 'monthly')
         self.fields['rate'].label = self.annual_rate_label if period == 'annual' else self.monthly_rate_label
         for name, field in self.fields.items():
