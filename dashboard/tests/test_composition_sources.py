@@ -5,9 +5,10 @@ from decimal import Decimal
 from django.urls import reverse
 
 from accounts.models import UserPreference
-from banking.models import Bank, BankAccount, BankMovement, ExchangeRate, LoyaltyEntry, LoyaltyProgram
+from banking.models import Bank, BankAccount, BankMovement, CreditCard, ExchangeRate, LoyaltyEntry, LoyaltyProgram
 from banking.services import create_reward_redemption
 from dashboard.details import composition
+from dashboard.services import get_expenses_by_recurrence
 from dashboard.tests.fixtures import DashboardFixture
 from investments.models import Asset, Investment, InvestmentProduct
 from transactions.models import Transaction
@@ -36,6 +37,48 @@ class CompositionSourceTests(DashboardFixture):
         self.assertIn('08/31/2026', source['label'])
         self.assertNotIn(reverse('transactions:update', args=[income.pk]), str(result))
         self.assertEqual(self.expenses(cutoff='2026-09-15', instrument=f'account:{self.account.pk}')['rows'], [])
+
+    def test_recurrence_details_list_only_the_sources_of_their_slice(self):
+        # A recurrence slice and its composition use one classification: more
+        # than one installment is an installment plan, also for a legacy fixed
+        # row; then fixed; then one-off. Each slice lists only its own sources.
+        card = CreditCard.objects.create(user=self.user, account=self.account, name='Card', closing_day=20, due_day=28)
+        one_off = self.transaction(title='One-off source', amount='30.00', date=date(2026, 9, 5))
+        fixed = self.transaction(title='Fixed source', amount='20.00', date=date(2026, 7, 10), is_fixed=True)
+        plan = self.transaction(title='Installment source', amount='90.00', date=date(2026, 8, 5), installments=3,
+                                payment_channel='CREDIT_CARD', bank_account=None, credit_card=card)
+        legacy = self.transaction(title='Legacy fixed source', amount='12.00', date=date(2026, 7, 3), is_fixed=True,
+                                  payment_channel='CREDIT_CARD', bank_account=None, credit_card=card)
+        # Model validation rejects this shape; an old import can contain it.
+        Transaction.objects.filter(pk=legacy.pk).update(installments=2)
+        slices = {row['tone']: row['value'] for row in get_expenses_by_recurrence(self.user, 2026, 9)['slices']}
+        self.assertEqual(slices, {'installment': Decimal('42.00'), 'fixed': Decimal('20.00'),
+                                  'one_off': Decimal('30.00')})
+        expected = {'installment': {plan.pk, legacy.pk}, 'fixed': {fixed.pk}, 'one_off': {one_off.pk}}
+        for tone, keys in expected.items():
+            with self.subTest(recurrence=tone):
+                result = composition(self.user, {'scope': 'recurrence', 'series': 'expenses', 'period': '2026-09',
+                                                 'recurrence': tone})
+                sources = [source for row in result['rows'] for source in row['sources']]
+                self.assertEqual({source['url'] for source in sources},
+                                 {reverse('transactions:update', args=[key]) for key in keys})
+                self.assertEqual(sum(int(row['cents']) for row in result['rows']), int(slices[tone] * 100))
+
+    def test_cutoff_details_include_occurrences_dated_on_the_cutoff_day(self):
+        # A realized cutoff includes its own day: an occurrence is excluded
+        # only when its economic date is after the cutoff. For a fixed source,
+        # the economic date is the source day in the event month.
+        on_cutoff = self.transaction(title='On the cutoff', amount='15.00', date=date(2026, 9, 15))
+        fixed = self.transaction(title='Fixed on the cutoff day', amount='25.00', date=date(2026, 7, 15), is_fixed=True)
+        self.transaction(title='After the cutoff', amount='40.00', date=date(2026, 9, 16))
+        result = self.expenses(cutoff='2026-09-15')
+        self.assertEqual({source['url']: source['cents'] for row in result['rows'] for source in row['sources']}, {
+            reverse('transactions:update', args=[on_cutoff.pk]): '1500',
+            reverse('transactions:update', args=[fixed.pk]): '2500',
+        })
+        self.assertEqual([row['cents'] for row in result['rows']], ['4000'])
+        self.assertEqual([row['cents'] for row in self.expenses(cutoff='2026-09-14')['rows']], [])
+        self.assertEqual([row['cents'] for row in self.expenses(cutoff='2026-09-16')['rows']], ['8000'])
 
     def test_source_amounts_reconcile_after_fx_rounding(self):
         account = BankAccount.objects.create(user=self.user, bank=self.bank, name='Dollar account', currency='USD')

@@ -29,9 +29,13 @@ package separates read-only consultation and CSV export in `consultation.py`
 from create/update/delete and split submissions in `editing.py`. Its explicit
 public exports keep the existing `transactions.views` imports and URL names.
 The month-filter helpers belong to `views.consultation`; tests should import
-them there rather than depending on incidental exports. `projection.py` owns
-arithmetic occurrence windows and their validation limit; `services.py` retains
-the financial ledger synchronization boundary and its daily check.
+them there rather than depending on incidental exports. `schedule.py` is the
+[occurrence engine](#occurrence-engine): the schedule rules, occurrence
+windows and statement totals, without database access. `projection.py` adds
+the synchronization horizon of the financial day and the translated
+occurrence limit; `projection_plan.py` builds the ledger targets from engine
+occurrences. `services.py` retains the financial ledger synchronization
+boundary and its daily check.
 `ledger_state.py` marks the ledger stale when a ledger input changes, and
 `management/commands/reconcile_ledger.py` repairs derived rows after changes
 that send no signal. `middleware.py` recovers refused projections through the
@@ -288,10 +292,123 @@ error code, continues with the next user and exits with a non-zero status. The
 output contains only counts, usernames and error codes, never amounts or
 titles. See [operations](../operations.md#repair-derived-ledger-rows).
 
+## Occurrence engine
+
+`transactions/schedule.py` is the one implementation of the schedule rules
+([R1](../v2/architecture.md#r1-one-occurrence-engine)). These terms apply:
+
+- A **source** is a recorded event with a schedule: a single event, a fixed
+  (recurring) schedule or an installment plan. The engine reads it as a frozen
+  `ScheduleSource`. `Transaction.schedule_source()` builds one from a
+  transaction, and `projection_plan.loyalty_purchase_source(entry)` builds one
+  from a points purchase that a credit card paid.
+- An **occurrence** is one dated amount of a source in one month, a frozen
+  `Occurrence`.
+- An **offset** counts months from the first month of a schedule. Offset 0 is
+  the statement month of the source date for a credit card, and the month of
+  the date otherwise.
+
+The module imports only the standard library and `banking.card_calendar`. It
+reads no model, database, setting, translation or clock, so callers supply the
+horizon or the months. Its unit tests (`transactions/tests/test_schedule.py`)
+run without a database.
+
+**Functions.** `expand(sources, window, overrides=())` returns the
+occurrences in a deterministic order: sources in the given order, then months.
+A month without an amount has no occurrence. `allocations=True` adds the
+category allocations; the sources then need their split rows
+(`schedule_source(splits=True)`). `overrides` is reserved for
+[R4](../v2/architecture.md#r4-recurring-commitments) and must be empty.
+`statement_totals(occurrences)` adds the credit-card occurrences into gross
+statement totals by card and reference month; each total starts at `0.00`.
+`occurrence_window(source, horizon)` returns the first month and the count that
+the 1,200 limit applies to.
+
+**Windows.** `Window.through(horizon)` is the synchronization window: the
+occurrence window of each source through the horizon. A credit-card occurrence
+is in it when its statement month is not after the horizon month, also when the
+statement is due later. A fixed occurrence without a card is in it when its
+cash date is on or before the horizon. A source without recurrence and without
+a card has one occurrence in it, on its date, when that date is on or before
+the horizon; see the limit for legacy installment rows.
+`Window.months(first, last)` contains the occurrences whose reference month is
+from the month of `first` through the month of `last`; the transaction list
+and its CSV export read one month.
+
+**Occurrence fields.**
+
+| Field | Value |
+|---|---|
+| `key` | `transaction:{id}:{YYYY-MM}` with the reference month, so movement source keys do not change. None for an unsaved source. A points purchase has `loyalty_purchase:{id}:{YYYY-MM}`. |
+| `reference_month` | The first day of the month that receives the amount: the statement month for a credit card, the occurrence month otherwise. |
+| `amount` | The amount of that month, never zero. A single or fixed source has its stored amount. An installment is the total divided by the count, rounded down to the cent; the first installment receives the rounding remainder. Each value equals `amount_for_month` for that month, also in its number of decimal places, as `str()` shows it. |
+| `economic_date` | The source date for a single source and for installments. For a fixed source, the source day in its event month (the reference month minus the billing offset), clamped to the month length. |
+| `cash_date` | For a credit card, the due date of the statement, or None when that date is after 31 December 9999 (see the limits). For a fixed source without a card, the source day in the reference month, clamped. Otherwise the source date. |
+| `allocations` | `(category_id, amount)` pairs that add up to the amount, or None. Installments replay the earlier installments against the remaining split capacities. A legacy fixed row with installments is the exception; see the limits. |
+| `installment` | `(number, count)` for an installment plan: a source that is not fixed and has more than one installment. Numbering keeps `installment_start`. None for other sources. |
+| `status` | `SCHEDULED`. R4 adds other states. |
+
+**Callers.** Synchronization (`build_projection_plan`) gets the movement
+targets and all gross statement totals from the engine, also for a stored
+statement with confirmed payments outside the horizon. Points purchases are
+engine sources for this reason. Invoice credits are not occurrences: the plan
+builder subtracts them from the gross totals. The effect preview, the billed
+month filter of the list and the CSV export also use the engine. The readers
+of Home and Analytics ([dashboard](dashboard.md#occurrence-readers)), budget
+progress ([planning](planning.md)), the commitment snapshot and the incurred
+card statements of cash capture ([sandbox](sandbox.md)) read amounts, dates
+and allocations from `expand`. The schedule helpers of `Transaction`
+(`amount_for_month`, `billed_month`, `category_allocations_for_month` and the
+others) and the calendar methods of `CreditCard` are thin wrappers over the
+same rule functions. Each one calculates one month directly, without a visit
+to the earlier months. The exception is `category_allocations_for_month`: for
+a split installment plan it replays the split of each earlier installment, so
+its cost grows with the installment number, to at most 47 earlier
+installments; for a legacy fixed row with installments it replays once per
+month of the offset. The wrappers stay for the banking views, for invoice
+credits, points purchases and legacy IOF rows, which are not transaction
+sources, and for card-debt due dates.
+
+**Limits.**
+
+- Dates end on 31 December 9999 (`date.max`). A credit-card purchase with a
+  statement month after December 9999 raises `ValueError`, as before the
+  engine. When a card is due in the month after the statement month, its
+  December 9999 statement is due after `date.max`: `CreditCard.due_date_for`
+  raises `ValueError`, and the engine gives that occurrence no cash date. The
+  list and the CSV export can read that month, as before the engine. The
+  effect preview of a purchase in that statement shows no due date; before the
+  engine it returned an error.
+- Model validation allows installments only on a credit card. For a legacy row
+  with installments on an account, readers see each installment in its month
+  with the source date as cash date, and synchronization posts only the first
+  installment, as before the engine.
+- Model validation also rejects a fixed source with more than one installment.
+  For such a legacy row, the amounts follow the fixed rule, the economic date
+  is the source date and split allocations replay the installment split, as
+  the readers did before the engine. The pairs then add up to the installment
+  amount, or to 0.00 after the split capacities are used up, not to the
+  occurrence amount. Its occurrences have no installment number.
+- `CardInvoice.clean` requires the first day of a month as reference month. A
+  legacy stored invoice can have another day. When it has confirmed payments
+  and no computed statement, its gross total keeps the rule from before the
+  engine: transactions count by month, and points purchases do not count,
+  because that rule compared the exact date.
+- A points purchase source has an empty currency unless the caller gives the
+  currency of the funding card account. Synchronization does not load that
+  account, because statement totals do not need it.
+- Some inputs give other results than before the engine. The database
+  constraints and the current callers exclude these inputs: an unsaved source
+  without a card has the movement key None in the plan builder, a points
+  purchase with a zero cash amount adds no statement, and a credit-card
+  transaction without a card shows no due date in the effect preview instead
+  of an error.
+
 ## Recurrence projection and recovery
 
-The projector calculates each source's first applicable month and occurrence
-count arithmetically, then visits only that source's actual schedule. It does
+The [occurrence engine](#occurrence-engine) calculates each source's first
+applicable month and occurrence count arithmetically, then visits only that
+source's actual schedule. It does
 not scan empty calendar gaps between an old transaction and the projection
 horizon. One-off purchases and installments retain their bounded source
 windows. Ended fixed schedules remain valid even when their dates are ancient;
@@ -341,9 +458,11 @@ amount or type must keep its allocations valid. Generated redemption IOF remains
 managed from its source and cannot be split through the ordinary transaction
 editor.
 
-`category_allocations_for_month` distributes installment cents proportionally
-over remaining category capacities. It floors shares, assigns remainders in
-stable order and carries the unallocated capacity to the next installment.
+`category_allocations_for_month` and the engine allocations distribute
+installment cents proportionally over the remaining category capacities. They
+round each share down to the cent, give the remaining cents to the largest
+rounded-off remainders, with equal remainders in split order, and carry the
+unallocated capacity to the next installment.
 Each monthly split equals that installment exactly, no allocation becomes
 negative, and the full plan reproduces the original category totals. Fixed
 recurrences reuse their source allocations for each occurrence without copying
@@ -406,9 +525,10 @@ helper. **Apply filters** remains outside the disclosure as the complete native
 GET fallback. Sorting and pagination preserve applied filters. Empty installations invite the
 first transaction; empty filtered results offer filter recovery.
 
-Billed month uses `Transaction.amount_for_month`: credit purchases follow their
-statement cycle, while fixed and installment records appear in every applicable
-month. Fixed includes ended recurrences when no month is selected. Month-based
+Billed month uses the [occurrence engine](#occurrence-engine): a record
+appears in a month when it has an occurrence with that reference month. Credit
+purchases follow their statement cycle, while fixed and installment records
+appear in every applicable month. Fixed includes ended recurrences when no month is selected. Month-based
 filtering calculates eligibility once and reuses it for counts, categories and
 results; without a month, filtering and aggregation stay in SQL.
 

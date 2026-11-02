@@ -1,8 +1,8 @@
 # Delivery plan for 2.0.0
 
 **Status:** Phase 0 complete on 2026-11-01 ([review](../reviews/v2-phase0-2026-11-01.md)).
-Phase 1 started on 2026-11-01 at the owner's request; see its
-[status](#phase-1-engine-and-synchronization-m). This plan orders the work of the
+Phase 1 complete on 2026-11-02 ([review](../reviews/v2-phase1-2026-11-02.md)).
+Phase 2 started on 2026-11-02 at the owner's request. This plan orders the work of the
 [2.0.0 plan](README.md). It authorizes no commit, push, merge, release or
 publication. Effort classes
 are estimates from the architecture audit: S is up to one week, M is one to
@@ -81,8 +81,9 @@ The owner's order is 1.3 with 1.1a (disjoint paths), then 1.2, then 1.1b and
 1.1c. The label work moved from 1.1 to 1.2, because the label is read where
 the GET views synchronize.
 
-Status on 2026-11-01: 1.3, 1.1a and 1.2 are integrated in the working tree,
-each with independent QA. 1.1b and 1.1c are open. The phase gate has not run.
+Result on 2026-11-02: gate passed ([review](../reviews/v2-phase1-2026-11-02.md)).
+All five packages are integrated, each with independent QA. The orchestrator
+committed the phase locally at the owner's request; nothing was pushed.
 
 Gate: Django suite; characterization tests; benchmark compared with an archive of
 the phase 0 base in the same session ([performance checks](architecture.md#performance-checks)).

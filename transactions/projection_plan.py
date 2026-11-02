@@ -41,7 +41,7 @@ def loyalty_purchase_source(entry, currency=''):
     return schedule.ScheduleSource(
         schedule.LOYALTY_PURCHASE, entry.pk, entry.date, entry.cash_amount, currency,
         Transaction.TransactionType.EXPENSE.value,
-        schedule.Instrument(schedule.CREDIT_CARD, card.pk, card.account_id, card.closing_day, card.due_day),
+        schedule.instrument(schedule.CREDIT_CARD, card.pk, card.account_id, card.closing_day, card.due_day),
     )
 
 
@@ -90,6 +90,9 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
         credits_by_key[key] = credits_by_key.get(key, ZERO) + credit.amount
         credit_sources[key].append(credit)
     computed = {}
+    # The limit counts card statements after each source. The count only
+    # grows, so this gives the same result as a check after each occurrence.
+    # Points purchases and invoice credits are not counted, as before.
     for source in card_sources:
         schedule.statement_totals(schedule.expand((source,), window), computed)
         if max_targets is not None and len(movements) + len(computed) > max_targets:
@@ -109,7 +112,15 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
         # A statement with confirmed payments stays, also outside the horizon.
         # Its gross total comes from the same sources, for its month only.
         card_id, reference = key
-        totals = schedule.statement_totals(schedule.expand(sources_by_card[card_id], schedule.Window.months(reference)))
+        sources = sources_by_card[card_id]
+        if reference.day != 1:
+            # CardInvoice.clean requires the first day of a month; a legacy
+            # stored invoice can have another day. The rule before the engine
+            # matched transactions by month but points purchases by exact
+            # date, so no points purchase counts here. This keeps the stored
+            # total of such an invoice unchanged.
+            sources = [source for source in sources if source.source_type != schedule.LOYALTY_PURCHASE]
+        totals = schedule.statement_totals(schedule.expand(sources, schedule.Window.months(reference)))
         computed[key] = totals.get((card_id, reference.replace(day=1)), ZERO)
     invoices = {}
     for key, gross in computed.items():

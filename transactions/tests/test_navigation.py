@@ -60,14 +60,15 @@ class TransactionNavigationTests(TransactionFixture):
 
     def test_month_fold_drives_counts_categories_and_rows_once(self):
         from unittest.mock import patch
-        original = Transaction.amount_for_month
+        from transactions.views import consultation
+        original = consultation._billed_month_occurrence
         calls = []
 
         def counted(item, year, month):
             calls.append(item.pk)
             return original(item, year, month)
 
-        with patch.object(Transaction, 'amount_for_month', counted):
+        with patch.object(consultation, '_billed_month_occurrence', counted):
             response = self.listing(month='2026-02', recurrence='fixed')
         self.assertEqual(len(calls), 4)
         self.assertEqual(len(set(calls)), 4)

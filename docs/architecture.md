@@ -67,8 +67,13 @@ package solely to reduce line counts.
   operations, product/asset configuration and local prices. Position replay and
   financial synchronization retain their existing service modules.
 - `transactions.views` separates consultation/export from editing and split
-  controls. `transactions.projection` owns arithmetic schedule windows and
-  occurrence validation; its middleware handles refused-projection recovery.
+  controls. `transactions.schedule` is the pure
+  [occurrence engine](apps/transactions.md#occurrence-engine) for schedule
+  rules, occurrence windows and statement totals; `banking.card_calendar`
+  holds the statement month and due date of credit cards.
+  `transactions.projection` adds the synchronization horizon and the
+  translated occurrence limit; its middleware handles refused-projection
+  recovery.
   `categories.importing` owns bounded CSV parsing and atomic hierarchy
   imports; category views retain HTTP, messages and response handling.
 - `assistant.apps.RetiredAssistantConfig` retains the historical `assistant`

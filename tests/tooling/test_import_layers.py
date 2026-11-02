@@ -119,8 +119,6 @@ LAYER_ALLOWLIST = frozenset({
 PRIVATE_NAME_ALLOWLIST = frozenset({
     # R7 makes the opening balance helper public.
     ('dashboard.ledger_read', 'banking.services._opening_balance_as_of'),
-    # The occurrence engine of R1 replaces this occurrence-date helper.
-    ('sandbox.cash_flow', 'dashboard.services._transaction_occurrence_date'),
 })
 
 

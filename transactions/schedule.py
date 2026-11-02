@@ -21,6 +21,7 @@ functions of this module, so each rule has one implementation.
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_DOWN, Decimal
+from functools import lru_cache
 from itertools import islice
 
 from banking import card_calendar
@@ -53,6 +54,8 @@ def month_at(index):
 
 
 LAST_MONTH_INDEX = month_index(date.max)
+# The first day of the last month in the date range: 1 December 9999.
+LAST_MONTH = month_at(LAST_MONTH_INDEX)
 
 
 def months_between(start, year, month):
@@ -287,6 +290,16 @@ class Instrument:
         return self.channel == CREDIT_CARD
 
 
+@lru_cache(maxsize=1024)
+def instrument(channel, instrument_id, account_id, closing_day=None, due_day=None):
+    """Return the ``Instrument`` with these fields.
+
+    Many sources share few instruments. Equal calls return the same frozen
+    value, which costs less than a new value for each source.
+    """
+    return Instrument(channel, instrument_id, account_id, closing_day, due_day)
+
+
 @dataclass(frozen=True, slots=True)
 class ScheduleSource:
     """What the engine needs from one source.
@@ -332,15 +345,18 @@ class Occurrence:
       amount: the statement month for a credit card, the occurrence month
       otherwise.
     - ``cash_date``: when the occurrence changes cash. For a credit card, the
-      due date of the statement. Otherwise the source date, or, for a fixed
-      source, the source day in the reference month, clamped to the month
-      length.
+      due date of the statement, or None when ``statement_due_date`` has no
+      date. Otherwise the source date, or, for a fixed source, the source day
+      in the reference month, clamped to the month length.
     - ``amount``: the amount of the reference month, never zero.
     - ``allocations``: ``(category_id, amount)`` pairs that add up to
-      ``amount``, or None when ``expand`` was not asked for them.
-    - ``installment``: ``(number, count)`` when the source has more than one
-      installment, otherwise None. The number of the first tracked
-      installment is ``installment_start``.
+      ``amount``, or None when ``expand`` was not asked for them. A legacy
+      fixed source with more than one installment is the exception: its pairs
+      replay the installment split, as the readers did before the engine
+      (docs/apps/transactions.md#occurrence-engine, Limits).
+    - ``installment``: ``(number, count)`` for an installment plan (a source
+      that is not fixed and has more than one installment), otherwise None.
+      The number of the first tracked installment is ``installment_start``.
     - ``status``: ``SCHEDULED``.
     """
 
@@ -367,7 +383,8 @@ class Window:
       the occurrence window of each source (``occurrence_window``) through
       the horizon: credit-card occurrences with a reference month through the
       horizon month, and other occurrences with a cash date on or before the
-      horizon.
+      horizon. A source without recurrence and without a credit card has one
+      occurrence there, on its date.
     - ``Window.months(first, last)`` contains the occurrences with a
       reference month from the month of ``first`` through the month of
       ``last``, for readers of these months.
@@ -422,11 +439,21 @@ def _occurrence_window(source, horizon, billing):
 def statement_due_date(instrument, reference_month):
     """Return the due date of the statement of ``reference_month`` for a credit-card instrument.
 
-    Return None for an instrument without a card calendar.
+    Return None for an instrument without a card calendar, and for a due date
+    after 31 December 9999 (``date.max``), so that ``expand`` can return the
+    occurrences of every statement month in the date range.
+    ``banking.card_calendar.due_date`` and ``CreditCard.due_date_for`` raise
+    ``ValueError`` for that due date.
     """
-    if instrument.closing_day is None:
+    closing_day = instrument.closing_day
+    if closing_day is None:
         return None
-    return card_calendar.due_date(instrument.closing_day, instrument.due_day, reference_month)
+    due_day = instrument.due_day
+    # When a card is due in the month after the statement month, its
+    # December 9999 statement is due in January 10000.
+    if reference_month >= LAST_MONTH and card_calendar.due_month_offset(closing_day, due_day):
+        return None
+    return card_calendar.due_date(closing_day, due_day, reference_month)
 
 
 def _month_text(year, month):
@@ -473,6 +500,12 @@ def _expand_source(source, window, allocations, occurrences):
     installment_start = source.installment_start
     is_fixed = source.is_fixed
     plan = installments > 1
+    # Model validation rejects a fixed source with more than one installment.
+    # For such a legacy row, amount_at applies the fixed rule; the economic
+    # date and the split allocations follow the installment rules, as the
+    # readers before the engine did. It has no installment number, because
+    # its offsets are not installments.
+    numbered = plan and not is_fixed
     # The billing offset and the installment amounts are calculated once for
     # each source; the months are then arithmetic.
     billing = 0 if instrument.closing_day is None else billing_offset(
@@ -481,10 +514,11 @@ def _expand_source(source, window, allocations, occurrences):
     last = last_fixed_offset(is_fixed, start, source.fixed_until) if is_fixed else None
     first = first_installment_amount(amount, installments) if plan else amount
     each = installment_amount(amount, installments) if plan else amount
+    # The offsets already contain only the months of the window: for a source
+    # without a credit card, only cash dates on or before the horizon.
     offsets = _offsets(source, window, billing, base, last)
     if not offsets:
         return
-    horizon = window.horizon
     allocated = None
     if allocations:
         if source.splits is None:
@@ -512,8 +546,6 @@ def _expand_source(source, window, allocations, occurrences):
             cash = day_in_month(index, day)
         else:
             cash = start
-        if horizon is not None and not card and cash > horizon:
-            continue
         if plan or not is_fixed:
             economic = start
         elif billing:
@@ -530,10 +562,16 @@ def _expand_source(source, window, allocations, occurrences):
                 allocated = tuple(zip(category_ids, values))
             else:
                 allocated = tuple(zip(category_ids, split_amount(value, capacities)))
+        if prefix is None:
+            key = None
+        elif year >= 1000:
+            key = f'{prefix}{year}-{month:02d}'  # the common case of _month_text
+        else:
+            key = prefix + _month_text(year, month)
         occurrences.append(Occurrence(
-            None if prefix is None else prefix + _month_text(year, month), source_type, source_id,
+            key, source_type, source_id,
             economic, reference, cash, value, source.currency, source.flow, instrument, allocated,
-            (offset + 1, installments) if plan else None, SCHEDULED,
+            (offset + 1, installments) if numbered else None, SCHEDULED,
         ))
 
 

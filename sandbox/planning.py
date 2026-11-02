@@ -1,5 +1,4 @@
 """Read-only commitment snapshots and deterministic hypothetical yield."""
-from calendar import monthrange
 from datetime import date
 from decimal import Decimal, InvalidOperation, localcontext
 
@@ -11,6 +10,7 @@ from banking.models import CardInvoiceCredit, LoyaltyEntry, RewardRedemption
 from banking.services import MissingExchangeRate, convert
 from core import clock
 from sandbox.services import money
+from transactions import schedule
 from transactions.models import Transaction
 
 
@@ -27,6 +27,21 @@ def _check_snapshot_capacity(rows):
 def add_months(month, offset):
     year, index = divmod(month.year * 12 + month.month - 1 + offset, 12)
     return date(year, index + 1, 1)
+
+
+def _installment_number(item, occurrence):
+    """Return the installment number of an occurrence of a transaction with more than one installment.
+
+    ``Occurrence.installment`` is None for a legacy fixed row with more than
+    one installment (model validation rejects new ones). Its rows keep the
+    offset of the occurrence plus one: the number of months from the first
+    month of the schedule, which can be greater than the installment count.
+    """
+    if occurrence.installment is not None:
+        return occurrence.installment[0]
+    reference = occurrence.reference_month
+    billing = schedule.billing_offset(item.date, occurrence.instrument.closing_day, item.billing_override)
+    return schedule.months_between(item.date, reference.year, reference.month) - billing + 1
 
 
 def commitment_snapshot(user, start_month, *, month_basis="payment_date"):
@@ -59,37 +74,36 @@ def commitment_snapshot(user, start_month, *, month_basis="payment_date"):
         })
 
     # Keep the existing iof:<id> identity and scenario overrides after migration.
-    transactions = Transaction.objects.filter(
+    transactions = list(Transaction.objects.filter(
         user=user, transaction_type='EXPENSE', reward_redemption__isnull=True,
     ).select_related(
         'bank_account__bank', 'debit_card__account__bank', 'credit_card__account__bank',
-    )
-    for item in transactions:
-        for offset in range(-1, 12):
-            reference = add_months(start_month, offset)
-            amount = item.amount_for_month(reference.year, reference.month)
-            if not amount:
-                continue
-            if item.is_credit_card:
-                due = item.credit_card.due_date_for(reference)
-            elif item.is_fixed:
-                due = reference.replace(day=min(item.date.day, monthrange(reference.year, reference.month)[1]))
-            else:
-                due = item.date
-            installment = (
-                f'{item.months_from_start(reference.year, reference.month) + 1}/{item.installments}'
-                if item.is_installment_plan else ''
-            )
+    ))
+    if transactions:
+        # The 13 reference months from the month before start_month: a card
+        # statement of that month can be due in start_month.
+        window = schedule.Window.months(add_months(start_month, -1), add_months(start_month, 11))
+        by_id = {item.id: item for item in transactions}
+        # The occurrences come in queryset order, then in month order.
+        for occurrence in schedule.expand([item.schedule_source() for item in transactions], window):
+            item = by_id[occurrence.source_id]
+            reference = occurrence.reference_month
+            # Stored scenario snapshots and overrides use these row keys:
+            # transaction:{pk}:installment:N, transaction:{pk}:recurring:YYYY-MM
+            # (the event month) and transaction:{pk}:once.
             if item.is_installment_plan:
-                identity = f'installment:{item.months_from_start(reference.year, reference.month) + 1}'
+                number = _installment_number(item, occurrence)
+                identity, kind, installment = f'installment:{number}', 'installment', f'{number}/{item.installments}'
             elif item.is_fixed:
-                occurrence = add_months(reference, -item.billing_offset)
-                identity = f'recurring:{occurrence:%Y-%m}'
+                identity, kind, installment = f'recurring:{occurrence.economic_date:%Y-%m}', 'recurring', ''
             else:
-                identity = 'once'
-            append(f'transaction:{item.pk}:{identity}', item.title, amount,
-                   item.native_currency, due, reference, item.payment_label,
-                   'installment' if item.is_installment_plan else 'recurring' if item.is_fixed else 'oneoff', installment)
+                identity, kind, installment = 'once', 'oneoff', ''
+            # The payment date is Occurrence.cash_date: the statement due date
+            # for a card. ``end`` exists only for a start month before 9999,
+            # so the window ends in November 9999 at the latest and each due
+            # date exists (cash_date is not None).
+            append(f'transaction:{item.pk}:{identity}', item.title, occurrence.amount,
+                   occurrence.currency, occurrence.cash_date, reference, item.payment_label, kind, installment)
 
     for credit in CardInvoiceCredit.objects.filter(user=user).select_related('card__account__bank'):
         # Scenario overrides remain positive magnitudes. The distinct source

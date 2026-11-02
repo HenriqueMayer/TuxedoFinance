@@ -37,8 +37,9 @@ from categories.models import Category
 from banking.services import latest_exchange_rate
 from core.currencies import CURRENCIES, DEFAULT_CURRENCY
 from planning.services import reserved_by_source
+from transactions import schedule
 from transactions.models import Transaction
-from transactions.projection_plan import build_projection_plan
+from transactions.projection_plan import build_projection_plan, loyalty_purchase_source
 
 
 ZERO = Decimal('0.00')
@@ -153,6 +154,25 @@ def _owned_sources(user):
         if item.payment_account is None:
             raise _ownership_error()
     return sources
+
+
+def _statement_months(source):
+    """Return the first and the last month index that can hold an occurrence of a card source.
+
+    The range can be wider than the occurrences; ``schedule.expand`` decides
+    each month. It only lets a statement skip the sources that cannot have an
+    amount in it, so the cost of a statement does not grow with the history
+    of the card. No statement month is before the month of the source date,
+    because the billing offset and the schedule offsets are not negative.
+    The last month is the end of the occurrence window through ``date.max``.
+    For a legacy fixed row with installments, that window starts
+    ``installment_start - 1`` months after the first amount and also ends
+    that much later, so it does not end before the last amount. An empty
+    window gives no upper limit.
+    """
+    first, count = schedule.occurrence_window(source, date.max)
+    last = schedule.month_index(first) + count - 1 if count else schedule.LAST_MONTH_INDEX
+    return schedule.month_index(source.date), last
 
 
 def capture_snapshot(user, cutoff, months=6, account_ids=None, currency=None):
@@ -306,7 +326,6 @@ def capture_snapshot(user, cutoff, months=6, account_ids=None, currency=None):
                 reverse('banking:detail', args=[movement.account.bank_id]) + f'#account-row-{movement.account_id}',
             )
         )
-    from dashboard.services import _transaction_occurrence_date
 
     sources_by_card, purchases_by_card, credits_by_key = defaultdict(list), defaultdict(list), defaultdict(list)
     for item in sources:
@@ -317,29 +336,49 @@ def capture_snapshot(user, cutoff, months=6, account_ids=None, currency=None):
     for item in credits:
         credits_by_key[(item.card_id, item.reference_month)].append(item)
 
-    incurred_cache = {}
+    engine_sources, statement_occurrences, incurred_cache = {}, {}, {}
+
+    def card_statement(card_id, reference):
+        """Return the occurrences of one card statement: transactions, then points purchases.
+
+        The engine sources of a card are built once, when the first of its
+        statements needs them. Each statement is expanded once and keeps the
+        source order. The sources include the unsaved card IOF transactions
+        (source id None); only the card and the month group them.
+        """
+        key = (card_id, reference)
+        if key not in statement_occurrences:
+            if card_id not in engine_sources:
+                engine_sources[card_id] = [
+                    (*_statement_months(source), source)
+                    for source in [*(item.schedule_source() for item in sources_by_card[card_id]),
+                                   *(loyalty_purchase_source(item) for item in purchases_by_card[card_id])]
+                ]
+            month = schedule.month_index(reference)
+            # A legacy stored invoice can have another day than the first.
+            # Transactions count by month there, but points purchases never
+            # did, because their rule compared the exact date. The plan builder
+            # keeps the same rule for the gross total.
+            with_points = reference.day == 1
+            card_sources = [
+                source for first, last, source in engine_sources[card_id]
+                if first <= month <= last and (with_points or source.source_type != schedule.LOYALTY_PURCHASE)
+            ]
+            statement_occurrences[key] = schedule.expand(card_sources, schedule.Window.months(reference))
+        return statement_occurrences[key]
 
     def incurred_statement(card_id, reference, as_of):
+        """Return the part of a statement that has an economic date on or before ``as_of``, less its credits."""
         key = (card_id, reference, as_of)
         if key in incurred_cache:
             return incurred_cache[key]
-        amount = sum(
-            (
-                item.amount_for_month(reference.year, reference.month)
-                for item in sources_by_card[card_id]
-                if (economic_date := _transaction_occurrence_date(item, reference.year, reference.month))
-                and economic_date <= as_of
-            ),
-            ZERO,
-        )
-        amount += sum(
-            (
-                item.cash_amount
-                for item in purchases_by_card[card_id]
-                if item.date <= as_of and item.funding_credit_card.statement_month(item.date) == reference
-            ),
-            ZERO,
-        )
+        # The gross statement rule of the plan builder (schedule.statement_totals),
+        # limited to the occurrences with an economic date through as_of.
+        # Stored amounts have at most 16 digits, so each Decimal addition is
+        # exact: one sum of the transactions and the points purchases equals
+        # the two separate sums before the engine.
+        incurred = (item for item in card_statement(card_id, reference) if item.economic_date <= as_of)
+        amount = schedule.statement_totals(incurred).get((card_id, reference.replace(day=1)), ZERO)
         amount -= sum((item.amount for item in credits_by_key[(card_id, reference)] if item.date <= as_of), ZERO)
         incurred_cache[key] = amount
         return amount

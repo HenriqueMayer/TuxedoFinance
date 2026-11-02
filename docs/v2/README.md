@@ -4,7 +4,10 @@
 added test guards without product changes
 ([review](../reviews/v2-phase0-2026-11-01.md)). Phase 1 started on 2026-11-01
 at the owner's request; its status is in the [delivery plan](delivery.md#phase-1-engine-and-synchronization-m).
-This plan does not authorize commit, push, merge, release or publication.
+On 2026-11-02 the owner accepted assumptions A1–A20 as written and authorized
+phases 2 to 4, with one local commit per phase after its gate, on this branch.
+The work stops at checkpoint C1. This plan itself does not authorize commit,
+push, merge, release or publication.
 
 **Base:** commit `d46f6bd` on branch `feat/planning-and-project-evolution`. The
 owner committed the 2026-11-01 working tree (assistant removal, captured cash
@@ -79,8 +82,8 @@ The owner made these decisions on 2026-11-01.
 
 ## Working assumptions
 
-These defaults come from the audits. They are not owner decisions. The owner
-can change each one before its work package starts.
+These defaults come from the audits. The owner accepted all of them as written
+on 2026-11-02. The owner can still change one before its work package starts.
 
 | ID | Assumption | Source |
 |---|---|---|
@@ -120,7 +123,9 @@ can change each one before its work package starts.
    changes must not mix in one review. The agent does not commit or create
    branches without an explicit request. Done on 2026-11-01 (`d46f6bd`).
 2. The v2 work starts on a branch from the updated `main`, as the
-   [release workflow](../versioning.md#preparing-a-release) requires. Open:
-   phase 0 ran on `feat/planning-and-project-evolution` at the owner's request.
+   [release workflow](../versioning.md#preparing-a-release) requires. Decided
+   on 2026-11-02: the work continues on `feat/planning-and-project-evolution`.
+   That branch starts from the `main` tip `f534cb4`. The commits stay local
+   until the owner reviews them; nothing is pushed or merged.
 3. The owner revokes the old ChatGPT authorization and then decides what to do
    with the retained vault directory. v2 never opens it.

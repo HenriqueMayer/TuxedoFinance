@@ -33,7 +33,11 @@ the normal ledger synchronizer. A preview never calls the synchronizer and
 never creates transactions, invoices, investments, movements or allocations.
 Sources through the closing cutoff are in the opening already. Future invoice
 settlement includes remaining debt once; purchase and payment are not added
-as two expenses. Same-currency internal selected-account transfers net to zero; flows that
+as two expenses. The incurred part of a card statement through a date is the
+sum of its transaction and points-purchase occurrences
+([occurrence engine](transactions.md#occurrence-engine)) with an economic date
+on or before that date, less the credits posted by then.
+Same-currency internal selected-account transfers net to zero; flows that
 cross the scope and investment cash legs retain their own classification.
 Cross-currency internal transfers can change reference-valued cash when their
 captured exchange differs from the reporting rate. That difference is disclosed
@@ -126,6 +130,10 @@ spending follows the transaction's reference month, including installments and
 fixed recurrences; it does not follow invoice-payment cash dates. Category
 splits contribute their exact allocated cents. Investment cash legs and own
 transfers are not categorized consumer spending.
+The amounts, category allocations and economic dates of transactions come from
+one pass of the [occurrence engine](transactions.md#occurrence-engine) over the
+month. Spending is recorded when its economic date is on or before the cutoff.
+Invoice credits keep their own month methods.
 
 Foreign spending is converted into the budget currency using the available
 rate at the requested cutoff, capped at month end. Missing rates remain explicit

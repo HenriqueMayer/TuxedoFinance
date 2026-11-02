@@ -1,8 +1,11 @@
 """Aggregations shared by the dashboard and reports views."""
 
 from calendar import monthrange
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
+from operator import is_
 
 from django.utils.translation import gettext_lazy as _
 
@@ -12,9 +15,10 @@ from banking.models import (
     RewardRedemption,
 )
 from banking.services import ConversionContext, MissingExchangeRate, get_planning_availability
-from banking.credit_reporting import invoice_credit_occurrences
+from banking.credit_reporting import InvoiceCreditOccurrence, invoice_credit_occurrences
 from core import clock
 from investments.models import Investment, InvestmentProduct
+from transactions import schedule
 from transactions.models import Transaction
 from dashboard.ledger_read import LedgerReadContext
 
@@ -42,8 +46,27 @@ def _window(year, month, months):
     return [add_months(year, month, offset) for offset in range(months)]
 
 
+class _ReportItems(list):
+    """The transactions and invoice credits of one owned read (``_transactions``).
+
+    The report views give one list to all report readers of a request. The
+    list keeps one ``_ReportSources`` (``_report_sources``), so these readers
+    build the engine source of each transaction only once. A category reader
+    builds the source with split rows again at each read. When the items of
+    the list change, the next reader builds new sources. The readers do not
+    change the transactions: an engine source keeps the values that its
+    transaction had when the source was built.
+    """
+
+    __slots__ = ('sources',)
+
+    def __init__(self, items=()):
+        super().__init__(items)
+        self.sources = None
+
+
 def _transactions(user):
-    return list(
+    return _ReportItems(list(
         Transaction.objects.filter(user=user)
         .select_related(
             'category',
@@ -52,13 +75,14 @@ def _transactions(user):
             'credit_card__account__bank',
         )
         .prefetch_related('splits__category')
-    ) + invoice_credit_occurrences(user)
+    ) + invoice_credit_occurrences(user))
 
 
 def _report_transactions(user, sources=None):
     if sources is None:
         return _transactions(user)
-    sources = list(sources)
+    # A list from _transactions keeps its engine sources for the next reader.
+    sources = sources if isinstance(sources, _ReportItems) else list(sources)
     if any(item.user_id != user.pk for item in sources):
         raise ValueError('Reporting sources belong to exactly one user.')
     return sources
@@ -196,33 +220,181 @@ def _activity_rate_date(year, month, occurrence, conversion, cutoff=None):
     return month_end
 
 
-def _transaction_value(user, transaction, year, month, missing, *, cutoff=None, conversion=None):
-    amount = transaction.amount_for_month(year, month)
-    if not amount:
-        return ZERO
-    account = transaction.payment_account
+@dataclass(frozen=True, slots=True)
+class _CreditMonth:
+    """The one report occurrence of an invoice credit.
+
+    An invoice credit is not an engine source. It is a negative expense in its
+    statement month (``InvoiceCreditOccurrence.amount_for_month``), dated on
+    its posting date.
+    """
+
+    amount: Decimal
+    economic_date: date
+
+
+def _credit_month(item, year, month):
+    """Return the ``_CreditMonth`` of an invoice credit in a month, or None."""
+    amount = item.amount_for_month(year, month)
+    return _CreditMonth(amount, item.date) if amount else None
+
+
+class _ReportSources:
+    """The engine sources of the items of one report read (docs/apps/dashboard.md#occurrence-readers).
+
+    ``items`` are transactions and invoice credits (``InvoiceCreditOccurrence``)
+    in report order. Each transaction builds its engine source once
+    (``Transaction.schedule_source``), and each call of ``occurrences`` expands
+    the sources once over the months of a reader (``schedule.expand``).
+
+    Occurrences are indexed by the position of their item in ``items``, not by
+    the source id: a caller can give unsaved transactions, whose source id is
+    None. The readers keep their loops over items and then months, so sums keep
+    their order. Converted amounts can have many digits, and the rounding of
+    the Decimal context then depends on that order.
+    """
+
+    __slots__ = ('items', '_sources')
+
+    def __init__(self, items):
+        # A snapshot, so that each position keeps its item and engine source.
+        self.items = tuple(items)
+        self._sources = [None] * len(self.items)
+
+    def reads(self, items):
+        """Return whether ``items`` contains the same objects as the snapshot, in the same order."""
+        return len(items) == len(self.items) and all(map(is_, items, self.items))
+
+    def occurrences(self, months, *, include=None, allocations=False, among=None):
+        """Return the report occurrences of the items in ``months``.
+
+        ``months`` contains ``(year, month)`` pairs. ``include`` selects the
+        items to read; the other items are not expanded, as before the engine.
+        ``among`` is the result of an earlier call without ``include`` for
+        months that contain ``months``. Only its items can have an amount in
+        ``months``, so only they are read.
+
+        The result maps the position of each item that has an amount in
+        ``months`` to ``(item, {(year, month): (occurrence, allocations)})``,
+        in position order. ``occurrence`` is a ``schedule.Occurrence`` or a
+        ``_CreditMonth``; both have ``amount`` and ``economic_date``.
+        ``allocations`` lists the ``(Category, amount)`` pairs of the
+        occurrence when ``allocations=True``, and is None otherwise.
+        """
+        # A month before year 1 has no occurrence, because a source date is in
+        # year 1 or later. The engine window cannot start before year 1, so
+        # these months are left out; a window that reaches one still gives the
+        # amounts of its other months, as before the engine.
+        wanted = {target for target in months if target[0] >= 1}
+        result = {}
+        if not wanted:
+            return result
+        window = schedule.Window.months(date(*min(wanted), 1), date(*max(wanted), 1))
+        items, sources = self.items, self._sources
+        # A result has its positions in increasing order, so the items of
+        # ``among`` keep their list order.
+        for position in range(len(items)) if among is None else among:
+            item = items[position]
+            if include is not None and not include(item):
+                continue
+            if isinstance(item, InvoiceCreditOccurrence):
+                reference = item.credit.reference_month
+                key = (reference.year, reference.month)
+                occurrence = _credit_month(item, *key) if key in wanted else None
+                if occurrence is not None:
+                    result[position] = (item, {key: (
+                        occurrence, item.category_allocations_for_month(*key) if allocations else None,
+                    )})
+                continue
+            source = sources[position]
+            if source is None:
+                source = sources[position] = item.schedule_source()
+            found = schedule.expand((source,), window)
+            if not found:
+                continue
+            categories = None
+            if allocations:
+                # Split rows are read only for a source with an amount in the
+                # window. The allocations are in split order, as the rows are.
+                source = item.schedule_source(splits=True)
+                found = schedule.expand((source,), window, allocations=True)
+                categories = [row.category for row in item.splits.all()] if source.splits else [item.category]
+            months_of_item = None
+            for occurrence in found:
+                reference = occurrence.reference_month
+                key = (reference.year, reference.month)
+                if key not in wanted:
+                    continue
+                if months_of_item is None:
+                    months_of_item = {}
+                    result[position] = (item, months_of_item)
+                months_of_item[key] = (occurrence, None if categories is None else [
+                    (category, value) for category, (_category_id, value) in zip(categories, occurrence.allocations)
+                ])
+        return result
+
+
+def _report_sources(items):
+    """Return the ``_ReportSources`` of report items.
+
+    A ``_ReportItems`` list keeps its own, for all readers of that list.
+    """
+    if isinstance(items, _ReportItems):
+        sources = items.sources
+        if sources is None or not sources.reads(items):
+            sources = items.sources = _ReportSources(items)
+        return sources
+    return _ReportSources(items)
+
+
+@lru_cache(maxsize=64)
+def _month_window(year, month):
+    """Return the engine window of one month; a window is a frozen value, so calls can share it."""
+    return schedule.Window.months(date(year, month, 1))
+
+
+def _occurrence_value(user, item, occurrence, year, month, missing, *, cutoff=None, conversion=None):
+    """Return the amount of one report occurrence in the base currency.
+
+    Return None when the exchange rate is missing; ``missing`` then receives
+    the currency.
+    """
+    amount = occurrence.amount
+    account = item.payment_account
     if account is None:
         return amount
     conversion = _conversion_context(user, conversion)
-    rate_date = _activity_rate_date(year, month, _transaction_occurrence_date(transaction, year, month),
-                                    conversion, cutoff)
-    converted = _convert_or_missing(
+    rate_date = _activity_rate_date(year, month, occurrence.economic_date, conversion, cutoff)
+    return _convert_or_missing(
         user, amount, account.currency, rate_date, missing,
         conversion=conversion,
     )
-    return converted
 
 
-def _transaction_category_values(user, item, year, month, missing, *, cutoff=None, conversion=None):
+def _occurrences_total(user, item, months_of_item, targets, missing, *, conversion=None):
+    """Return the base-currency sum of the occurrences of ``item`` in ``targets``, in target order.
+
+    A month without an occurrence or without an exchange rate adds zero, as
+    the per-month sum before the engine did.
+    """
+    total = ZERO
+    for target in targets:
+        entry = months_of_item.get(target)
+        value = None if entry is None else _occurrence_value(
+            user, item, entry[0], *target, missing, conversion=conversion,
+        )
+        total += value or ZERO
+    return total
+
+
+def _occurrence_category_values(user, item, occurrence, allocations, year, month, missing, *,
+                                cutoff=None, conversion=None):
     """Classify the existing occurrence; allocations never post extra cash."""
-    if not item.amount_for_month(year, month):
-        return []
     conversion = _conversion_context(user, conversion)
     account = item.payment_account
-    rate_date = _activity_rate_date(year, month, _transaction_occurrence_date(item, year, month),
-                                    conversion, cutoff)
+    rate_date = _activity_rate_date(year, month, occurrence.economic_date, conversion, cutoff)
     values = []
-    for category, amount in item.category_allocations_for_month(year, month):
+    for category, amount in allocations:
         value = amount if account is None else _convert_or_missing(
             user, amount, account.currency, rate_date, missing,
             conversion=conversion,
@@ -232,32 +404,30 @@ def _transaction_category_values(user, item, year, month, missing, *, cutoff=Non
     # Preserve the converted occurrence total even when Decimal division leaves
     # a last-place residual between individually converted category amounts.
     if values:
-        total = _transaction_value(user, item, year, month, missing, cutoff=cutoff, conversion=conversion)
+        total = _occurrence_value(user, item, occurrence, year, month, missing, cutoff=cutoff, conversion=conversion)
         category, value = values[-1]
         values[-1] = (category, value + total - sum((part for _, part in values), ZERO))
     return values
 
 
 def _transaction_occurrence_date(transaction, year, month):
-    """Return the modeled economic date for an amount assigned to a month."""
+    """Return the modeled economic date for an amount assigned to a month.
+
+    Return None when the transaction or invoice credit has no amount in that
+    month. For a transaction, this is ``Occurrence.economic_date``: the source
+    date for a single source and for installments, and the source day in the
+    event month for a fixed source. Readers of many sources or months use
+    ``_ReportSources``; this wrapper expands one source over one month.
+    """
+    if isinstance(transaction, InvoiceCreditOccurrence):
+        occurrence = _credit_month(transaction, year, month)
+        return None if occurrence is None else occurrence.economic_date
+    # Most calls ask for a month without an amount. The amount rule of the
+    # engine (schedule.amount_at) answers them without an engine source.
     if not transaction.amount_for_month(year, month):
         return None
-    if transaction.is_installment_plan:
-        # Later installments remain known obligations from the original purchase.
-        return transaction.date
-    if not transaction.is_fixed:
-        return transaction.date
-    occurrence_year, occurrence_month = add_months(
-        year, month, -transaction.billing_offset
-    )
-    return date(
-        occurrence_year,
-        occurrence_month,
-        min(
-            transaction.date.day,
-            monthrange(occurrence_year, occurrence_month)[1],
-        ),
-    )
+    found = schedule.expand((transaction.schedule_source(),), _month_window(year, month))
+    return found[0].economic_date if found else None
 
 
 def _empty_flow():
@@ -280,16 +450,28 @@ def _remaining_flow(full_month, through_cutoff):
     return remaining
 
 
-def _monthly_totals(user, transactions, year, month, cutoff=None, *, conversion=None):
+def _monthly_totals(user, transactions, year, month, cutoff=None, *, conversion=None, occurrences=None):
+    """Return the flows of one month.
+
+    ``occurrences`` is the result of ``_report_sources(transactions).occurrences``
+    for months that include this month; without it, this call expands the
+    sources over this month only.
+    """
     conversion = _conversion_context(user, conversion)
     income = ZERO
     expenses = ZERO
     missing = set()
-    for item in transactions:
-        occurrence = _transaction_occurrence_date(item, year, month)
-        if occurrence is None or (cutoff is not None and occurrence > cutoff):
+    if occurrences is None:
+        occurrences = _report_sources(transactions).occurrences([(year, month)])
+    target = (year, month)
+    for item, months_of_item in occurrences.values():
+        entry = months_of_item.get(target)
+        if entry is None:
             continue
-        value = _transaction_value(user, item, year, month, missing, cutoff=cutoff, conversion=conversion)
+        occurrence = entry[0]
+        if cutoff is not None and occurrence.economic_date > cutoff:
+            continue
+        value = _occurrence_value(user, item, occurrence, year, month, missing, cutoff=cutoff, conversion=conversion)
         if value is None:
             continue
         if item.transaction_type == Transaction.TransactionType.INCOME:
@@ -332,6 +514,8 @@ def _banking_expenses_for_month(user, year, month, cutoff=None, *, sources=None,
         if cutoff is not None and entry.date > cutoff:
             continue
         account = entry.funding_account or entry.funding_credit_card.account
+        # Each row has one date. CreditCard.statement_month applies the
+        # calendar rule of the occurrence engine (banking.card_calendar).
         expense_month = (
             entry.funding_credit_card.statement_month(entry.date)
             if entry.funding_credit_card_id
@@ -384,7 +568,11 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
     year = year or today.year
     month = month or today.month
     transactions = _report_transactions(user, transactions)
-    selected = _monthly_totals(user, transactions, year, month, conversion=conversion)
+    # One expansion serves the selected month, its cutoff and the outlook,
+    # which starts at the selected month.
+    sources = _report_sources(transactions)
+    occurrences = sources.occurrences(_window(year, month, OUTLOOK_MONTHS))
+    selected = _monthly_totals(user, transactions, year, month, conversion=conversion, occurrences=occurrences)
     current = get_ledger_snapshot(user, today, conversion=conversion, ledger=ledger)
     current_previous_year, current_previous_month = add_months(
         today.year, today.month, -1
@@ -403,7 +591,7 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
         period_kind = 'current'
         cutoff = today
         through_cutoff = _monthly_totals(
-            user, transactions, year, month, cutoff=cutoff, conversion=conversion,
+            user, transactions, year, month, cutoff=cutoff, conversion=conversion, occurrences=occurrences,
         )
     else:
         period_kind = 'past'
@@ -411,7 +599,7 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
         # An explicitly back-referenced credit can be posted after month end.
         # It adjusts the statement, but was not realized at this dated cutoff.
         through_cutoff = _monthly_totals(
-            user, transactions, year, month, cutoff=cutoff, conversion=conversion,
+            user, transactions, year, month, cutoff=cutoff, conversion=conversion, occurrences=occurrences,
         )
     remaining = _remaining_flow(selected, through_cutoff)
 
@@ -425,6 +613,8 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
         cutoff=category_cutoff,
         conversion=conversion,
         limit=None,
+        sources=sources,
+        among=occurrences,
     )
     expense_categories = all_expense_categories[:TOP_CATEGORIES]
     remaining_categories = all_expense_categories[TOP_CATEGORIES:]
@@ -454,7 +644,8 @@ def get_dashboard_summary(user, year=None, month=None, *, conversion=None, trans
     missing.update(category_missing)
     for offset in range(OUTLOOK_MONTHS):
         row_year, row_month = add_months(year, month, offset)
-        totals = _monthly_totals(user, transactions, row_year, row_month, conversion=conversion)
+        totals = _monthly_totals(user, transactions, row_year, row_month, conversion=conversion,
+                                 occurrences=occurrences)
         missing.update(totals['missing_currencies'])
         snapshot = get_ledger_snapshot(user, _month_end(row_year, row_month),
             conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
@@ -550,24 +741,44 @@ def _category_rows(totals, *, limit=TOP_CATEGORIES):
     return shown
 
 
-def _expenses_by_category(user, transactions, year, month, months, cutoff=None, *, conversion=None, limit=TOP_CATEGORIES):
+_EXPENSE = Transaction.TransactionType.EXPENSE
+_FLOWS = (Transaction.TransactionType.EXPENSE, Transaction.TransactionType.INCOME)
+
+
+def _is_expense(item):
+    return item.transaction_type == _EXPENSE
+
+
+def _is_flow(item):
+    return item.transaction_type in _FLOWS
+
+
+def _expenses_by_category(user, transactions, year, month, months, cutoff=None, *, conversion=None,
+                          limit=TOP_CATEGORIES, sources=None, among=None):
+    """Return the expense category rows of ``months`` months from ``(year, month)``.
+
+    ``sources`` is the ``_ReportSources`` of ``transactions`` when the caller
+    already built it, and ``among`` an earlier result of it for months that
+    contain these months (``_ReportSources.occurrences``).
+    """
     conversion = _conversion_context(user, conversion)
     targets = _window(year, month, months)
     totals = {}
     missing = set()
-    for item in transactions:
-        if item.transaction_type != Transaction.TransactionType.EXPENSE:
-            continue
+    if sources is None:
+        sources = _report_sources(transactions)
+    occurrences = sources.occurrences(targets, include=_is_expense, allocations=True, among=among)
+    for item, months_of_item in occurrences.values():
         for target_year, target_month in targets:
-            occurrence = _transaction_occurrence_date(
-                item, target_year, target_month
-            )
-            if occurrence is None or (
-                cutoff is not None and occurrence > cutoff
-            ):
+            entry = months_of_item.get((target_year, target_month))
+            if entry is None:
                 continue
-            for category, value in _transaction_category_values(
-                user, item, target_year, target_month, missing, cutoff=cutoff, conversion=conversion,
+            occurrence, allocations = entry
+            if cutoff is not None and occurrence.economic_date > cutoff:
+                continue
+            for category, value in _occurrence_category_values(
+                user, item, occurrence, allocations, target_year, target_month, missing,
+                cutoff=cutoff, conversion=conversion,
             ):
                 if value:
                     row = totals.setdefault(
@@ -627,13 +838,12 @@ def _instrument_breakdown(user, transaction_type, year=None, month=None, months=
         targets = [(year, month)]
     rows = {}
     missing = set()
-    for item in transactions:
-        if item.transaction_type != transaction_type:
-            continue
-        value = sum(
-            (_transaction_value(user, item, y, m, missing, conversion=conversion) or ZERO for y, m in targets),
-            ZERO,
-        )
+    occurrences = _report_sources(transactions).occurrences(
+        targets, include=lambda item: item.transaction_type == transaction_type,
+    )
+    # An item without an amount in the targets has a zero total and no row.
+    for item, months_of_item in occurrences.values():
+        value = _occurrences_total(user, item, months_of_item, targets, missing, conversion=conversion)
         if not value:
             continue
         key, label = _instrument(
@@ -684,16 +894,10 @@ def get_instrument_activity(user, year=None, month=None, months=1, *, window=Non
     missing = set()
     expense_total = ZERO
     income_total = ZERO
-    for item in transactions:
-        if item.transaction_type not in (
-            Transaction.TransactionType.EXPENSE,
-            Transaction.TransactionType.INCOME,
-        ):
-            continue
-        value = sum(
-            (_transaction_value(user, item, y, m, missing, conversion=conversion) or ZERO for y, m in targets),
-            ZERO,
-        )
+    occurrences = _report_sources(transactions).occurrences(targets, include=_is_flow)
+    # An item without an amount in the targets has a zero total and no row.
+    for item, months_of_item in occurrences.values():
+        value = _occurrences_total(user, item, months_of_item, targets, missing, conversion=conversion)
         if not value:
             continue
         is_income = item.transaction_type == Transaction.TransactionType.INCOME
@@ -754,16 +958,15 @@ def _categories_for_instrument(
     conversion = _conversion_context(user, conversion)
     totals = {}
     missing = set()
-    for item in _transactions(user):
-        if item.transaction_type != transaction_type:
-            continue
-        key, _ = _instrument(
-            item, income=transaction_type == Transaction.TransactionType.INCOME
-        )
-        if key != instrument_key:
-            continue
-        for category, value in _transaction_category_values(
-            user, item, year, month, missing, conversion=conversion,
+    income = transaction_type == Transaction.TransactionType.INCOME
+    target = (year, month)
+    occurrences = _report_sources(_transactions(user)).occurrences([target], include=lambda item: (
+        item.transaction_type == transaction_type and _instrument(item, income=income)[0] == instrument_key
+    ), allocations=True)
+    for item, months_of_item in occurrences.values():
+        occurrence, allocations = months_of_item[target]
+        for category, value in _occurrence_category_values(
+            user, item, occurrence, allocations, year, month, missing, conversion=conversion,
         ):
             if value:
                 row = totals.setdefault(
@@ -795,11 +998,13 @@ def get_account_evolution(user, offset=0, *, conversion=None, transactions=None,
         anchor_year, anchor_month, -EVOLUTION_PAST_MONTHS
     )
     transactions = _report_transactions(user, transactions)
+    sources = _report_sources(transactions)
+    occurrences = sources.occurrences(_window(start_year, start_month, EVOLUTION_MONTHS))
     months = []
     missing = set()
     for step in range(EVOLUTION_MONTHS):
         year, month = add_months(start_year, start_month, step)
-        totals = _monthly_totals(user, transactions, year, month, conversion=conversion)
+        totals = _monthly_totals(user, transactions, year, month, conversion=conversion, occurrences=occurrences)
         snapshot = get_ledger_snapshot(user, _month_end(year, month),
             conversion=conversion, projected=True, forecast_from=today, ledger=ledger)
         missing.update(totals['missing_currencies'])
@@ -823,6 +1028,7 @@ def get_account_evolution(user, offset=0, *, conversion=None, transactions=None,
     current = next(row for row in months if row['is_current_month'])
     category_rows, category_missing = _expenses_by_category(
         user, transactions, start_year, start_month, EVOLUTION_MONTHS, conversion=conversion,
+        sources=sources, among=occurrences,
     )
     missing.update(category_missing)
     balance_today = get_ledger_snapshot(user, today, conversion=conversion, ledger=ledger)
@@ -855,13 +1061,12 @@ def get_expenses_by_recurrence(user, year=None, month=None, months=1, *, convers
         targets = [(year, month)]
     buckets = {'installment': ZERO, 'fixed': ZERO, 'one_off': ZERO}
     missing = set()
-    for item in transactions:
-        if item.transaction_type != Transaction.TransactionType.EXPENSE:
-            continue
-        value = sum(
-            (_transaction_value(user, item, y, m, missing, conversion=conversion) or ZERO for y, m in targets),
-            ZERO,
-        )
+    occurrences = _report_sources(transactions).occurrences(targets, include=_is_expense)
+    # An item without an amount in the targets would add 0.00. A bucket starts
+    # at 0.00, so that addition changes neither its value nor its number of
+    # decimal places.
+    for item, months_of_item in occurrences.values():
+        value = _occurrences_total(user, item, months_of_item, targets, missing, conversion=conversion)
         if item.is_installment_plan:
             buckets['installment'] += value
         elif item.is_fixed:

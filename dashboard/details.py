@@ -19,7 +19,7 @@ from banking.credit_reporting import InvoiceCreditOccurrence
 from banking.services import ConversionContext, MissingExchangeRate
 from categories.models import Category
 from core import clock
-from dashboard.services import (_transactions, _transaction_category_values, _transaction_occurrence_date,
+from dashboard.services import (_ReportSources, _transactions, _occurrence_category_values,
     _month_end, add_months, _instrument, _banking_expenses_for_month, get_ledger_snapshot)
 from investments.models import Investment, InvestmentProduct
 from investments.positions import get_portfolio_valuation
@@ -145,15 +145,22 @@ def composition(user, query, *, conversion=None):
                 names.append(category.name)
                 category_id = category.parent_category_id
             return ' > '.join(reversed(names))
-        for item in _transactions(user):
-            income = series == 'income'
+
+        income = series == 'income'
+
+        def selected(item):
             if item.transaction_type != ('INCOME' if income else 'EXPENSE'):
-                continue
+                return False
             if query.get('instrument') and _instrument(item, income=income)[0] != query['instrument']:
-                continue
+                return False
             recurrence = 'installment' if item.is_installment_plan else 'fixed' if item.is_fixed else 'one_off'
-            if query.get('recurrence') and recurrence != query['recurrence']:
-                continue
+            return not (query.get('recurrence') and recurrence != query['recurrence'])
+
+        # One expansion over the chart months gives each selected source's
+        # occurrences and category allocations; a source without an amount in
+        # these months adds nothing.
+        occurrences = _ReportSources(_transactions(user)).occurrences(targets, include=selected, allocations=True)
+        for item, months_of_item in occurrences.values():
             if isinstance(item, InvoiceCreditOccurrence):
                 url = item.source_url
                 action = _('Open invoice credit')
@@ -164,12 +171,14 @@ def composition(user, query, *, conversion=None):
                 url = reverse('transactions:update', args=[item.pk])
                 action = _('Open transaction')
             for year, month in targets:
-                if cutoff is not None:
-                    occurrence = _transaction_occurrence_date(item, year, month)
-                    if occurrence is None or occurrence > cutoff:
-                        continue
-                for category, value in _transaction_category_values(
-                    user, item, year, month, missing, cutoff=cutoff, conversion=conversion,
+                entry = months_of_item.get((year, month))
+                if entry is None:
+                    continue
+                occurrence, allocations = entry
+                if cutoff is not None and occurrence.economic_date > cutoff:
+                    continue
+                for category, value in _occurrence_category_values(
+                    user, item, occurrence, allocations, year, month, missing, cutoff=cutoff, conversion=conversion,
                 ):
                     if query.get('category') and category.pk != query['category']:
                         continue

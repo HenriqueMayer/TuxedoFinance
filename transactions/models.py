@@ -1,5 +1,4 @@
-from datetime import date
-from decimal import ROUND_DOWN, Decimal
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -12,9 +11,6 @@ from banking.models import BankAccount, CreditCard, DebitCard
 from categories.models import Category
 from transactions import schedule
 from transactions.projection import validate_occurrences, ProjectionLimitExceeded
-
-
-ZERO = Decimal('0.00')
 
 
 class Transaction(models.Model):
@@ -265,9 +261,14 @@ class Transaction(models.Model):
         return self.installments > 1
 
     # The schedule helpers below are thin wrappers over the rule functions of
-    # the occurrence engine, transactions.schedule. Each answers one month in
-    # constant time; they stay until the readers in other apps use
-    # schedule.expand (docs/apps/transactions.md#occurrence-engine).
+    # the occurrence engine, transactions.schedule. Each one calculates one
+    # month directly, without a visit to the earlier months. The exception is
+    # category_allocations_for_month: for a split installment plan it replays
+    # the split of each earlier installment (at most 47; a legacy fixed row
+    # with installments replays once per month of its offset). The readers in
+    # dashboard, planning and sandbox use schedule.expand; the helpers stay for
+    # the banking views, invoice credits and tests
+    # (docs/apps/transactions.md#occurrence-engine).
 
     @property
     def installment_amount(self):
@@ -354,17 +355,19 @@ class Transaction(models.Model):
         card = self.credit_card if self.is_credit_card and self.credit_card_id else None
         # ``id`` is the primary key of both models; the ``pk`` property is
         # slower, and synchronization calls this for every source.
-        instrument = schedule.Instrument(
+        instrument = schedule.instrument(
             self.payment_channel, self.bank_account_id or self.debit_card_id or self.credit_card_id,
             account.id if account is not None else None,
             card.closing_day if card is not None else None, card.due_day if card is not None else None,
         )
-        rows = (tuple((row.category_id, row.amount) for row in self.splits.all()) if self.id else ()) if splits else None
+        capacities = None
+        if splits:
+            capacities = tuple((row.category_id, row.amount) for row in self.splits.all()) if self.id else ()
         return schedule.ScheduleSource(
             schedule.TRANSACTION, self.id, self.date, self.amount,
             account.currency if account is not None else '', self.transaction_type, instrument,
             self.is_fixed, self.fixed_until, self.installments, self.installment_start,
-            self.billing_override, self.category_id, rows,
+            self.billing_override, self.category_id, capacities,
         )
 
 

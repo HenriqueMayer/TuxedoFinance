@@ -12,6 +12,7 @@ functions, and so does the occurrence engine in ``transactions.schedule``.
 """
 from calendar import isleap
 from datetime import date
+from functools import lru_cache
 
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
@@ -53,18 +54,31 @@ def statement_month(closing_day, purchase_date, override=None):
     return date(year, month + 1, 1)
 
 
+def due_month_offset(closing_day, due_day):
+    """Return the number of months from a statement month to its due month: 0 or 1.
+
+    When the due day is before the closing day, the invoice is paid in the
+    following calendar month. For example, a card that closes on the 24th and
+    is due on the 1st has its August invoice due on September 1st, not
+    August 1st. Equal days give 0.
+    """
+    return 1 if due_day < closing_day else 0
+
+
+# Synchronization asks for the same few statements many times; the function
+# is pure, so a bounded cache returns the same date objects.
+@lru_cache(maxsize=4096)
 def due_date(closing_day, due_day, reference_month):
     """Return the due date of the statement of ``reference_month``.
 
-    ``reference_month`` can be any day of the statement month. The due day is
-    clamped to the length of the month in which the statement is due.
+    ``reference_month`` can be any day of the statement month. The due month
+    is ``due_month_offset`` months after the statement month, and the due day
+    is clamped to the length of the due month. Raise ``ValueError`` for a due
+    date after 31 December 9999: the December 9999 statement of a card with a
+    due month offset of 1.
     """
     reference_month = reference_month.replace(day=1)
-    # When the due day is before the closing day, the invoice is paid in the
-    # following calendar month. For example, a card that closes on the 24th
-    # and is due on the 1st has its August invoice due on September 1st, not
-    # August 1st.
-    if due_day < closing_day:
+    if due_month_offset(closing_day, due_day):
         index = reference_month.year * 12 + reference_month.month
         year, month = divmod(index, 12)
         reference_month = date(year, month + 1, 1)

@@ -2,7 +2,7 @@
 """Read local evidence, reserve existing balances and explain planning limits."""
 import calendar
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from hashlib import sha256
 import json
@@ -20,6 +20,7 @@ from categories.models import Category
 from core import clock
 from investments.services import get_monthly_cash_positions
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings
+from transactions import schedule
 from transactions.models import Transaction
 
 ZERO = Decimal('0.00')
@@ -93,6 +94,12 @@ def _transactions(user):
 
 
 def _allocations_for_month(operation, year, month):
+    """Return the ``(category, amount)`` portions of an operation that is not a transaction.
+
+    ``budget_progress`` reads transactions from the occurrence engine. The
+    other operations, the invoice credit occurrences of
+    ``banking.credit_reporting``, keep their own month methods.
+    """
     amount = operation.amount_for_month(year, month)
     if hasattr(operation, 'category_allocations_for_month'):
         return operation.category_allocations_for_month(year, month)
@@ -102,18 +109,47 @@ def _allocations_for_month(operation, year, month):
 
 
 def _occurrence_date(operation, month):
+    """Return the economic date of an operation amount in ``month``.
+
+    The rule is the one of ``Occurrence.economic_date``
+    (``transactions.schedule``). ``budget_progress`` calls this function only
+    for operations that are not transactions; the ``planning.services``
+    characterization section also reads it for transactions.
+    """
     # Credit expenses follow invoice reference months, as on the dashboard.
     # A known instalment is forecast in its invoice month, never realised
     # early merely because the original purchase was already made.
     if operation.is_installment_plan or not operation.is_fixed:
         return operation.date
-    offset = (month.year - operation.date.year) * 12 + month.month - operation.date.month
-    if operation.is_credit_card:
-        offset -= operation.billing_offset
-    source_month = operation.date.month - 1 + offset
-    year = operation.date.year + source_month // 12
-    number = source_month % 12 + 1
-    return date(year, number, min(operation.date.day, calendar.monthrange(year, number)[1]))
+    billing = operation.billing_offset if operation.is_credit_card else 0
+    return schedule.day_in_month(schedule.month_index(month) - billing, operation.date.day)
+
+
+def _budget_portions(transactions, credits, month):
+    """Yield ``(currency, portions, economic date)`` for each operation with an amount in ``month``.
+
+    ``portions`` are ``(category id, amount)`` pairs. Transactions come first,
+    in queryset order, then the invoice credits. The sums of
+    ``budget_progress`` keep this order, because converted amounts can have
+    many digits and the rounding of Decimal sums then depends on the order.
+    """
+    window = schedule.Window.months(month)
+    # In a window of one month, each saved transaction has at most one
+    # occurrence, so its id identifies it. Most transactions have no amount
+    # in one month: a first pass without allocations finds the others, and
+    # only they read their split rows.
+    present = {occurrence.source_id for occurrence in schedule.expand(
+        [item.schedule_source() for item in transactions], window)}
+    transactions = [item for item in transactions if item.id in present]
+    occurrences = schedule.expand(
+        [item.schedule_source(splits=True) for item in transactions], window, allocations=True)
+    for occurrence in occurrences:
+        yield occurrence.currency, occurrence.allocations, occurrence.economic_date
+    for operation in credits:
+        portions = _allocations_for_month(operation, month.year, month.month)
+        if portions:
+            yield (operation.native_currency, [(category.pk, amount) for category, amount in portions],
+                   _occurrence_date(operation, month))
 
 
 def budget_progress(user, month, *, as_of=None):
@@ -132,27 +168,24 @@ def budget_progress(user, month, *, as_of=None):
     } for budget in budgets]
     rates = {}
     from banking.credit_reporting import invoice_credit_occurrences
-    operations = list(_transactions(user).filter(transaction_type=Transaction.TransactionType.EXPENSE))
-    operations.extend(invoice_credit_occurrences(user))
-    for operation in operations:
-        portions = _allocations_for_month(operation, month.year, month.month)
-        if not portions:
-            continue
-        actual = month <= as_of.replace(day=1) and _occurrence_date(operation, month) <= as_of
-        for category, amount in portions:
+    transactions = list(_transactions(user).filter(transaction_type=Transaction.TransactionType.EXPENSE))
+    credits = invoice_credit_occurrences(user)
+    for currency, portions, economic_date in _budget_portions(transactions, credits, month):
+        actual = month <= as_of.replace(day=1) and economic_date <= as_of
+        for category_id, amount in portions:
             if not amount:
                 continue
             for row in rows:
-                if category.pk not in row['categories']:
+                if category_id not in row['categories']:
                     continue
-                pair = (operation.native_currency, row['budget'].currency)
+                pair = (currency, row['budget'].currency)
                 if pair not in rates:
                     try:
                         rates[pair] = convert(user, Decimal('1'), *pair, as_of=rate_date)
                     except MissingExchangeRate:
                         rates[pair] = None
                 if rates[pair] is None:
-                    row['missing_currencies'].add(operation.native_currency)
+                    row['missing_currencies'].add(currency)
                     continue
                 value = amount * rates[pair]
                 row['forecast'] += value

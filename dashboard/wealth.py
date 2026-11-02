@@ -14,6 +14,7 @@ from banking.models import CardInvoice, CardInvoiceCredit, LoyaltyEntry
 from banking.services import ConversionContext, MissingExchangeRate, account_balances
 from core import clock
 from investments.positions import get_portfolio_valuation
+from transactions import schedule
 from transactions.models import Transaction
 
 ZERO = Decimal('0.00')
@@ -34,28 +35,52 @@ def card_debt(user, as_of):
     cards = {}
     items = Transaction.objects.filter(user=user, payment_channel='CREDIT_CARD', date__lte=as_of).select_related('credit_card__account__bank')
     for item in items:
+        source = item.schedule_source()
+        start = source.date
+        # The statement month of the purchase date: offset 0 of the schedule.
+        billed = schedule.offset_month(start, schedule.billing_offset(
+            start, source.instrument.closing_day, source.billing_override,
+        ))
         if item.is_installment_plan and item.installment_start > 1 and _month(
-            item.billed_month, item.installment_start - 1,
+            billed, item.installment_start - 1,
         ) > as_of.replace(day=1):
             # An opening import proves the remaining balance from its first
             # tracked month, not the historical unpaid balance before it.
             continue
         cards[item.credit_card_id] = item.credit_card
         if item.is_fixed:
-            final_offset = (as_of.year - item.date.year) * 12 + as_of.month - item.date.month
-            if item.last_fixed_offset is not None:
-                final_offset = min(final_offset, item.last_fixed_offset)
+            final_offset = (as_of.year - start.year) * 12 + as_of.month - start.month
+            last_offset = schedule.last_fixed_offset(True, start, source.fixed_until)
+            if last_offset is not None:
+                final_offset = min(final_offset, last_offset)
             offsets = range(final_offset + 1)
         else:
             offsets = range(item.installments)
+        if not offsets:
+            continue
+        # One expansion gives the amount of each statement month of the
+        # offsets. The loop below still visits every offset: an offset without
+        # an amount (an installment before installment_start, or one that
+        # rounds down to 0.00) adds 0.00 to its statement. The statement keys
+        # and their order therefore stay as before the engine, also for a
+        # statement that has only a payment.
+        statements = {
+            occurrence.reference_month: occurrence.amount
+            for occurrence in schedule.expand((source,), schedule.Window.months(billed, _month(billed, offsets[-1])))
+        }
         for offset in offsets:
-            reference = _month(item.billed_month, offset)
-            if item.is_fixed:
-                occurrence = _month(item.date, offset)
-                occurrence = occurrence.replace(day=min(item.date.day, monthrange(occurrence.year, occurrence.month)[1]))
-                if occurrence > as_of:
-                    continue
-            amounts[(item.credit_card_id, reference)] += item.amount_for_month(reference.year, reference.month)
+            reference = _month(billed, offset)
+            # A fixed occurrence is debt from its event date: the source day in
+            # the month ``offset`` months after the purchase month.
+            # Occurrence.economic_date has this date, except for a legacy fixed
+            # row with installments, where it has the source date.
+            if item.is_fixed and schedule.day_in_month(schedule.month_index(start) + offset, start.day) > as_of:
+                continue
+            amounts[(item.credit_card_id, reference)] += statements.get(reference, ZERO)
+    # A points purchase has one date. CreditCard.statement_month applies the
+    # calendar rule of the engine (banking.card_calendar). An engine source
+    # (loyalty_purchase_source) would add no statement for a zero cash amount;
+    # this loop adds 0.00 to it, as before.
     for entry in LoyaltyEntry.objects.filter(user=user, funding_credit_card__isnull=False, kind='PURCHASE', date__lte=as_of).select_related('funding_credit_card__account__bank'):
         card = entry.funding_credit_card
         cards[card.pk] = card

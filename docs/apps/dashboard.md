@@ -54,6 +54,44 @@ Per-user base currency is implemented through `UserPreference`. Historical
 investment operations consume their persisted FX evidence; account balances,
 transactions and movements still use explicitly current/read-time conversion.
 
+## Occurrence readers
+
+The report readers get the amounts, dates and category allocations of
+transactions from the [occurrence engine](transactions.md#occurrence-engine).
+`dashboard.services._ReportSources` builds the engine source of each
+transaction once (`Transaction.schedule_source`), and each reader expands the
+sources once over its months (`schedule.expand`). A reader of category totals
+expands again, with the split rows, only the sources that have an amount in
+its months. It builds these split sources (`schedule_source(splits=True)`) at
+each read. The list from `_transactions` keeps the engine sources without split
+rows, so the readers of one Home or Analytics request build each of these
+sources only once. The chart composition endpoint reads a new list at each
+request. A month before year 1 has no occurrence, and the readers leave it out
+of the engine window.
+
+- The readers are `_monthly_totals` (monthly flows, the outlook and the account
+  evolution), `_expenses_by_category`, `get_instrument_activity`,
+  `get_expenses_by_recurrence`, `get_expenses_by_instrument`,
+  `get_income_by_account`, the category reads of one instrument and the chart
+  composition (`dashboard.details.composition`).
+- The economic date of an occurrence sets its exchange-rate date and its
+  realized cutoff. An invoice credit is not an engine source: it is a negative
+  expense in its statement month, dated on its posting date.
+- The sums keep their order from before the engine: sources in list order,
+  then months in window order. A converted amount can have 28 digits, and the
+  Decimal context then rounds each sum, so another order can change the last
+  digit.
+- `_transaction_occurrence_date` expands one source over one month. No product
+  module calls it; it stays for the schedule characterization tests.
+- Points purchases and legacy reward IOF keep `CreditCard.statement_month`.
+  Each row has one date, and the method uses the calendar rule of the engine
+  (`banking.card_calendar`).
+- Card debt (`dashboard.wealth.card_debt`) expands each card purchase over its
+  statement months. It visits each of these months, also a month without an
+  amount, so the order of its rows does not change. A fixed occurrence is debt
+  from its event date, the source day in its month, also for a legacy fixed
+  row with installments. Due dates come from `CreditCard.due_date_for`.
+
 ## Accounting rules
 
 `BankMovement` is authoritative for available cash. PIX and debit movements

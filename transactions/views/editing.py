@@ -22,10 +22,10 @@ from django.views.generic.edit import ModelFormMixin
 from banking.models import BankAccount, CreditCard, DebitCard
 from core.navigation import ReturnContextMixin, return_url, with_return_url
 from core.onboarding import setup_steps
+from transactions import schedule
 from transactions.forms import (
     BaseTransactionSplitFormSet, TransactionForm, TransactionSplitForm,
 )
-from transactions import schedule
 from transactions.models import Transaction, TransactionSplit
 from transactions.services import sync_user_ledger
 from transactions.projection import ProjectionLimitExceeded, validate_occurrences

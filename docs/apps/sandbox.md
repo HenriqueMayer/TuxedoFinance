@@ -20,6 +20,12 @@ credit-card installments and recurring expenses belong to their statement month,
 even when the invoice is payable next month. Account expenses keep their own month.
 Invoice settlement is not counted again. Points purchases and redemption IOF
 remain included in planning. Amounts remain BRL snapshots at capture time.
+`commitment_snapshot` reads the transaction rows from the
+[occurrence engine](transactions.md#occurrence-engine) over 13 reference months,
+from the month before the selected month. The row keys stay
+`transaction:{pk}:installment:N`, `transaction:{pk}:recurring:YYYY-MM` (the
+event month) and `transaction:{pk}:once`, because saved drafts and their
+overrides use them.
 Existing saved drafts retain their captured payment-month basis until recalculated;
 opening or comparing a draft does not silently change its values.
 

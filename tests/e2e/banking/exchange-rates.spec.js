@@ -69,7 +69,9 @@ for (const dark of [false, true]) {
         await expect(page.locator('#id_to_currency')).toHaveValue('USD');
         await tabTo(page, page.getByRole('button', { name: 'Save', exact: true }));
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('alert')).toContainText('Currencies must differ.');
+        // The form error summary and the field error are both alerts.
+        await expect(page.getByRole('alert', { name: 'Review the highlighted fields' })).toBeVisible();
+        await expect(page.locator('[data-field-error]').filter({ hasText: 'Currencies must differ.' })).toBeVisible();
         await expect(page.locator('#id_to_currency')).toHaveValue('USD');
         await tabTo(page, page.locator('#id_to_currency'));
         await page.keyboard.press('Home');
@@ -82,7 +84,7 @@ for (const dark of [false, true]) {
         await tabTo(page, page.getByRole('button', { name: 'Save', exact: true }));
         await page.keyboard.press('Space');
         await expect(page.locator('#id_rate')).toHaveValue('0');
-        await expect(page.getByRole('alert')).toBeVisible();
+        await expect(page.getByRole('alert', { name: 'Review the highlighted fields' })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath('rate-invalid-edit.png'), fullPage: true });
         await tabTo(page, page.locator('#id_rate'));
         await page.keyboard.press('ControlOrMeta+A');

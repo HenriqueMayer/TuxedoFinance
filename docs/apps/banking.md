@@ -26,6 +26,8 @@ avoiding dependencies on a partially initialized public export module. The URL
 names and `banking.urls` remain unchanged. Domain calculations and mutations
 continue to live in `banking.services` and `banking.settlements`; this division
 does not introduce a second ledger or change transaction boundaries.
+`banking.card_calendar` holds the pure [statement calendar](#statement-month-and-due-date)
+of credit cards.
 
 ## Domain
 
@@ -136,6 +138,32 @@ native currency comes from the linked card account. Synchronization derives the
 total from source records. Automatic mode creates one due-date movement,
 including for future invoices; cash includes it only once effective. Automatic
 paid status describes the local projection, not bank confirmation.
+
+### Statement month and due date
+
+The **statement month** of a purchase is the month of the invoice that
+receives it. The **due date** is the date when that invoice is due.
+`banking/card_calendar.py` calculates both from the closing day and the due day
+of the card. It imports only the standard library. `CreditCard.statement_month`
+and `CreditCard.due_date_for` call it, and so does the
+[occurrence engine](transactions.md#occurrence-engine).
+
+- A purchase on or after the closing day goes to the statement of the next
+  month. A closing day after the end of the month is the last day of that
+  month: a card that closes on the 31st closes on 30 April and on 28 or
+  29 February.
+- The bill choice of a transaction replaces this rule: **Current bill** keeps
+  the purchase month and **Next bill** uses the next month. Another value
+  raises `ValueError`.
+- A due day before the closing day is in the month after the statement month.
+  For example, a card that closes on the 24th and is due on the 1st has its
+  August invoice due on 1 September. Otherwise the invoice is due in its
+  statement month. `due_month_offset` gives this offset, 1 or 0.
+- A due day after the end of its month is the last day of that month.
+- Dates end on 31 December 9999. A statement month after December 9999 raises
+  `ValueError`, and so does a due date after 31 December 9999: the December
+  9999 statement of a card with a due month offset of 1. The occurrence engine
+  gives that statement no cash date.
 
 ### Optional manual settlement
 
