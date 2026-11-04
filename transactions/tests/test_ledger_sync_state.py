@@ -86,7 +86,7 @@ class DailySynchronizationTests(LedgerSyncStateFixture):
             reverse('banking:invoices'),
             reverse('banking:card_invoices', args=[self.card.pk]),
             reverse('banking:invoice_detail', args=[self.invoice.pk]),
-            reverse('planning:budgets'),
+            reverse('planning:index'),
             reverse('dashboard:index'),
             reverse('analytics:index'),
             reverse('dashboard:wealth'),
@@ -148,12 +148,11 @@ class DailySynchronizationTests(LedgerSyncStateFixture):
                         transaction.set_rollback(True)
 
     def test_head_reads_only_and_other_methods_synchronize(self):
-        url = reverse('planning:budgets')
+        # This month (package 4.3a) answers GET and HEAD only; the POSTs below
+        # are the writing requests.
+        url = reverse('planning:index')
         response, statements, synchronizations = self.get_counting(url, method='head')
         self.assertEqual((response.status_code, statements, synchronizations), (200, [], 0))
-        with patch('planning.views.sync_user_ledger', wraps=sync_user_ledger) as synchronization:
-            self.assertEqual(self.client.post(url).status_code, 200)
-        self.assertEqual(synchronization.call_count, 1)
         # The POST of a payment form keeps the full synchronization too.
         with patch('banking.views.invoices.sync_user_ledger', wraps=sync_user_ledger) as synchronization:
             self.client.post(reverse('banking:invoice_detail', args=[self.invoice.pk]), {})
@@ -214,7 +213,7 @@ class DailySynchronizationTests(LedgerSyncStateFixture):
         response, statements, synchronizations = self.get_counting(reverse('dashboard:index'))
         self.assertEqual((response.status_code, statements, synchronizations), (200, [], 0))
         self.assertEqual(LedgerSyncState.objects.get(user=self.user).rules_version, LEDGER_RULES_VERSION - 1)
-        response, statements, synchronizations = self.get_counting(reverse('planning:budgets'), method='post')
+        response, statements, synchronizations = self.get_counting(reverse('dashboard:wealth'), method='post')
         self.assertEqual((response.status_code, synchronizations), (200, 1))
         self.assertTrue(any(STATE_TABLE in sql for sql in statements), statements)
         self.assertEqual(LedgerSyncState.objects.get(user=self.user).rules_version, LEDGER_RULES_VERSION)

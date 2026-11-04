@@ -21,8 +21,8 @@ from banking.services import (
 )
 from categories.models import Category
 from core import clock
-from planning.models import CategoryBudget, SignalDecision, SignalSettings
-from planning.services import local_signals
+from planning.models import CategoryBudget, FinancialGoal, SignalDecision, SignalSettings, SpendingTarget
+from planning.review import DUPLICATES, review_items
 from transactions.models import Transaction
 from transactions.services import sync_user_ledger
 
@@ -217,8 +217,14 @@ def seed_demo_profile(*, language, username, password, as_of):
             (_month(as_of, 0), housing, '2800'), (_month(as_of, 0), technology, '700'),
         ]:
             if month.year >= 1901:
+                # Last month's limits end in their month; this month's limits
+                # repeat until changed (A2), so the two rows do not overlap.
                 _create(CategoryBudget, user=user, category=category_item, month=month,
+                        end_month=month if month < as_of.replace(day=1) else None,
                         currency='BRL', amount=Decimal(amount))
+        if _month(as_of, 0).year >= 1901:
+            _create(SpendingTarget, user=user, start_month=_month(as_of, 0), currency='BRL',
+                    amount=Decimal('9000'))
         _create(SignalSettings, user=user)
 
         for offset, destination, source_amount, target_amount in [
@@ -284,7 +290,12 @@ def seed_demo_profile(*, language, username, password, as_of):
             goals_account=goals, global_account=global_account, primary_bank=primary,
             global_bank=global_bank, program=program,
         )
-        duplicate = next((item for item in local_signals(user, as_of=as_of)['signals'] if item['kind'] == 'duplicates'), None)
+        # The BRL emergency goal plans a monthly contribution (A3). A queryset
+        # update keeps the synthetic registration dates of the goal.
+        emergency = FinancialGoal.objects.filter(user=user, currency='BRL').order_by('pk').first()
+        if emergency is not None:
+            FinancialGoal.objects.filter(pk=emergency.pk).update(monthly_contribution=Decimal('2500'))
+        duplicate = next((item for item in review_items(user, as_of=as_of).items if item.kind == DUPLICATES), None)
         if duplicate:
-            _create(SignalDecision, user=user, key=duplicate['key'], action=SignalDecision.Action.ACKNOWLEDGED)
+            _create(SignalDecision, user=user, key=duplicate.key, action=SignalDecision.Action.ACKNOWLEDGED)
         return user

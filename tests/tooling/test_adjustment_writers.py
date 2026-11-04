@@ -48,7 +48,7 @@ SKIPPED_FOLDERS = frozenset({'tests', 'migrations', 'node_modules', '.venv', '.l
 # Exceptions, as (path, construct) -> reason. A listed exception that no
 # longer occurs also fails. Do not add entries for new writers.
 ALLOWED = {
-    ('sandbox/cash_flow.py', 'dict'): (
+    ('planning/cash_engine.py', 'dict'): (
         'A synthetic event of a cash-plan simulation. It is not stored as a BankMovement.'),
 }
 

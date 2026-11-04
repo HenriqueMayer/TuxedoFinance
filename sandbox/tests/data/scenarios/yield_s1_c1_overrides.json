@@ -1,0 +1,52 @@
+{
+ "kind": "yield",
+ "migration": {
+  "base_month": "2026-11-01",
+  "schema_version": 1
+ },
+ "name": "Yield with overrides",
+ "payload": {
+  "calculation_version": 1,
+  "complete": true,
+  "input_format": {
+   "date_order": "DMY",
+   "decimal": ".",
+   "month": "YYYY-MM"
+  },
+  "inputs": {
+   "contribution": [
+    "100.00"
+   ],
+   "contribution_2": [
+    "250.00"
+   ],
+   "currency": [
+    "USD"
+   ],
+   "initial_balance": [
+    "1000.00"
+   ],
+   "months": [
+    "6"
+   ],
+   "rate": [
+    "12.000000"
+   ],
+   "rate_period": [
+    "annual"
+   ],
+   "start_month": [
+    "2026-11"
+   ],
+   "withdrawal": [
+    "0.00"
+   ],
+   "withdrawal_4": [
+    "50.00"
+   ]
+  },
+  "schema_version": 1,
+  "snapshot": null,
+  "tax_rule_year": 2026
+ }
+}

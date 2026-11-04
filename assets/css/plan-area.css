@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+/* Plan area: This month, Edit plan and Goals (package 4.3a).
+   The This month blocks are in the phone reading order in the DOM. From
+   1024px the grid puts them in two columns, one row of blocks at a time, so
+   the visual order and the Tab order stay the same row by row. */
+.plan-month-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.plan-month-grid > * { min-width: 0; }
+@media (min-width: 1024px) {
+    .plan-month-grid {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        grid-template-areas: "left attention" "due spending" "limits goals" "help help";
+    }
+    .plan-left { grid-area: left; }
+    .plan-attention { grid-area: attention; }
+    .plan-due { grid-area: due; }
+    .plan-spending { grid-area: spending; }
+    .plan-limits { grid-area: limits; }
+    .plan-goals { grid-area: goals; }
+    .plan-help { grid-area: help; }
+}
+.plan-block { display: grid; gap: .75rem; align-content: start; }
+.plan-block-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-width: 0; }
+.plan-block-heading > .section-title { min-width: 0; overflow-wrap: anywhere; }
+.plan-heading-value, .plan-heading-action { margin-left: auto; }
+.plan-heading-value { font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.plan-left-value { line-height: 1.15; overflow-wrap: anywhere; }
+.plan-limited-by { font-weight: 600; overflow-wrap: anywhere; }
+.plan-block-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.plan-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; padding-top: .75rem; border-top: 1px solid rgb(26 46 38 / .1); }
+.plan-metrics dt { font-size: .75rem; color: rgb(26 46 38 / .7); }
+.plan-metrics dd { font-weight: 600; overflow-wrap: anywhere; }
+.plan-subheading { font-size: .8125rem; font-weight: 600; margin-top: .25rem; }
+
+/* Still due rows: date, label and amount; the label wraps, the amount keeps one line. */
+.plan-due-list { display: grid; }
+.plan-due-row { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: baseline; padding-block: .5rem; border-bottom: 1px solid rgb(26 46 38 / .08); font-size: .875rem; }
+.plan-due-row:last-child { border-bottom: 0; }
+.plan-due-date { color: rgb(26 46 38 / .7); white-space: nowrap; }
+.plan-due-label { min-width: 0; overflow-wrap: anywhere; }
+.plan-due-amount { white-space: nowrap; text-align: right; }
+.plan-due-more > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: .875rem; font-weight: 600; }
+
+/* Attention items and notices. */
+.plan-attention-list { display: grid; gap: .75rem; }
+.plan-attention-item { display: grid; gap: .375rem; padding-top: .75rem; border-top: 1px solid rgb(26 46 38 / .1); overflow-wrap: anywhere; }
+.plan-attention-item:first-child { border-top: 0; padding-top: 0; }
+.plan-attention-actions, .plan-review-form { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.plan-notice { display: grid; gap: .25rem; padding: .75rem; border-radius: .75rem; background: rgb(184 141 87 / .1); overflow-wrap: anywhere; }
+
+/* Category limits: cards on phones, rows from 640px. */
+.plan-limit-list { display: grid; gap: .5rem; }
+.plan-limit-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .125rem .75rem; padding: .75rem; border: 1px solid rgb(26 46 38 / .12); border-radius: .75rem; }
+.plan-limit-card > :nth-child(n+4) { grid-column: 1 / -1; }
+.plan-limit-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.plan-limit-values { grid-column: 1; font-size: .875rem; white-space: nowrap; }
+.plan-limit-state { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 600; white-space: nowrap; }
+.plan-limit-over { border-color: rgb(180 35 24 / .45); }
+.plan-limit-forecast { border-color: rgb(184 141 87 / .6); }
+
+/* Goals of the month. */
+.plan-goal-list { display: grid; gap: .75rem; }
+.plan-goal-row { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding-top: .75rem; border-top: 1px solid rgb(26 46 38 / .1); }
+.plan-goal-row:first-child { border-top: 0; padding-top: 0; }
+.plan-goal-name { flex: 1 1 100%; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.plan-goal-action { margin-left: auto; }
+.plan-goal-status { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 .625rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: rgb(26 46 38 / .08); white-space: nowrap; }
+.plan-goal-status-on_time, .plan-goal-status-reached { background: rgb(68 107 54 / .15); color: #2f5a24; }
+.plan-goal-status-late { background: rgb(180 35 24 / .12); color: #8f1d14; }
+
+/* Goals list: five columns from 768px; the labels show on phones. */
+.plan-goal-table .goal-list-heading, .plan-goal-table-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(10rem, 1fr) minmax(6rem, .6fr) minmax(7rem, .6fr) minmax(7rem, .6fr); gap: .5rem 1.5rem; align-items: center; }
+.plan-goal-table-row > div { min-width: 0; }
+.plan-goal-table-note { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+    .plan-goal-table .goal-list-heading { display: none; }
+    .plan-goal-table-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .plan-goal-table-row > .goal-row-identity, .plan-goal-table-row > .goal-row-progress { grid-column: 1 / -1; }
+}
+
+/* Edit plan rows. */
+.plan-edit-page { max-width: 52rem; }
+.plan-edit-limits { display: grid; gap: .75rem; }
+.plan-edit-limit { min-width: 0; padding-bottom: .75rem; border-bottom: 1px solid rgb(26 46 38 / .1); }
+.plan-edit-limit-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; }
+@media (min-width: 640px) {
+    .plan-edit-limit-grid { grid-template-columns: minmax(0, 2fr) minmax(6rem, .7fr) minmax(8rem, 1fr); }
+    .plan-edit-limit-remove { grid-column: 1 / -1; }
+}
+.plan-edit-contribution { display: grid; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
+.plan-calculation > div { display: flex; justify-content: space-between; gap: 1rem; margin: .4rem 0; }
+.plan-calculation dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 479px) {
+    .plan-calculation > div { flex-direction: column; gap: .125rem; }
+}
+
+.dark .plan-metrics, .dark .plan-due-row, .dark .plan-attention-item, .dark .plan-limit-card, .dark .plan-goal-row, .dark .plan-edit-limit { border-color: rgb(250 248 243 / .12); }
+.dark .plan-metrics dt, .dark .plan-due-date { color: #b8b8b8; }
+.dark .plan-notice { background: rgb(184 141 87 / .16); }
+.dark .plan-limit-over { border-color: rgb(255 138 128 / .55); }
+.dark .plan-goal-status { background: rgb(250 248 243 / .1); }
+.dark .plan-goal-status-on_time, .dark .plan-goal-status-reached { background: rgb(164 207 141 / .16); color: #c5e4b4; }
+.dark .plan-goal-status-late { background: rgb(255 138 128 / .16); color: #ffb4ab; }
+/* Narrow phones: long labels get the full row width instead of a squeezed column. */
+@media (max-width: 479px) {
+    .plan-due-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .plan-due-date { grid-column: 1; grid-row: 1; }
+    .plan-due-amount { grid-column: 2; grid-row: 1; }
+    .plan-due-label { grid-column: 1 / -1; grid-row: 2; }
+    .plan-limit-card { grid-template-columns: minmax(0, 1fr); }
+    .plan-limit-state { grid-column: 1; grid-row: auto; }
+}

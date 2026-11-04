@@ -10,6 +10,8 @@ basis caption, because income, investments and withdrawals are the same on
 both bases. The current month separates activity through today from the
 remaining plan. Past months are complete and future months are projected.
 Current cash, account balances and outstanding invoices remain a live snapshot.
+The plan summary above the availability panel always shows the current month
+(decision D4-18), whatever month the performance section shows.
 
 Month navigation is a plain `?month=YYYY-MM` link pair with no JavaScript.
 {% endcomment %}
@@ -18,7 +20,6 @@ Month navigation is a plain `?month=YYYY-MM` link pair with no JavaScript.
 
 {% block content %}
 {% url 'transactions:create' as create_url %}
-{% url 'sandbox:index' as sandbox_url %}
 {% url 'banking:list' as banking_url %}
 <div class="home-workspace space-y-4">
     <header class="workspace-header">
@@ -30,6 +31,7 @@ Month navigation is a plain `?month=YYYY-MM` link pair with no JavaScript.
     </header>
 
     {% include 'partials/setup_guidance.html' %}
+    {% if plan_summary %}{% include 'dashboard/_plan_summary.html' with summary=plan_summary %}{% endif %}
     {% include 'banking/_availability.html' with availability=planning_availability %}
 
     {% if pending_import_count %}

@@ -320,13 +320,14 @@ the native selected record.
 
 ## Captured cash-plan preview
 
-The [cash-planning workspace](../apps/planning.md#calculation-and-persistence)
-allows automatic read-only POST calculations after editing. Persistence and
+The Next months page ([planning guide](../apps/planning.md#next-months-saved-scenarios-and-calculators))
+allows automatic read-only POST calculations of its what-if changes after editing. Persistence and
 real operations remain explicitly submitted. Abort superseded requests and
 apply only the newest response; mark stale results immediately when inputs
 change. Preserve native Recalculate, shared dates/choices, error links, focused
-inputs, caret, scroll and open disclosures. Refresh sources requires review;
-saving checks the draft version. Never silently replace a saved capture.
+inputs, caret, scroll and open disclosures. Use current data and Compare
+require review; saving checks the scenario revision. Never silently replace a
+saved scenario.
 
 
 ## Error recovery and recording review

@@ -204,7 +204,10 @@ class CoverageLimitTests(TestCase):
         self.assertFalse(reports.context['has_next_window'])
 
     def test_a_synchronizing_post_restores_the_forecast_window(self):
-        response, _statements, synchronizations = self.request('planning:budgets', method='post')
+        # The old Budgets POST is a redirect since package 4.3a; the wealth
+        # page POST synchronizes as other writing requests do.
+        with override_settings(REVIEWED_FEATURES=frozenset({'wealth'})):
+            response, _statements, synchronizations = self.request('dashboard:wealth', method='post')
         self.assertEqual((response.status_code, synchronizations), (200, 1))
         self.assertEqual(LedgerSyncState.objects.values_list('synced_on', 'horizon_end').get(),
                          (date(2026, 12, 5), date(2027, 12, 31)))

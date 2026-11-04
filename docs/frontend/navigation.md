@@ -49,6 +49,9 @@ The mobile account-options dialog contains settings, language, theme, project
 documentation and logout. It slides in, locks page scrolling, makes background
 content inert, contains keyboard focus, closes on Escape and restores focus to
 its trigger. Native account options remain available without JavaScript.
+A page-level HTMX swap closes the open option and navigation menus; a
+background island swap (such as the lazy Review count on Transactions) closes
+only the menus inside the replaced element, so an open account menu stays open.
 
 `partials/language_selector.html` appears in account options on desktop and the
 mobile menu, with an explicit native fallback when JavaScript is disabled. It
@@ -219,7 +222,10 @@ focus; Tab stays in the dialog and Escape or backdrop activation cancels and
 returns focus. Leave page continues the original authorized GET/HTMX navigation.
 Modified/new-tab clicks keep their normal behavior. An anchor on the current
 path/query is not a departure; a link to another screen with a record fragment
-still uses the dialog and preserves that fragment on approval. Refresh, tab
+still uses the dialog and preserves that fragment on approval. A link marked
+`data-carries-result` puts the visible result into its destination URL (the
+salary calculator's "Use this amount in Next months"), so it is not a departure
+from unsaved work and opens no dialog; Back still restores the form. Refresh, tab
 close, cross-document history and external browser-owned navigation use
 `beforeunload`; that warning's appearance
 and wording belong to the browser. Canceling either direction of history

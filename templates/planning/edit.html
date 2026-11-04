@@ -1,0 +1,75 @@
+{% extends 'base.html' %}{% load i18n assets %}
+{% block title %}{% translate 'Edit plan' %} — Tuxedo Finance{% endblock %}
+{% block content %}
+{# Edit plan (docs/v2/plan-area.md#edit-plan): one native POST; Save writes plan settings only. #}
+<div class="space-y-6">
+    <div class="workspace-form-page finance-entry-page plan-edit-page mx-auto space-y-6">
+        <header><h1 class="page-title">{% translate 'Edit plan' %}</h1><p class="subtle-copy mt-2" data-plan-edit-month>{% blocktranslate with month=month|date:'F Y' %}Plan for {{ month }}{% endblocktranslate %}</p></header>
+        <form id="plan-edit-form" autocomplete="off" method="post" action="{% url 'planning:edit' %}" hx-boost="false" novalidate class="workspace-form finance-entry-form surface-panel space-y-6" data-plan-edit{% if unsaved %} data-unsaved-preview{% endif %}>
+            {% csrf_token %}
+            {# Enter in a field uses the first submit button: this keeps it on Save, not on "Add another limit". #}
+            <button type="submit" name="save" value="1" class="sr-only" tabindex="-1" aria-hidden="true">{% translate 'Save plan' %}</button>
+            {% include 'partials/form_error_summary.html' with form=form formset=limit_forms %}
+            <input type="hidden" name="next" value="{{ return_url }}">
+            {{ form.month }}
+            {% for error in form.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+            {% for error in form.month.errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+
+            <fieldset id="target" class="finance-entry-group finance-entry-section space-y-4" data-plan-edit-target>
+                <legend class="section-title">{% translate 'Spending target' %}</legend>
+                <div class="finance-entry-grid">
+                    {% include 'partials/form_field.html' with field=form.target_amount %}
+                    {% include 'partials/form_field.html' with field=form.target_currency %}
+                    <div class="finance-entry-wide">{% include 'partials/form_field.html' with field=form.target_scope %}</div>
+                </div>
+            </fieldset>
+
+            <fieldset class="finance-entry-group finance-entry-section space-y-4" data-plan-edit-limits>
+                <legend class="section-title">{% translate 'Category limits' %}</legend>
+                <p class="subtle-copy text-sm">{% translate 'A limit includes its subcategories and compares with monthly spending on the payment basis. Limits are not reservations.' %}</p>
+                {{ limit_forms.management_form }}
+                {% if limits_stale %}<p role="alert" class="text-sm text-expense dark:text-expense-light" data-plan-limits-stale>{% translate 'The category limits changed after you opened this page. The current limits are shown. Enter your limit changes again, then save.' %}</p>{% endif %}
+                {% for error in limit_forms.non_form_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+                <div class="plan-edit-limits">
+                {% for limit in limit_forms %}
+                    <fieldset class="plan-edit-limit" data-plan-limit-row="{{ forloop.counter0 }}"{% if limit.saved %} data-plan-limit-saved{% endif %}>
+                        <legend class="sr-only">{% if limit.saved %}{% blocktranslate with category=limit.initial.category currency=limit.initial.currency %}Limit of {{ category }} in {{ currency }}{% endblocktranslate %}{% else %}{% translate 'New limit' %}{% endif %}</legend>
+                        {{ limit.key }}
+                        {% for error in limit.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+                        <div class="plan-edit-limit-grid">
+                            <div class="plan-edit-limit-category">{% include 'partials/form_field.html' with field=limit.category %}</div>
+                            {% include 'partials/form_field.html' with field=limit.currency %}
+                            {% include 'partials/form_field.html' with field=limit.amount %}
+                            {% if limit.saved %}<div class="plan-edit-limit-remove">{% include 'partials/form_field.html' with field=limit.remove %}</div>{% endif %}
+                        </div>
+                    </fieldset>
+                {% endfor %}
+                </div>
+                <button type="submit" name="add_limit" value="1" class="action-link" formnovalidate>{% translate 'Add another limit' %}</button>
+                {% include 'partials/form_field.html' with field=form.limit_scope %}
+            </fieldset>
+
+            <fieldset class="finance-entry-group finance-entry-section space-y-4" data-plan-edit-contributions>
+                <legend class="section-title">{% translate 'Goal contributions' %}</legend>
+                <p class="subtle-copy text-sm">{% translate 'The amount that you plan to reserve for each goal every month. It applies to every month until you change it, and it never moves money.' %}</p>
+                {{ contribution_forms.management_form }}
+                {% for error in contribution_forms.non_form_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+                {% for contribution, goal in contribution_forms.rows %}
+                    <div class="plan-edit-contribution" data-plan-contribution="{{ contribution.goal.value|stringformat:'s' }}">
+                        {{ contribution.goal }}
+                        {% include 'partials/form_field.html' with field=contribution.amount %}
+                    </div>
+                {% empty %}
+                    <p class="subtle-copy">{% translate 'No active goals.' %} <a class="underline" href="{% url 'planning:goal_create' %}">{% translate 'New goal' %}</a></p>
+                {% endfor %}
+            </fieldset>
+
+            <div class="form-actions flex flex-wrap items-center gap-3">
+                <button class="action-primary" type="submit" name="save" value="1">{% translate 'Save plan' %}</button>
+                <a class="quiet-action" href="{{ cancel_url }}">{% translate 'Cancel' %}</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% asset 'js/form-error-summary.js' %}" defer></script>{% endblock %}

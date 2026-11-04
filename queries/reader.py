@@ -21,8 +21,10 @@ from queries import availability as availability_reads
 from queries import commitments as commitment_reads
 from queries import debt as debt_reads
 from queries import forecast as forecast_reads
+from queries import goals as goal_reads
 from queries import invoices as invoice_reads
 from queries import ledger as ledger_reads
+from queries import plan as plan_reads
 from queries import spending as spending_reads
 from queries.occurrences import ReportSources
 from queries.sources import OwnedSources
@@ -54,6 +56,8 @@ class FinanceReader:
         self.today = today
         self._base_currency = base_currency
         self._availability = {}
+        self._goals = {}
+        self._currency_readers = {}
 
     @cached_property
     def base_currency(self):
@@ -155,3 +159,37 @@ class FinanceReader:
         """
         return forecast_reads.forecast(self, months, start=start, accounts=accounts,
                                        adjustments=adjustments, basis=basis)
+
+    def for_currency(self, currency):
+        """Return a reader of the same owner and today with ``currency`` as its base currency.
+
+        The new reader shares the loaded records of this reader (``sources``,
+        ``report_sources`` and ``daily_balances``), so it adds only its
+        exchange-rate reads. The result is kept for each currency.
+        """
+        if currency == self.base_currency:
+            return self
+        if currency not in self._currency_readers:
+            other = FinanceReader(self.user, today=self.today, base_currency=currency)
+            for name in ('sources', 'report_sources', 'daily_balances'):
+                other.__dict__[name] = getattr(self, name)
+            self._currency_readers[currency] = other
+        return self._currency_readers[currency]
+
+    def goals(self, *, include_archived=False):
+        """Return the goal plans on ``today`` (``queries.goals.GoalPlans``).
+
+        The reader keeps the result of each ``include_archived`` value.
+        """
+        key = bool(include_archived)
+        if key not in self._goals:
+            self._goals[key] = goal_reads.goals(self, include_archived=key)
+        return self._goals[key]
+
+    def plan_month(self, month=None):
+        """Return the plan of ``month``, the current month by default (``queries.plan.PlanMonth``)."""
+        return plan_reads.plan_month(self, month)
+
+    def account_paths(self, start, end):
+        """Return the projected daily path of each bank account from ``start`` to ``end`` (``queries.plan.AccountPaths``)."""
+        return plan_reads.account_paths(self, start, end)

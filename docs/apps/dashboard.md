@@ -80,6 +80,35 @@ Per-user base currency is implemented through `UserPreference`. Historical
 investment operations consume their persisted FX evidence; account balances,
 transactions and movements still use explicitly current/read-time conversion.
 
+## Plan summary
+
+Home shows a plan summary card above the **Available for planning** panel
+(package 4.4, decision D4-18). The availability panel stays. The card always
+shows the current month, whatever month the performance section shows.
+
+- **Content:** Left to spend, the value that limits it (cash on its lowest
+  day, cash at the month end, or the spending target), the Projection label,
+  the number of open attention items, the first three open items and an
+  **Open Plan** link to `planning:index`. Without open items, the card shows
+  only "No item needs attention". "See all in the Plan" shows only when more
+  than three items are open. Without a bank account, the card shows one
+  setup sentence instead of the amounts.
+- **Source:** `planning.attention.home_summary(user, reader)` with the reader
+  of the page. The summary reuses the records, the availability and the
+  balances that the page reader already loaded. It reads no notice state,
+  because Home shows no notice, and no category breakdown when no limit
+  applies to the month.
+- **Setup steps:** Home takes them from the accounts and categories of the
+  reader. When both exist, no step applies and Home reads nothing more.
+- **SQL budget:** on data set S without limits, Home has 33 statements (28
+  before package 4.4). With open items, the decisions of their keys add one
+  statement. The summary alone reads at most 8 statements: a test measures
+  Home with and without the summary in the same run. The budget holds
+  because the setup steps use the reader (3 fewer statements).
+  `dashboard/tests/test_home_plan_summary.py` and
+  `dashboard/tests/test_basis_query_budgets.py` hold the counts.
+- **Writes:** none. A GET of Home writes no row.
+
 ## Occurrence readers
 
 Since 2.0.0 the dashboard functions are adapters over the read layer

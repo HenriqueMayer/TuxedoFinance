@@ -495,25 +495,6 @@ class CashPlanPeriodAndSummaryTests(CashFixture, TestCase):
         self.assertEqual(snapshot['events'], [])
 
 
-class CashCaptureReferenceTests(CashFixture, TestCase):
-    def test_reference_is_owner_bound_reusable_and_pruned(self):
-        from sandbox.cash_captures import RETAIN_PER_USER, load_capture, store_capture
-        from sandbox.models import CashCapture
-        snapshot = self.snapshot()
-        token = store_capture(self.user, snapshot)
-        self.assertEqual(load_capture(token, self.user), snapshot)
-        self.assertEqual(store_capture(self.user, snapshot) and CashCapture.objects.filter(user=self.user).count(), 1)
-        with self.assertRaises(ValidationError):
-            load_capture(token, self.other)
-        with self.assertRaises(ValidationError):
-            load_capture(token[:-1] + ('a' if token[-1] != 'a' else 'b'), self.user)
-        for index in range(RETAIN_PER_USER + 2):
-            store_capture(self.user, {**snapshot, 'captured_at': f'2026-10-15T00:00:{index:02d}+00:00'})
-        self.assertEqual(CashCapture.objects.filter(user=self.user).count(), RETAIN_PER_USER)
-        with self.assertRaises(ValidationError):
-            load_capture(token, self.user)
-
-
 class CashCaptureOwnershipTests(CashFixture, TestCase):
     def test_foreign_transaction_instrument_or_category_rejects_capture(self):
         item = self.source(amount='50')

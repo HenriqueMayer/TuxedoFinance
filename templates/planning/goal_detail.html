@@ -5,6 +5,22 @@
 <div class="planning-workspace space-y-6">
     <header class="workspace-header"><h1 class="page-title min-w-0 break-words">{{ goal.name }}</h1>{% url 'planning:goal_update' goal.pk as edit_url %}<a class="action-link shrink-0" href="{% contextual_url edit_url %}">{% translate 'Edit goal' %}</a></header>
     <section class="surface-panel monthly-outlook" aria-labelledby="goal-progress">{% include 'planning/_goal_summary.html' %}</section>
+    {% if plan %}
+    <section class="surface-panel plan-goal-plan space-y-4" aria-labelledby="goal-plan-title" data-goal-plan>
+        <div class="plan-block-heading"><h2 id="goal-plan-title" class="section-title">{% translate 'Monthly plan' %}</h2>{% include 'planning/_goal_status.html' with goal=plan %}</div>
+        <dl class="plan-metrics">
+            <div><dt>{% translate 'Planned per month' %}</dt><dd class="tabular-nums" data-goal-contribution>{% if plan.contribution %}{{ plan.currency }} {{ plan.contribution.amount|floatformat:2 }}{% else %}—{% endif %}</dd></div>
+            <div><dt>{% translate 'Needed per month for the target date' %}</dt><dd class="tabular-nums" data-goal-required>{% if plan.required_monthly %}{{ plan.currency }} {{ plan.required_monthly.amount|floatformat:2 }}{% else %}—{% endif %}</dd></div>
+            <div><dt>{% translate 'Projected month' %}</dt><dd data-goal-projected>{% if plan.projected_month %}{{ plan.projected_month|date:'F Y' }}{% else %}—{% endif %}</dd></div>
+            {% if plan.contribution and not plan.is_archived %}<div><dt>{% translate 'Reserved this month' %}</dt><dd class="tabular-nums" data-goal-reserved-month>{{ plan.currency }} {{ plan.reserved_this_month.amount|floatformat:2 }}</dd></div>{% endif %}
+        </dl>
+        {% if plan.months_until_target %}<p class="subtle-copy text-sm">{% blocktranslate with first=plan.first_month|date:'F Y' count months=plan.months_until_target %}{{ months }} month from {{ first }} to the target month, both included.{% plural %}{{ months }} months from {{ first }} to the target month, both included.{% endblocktranslate %}</p>{% endif %}
+        {% if not plan.is_archived %}<div class="plan-block-actions">
+            {% if plan.unreserved_this_month.amount %}{% url 'planning:goal_reserve_now' goal.pk as reserve_now_url %}<a class="action-primary" href="{% contextual_url reserve_now_url %}" data-plan-reserve-now>{% blocktranslate with currency=plan.currency amount=plan.unreserved_this_month.amount|floatformat:2 %}Reserve now ({{ currency }} {{ amount }}){% endblocktranslate %}</a>{% endif %}
+            {% url 'planning:yield' as yield_url %}{% if yield_url %}<a class="quiet-action" href="{{ yield_url }}?goal={{ goal.pk|stringformat:'d' }}">{% translate 'Simulate yield' %}</a>{% endif %}
+        </div>{% endif %}
+    </section>
+    {% endif %}
     <section class="space-y-4" aria-labelledby="goal-reservations">
         <header class="workspace-header"><h2 id="goal-reservations" class="section-title">{% translate 'Reserved sources' %}</h2>{% if not goal.is_archived %}{% url 'planning:allocation_create' goal.pk as reserve_url %}<a class="action-primary" href="{% contextual_url reserve_url %}">{% translate 'Reserve a balance' %}</a>{% endif %}</header>
         {% if row.allocations %}<div class="surface-panel divide-y divide-forest/10 dark:divide-cream/10">

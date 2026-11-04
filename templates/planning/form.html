@@ -16,6 +16,7 @@
                     {% include 'partials/form_field.html' with field=form.target_amount %}
                     {% include 'partials/form_field.html' with field=form.currency %}
                     {% include 'partials/form_field.html' with field=form.target_date %}
+                    {% include 'partials/form_field.html' with field=form.monthly_contribution %}
                 </div>
                 {% if goal_creation %}
                 <fieldset class="finance-entry-group finance-entry-section space-y-4" data-goal-reservation>
@@ -28,27 +29,13 @@
                 </fieldset>
                 {% endif %}
             {% elif reservation_entry %}
+                {% if reserve_month %}<input type="hidden" name="reserve_month" value="{{ reserve_month|date:'Y-m' }}">
+                <p class="subtle-copy" data-reserve-now-note>{% if reserve_plan %}{% blocktranslate with month=reserve_month|date:'F Y' currency=reserve_plan.currency planned=reserve_plan.contribution.amount|floatformat:2 reserved=reserve_plan.reserved_this_month.amount|floatformat:2 %}Reserve this month's contribution for {{ month }}: {{ currency }} {{ planned }} planned, {{ reserved }} reserved so far. The amount below is the complete reservation from this source. Save names part of the existing balance; it does not move money.{% endblocktranslate %}{% else %}{% translate 'The amount below is the complete reservation from this source. Save names part of the existing balance; it does not move money.' %}{% endif %}</p>{% endif %}
                 <div data-goal-reservation>
                     <div data-goal-reserve-fields data-has-errors="{% if form.source.errors or form.amount.errors or form.non_field_errors %}true{% else %}false{% endif %}" class="finance-entry-grid">
                         <div class="finance-entry-wide">{% include 'partials/form_field.html' with field=form.source %}</div>
                         <div data-goal-reserve-amount data-has-errors="{% if form.source.errors or form.amount.errors or form.non_field_errors %}true{% else %}false{% endif %}">{% include 'partials/form_field.html' with field=form.amount %}</div>
                     </div>
-                </div>
-            {% elif budget_entry %}
-                <div class="finance-entry-grid">
-                    {% include 'partials/form_field.html' with field=form.month %}
-                    {% include 'partials/form_field.html' with field=form.currency %}
-                    {% include 'partials/form_field.html' with field=form.category %}
-                    {% include 'partials/form_field.html' with field=form.amount %}
-                </div>
-            {% elif signal_settings_entry %}
-                <div class="finance-entry-grid">
-                    {% for group in form.review_groups %}
-                    <fieldset class="finance-entry-group space-y-4" aria-label="{{ group.enabled.label }}">
-                        {% include 'partials/form_field.html' with field=group.enabled %}
-                        {% if group.threshold %}{% include 'partials/form_field.html' with field=group.threshold %}{% endif %}
-                    </fieldset>
-                    {% endfor %}
                 </div>
             {% else %}
                 {% for field in form %}{% include 'partials/form_field.html' with field=field %}{% endfor %}

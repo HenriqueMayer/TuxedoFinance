@@ -84,8 +84,9 @@ class Category(models.Model):
         if self.pk and self.transaction_type == self.TransactionType.INCOME and self.invoice_credits.exists():
             raise ValidationError({'transaction_type': _('This category has invoice credits and must remain available for expenses.')})
         if self.pk:
-            from planning.services import validate_budget_category_change
-            validate_budget_category_change(self)
+            # A local import: categories.hierarchy imports this module.
+            from categories.hierarchy import run_change_validators
+            run_change_validators(self)
 
     def descendant_ids(self):
         """Keep the ordinary parent picker safe, including for legacy cycles."""

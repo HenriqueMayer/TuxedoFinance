@@ -169,7 +169,18 @@
     document.addEventListener('DOMContentLoaded', initialize);
     document.addEventListener('htmx:load', initialize);
     document.addEventListener('htmx:historyRestore', initialize);
-    document.addEventListener('htmx:beforeSwap', closeAll);
+    // A page-level swap replaces the context of every open menu. A background
+    // island swap (for example the lazy Review count on Transactions) closes
+    // only the menus it replaces, so a menu the user just opened stays open.
+    document.addEventListener('htmx:beforeSwap', event => {
+        const target = event.detail?.target;
+        if (!target || target === document.body || target === document.documentElement
+            || target.matches?.('main') || target.querySelector?.('main')) {
+            closeAll();
+            return;
+        }
+        target.querySelectorAll?.(selector).forEach(menu => close(menu));
+    });
     document.addEventListener('htmx:beforeHistorySave', closeAll);
     if (document.readyState !== 'loading') initialize();
     window.TuxedoNavigationMenus = { initialize, closeAll };

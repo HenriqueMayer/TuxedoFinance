@@ -30,17 +30,17 @@ async function readableHelp(page, selector) {
 for (const theme of ['light', 'dark']) {
     test(`planning panels and contextual help preserve pointer, keyboard and refreshed behavior in ${theme}`, async ({ page }, testInfo) => {
         await signup(page, testInfo);
-        await page.goto('/sandbox/');
+        await page.goto('/planning/calculators/salary/');
         await page.evaluate(theme => {
             localStorage.setItem('theme', theme);
             document.documentElement.classList.toggle('dark', theme === 'dark');
         }, theme);
         await expect(page.locator('[aria-labelledby="salary-input-title"]')).toHaveClass(/surface-panel/);
-        await expect(page.locator('#salary-sandbox-help')).toBeHidden();
+        await expect(page.locator('#salary-calculator-help')).toBeHidden();
         await expect(page.locator('#id_gross_salary-help')).toBeHidden();
-        const headingHelp = page.getByRole('button', { name: 'Explain Salary simulation', exact: true });
+        const headingHelp = page.getByRole('button', { name: 'Explain Salary calculator', exact: true });
         await headingHelp.hover();
-        const tooltip = await readableHelp(page, '#salary-sandbox-help');
+        const tooltip = await readableHelp(page, '#salary-calculator-help');
         const textBounds = await tooltip.boundingBox();
         await page.mouse.move(textBounds.x + 20, textBounds.y + 20);
         await expect(tooltip).toBeHidden();
@@ -48,9 +48,8 @@ for (const theme of ['light', 'dark']) {
         await page.mouse.move(2, 2);
         await expect(tooltip).toBeHidden();
 
-        // Tab into the help from the last link of the simulation navigation.
-        await page.getByRole('navigation', { name: 'Simulation sections', exact: true })
-            .getByRole('link', { name: 'Saved drafts', exact: true }).focus();
+        // Tab into the help from the last Plan section tab.
+        await page.locator('[data-planning-navigation] a').last().focus();
         await page.keyboard.press('Tab');
         await expect(headingHelp).toBeFocused();
         await expect(tooltip).toBeVisible();
@@ -66,19 +65,19 @@ for (const theme of ['light', 'dark']) {
         await expect(tooltip).toBeHidden();
 
         await page.locator('#id_gross_salary').fill('5000');
-        await page.getByRole('button', { name: 'Explain Plan the selected month', exact: true }).hover();
-        await readableHelp(page, '#salary-input-help');
-        await page.locator('#budget-calculate').click();
-        await expect(page.locator('#scenario-result-title')).toBeVisible();
-        await expect(page.locator('#salary-input-help')).toHaveCount(1);
+        await page.getByRole('button', { name: 'Explain Gross monthly salary', exact: true }).hover();
+        await readableHelp(page, '#id_gross_salary-help');
+        await page.locator('#salary-calculate').click();
+        await expect(page.locator('[data-salary-result]')).toBeVisible();
+        await expect(page.locator('#id_gross_salary-help')).toHaveCount(1);
         await expect(page.locator('#sandbox-workspace noscript')).toHaveCount(0);
-        const refreshedHelp = page.getByRole('button', { name: 'Explain Plan the selected month', exact: true });
+        const refreshedHelp = page.getByRole('button', { name: 'Explain Gross monthly salary', exact: true });
         await refreshedHelp.hover();
-        await readableHelp(page, '#salary-input-help');
-        await expect(page.locator('[aria-labelledby="scenario-result-title"]')).toHaveClass(/surface-panel/);
+        await readableHelp(page, '#id_gross_salary-help');
+        await expect(page.locator('[data-salary-result]')).toHaveClass(/surface-panel/);
         await page.screenshot({ path: testInfo.outputPath(`planning-panel-help-${theme}.png`), fullPage: true });
 
-        await page.goto('/sandbox/simulation/');
+        await page.goto('/planning/calculators/yield/');
         await page.locator('#id_initial_balance').fill('100');
         await page.locator('#id_rate').fill('1');
         await page.locator('#id_months').fill('2');
@@ -103,8 +102,8 @@ test('Portuguese planning help fits mobile and toggles with touch', async ({ bro
     try {
         await signup(page, testInfo);
         await context.addCookies([{ name: 'django_language', value: 'pt-br', url: testInfo.project.use.baseURL }]);
-        await page.goto('/sandbox/simulation/');
-        const trigger = page.getByRole('button', { name: 'Explicar Simulação de rendimento', exact: true });
+        await page.goto('/planning/calculators/yield/');
+        const trigger = page.getByRole('button', { name: 'Explicar Calculadora de rendimento', exact: true });
         await trigger.tap();
         const tooltip = await readableHelp(page, '#yield-simulation-help');
         await expect(tooltip).toContainText('Meses completos');
@@ -129,8 +128,8 @@ test('planning explanations retain native keyboard access without JavaScript', a
     const page = await context.newPage();
     try {
         await signup(page, testInfo);
-        await page.goto('/sandbox/simulation/');
-        const help = page.locator('.help-fallback summary[aria-label="Explain Yield simulation"]');
+        await page.goto('/planning/calculators/yield/');
+        const help = page.locator('.help-fallback summary[aria-label="Explain Yield calculator"]');
         await help.focus();
         await page.keyboard.press('Enter');
         const details = help.locator('..');

@@ -1,0 +1,19 @@
+{% load i18n l10n %}
+{% comment %}Phone layout of the month table: one card for each month, with the same values. CSS shows the cards or the table, never both.{% endcomment %}
+<ol class="plan-month-cards" aria-label="{% translate 'Month by month' %}">
+    {% for row in rows %}
+    <li class="plan-month-card{% if row.attention %} plan-month-card-attention{% endif %}" data-month-card="{{ row.key }}">
+        <h3 class="plan-month-card-title">{{ row.month|date:'F Y' }}</h3>
+        <dl>
+            <div class="plan-month-card-available"><dt>{% translate 'Available' %}</dt><dd{% if row.available < 0 %} class="text-expense dark:text-expense-light"{% endif %}>{{ row.available|floatformat:2 }}</dd></div>
+            <div><dt>{% translate 'Opening' %}</dt><dd>{{ row.opening|floatformat:2 }}</dd></div>
+            <div><dt>{% translate 'Money in' %}</dt><dd>{{ row.money_in|floatformat:2 }}</dd></div>
+            <div><dt>{% translate 'Money out' %}</dt><dd>{{ row.money_out|floatformat:2 }}</dd></div>
+            <div><dt>{% translate 'Closing' %}</dt><dd{% if row.closing < 0 %} class="text-expense dark:text-expense-light"{% endif %}>{{ row.closing|floatformat:2 }}</dd></div>
+            <div><dt>{% translate 'Earmarks' %}</dt><dd>{{ row.earmarks|floatformat:2 }}</dd></div>
+            {% if has_whatifs %}<div><dt>{% translate 'What-if change' %}</dt><dd>{% if row.change > 0 %}+{% endif %}{{ row.change|floatformat:2 }}</dd></div>{% endif %}
+        </dl>
+        <p class="plan-month-card-check" data-month-check>{% if row.shortages %}{% for check in row.shortages %}<span class="plan-check plan-check-shortage">{% blocktranslate with account=check.label day=check.first_shortage_date|date:USER_DATE_FORMAT amount=check.first_shortage_amount|floatformat:2 %}{{ account }}: below zero on {{ day }} ({{ amount }}){% endblocktranslate %}</span>{% endfor %}{% elif not row.complete %}<span class="plan-check">{% translate 'Partial: missing exchange rate' %}</span>{% elif row.available < 0 %}<span class="plan-check plan-check-shortage">{% translate 'Below zero at month end' %}</span>{% elif not row.daily_complete %}<span class="plan-check">{% translate 'No daily check: undated amounts' %}</span>{% else %}<span class="plan-check plan-check-ok">{% translate 'OK' %}</span>{% endif %}</p>
+    </li>
+    {% endfor %}
+</ol>

@@ -29,6 +29,7 @@ from dashboard.services import (
     month_analysis,
     month_performance,
 )
+from planning import attention
 from queries.reader import FinanceReader
 from queries.types import Basis
 from transactions.projection import last_forecast_month
@@ -162,6 +163,18 @@ def monthly_context(request, reader, *, basis, analysis=False, covered_through=N
     return context
 
 
+def _setup_steps(request, reader):
+    """Return the setup steps of Home (``core.onboarding.setup_steps``).
+
+    The reader holds every account of the owner, with its bank, and every
+    category. When both exist, no step applies, and Home reads nothing more.
+    """
+    sources = reader.sources
+    if sources.accounts and sources.categories:
+        return []
+    return setup_steps(request.user, request.get_full_path())
+
+
 class DashboardIndexView(LoginRequiredMixin, TemplateView):
     template_name = 'dashboard/index.html'
 
@@ -180,8 +193,11 @@ class DashboardIndexView(LoginRequiredMixin, TemplateView):
         # open-invoice list ends at the window of today, so it does not change
         # after the first synchronization of a month.
         context.update(live_panels(reader, statements_through=last_forecast_month(None, reader.today)))
+        # The plan summary of the current month (decision D4-18) uses the
+        # same reader, so it reuses the records that the panels loaded.
+        context['plan_summary'] = attention.home_summary(self.request.user, reader)
         context['spending_basis'] = Basis.PAYMENT.value
-        context['setup_steps'] = setup_steps(self.request.user, self.request.get_full_path())
+        context['setup_steps'] = _setup_steps(self.request, reader)
         from ingestion.models import ImportBatch
         # Staged statements are decisions awaiting review, never posted cash.
         pending = ImportBatch.objects.filter(user=self.request.user, status__in=[ImportBatch.Status.STAGED, ImportBatch.Status.READY]).select_related('account') if feature_available('imports') else ImportBatch.objects.none()

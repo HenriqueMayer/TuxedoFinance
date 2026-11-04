@@ -1,0 +1,46 @@
+{
+ "default": [
+  {
+   "explanation": "Two similar expenses, 20–45 days apart, increased by 20.00% (BRL 30.00 → 36.00). This pattern does not prove a subscription; fixed templates have no price history.",
+   "key": "subscriptionincrease:2f121ec781e4beea49c7ef612828ab0fd80f1151e87cc5eb41fb4dcdfd30a9ba",
+   "kind": "subscriptionincrease",
+   "sources": [
+    "/transactions/4513/edit/",
+    "/transactions/4514/edit/"
+   ],
+   "title": "Possible subscription increase"
+  },
+  {
+   "explanation": "Same description, payment instrument, currency and amount within 3 days. Review both records before changing anything.",
+   "key": "duplicates:75d6f5f9d26421c41ebc1b2eb012e29359ca8167551c1cc8970faefea52622c0",
+   "kind": "duplicates",
+   "sources": [
+    "/transactions/4511/edit/",
+    "/transactions/4512/edit/"
+   ],
+   "title": "Possible duplicate transaction"
+  }
+ ],
+ "thresholds": [
+  {
+   "explanation": "Two similar expenses, 20–45 days apart, increased by 20.00% (BRL 30.00 → 36.00). This pattern does not prove a subscription; fixed templates have no price history.",
+   "key": "subscriptionincrease:479fab8b70e2b067ddecc3f2478a1160fd5acd0956b570f2a9da08639d19ee35",
+   "kind": "subscriptionincrease",
+   "sources": [
+    "/transactions/4513/edit/",
+    "/transactions/4514/edit/"
+   ],
+   "title": "Possible subscription increase"
+  },
+  {
+   "explanation": "Same description, payment instrument, currency and amount within 1 days. Review both records before changing anything.",
+   "key": "duplicates:929a1ad640102a4fc938f665ad74b65e79eb7c15d6f6d6fc4311d5f0eec598af",
+   "kind": "duplicates",
+   "sources": [
+    "/transactions/4511/edit/",
+    "/transactions/4512/edit/"
+   ],
+   "title": "Possible duplicate transaction"
+  }
+ ]
+}

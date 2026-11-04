@@ -1,0 +1,832 @@
+{
+ "kind": "cash_flow",
+ "migration": {
+  "base_month": "2026-10-01",
+  "schema_version": 1
+ },
+ "name": "Cash plan with a start month",
+ "payload": {
+  "adjustments": {
+   "consumption_targets": {
+    "2026-10": "0",
+    "2026-11": ""
+   },
+   "excluded_source_keys": [
+    "card:2:invoice:2026-09"
+   ],
+   "expenses": [
+    {
+     "amount": "150.25",
+     "date": "2026-10-05",
+     "id": "trip",
+     "label": "Trip",
+     "recurrence": "once"
+    }
+   ],
+   "incomes": [
+    {
+     "amount": "2000.00",
+     "date": "2026-10-05",
+     "id": "pay",
+     "label": "Salary",
+     "recurrence": "monthly",
+     "replace_source_keys": [
+      "transaction:4:2026-10"
+     ]
+    }
+   ],
+   "reserves": [
+    {
+     "amount": "300",
+     "date": "2026-10-05",
+     "id": "save",
+     "label": "Savings",
+     "recurrence": "monthly"
+    }
+   ]
+  },
+  "calculation_version": 1,
+  "complete": false,
+  "inputs": {
+   "accounts": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "cutoff": [
+    "2026-09-30"
+   ],
+   "months": [
+    "2"
+   ],
+   "name": [
+    "Cash plan"
+   ]
+  },
+  "schema_version": 1,
+  "snapshot": {
+   "account_ids": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "accounts": [
+    {
+     "account_id": 1,
+     "balance": "-1600.00",
+     "bank": "Bank",
+     "currency": "BRL",
+     "existing_reserve": "300.00",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "label": "Cash",
+     "native_balance": "-1600.00",
+     "opening_date_unknown": false,
+     "reserve_fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     }
+    },
+    {
+     "account_id": 2,
+     "balance": "0.00",
+     "bank": "Bank",
+     "currency": "BRL",
+     "existing_reserve": "0.00",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "rate": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "label": "Other account",
+     "native_balance": "0.00",
+     "opening_date_unknown": false,
+     "reserve_fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "rate": null,
+      "source": "BRL",
+      "target": "BRL"
+     }
+    },
+    {
+     "account_id": 3,
+     "balance": "0.00",
+     "bank": "Bank",
+     "currency": "USD",
+     "existing_reserve": "0.00",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "rate": null,
+      "source": "USD",
+      "target": "BRL"
+     },
+     "label": "USD account",
+     "native_balance": "0.00",
+     "opening_date_unknown": false,
+     "reserve_fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "rate": null,
+      "source": "USD",
+      "target": "BRL"
+     }
+    },
+    {
+     "account_id": 4,
+     "balance": "0.00",
+     "bank": "Bank",
+     "currency": "BRL",
+     "existing_reserve": "0.00",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "rate": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "label": "Future opening",
+     "native_balance": "0.00",
+     "opening_date_unknown": false,
+     "reserve_fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "rate": null,
+      "source": "BRL",
+      "target": "BRL"
+     }
+    },
+    {
+     "account_id": 5,
+     "balance": "25.00",
+     "bank": "Bank",
+     "currency": "BRL",
+     "existing_reserve": "0.00",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "label": "Undated",
+     "native_balance": "25.00",
+     "opening_date_unknown": true,
+     "reserve_fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "rate": null,
+      "source": "BRL",
+      "target": "BRL"
+     }
+    }
+   ],
+   "captured_at": "2026-11-10T12:00:00.000445+00:00",
+   "complete": false,
+   "currency": "BRL",
+   "cutoff": "2026-09-30",
+   "end_date": "2026-11-30",
+   "events": [
+    {
+     "account_id": 1,
+     "amount": "200.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": null,
+     "date_precision": "month",
+     "direction": "out",
+     "evidence_kind": "incurred_obligation",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "200.00",
+     "label": "Manual card unpaid invoice",
+     "month": "2026-10",
+     "native_amount": "200.00",
+     "source_key": "card:2:invoice:2026-09",
+     "source_url": "/banking/invoices/15/"
+    },
+    {
+     "account_id": 1,
+     "amount": "300.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": null,
+     "date_precision": "month",
+     "direction": "out",
+     "evidence_kind": "expected",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Confirmed rent",
+     "month": "2026-10",
+     "native_amount": "300.00",
+     "source_key": "transaction:5:2026-09",
+     "source_url": "/transactions/5/edit/"
+    },
+    {
+     "account_id": 1,
+     "amount": "3000.00",
+     "cash_class": "income",
+     "currency": "BRL",
+     "date": "2026-10-05",
+     "date_precision": "day",
+     "direction": "in",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Salary",
+     "month": "2026-10",
+     "native_amount": "3000.00",
+     "source_key": "transaction:4:2026-10",
+     "source_url": "/transactions/4/edit/",
+     "transfer_id": null
+    },
+    {
+     "account_id": 1,
+     "amount": "300.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-10-05",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "expected",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Confirmed rent",
+     "month": "2026-10",
+     "native_amount": "300.00",
+     "source_key": "transaction:5:2026-10",
+     "source_url": "/transactions/5/edit/"
+    },
+    {
+     "account_id": 1,
+     "amount": "80.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-10-10",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Known spending",
+     "month": "2026-10",
+     "native_amount": "80.00",
+     "source_key": "transaction:1:2026-10",
+     "source_url": "/transactions/1/edit/",
+     "transfer_id": null
+    },
+    {
+     "account_id": 1,
+     "amount": "100.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-10-12",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "confirmed_payment",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Manual card confirmed invoice payment",
+     "month": "2026-10",
+     "native_amount": "100.00",
+     "source_key": "movement:57",
+     "source_url": "/banking/1/#account-row-1"
+    },
+    {
+     "account_id": 1,
+     "amount": "100.00",
+     "cash_class": "transfer",
+     "currency": "BRL",
+     "date": "2026-10-20",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "",
+     "month": "2026-10",
+     "native_amount": "100.00",
+     "source_key": "movement:1",
+     "source_url": "/banking/1/#account-row-1",
+     "transfer_fx": {
+      "effective_date": null,
+      "rate": null,
+      "source": "",
+      "status": "UNKNOWN",
+      "target": ""
+     },
+     "transfer_id": 1,
+     "transfer_internal": true
+    },
+    {
+     "account_id": 2,
+     "amount": "100.00",
+     "cash_class": "transfer",
+     "currency": "BRL",
+     "date": "2026-10-20",
+     "date_precision": "day",
+     "direction": "in",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "",
+     "month": "2026-10",
+     "native_amount": "100.00",
+     "source_key": "movement:2",
+     "source_url": "/banking/1/#account-row-2",
+     "transfer_fx": {
+      "effective_date": null,
+      "rate": null,
+      "source": "",
+      "status": "UNKNOWN",
+      "target": ""
+     },
+     "transfer_id": 1,
+     "transfer_internal": true
+    },
+    {
+     "account_id": 1,
+     "amount": "120.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-10-20",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Known spending",
+     "month": "2026-10",
+     "native_amount": "120.00",
+     "source_key": "transaction:2:2026-10",
+     "source_url": "/transactions/2/edit/",
+     "transfer_id": null
+    },
+    {
+     "account_id": 1,
+     "amount": "500.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-10-20",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Rent",
+     "month": "2026-10",
+     "native_amount": "500.00",
+     "source_key": "transaction:3:2026-10",
+     "source_url": "/transactions/3/edit/",
+     "transfer_id": null
+    },
+    {
+     "account_id": 1,
+     "amount": "50.00",
+     "cash_class": "transfer",
+     "currency": "BRL",
+     "date": "2026-10-21",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "",
+     "month": "2026-10",
+     "native_amount": "50.00",
+     "source_key": "movement:3",
+     "source_url": "/banking/1/#account-row-1",
+     "transfer_fx": {
+      "effective_date": "2026-10-21",
+      "rate": "0.20000000",
+      "source": "BRL",
+      "status": "CAPTURED",
+      "target": "USD"
+     },
+     "transfer_id": 2,
+     "transfer_internal": true
+    },
+    {
+     "account_id": 3,
+     "amount": null,
+     "cash_class": "transfer",
+     "currency": "USD",
+     "date": "2026-10-21",
+     "date_precision": "day",
+     "direction": "in",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": null,
+      "rate_id": null,
+      "source": "USD",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "",
+     "month": "2026-10",
+     "native_amount": "10.00",
+     "source_key": "movement:4",
+     "source_url": "/banking/1/#account-row-3",
+     "transfer_fx": {
+      "effective_date": "2026-10-21",
+      "rate": "0.20000000",
+      "source": "BRL",
+      "status": "CAPTURED",
+      "target": "USD"
+     },
+     "transfer_id": 2,
+     "transfer_internal": true
+    },
+    {
+     "account_id": 3,
+     "amount": null,
+     "cash_class": "consumption",
+     "currency": "USD",
+     "date": "2026-10-22",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": null,
+      "rate_id": null,
+      "source": "USD",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "USD fee",
+     "month": "2026-10",
+     "native_amount": "15.00",
+     "source_key": "transaction:6:2026-10",
+     "source_url": "/transactions/6/edit/",
+     "transfer_id": null
+    },
+    {
+     "account_id": 1,
+     "amount": "250.00",
+     "cash_class": "investment",
+     "currency": "BRL",
+     "date": "2026-10-25",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "",
+     "month": "2026-10",
+     "native_amount": "250.00",
+     "source_key": "movement:5",
+     "source_url": "/banking/1/#account-row-1"
+    },
+    {
+     "account_id": 1,
+     "amount": "560.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-10-31",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "incurred_obligation",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "200.00",
+     "label": "Card invoice 2026-10",
+     "month": "2026-10",
+     "native_amount": "560.00",
+     "source_key": "card:1:invoice:2026-10",
+     "source_url": "/banking/invoices/1/",
+     "transfer_id": null
+    },
+    {
+     "account_id": 1,
+     "amount": "80.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-10-31",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Manual card unpaid invoice",
+     "month": "2026-10",
+     "native_amount": "80.00",
+     "source_key": "card:2:invoice:2026-10",
+     "source_url": "/banking/invoices/14/"
+    },
+    {
+     "account_id": 4,
+     "amount": "40.00",
+     "cash_class": "adjustment",
+     "currency": "BRL",
+     "date": "2026-11-03",
+     "date_precision": "day",
+     "direction": "in",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Dated opening balance",
+     "month": "2026-11",
+     "native_amount": "40.00",
+     "source_key": "account:4:opening",
+     "source_url": "/banking/1/#account-row-4"
+    },
+    {
+     "account_id": 1,
+     "amount": "3000.00",
+     "cash_class": "income",
+     "currency": "BRL",
+     "date": "2026-11-05",
+     "date_precision": "day",
+     "direction": "in",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Salary",
+     "month": "2026-11",
+     "native_amount": "3000.00",
+     "source_key": "transaction:4:2026-11",
+     "source_url": "/transactions/4/edit/",
+     "transfer_id": null
+    },
+    {
+     "account_id": 1,
+     "amount": "300.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-11-05",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "expected",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Confirmed rent",
+     "month": "2026-11",
+     "native_amount": "300.00",
+     "source_key": "transaction:5:2026-11",
+     "source_url": "/transactions/5/edit/"
+    },
+    {
+     "account_id": 1,
+     "amount": "500.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-11-20",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "scheduled",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "0.00",
+     "label": "Rent",
+     "month": "2026-11",
+     "native_amount": "500.00",
+     "source_key": "transaction:3:2026-11",
+     "source_url": "/transactions/3/edit/",
+     "transfer_id": null
+    },
+    {
+     "account_id": 1,
+     "amount": "300.00",
+     "cash_class": "consumption",
+     "currency": "BRL",
+     "date": "2026-11-30",
+     "date_precision": "day",
+     "direction": "out",
+     "evidence_kind": "incurred_obligation",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "incurred_amount": "200.00",
+     "label": "Card invoice 2026-11",
+     "month": "2026-11",
+     "native_amount": "300.00",
+     "source_key": "card:1:invoice:2026-11",
+     "source_url": "/banking/invoices/2/",
+     "transfer_id": null
+    }
+   ],
+   "existing_reserve": "300.00",
+   "fingerprint": "052215fb9e30877b099ff234eb5dea5250fefb8eebce3a62f349ae682cee686b",
+   "missing_currencies": [
+    "USD"
+   ],
+   "months": 2,
+   "obligations_after_end": [
+    {
+     "amount": "200.00",
+     "as_of": "2026-11-30",
+     "currency": "BRL",
+     "due_date": "2026-10-31",
+     "fx": {
+      "cutoff": "2026-09-30",
+      "effective_date": null,
+      "inverse": false,
+      "rate": "1",
+      "rate_id": null,
+      "source": "BRL",
+      "target": "BRL"
+     },
+     "label": "Manual card unpaid invoice",
+     "native_amount": "200.00",
+     "reference_month": "2026-10-01",
+     "settlements": [
+      {
+       "amount": "120.00",
+       "date": "2026-12-10",
+       "fx": {
+        "cutoff": "2026-09-30",
+        "effective_date": null,
+        "inverse": false,
+        "rate": "1",
+        "rate_id": null,
+        "source": "BRL",
+        "target": "BRL"
+       },
+       "native_amount": "120.00"
+      }
+     ],
+     "source_key": "card:2:invoice:2026-10",
+     "source_url": "/banking/invoices/14/"
+    }
+   ],
+   "opening_balance": "-1575.00",
+   "schema_version": 1,
+   "start_month": "2026-10-01",
+   "user_id": 4201
+  }
+ }
+}

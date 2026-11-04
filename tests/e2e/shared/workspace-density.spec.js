@@ -129,15 +129,10 @@ for (const language of ['en', 'pt-br']) for (const theme of ['light', 'dark']) {
                         page.locator('#position-value-summary'));
                 }
                 if (area === 'planning') {
-                    // The primary Plan destination is the cash worksheet; the
-                    // existing monthly outlook is still available in Budgets.
-                    await page.locator('[data-planning-navigation] a[href="/planning/budgets/"]').press('Enter');
-                    await expect(page).toHaveURL(url => url.pathname === '/planning/budgets/');
-                    await expectCompactOverview(page);
-                    await expect(page.locator('[data-monthly-available]')).toContainText(/BRL 1[.,\s]200[,.]50/);
-                    await expect(page.locator('.monthly-outlook-metrics')).toContainText(/BRL 100[,.]00/);
-                    await expectDisclosureGrowth(page.locator('#monthly-calculation > summary'),
-                        page.locator('.monthly-planning-summary'));
+                    // This month (package 4.3a) is the Plan destination; Left to spend uses
+                    // the shared opening summary and the calculation disclosure grows in place.
+                    await expect(page.locator('[data-plan-left-to-spend] .workspace-summary-value')).toBeVisible();
+                    await expectDisclosureGrowth(page.locator('#plan-calculation > summary'), page.locator('#plan-calculation'));
                 }
                 await page.evaluate(() => window.scrollTo(0, 0));
                 await page.screenshot({path: info.outputPath(`compact-${area}-${language}-${theme}-${width}.png`)});
@@ -184,14 +179,10 @@ test('compact summaries keep complete native phone navigation and disclosures', 
                     page.locator('#position-value-summary'));
             }
             if (area === 'planning') {
-                // The primary Plan destination is the cash worksheet; the
-                // existing monthly outlook is still available in Budgets.
-                await page.locator('[data-planning-navigation] a[href="/planning/budgets/"]').press('Enter');
-                await expect(page).toHaveURL(url => url.pathname === '/planning/budgets/');
-                await expectCompactOverview(page);
-                await expect(page.locator('[data-monthly-available]')).toContainText(/BRL 1[.,\s]200[,.]50/);
-                await expectDisclosureGrowth(page.locator('#monthly-calculation > summary'),
-                    page.locator('.monthly-planning-summary'));
+                // This month (package 4.3a) is the Plan destination; Left to spend uses
+                // the shared opening summary and the calculation disclosure grows in place.
+                await expect(page.locator('[data-plan-left-to-spend] .workspace-summary-value')).toBeVisible();
+                await expectDisclosureGrowth(page.locator('#plan-calculation > summary'), page.locator('#plan-calculation'));
             }
         }
         await page.locator('main .section-nav').getByRole('link', {name: 'Investments', exact: true}).press('Enter');

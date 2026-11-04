@@ -9,6 +9,14 @@ and project versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Plan › This month: Left to spend is the lower of the plan remainder (spending target minus paid and still due) and the cash remainder (lowest available money until the month end minus goal contributions not yet reserved). The page also shows its limiting value, attention items, the amounts still due, monthly spending on the payment basis, category limits and the goal contributions of the month, for past, current and future months. A future month also sets aside the planned contributions of earlier months that are not reserved yet.
+- Plan › Edit plan sets the spending target, category limits and goal contributions, each with "From this month on" or "Only this month". Only changed values are saved. A save is refused, and the current limits are shown, when the limits changed after the page opened.
+- Plan › Next months projects the following months from live data: planned goal contributions as earmarks, available money and the first shortage for each account, what-if changes with an automatic preview and a native Recalculate, and month cards on phones. Save scenario checks that the sources and earmarks did not change after the projection was shown.
+- Plan › Saved scenarios: open a what-if scenario on its saved sources, Compare with current data, Use current data, and a stale-save check (HTTP 409) between tabs. Salary and yield drafts of earlier versions open read-only.
+- Plan: salary (CLT net with your own deductions) and yield calculators that save nothing; "Use this amount in Next months" fills a what-if income.
+- Goals have an optional monthly contribution, a projected month and an on-time or late status. Reserve now opens the reservation editor with the planned amount, on the goal's largest reservation or, without one, on the planning account with the most available money.
+- Transactions › Review lists possible duplicate transactions, subscription increases and price increases of recurring expenses (from amount changes), with Acknowledge, Dismiss and Reopen. Decisions made on the old Alerts page stay valid. The transaction list links to Review with an open-item count that loads after the list.
+- Home shows Left to spend and the first open attention items of the current month above Available for planning.
 - Recurring transactions have a Monthly schedule page: change the amount from a month, adjust, skip or confirm one month, and undo month changes. Earlier months keep their amount. The transaction edit form can ask for confirmation of each month (accounts, PIX and debit cards only) and, for a recurring source with past months, apply a new amount from a selected month (default) or to every month; with From month, its financial-effect preview shows the stored amount and the pending change. A month that waits for confirmation does not change the account balance until it is confirmed; forecasts still count it.
 - The transaction list shows the amount in effect this month and a notice of months that wait for confirmation.
 - Balance checks for bank accounts: enter the balance that the bank shows at the end of a day and compare it with the tracked balance. The difference is calculated each time it is shown. An adjustment movement is created only after an explicit confirmation, and it can be removed. The confirmation page warns about unconfirmed recurring months on or before the check date.
@@ -17,10 +25,16 @@ and project versions follow [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- The old Plan pages: Budgets, Alerts, the cash workspace and Simulations (`/sandbox/`). Their addresses redirect (302, query kept) to This month, Transactions › Review, Next months, the salary and yield calculators and the saved scenarios.
+- Page loads no longer write anything: the cash-plan captures were the last exception, and the private cash-capture table is no longer written. Its existing rows stay.
 - Remove the product assistant, floating chat control, conversation/export pages, OAuth connection, subscription inference and financial tools. Retain six declarative models and historical migrations for existing-data compatibility; preserve databases, vault/environment files and backups without external permission revocation. The fifteen development-agent profiles remain repository tooling.
 
 ### Changed
 
+- Spending targets and category limits repeat in later months until they are changed (migration `planning.0003`: existing limits keep their single month). The old Budgets, Alerts, Tools and cash-plan addresses under `/planning/` redirect to the new Plan pages and keep their query.
+- Contributors: package 4.1 (R5) adds `SpendingTarget`, `CategoryBudget.end_month`, the goal fields `monthly_contribution`, `reserved_month` and `reserved_in_month` and `SignalSettings.goalbehind_enabled` (migrations `planning.0002` and `0003`). `planning.plan_settings` is the only writer of targets and limits; `FinanceReader.plan_month`, `goals` and `account_paths` and `planning.attention` read them.
+- Contributors: package 4.2 moves the cash engine to `planning/cash_engine.py` (`sandbox/cash_flow.py` re-exports it; golden tests confirm equal results), adds `account_checks` and the scenario registry `sandbox/scenarios/`, and gives `ScenarioDraft` `schema_version`, `revision` and `base_month` (migrations `sandbox.0004` and `0005`; payloads unchanged).
+- Contributors: Home needs 33 SQL queries instead of 28 on data set S with the plan summary; it reads its setup steps from records that the reader already loaded.
 - The financial day changes at local midnight in the financial time zone. Earlier versions used UTC, so in São Paulo the day changed at 21:00. Pages and application logs show times in the financial time zone; stored dates and timestamps are not converted. Set `TUXEDO_TIME_ZONE=UTC` to keep the old calendar.
 - Contributors: product code gets dates from `core.clock`, and a tooling guard rejects other clocks. The disposable browser-test server uses `TUXEDO_TIME_ZONE=UTC`, because the specs calculate today's date in UTC. Branch previews keep the installation's time zone.
 - The new `LedgerSyncState` table (additive migration `transactions.0005`) records each user's last ledger synchronization. Writes, sign-in and `migrate` synchronize only a ledger that is not current: after a changed ledger input, a rules change, or in a new month. A page load costs one query instead of a full reconciliation.
@@ -49,6 +63,7 @@ and project versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Plan › salary calculator: Enter in a field calculates; before, it added a deduction row.
 - Transactions: the effect preview of a purchase in the December 9999 statement of a card that is due in the following month shows no due date instead of an error.
 - Preserve the reader's page position when switching preview workspaces or reopening the selected workspace, while retaining keyboard focus, native fallback and URL history.
 

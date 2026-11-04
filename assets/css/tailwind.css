@@ -13,8 +13,11 @@
 @import "./departure-confirm.css";
 @import "./public-home.css";
 @import "./cash-planning.css";
+@import "./plan-area.css";
+@import "./plan-months.css";
 @import "./entry-review.css";
 @import "./report-evidence.css";
+@import "./plan-summary.css";
 
 /* Vendored Inter: English and Portuguese require no external font request. */
 @font-face {

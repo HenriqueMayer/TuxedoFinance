@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Bounded, native-submit inputs for captured cash plans."""
+"""Bounded, native-submit inputs for cash plans and the Next months what-ifs.
+
+``CashPlanForm`` holds the shared fields and checks; the demo profile uses it
+to build its saved cash plan. ``MonthsForm`` serves Next months and the saved
+scenarios: the opening date is always today, so it has no date field, and
+its default accounts are the accounts that take part in planning (D4-05).
+"""
 
 from datetime import date
 from decimal import Decimal
 from uuid import uuid4
 from django import forms
-from django.core.exceptions import ValidationError
 from django.forms import formset_factory
 from django.utils.translation import gettext_lazy as _
 from django.utils.formats import date_format
@@ -13,7 +18,7 @@ from django.utils.text import capfirst
 
 from banking.models import BankAccount
 from core.dates import configure_date_fields
-from sandbox.cash_flow import plan_months
+from planning.cash_engine import plan_months
 
 
 class CashPlanForm(forms.Form):
@@ -196,6 +201,42 @@ class CashIncomeForm(CashAdjustmentForm):
             },
             {**remainder, 'replace_source_keys': []},
         ]
+
+
+class MonthsScopeForm(forms.Form):
+    """The period of a Next months capture: months and accounts, read before the capture."""
+
+    months = forms.IntegerField(label=_('Months'), min_value=1, max_value=12, initial=6)
+    accounts = forms.MultipleChoiceField(label=_('Bank accounts'), required=False)
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['accounts'].choices = [
+            (str(pk), str(pk)) for pk in BankAccount.objects.filter(user=user).values_list('pk', flat=True)]
+
+    def scope(self):
+        """Return ``(months, account_ids)`` of a valid form."""
+        return self.cleaned_data['months'], sorted(int(pk) for pk in self.cleaned_data['accounts'])
+
+
+class MonthsForm(CashPlanForm):
+    """What-if inputs of Next months on a live or saved snapshot.
+
+    The fields are those of ``CashPlanForm`` without the opening date. The
+    ``target_YYYY_MM`` fields replace the monthly spending of a month.
+    """
+
+    def __init__(self, *args, user, snapshot, **kwargs):
+        super().__init__(*args, user=user, snapshot=snapshot, **kwargs)
+        del self.fields['cutoff']
+        self.fields['name'].label = _('Scenario name')
+        self.fields['accounts'].help_text = _(
+            'The accounts that take part in planning are selected first. Cash pots, investments and points are '
+            'separate.')
+        outside = set(BankAccount.objects.filter(user=user, planning_enabled=False).values_list('pk', flat=True))
+        self.fields['accounts'].choices = [
+            (value, f"{label} · {_('Not in planning')}" if value.isdecimal() and int(value) in outside else label)
+            for value, label in self.fields['accounts'].choices]
 
 
 CashIncomeFormSet = formset_factory(

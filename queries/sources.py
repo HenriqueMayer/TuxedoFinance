@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Owner-checked collections of one owner's records (docs/apps/queries.md#ownership).
 
-``OwnedSources`` generalizes ``sandbox.cash_flow._owned_sources``. Each
+``OwnedSources`` generalizes ``planning.cash_engine._owned_sources``. Each
 collection is loaded when a read first needs it, with one SQL query (the
 invoices with their payments use two), and is then kept. Each account, bank,
 card and category is loaded once and attached to the records that refer to

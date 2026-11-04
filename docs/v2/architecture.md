@@ -55,6 +55,7 @@ row here.
 | `planning.models` | 5 | The plan records import only `core` and `categories`; `queries` reads goals, allocations and budgets (R2, R5). |
 | `banking.views`, `banking.urls` | 7 | Request handlers. The bank pages show `queries` availability and investment cash pots, and their non-GET requests synchronize the ledger. |
 | `investments.views`, `investments.urls` | 7 | Request handlers. The investment pages use the chart and selection helpers of `dashboard`. |
+| `transactions.urls` | 7 | The Transactions review list routes use `planning.review_views` (decision D4-14). |
 
 ## R1. One occurrence engine
 
@@ -183,6 +184,12 @@ first GET of a day can still synchronize after step A.
 - Tests: model invariants, range overlap validation, migration of existing
   budgets, and results of `plan_month` for the journeys in
   [Plan area](plan-area.md#acceptance-journeys).
+- As built in phase 4 (2026-11-04): `planning.plan_settings` is the only
+  writer of targets and limits. "Only this month" splits a row around the
+  month. The goal also stores a one-month Reserve now memo (`reserved_month`,
+  `reserved_in_month`, decision D4-02), because A3 excludes a contribution log.
+  A future month sets aside the planned contributions of the earlier months
+  that are not reserved yet. Rules: [plan settings](../apps/planning.md#plan-settings).
 
 ## R6. One scenario model
 
@@ -197,6 +204,12 @@ first GET of a day can still synchronize after step A.
 - Salary drafts lose the fixed BRL currency. Older salary and yield drafts stay
   readable in the archive (A7).
 - Tests: fixtures for every historical payload version.
+- As built in phase 4 (2026-11-04): the cash engine is in
+  `planning/cash_engine.py` with `account_checks`; `sandbox/cash_flow.py`
+  re-exports it. Next months captures the live baseline in memory on every
+  request and stores no `CashCapture` row (decision D4-08). Save checks a
+  fingerprint of the sources and goal earmarks; a saved scenario checks its
+  `revision` (decision D4-24). Rules: [scenario registry](../apps/sandbox.md#scenario-registry).
 
 ## R7. App boundaries
 

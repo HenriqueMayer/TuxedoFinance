@@ -28,10 +28,7 @@ async function seed(page, info) {
         unit_price: '118.23456789', source: 'Workspace statement'});
     await page.goto('/investments/prices/');
     const quoteDelete = await page.locator('main').getByRole('link', {name: 'Delete', exact: true}).getAttribute('href');
-    const draft = await post(page, '/sandbox/simulation/', {initial_balance: '1000',
-        currency: 'BRL', start_month: '2026-10', rate_period: 'monthly', rate: '0.823456',
-        months: '2', contribution: '0', withdrawal: '0', action: 'save', draft_name: 'Workspace scenario'});
-    return {quoteDelete, draft};
+    return {quoteDelete};
 }
 
 async function noOverflow(page) {
@@ -42,7 +39,7 @@ for (const theme of ['light', 'dark']) {
     for (const width of [1440, 390]) {
     test(`workspace action groups, aligned fields and recovery remain consistent (${width}, ${theme})`, async ({page}, info) => {
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
-        const {quoteDelete, draft} = await seed(page, info);
+        const {quoteDelete} = await seed(page, info);
             await page.setViewportSize({width, height: 900});
             await page.goto('/investments/operations/');
             const header = page.locator('main .workspace-header');
@@ -53,25 +50,15 @@ for (const theme of ['light', 'dark']) {
             expect(operation.x - add.x - add.width).toBeLessThanOrEqual(16);
             await noOverflow(page);
 
-            await page.goto('/sandbox/');
+            // The salary calculator has no month field since package 4.5 (D4-11).
+            await page.goto('/planning/calculators/salary/');
             const salary = page.locator('#id_gross_salary');
-            const month = page.locator('#id_planning_month');
-            const salaryBox = await salary.boundingBox();
-            const monthBox = await month.boundingBox();
-            if (width > 767) {
-                // Month arrows belong below the month input; they must not push
-                // the adjacent salary input away from its row's reading order.
-                expect(Math.abs(salaryBox.y - monthBox.y)).toBeLessThanOrEqual(4);
-            } else {
-                expect(monthBox.y).toBeGreaterThan(salaryBox.y + salaryBox.height);
-                expect(Math.abs(monthBox.width - salaryBox.width)).toBeLessThanOrEqual(2);
-            }
             await salary.press('Tab');
             await page.keyboard.press('Shift+Tab');
             await expect(salary).toBeFocused();
             expect(await salary.evaluate(element => element.matches(':focus-visible'))).toBe(true);
             await salary.fill('-1');
-            await page.locator('#budget-calculate').press('Enter');
+            await page.locator('#salary-calculate').press('Enter');
             await expect(page.locator('#sandbox-workspace [data-field-error]').first()).toBeVisible();
             await expect(page.locator('#id_gross_salary')).toHaveValue('-1');
             await noOverflow(page);
@@ -84,7 +71,7 @@ for (const theme of ['light', 'dark']) {
             await expect(page).toHaveURL(new RegExp('/planning/goals/\\?q=Workspace$'));
             await noOverflow(page);
 
-            for (const [path, destination] of [[quoteDelete, '/investments/prices/'], [`${draft}delete/`, draft]]) {
+            for (const [path, destination] of [[quoteDelete, '/investments/prices/']]) {
                 await page.goto(path);
                 const panel = page.locator('main .surface-panel');
                 await expect(panel).toHaveCSS('border-radius', '14px');

@@ -80,14 +80,13 @@ MODULE_LAYERS = {
     'banking.views': 7,
     'investments.urls': 7,
     'investments.views': 7,
+    # The Transactions review list uses planning.review_views (decision D4-14).
+    'transactions.urls': 7,
 }
 
 # Layer violations of 2026-11-01 that package 2.4 kept, as (importer module,
 # imported module). Remove an entry when its import goes away. Do not add entries.
 LAYER_ALLOWLIST = frozenset({
-    # Category.clean rejects a change that would invalidate budgets; package 4.1
-    # (R5) rewrites the budget overlap rule and decides where the check lives.
-    ('categories.models', 'planning.services'),
     # Banking writes keep the derived ledger current in the same atomic write
     # (invoice credits, invoice gross amounts, the IOF expense of a redemption);
     # transactions imports banking, so a fix changes the write path.

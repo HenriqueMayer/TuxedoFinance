@@ -37,9 +37,8 @@ for (const language of ['en', 'pt-br']) for (const theme of ['light', 'dark']) {
         page.on('pageerror', error => errors.push(error.message));
         for (const width of [1440, 320]) {
             await page.setViewportSize({width, height: 844});
-            await page.goto('/planning/budgets/');
-            await expect(page.locator('[data-monthly-available]')).toContainText(/BRL 800[,.]00/);
-            await expect(page.locator('.monthly-outlook-metrics')).toContainText(/BRL 200[,.]00/);
+            await page.goto('/planning/');
+            await expect(page.locator('[data-plan-available-now]')).toContainText(/BRL 800[,.]00/);
             await expect(page.locator('[data-planning-navigation]')).toHaveCSS('margin-bottom', '24px');
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
             await page.screenshot({path: info.outputPath(`month-${language}-${theme}-${width}.png`), fullPage: true});

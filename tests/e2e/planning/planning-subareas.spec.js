@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 const {test, expect} = require('@playwright/test');
+const {editPlanForm} = require('../helpers/plan');
 const {selectChoice} = require('../helpers/forms');
 
 async function post(page, path, values, source = path) {
@@ -30,7 +31,7 @@ async function seed(page, info) {
     for (let index = 0; index < 2; index++) await post(page, '/transactions/create/', {
         title: 'Groceries review', amount: '50', category, transaction_type: 'EXPENSE',
         payment_channel: 'ACCOUNT', bank_account: account, date: today});
-    await post(page, '/planning/budgets/create/', {month, category, currency: 'BRL', amount: '80'});
+    await post(page, `/planning/edit/?month=${month}`, editPlanForm(month, {limits: {[category]: '80'}}));
     const goal = await post(page, '/planning/goals/create/', {name: 'Travel target', target_amount: '2000',
         currency: 'BRL', target_date: '2031-12-24', reserve_now: 'on', source: `account:${account}`, reserved_amount: '1000'});
     await page.goto(`${goal}reserve/`);
@@ -74,11 +75,9 @@ test('planning subareas keep readable complete screens', async ({page}, info) =>
         ['01-month', `/planning/?month=${month}`],
         ['02-goals', '/planning/goals/?archived=1'],
         ['03-goal-detail', goal],
-        ['04-tools', '/planning/tools/'],
-        ['05-signals', '/planning/signals/?reviewed=1'],
-        ['06-settings', '/planning/signals/settings/'],
+        ['06-settings', '/planning/attention/settings/'],
         ['07-goal-create', '/planning/goals/create/'],
-        ['08-budget-create', `/planning/budgets/create/?month=${month}`],
+        ['08-edit-plan', `/planning/edit/?month=${month}`],
     ];
     for (const [name, route] of routes) {
         await page.goto(route); await ready(page);
@@ -87,7 +86,7 @@ test('planning subareas keep readable complete screens', async ({page}, info) =>
     await page.setViewportSize({width: 390, height: 820});
     await page.evaluate(() => sessionStorage.setItem('subareaTheme', 'dark'));
     await page.context().addCookies([{name: 'django_language', value: 'pt-br', url: info.project.use.baseURL}]);
-    for (const [name, route] of [['09-settings-mobile', '/planning/signals/settings/'], ['10-goal-mobile', goal]]) {
+    for (const [name, route] of [['09-settings-mobile', '/planning/attention/settings/'], ['10-goal-mobile', goal]]) {
         await page.goto(route); await ready(page);
         await expect(page.locator('html')).toHaveClass(/dark/);
         await page.screenshot({path: info.outputPath(`${name}.png`), fullPage: true});
@@ -100,58 +99,41 @@ test(`complete planning setup keeps grouped rules, source context and native act
     await page.setViewportSize({width, height: 820});
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
     await allowDeparture(page);
-    const {account, goal, pot} = await seed(page, info);
+    const {account, goal, pot, month} = await seed(page, info);
     await post(page, '/accounts/settings/', {base_currency: 'BRL', date_format: 'MDY'});
     await page.context().addCookies([{name: 'django_language', value: 'en', url: info.project.use.baseURL}]);
-    const origin = '/planning/signals/?reviewed=1';
-    await page.goto(`/planning/signals/settings/?next=${encodeURIComponent(origin)}`);
+    // Attention settings (package 4.3a) own the Plan rules; duplicates move to Transactions.
+    const origin = `/planning/?month=${month}`;
+    await page.goto(`/planning/attention/settings/?next=${encodeURIComponent(origin)}`);
     const groups = page.locator('fieldset.finance-entry-group');
-    await expect(groups).toHaveCount(4);
-    const duplicateGroup = groups.filter({has: page.locator('#id_duplicates_enabled')});
-    await expect(duplicateGroup.locator('#id_duplicate_days')).toBeVisible();
-    await expect(groups.filter({has: page.locator('#id_subscriptionincrease_enabled')}).locator('#id_subscription_increase_percent')).toBeVisible();
+    await expect(groups).toHaveCount(3);
     await expect(groups.filter({has: page.locator('#id_futurecashshortage_enabled')}).locator('#id_forecast_days')).toBeVisible();
-    const duplicate = page.locator('#id_duplicates_enabled');
-    await duplicate.press('Space');
-    await expect(duplicate).not.toBeChecked();
+    const shortage = page.locator('#id_futurecashshortage_enabled');
+    await shortage.press('Space');
+    await expect(shortage).not.toBeChecked();
     await page.keyboard.press('Tab');
-    const duplicateHelp = page.locator('[data-help-trigger][aria-controls="id_duplicates_enabled-help"]');
-    await expect(duplicateHelp).toBeFocused();
-    await expect(page.locator('#id_duplicates_enabled-help')).toBeVisible();
+    const shortageHelp = page.locator('[data-help-trigger][aria-controls="id_futurecashshortage_enabled-help"]');
+    await expect(shortageHelp).toBeFocused();
+    await expect(page.locator('#id_futurecashshortage_enabled-help')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Tab');
-    await expect(page.locator('#id_duplicate_days')).toBeFocused();
-    expect(await page.locator('#id_duplicate_days').evaluate(element => element.matches(':focus-visible'))).toBe(true);
-    await page.locator('#id_duplicate_days').fill('99');
-    await page.locator('#id_subscription_increase_percent').fill('12.34');
-    await page.locator('#id_forecast_days').fill('45');
+    await expect(page.locator('#id_forecast_days')).toBeFocused();
+    expect(await page.locator('#id_forecast_days').evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    await page.locator('#id_forecast_days').fill('99');
     await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
-    await expect(page.locator('#id_duplicate_days-error-1')).toBeVisible();
-    await expect(duplicate).not.toBeChecked();
-    await expect(page.locator('#id_duplicate_days')).toHaveValue('99');
-    await expect(page.locator('#id_subscription_increase_percent')).toHaveValue('12.34');
-    await expect(page.locator('#id_forecast_days')).toHaveValue('45');
+    await expect(page.locator('#id_forecast_days-error-1')).toBeVisible();
+    await expect(shortage).not.toBeChecked();
+    await expect(page.locator('#id_forecast_days')).toHaveValue('99');
     await ready(page);
     await page.screenshot({path: info.outputPath(`settings-recovery-${width}-${theme}.png`), fullPage: true});
-    await page.locator('#id_duplicate_days').fill('4');
-    await duplicate.press('Space');
+    await page.locator('#id_forecast_days').fill('45');
+    await shortage.press('Space');
     await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
     await expect(page).toHaveURL(url => url.pathname + url.search === origin);
-    const duplicateSignal = page.locator('#signal-results article').filter({hasText: 'Possible duplicate transaction'});
-    const source = duplicateSignal.getByRole('link').first();
-    const sourceURL = new URL(await source.getAttribute('href'), info.project.use.baseURL);
-    expect(sourceURL.searchParams.get('next')).toBe(origin);
-    const today = new Date().toISOString().slice(0, 10).split('-');
-    await expect(source).toContainText(`${today[1]}/${today[2]}/${today[0]}`);
-    await source.press('Enter');
-    await expect(page.locator('#id_title')).toHaveValue('Groceries review');
-    await page.getByRole('link', {name: 'Cancel', exact: true}).press('Enter');
+    const item = page.locator('[data-plan-attention-item="budgetoverspend"]');
+    await item.getByRole('button', {name: 'Acknowledge', exact: true}).press('Enter');
+    await expect(item).toHaveCount(0);
     await expect(page).toHaveURL(url => url.pathname + url.search === origin);
-    await expect(page.locator('#signal-filters input[name="reviewed"]')).toBeChecked();
-    await duplicateSignal.getByRole('button', {name: 'Acknowledge', exact: true}).press('Enter');
-    await expect(duplicateSignal.locator('.status-badge')).toHaveText('Acknowledged');
-    await duplicateSignal.getByRole('button', {name: 'Reopen signal', exact: true}).press('Enter');
-    await expect(duplicateSignal.locator('.status-badge')).toHaveCount(0);
 
     await page.goto(goal); await ready(page);
     await expect(page.getByRole('link', {name: 'Daily account', exact: true})).toBeVisible();
@@ -265,14 +247,14 @@ test('native complete planning registration and grouped settings retain recovery
         await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
         await expect(page.getByRole('heading', {name: 'Native complete target', exact: true})).toBeVisible();
         await expect(page.locator('.monthly-outlook .money-highlight')).toContainText(/50[.,]00/);
-        const origin = '/planning/signals/?reviewed=1';
-        await page.goto(`/planning/signals/settings/?next=${encodeURIComponent(origin)}`);
-        await page.locator('#id_duplicates_enabled').press('Space');
-        await page.locator('#id_duplicate_days').fill('99');
+        const origin = '/planning/';
+        await page.goto(`/planning/attention/settings/?next=${encodeURIComponent(origin)}`);
+        await page.locator('#id_goalbehind_enabled').press('Space');
+        await page.locator('#id_forecast_days').fill('99');
         await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
-        await expect(page.locator('#id_duplicate_days-error-1')).toBeVisible();
-        await expect(page.locator('#id_duplicates_enabled')).not.toBeChecked();
-        await page.locator('#id_duplicate_days').fill('4');
+        await expect(page.locator('#id_forecast_days-error-1')).toBeVisible();
+        await expect(page.locator('#id_goalbehind_enabled')).not.toBeChecked();
+        await page.locator('#id_forecast_days').fill('4');
         await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
         await expect(page).toHaveURL(url => url.pathname + url.search === origin);
         await ready(page);

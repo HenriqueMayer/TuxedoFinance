@@ -341,10 +341,10 @@ test('native forms and conditional fields remain usable without JavaScript', asy
         await page.getByLabel(/^\s*Transaction date/).fill('07/09/2026');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(page).toHaveURL(/transactions\/$/);
-        await page.goto('/sandbox/');
+        await page.goto('/planning/calculators/salary/');
         await expect(page.getByLabel('Gross monthly salary', { exact: true })).toBeVisible();
-        await expect(page.getByLabel('Planning month', { exact: true })).toBeVisible();
-        await expect(page.getByLabel('Fixed expense description', { exact: true }).first()).toBeVisible();
+        await expect(page.getByLabel('Deduction description', { exact: true }).first()).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Calculate', exact: true })).toBeVisible();
     } finally { await context.close(); }
 });
 

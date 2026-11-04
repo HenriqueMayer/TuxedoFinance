@@ -85,10 +85,13 @@ for (const legacy of [false, true]) {
 
 test('a stale tab submits an invalid HTMX form once and retains errors and entered values', async ({ page }, testInfo) => {
     await signup(page, testInfo);
-    await openOldDocument(page, '/sandbox/');
+    // Package 4.5 removed the HTMX salary workspace of /sandbox/. The salary
+    // calculator posts natively, so this case gives its form the HTMX
+    // attributes of that workspace and submits it from the stale document.
+    const path = '/planning/calculators/salary/';
+    await openOldDocument(page, path);
     await page.getByLabel('Gross monthly salary', { exact: true }).fill('-10');
-    await page.getByText('Save this plan (optional)', { exact: true }).click();
-    await page.locator('#id_draft_name').fill('Keep this unfinished plan');
+    await page.getByLabel('Deduction description', { exact: true }).first().fill('Keep this unfinished row');
     const posts = [];
     const navigations = [];
     page.on('request', request => {
@@ -96,14 +99,23 @@ test('a stale tab submits an invalid HTMX form once and retains errors and enter
         if (request.isNavigationRequest()) navigations.push(request.url());
     });
     const responsePromise = page.waitForResponse(response => response.request().method() === 'POST'
-        && new URL(response.url()).pathname === '/sandbox/');
-    await page.getByRole('button', { name: 'Calculate month', exact: true }).click();
+        && new URL(response.url()).pathname === path);
+    await page.evaluate(() => {
+        const form = document.querySelector('#sandbox-workspace form');
+        form.setAttribute('hx-post', form.getAttribute('action'));
+        form.setAttribute('hx-target', '#sandbox-workspace');
+        form.setAttribute('hx-select', '#sandbox-workspace');
+        form.setAttribute('hx-swap', 'outerHTML show:none');
+        form.setAttribute('hx-request', '{"noHeaders":false}');
+        window.htmx.process(form);
+    });
+    await page.locator('#salary-calculate').click();
     const response = await responsePromise;
     expect(response.request().headers()['x-tuxedo-assets']).toBe('previous-release');
     expect(response.headers()['hx-redirect']).toBeUndefined();
     await expect(page.locator('#id_gross_salary')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#id_gross_salary')).toHaveValue('-10');
-    await expect(page.locator('#id_draft_name')).toHaveValue('Keep this unfinished plan');
+    await expect(page.getByLabel('Deduction description', { exact: true }).first()).toHaveValue('Keep this unfinished row');
     expect(posts).toHaveLength(1);
     expect(navigations).toEqual([]);
     expect(await page.evaluate(() => window.assetDocumentMarker)).toBe('old document');

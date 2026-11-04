@@ -5,8 +5,20 @@ from django.utils.translation import gettext_lazy as _
 
 
 class ScenarioDraft(models.Model):
+    """A saved scenario. ``sandbox.scenarios`` loads, upgrades and calculates its payload.
+
+    ``schema_version`` copies the version of the payload, so a query can find
+    old shapes without reading the JSON. ``revision`` starts at 1; the scenario
+    editor of package 4.3b will compare it to find a stale save (D4-24). The
+    current draft views do not read it. ``base_month`` is the first
+    month of the scenario, or ``None`` when the saved input has no valid month.
+    Migration ``0005_scenario_versions`` fills these fields and never changes a
+    payload (docs/apps/sandbox.md#scenario-registry).
+    """
+
     class Kind(models.TextChoices):
-        BUDGET = 'budget', _('Monthly plan')
+        # The stored value 'budget' stays for saved drafts; only the label changed.
+        BUDGET = 'budget', _('Salary calculation')
         YIELD = 'yield', _('Yield simulation')
         CASH_FLOW = 'cash_flow', _('Cash flow plan')
 
@@ -14,6 +26,9 @@ class ScenarioDraft(models.Model):
     name = models.CharField(max_length=120)
     kind = models.CharField(max_length=10, choices=Kind.choices)
     payload = models.JSONField(default=dict)
+    schema_version = models.PositiveSmallIntegerField(default=1)
+    revision = models.PositiveIntegerField(default=1)
+    base_month = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -25,11 +40,12 @@ class ScenarioDraft(models.Model):
 
 
 class CashCapture(models.Model):
-    """Short-lived evidence for an unsaved cash plan; never a ledger record.
+    """Short-lived evidence of the removed cash workspace; never a ledger record.
 
-    The form carries only a signed reference to this row. Saved plans keep
-    their own copy of the snapshot, so pruning old captures never changes a
-    saved draft.
+    Nothing writes this table since package 4.5: Next months captures again
+    on each request, in memory (decision D4-08). The table and old rows
+    stay. Saved plans keep their own copy of the snapshot, so pruning old
+    captures never changes a saved draft.
     """
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='cash_captures')

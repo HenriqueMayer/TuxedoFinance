@@ -20,8 +20,8 @@ implements and reviews changes, not agents running inside the product.
   documentation does not provide an activation path.
 
 An operation's effect matters independently of HTTP method: a calculation POST
-need not persist anything, while a GET of the Plan cash workspace stores a
-private cash capture. No page load synchronizes derived ledger rows; writes,
+need not persist anything, and no page load writes (the old cash workspace that
+stored a private capture on GET was removed in package 4.5). No page load synchronizes derived ledger rows; writes,
 sign-in and `migrate` do. A scenario,
 category budget or earmark is not a bank transfer or payment.
 
@@ -64,15 +64,15 @@ category budget or earmark is not a bank transfer or payment.
 | Record yield / update a monetary position | Active; position change; internal yield is not bank cash | [Investments](apps/investments.md); [tests](../investments/tests/) |
 | Maintain local dated prices | Active; valuation evidence, no external price feed | [Investments](apps/investments.md#valuation); [tests](../investments/tests/) |
 | Review holdings/history and position appearance | Active; consultation; appearance preferences have no financial effect | [Investments](apps/investments.md); [tests](../investments/tests/) |
-| Set/copy monthly category budgets | Active; spending limits, no cash movement | [Planning](apps/planning.md#category-budgets); [tests](../planning/tests/) |
+| Set category limits for one month or from a month on | Active; spending limits, no cash movement | [Planning](apps/planning.md#category-budgets); [tests](../planning/tests/) |
 | Create/edit/archive goals | Active; target definition; archive releases active earmarks | [Planning](apps/planning.md#financial-goals-and-existing-cash); [tests](../planning/tests/) |
 | Reserve/release existing money for a goal | Active; backed earmark, no new asset or transfer | [Planning](apps/planning.md#financial-goals-and-existing-cash); [tests](../planning/tests/) |
 | Adjust account/cash-pot planning participation | Active; available-money policy, preserving actual balances | [Banking](apps/banking.md#monthly-planning-availability); [tests](../banking/tests/) |
-| Review/configure/acknowledge local signals | Active; heuristic evidence and review state, no automatic correction | [Planning](apps/planning.md#local-signals); [tests](../planning/tests/) |
-| Simulate salary/monthly budget or contribution/yield | Active; hypothetical calculation without financial posting | [Sandbox](apps/sandbox.md); [tests](../sandbox/tests/) |
-| Save/open/duplicate/compare/delete scenario drafts | Active; explicit private draft persistence, not a financial record | [Sandbox](apps/sandbox.md#drafts-and-privacy); [tests](../sandbox/tests/) |
-| Calculate a monthly cash plan from real data and hypothetical adjustments | Active; captured owner-bound evidence, monthly/daily calculation with no financial writes | [Planning](apps/planning.md), `planning.cash_views`, `sandbox.cash_flow`; [calculation tests](../sandbox/tests/test_cash_flow.py), [workspace tests](../planning/tests/test_cash_workspace.py) |
-| Save/reopen/update sources for a cash-plan draft | Active; explicit `ScenarioDraft.Kind.CASH_FLOW` persistence and reviewed source comparison; automatic recalculation never saves | [Planning](apps/planning.md) and [Sandbox](apps/sandbox.md); [workspace tests](../planning/tests/test_cash_workspace.py) |
+| Review/configure/acknowledge review checks and attention items | Active; heuristic evidence and review state, no automatic correction | [Planning](apps/planning.md#transaction-review-checks), [attention items](apps/planning.md#attention-items); [tests](../planning/tests/) |
+| Calculate a CLT salary or a contribution/yield | Active; stateless calculator without financial posting or save | [Planning](apps/planning.md#next-months-saved-scenarios-and-calculators), [Sandbox](apps/sandbox.md); [tests](../planning/tests/test_calculators.py), [CLT rules](../sandbox/tests/test_salary_rules.py) |
+| Open/delete saved salary and yield drafts | Active; read-only archive of earlier drafts, explicit delete; no new saves, duplicate or compare (D4-12) | [Sandbox](apps/sandbox.md#drafts-and-privacy); [tests](../planning/tests/test_scenarios_view.py) |
+| Calculate Next months from real data and hypothetical adjustments | Active; owner-bound evidence captured in memory on each request, monthly/daily calculation with no financial writes | [Planning](apps/planning.md), `planning.views.months`, `planning.cash_engine`; [calculation tests](../sandbox/tests/test_cash_flow.py), [Next months tests](../planning/tests/test_months_view.py) |
+| Save/reopen a Next months scenario, compare it or use current data | Active; explicit `ScenarioDraft.Kind.CASH_FLOW` persistence and reviewed source comparison; automatic recalculation never saves | [Planning](apps/planning.md) and [Sandbox](apps/sandbox.md); [scenario tests](../planning/tests/test_scenarios_view.py) |
 
 ## Consultation, assistant and unavailable workflows
 
@@ -119,13 +119,13 @@ unchanged.
 | Exchange-rate evidence | Owned exchange-rate forms/views; `ExchangeRate`, conversion services | Read-time conversion; persisted historical snapshots are separate | Correct the local rate. Do not silently reinterpret saved operation snapshots; capture missing evidence explicitly where supported. |
 | Investment deposit/withdrawal/yield | `InvestmentFormMixin`, `sync_investment_ledger`, `cleanup_investment_ledger`; `Investment` | Position replay; account debit/credit or points consumption where applicable | Owned operation editor/delete validates the entire affected history and atomically reconciles cash/points. Yield has no bank leg. |
 | Asset/product/opening/price evidence | Investment setup/price forms/views; `Asset`, `InvestmentProduct`, `PriceObservation` | Dated position/valuation inputs, no external trade/feed | Edit before protected use, archive/restore assets, or correct local price observations. Currency/mode and used openings retain validation restrictions. |
-| Category budget/copy | `planning.services.save_budget`, `copy_previous_budgets`; `CategoryBudget` | Spending comparison only | Edit/delete a budget or explicitly copy the previous month; no cash posting. |
+| Category limit | Edit plan (`planning.views.edit`, `planning.plan_settings`); `CategoryBudget` | Spending comparison only | Change or remove a limit for one month or from a month on; no cash posting. |
 | Goal creation/archive | `create_goal`, `set_goal_archived`; `FinancialGoal` | Optional initial allocation is atomic with goal creation; archive releases active earmarks | Goal editor/archive/restore through source validation; invalid initial allocation rolls back goal creation. |
 | Goal reserve/release | `save_allocation`, allocation views; `GoalAllocation` | Earmarked existing positive money, not a new asset/transfer | Edit/delete allocation; source availability validates the combined active reservations. |
 | Planning participation | Owned account settings and `investments.services.set_position_planning` | Availability policy only; actual balances unchanged | Change policy explicitly; manual and goal reserves are not added twice. |
-| Local signals | `planning.services.local_signals`, decision/settings views | Heuristic evidence and user review state | Correct linked sources or acknowledge/configure the signal; no automatic financial correction. |
-| Hypothetical monthly cash plan | `sandbox.cash_flow.capture_snapshot`, `calculate_cash_flow`, `compare_snapshots`; `sandbox.cash_captures`; `planning.cash_views.workspace` | Owner-bound real-source snapshot kept in a short-lived private `CashCapture` row, frozen FX evidence, separate monthly cash and available amounts; no financial rows | Adjust assumptions; source refresh presents differences for explicit acceptance. Incomplete FX and undated monthly adjustments remain qualified. |
-| Saved cash-plan/scenario draft | Explicit save branch and `ScenarioDraft`; owned sandbox duplicate/delete/compare | Private assumptions and captured evidence only | Reopen, duplicate, compare or explicitly delete draft. Stale version conflicts refuse overwrite; source updates never silently replace the saved snapshot. |
+| Attention and review items | `planning.attention`, `planning.review`, decision/settings views | Heuristic evidence and user review state | Correct linked sources or acknowledge/configure the item; no automatic financial correction. |
+| Hypothetical monthly cash plan | `planning.cash_engine.capture_snapshot`, `calculate_cash_flow`, `compare_snapshots`, `account_checks` (re-exported by `sandbox.cash_flow`); `planning.views.months` | Owner-bound real-source snapshot captured in memory on each request (no `CashCapture` row), frozen FX evidence, separate monthly cash and available amounts; no financial rows | Adjust assumptions; source refresh presents differences for explicit acceptance. Incomplete FX and undated monthly adjustments remain qualified. |
+| Saved scenario | Explicit save branch and `ScenarioDraft`; owned scenario compare/delete (`planning.views.scenarios`) | Private assumptions and captured evidence only | Reopen, compare with current data or explicitly delete. Stale revisions refuse overwrite (HTTP 409); current data never silently replaces the saved snapshot. |
 | Analytics/Home consultation | `dashboard.views`, `queries.reader.FinanceReader`, portfolio services | Dated read models; a page load reads the ledger state and never writes or synchronizes | Follow exact contributing-source links. Tables/filters do not mutate source data; Others aggregates have no arbitrary editor shortcut. |
 | Financial statement import/undo | Retained `ingestion` services behind `core.features` review gates | Prepared posting/provenance/guarded undo | Paused; normal upload/confirmation/undo routes remain blocked. Posted/undone provenance stays readable. |
 | Financial Admin inspection | `core.admin.FinancialInspectionAdmin` | Read-only protected-model inspection | Use application correction workflows. Service-backed invoice-credit Admin is the documented exception, not unrestricted generated-row editing. |
@@ -136,7 +136,7 @@ Focused changes are covered by [recording tests](../transactions/tests/test_reco
 [atomic goals](../planning/tests/test_goals.py),
 [Admin boundaries](../banking/tests/test_admin_boundaries.py),
 [cash calculations](../sandbox/tests/test_cash_flow.py),
-[cash workspace](../planning/tests/test_cash_workspace.py) and
+[Next months](../planning/tests/test_months_view.py) and
 [chart evidence](../dashboard/tests/test_chart_evidence.py).
 These are test responsibilities, not a claim that every check passed in the
 reader's current working tree; dated reviews retain execution evidence.

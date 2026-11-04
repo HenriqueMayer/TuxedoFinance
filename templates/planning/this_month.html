@@ -1,0 +1,45 @@
+{% extends 'base.html' %}{% load i18n assets navigation %}
+{% block title %}{% translate 'Monthly plan' %} — Tuxedo Finance{% endblock %}
+{% block content %}
+{# This month (docs/v2/plan-area.md#this-month). The DOM order is the phone reading order; the desktop grid places the blocks in two columns. #}
+<div class="planning-workspace plan-month space-y-5" data-plan-month>
+    <header class="workspace-header plan-month-header" data-plan-block="month">
+        <h1 class="page-title">{% translate 'Monthly plan' %}</h1>
+        <div role="group" aria-labelledby="plan-month-heading" class="period-navigation" data-period-navigation>
+            <div class="period-navigation-rail">
+                {% if previous_month %}<a id="plan-month-previous" data-plan-month-link href="{% url 'planning:index' %}?month={{ previous_month|date:'Y-m' }}" hx-swap="innerHTML show:none" aria-label="{% translate 'Previous month' %}" class="icon-action shrink-0">&larr;</a>{% else %}<span id="plan-month-previous" tabindex="-1" aria-disabled="true" aria-label="{% translate 'Previous month' %}" class="period-navigation-unavailable">&larr;</span>{% endif %}
+                <div class="period-navigation-caption">
+                    <p id="plan-month-heading" tabindex="-1" class="text-base font-semibold text-forest dark:text-cream focus:outline-hidden focus:ring-2 focus:ring-caramel/40">{{ month|date:'F Y' }}</p>
+                    <p class="text-sm text-forest/70 dark:text-night-muted">{% if month_state == 'current' %}{% blocktranslate with cutoff=today|date:USER_DATE_FORMAT %}Progress through {{ cutoff }}{% endblocktranslate %}{% elif month_state == 'future' %}{% translate 'Planned month' %}{% else %}{% translate 'Completed month' %}{% endif %}</p>
+                </div>
+                {% if next_month %}<a id="plan-month-next" data-plan-month-link href="{% url 'planning:index' %}?month={{ next_month|date:'Y-m' }}" hx-swap="innerHTML show:none" aria-label="{% translate 'Next month' %}" class="icon-action shrink-0">&rarr;</a>{% else %}<span id="plan-month-next" tabindex="-1" aria-disabled="true" aria-label="{% translate 'Projection limit' %}" class="period-navigation-unavailable">&rarr;</span>{% endif %}
+            </div>
+            <div class="period-navigation-reset">
+                {% if not next_month %}<span class="subtle-copy mr-auto">{% translate 'Projection limit' %}</span>{% endif %}
+                {% if not is_current_month %}<a id="plan-month-current" data-plan-month-link href="{% url 'planning:index' %}" hx-swap="innerHTML show:none" class="quiet-action">{% translate 'Back to this month' %}</a>{% endif %}
+            </div>
+        </div>
+    </header>
+    {% if month_notice %}<p role="status" class="subtle-copy" data-plan-month-notice>{{ month_notice }}</p>{% endif %}
+
+    {% if not has_bank_account %}
+    <section class="surface-panel setup-guidance plan-setup" data-plan-block="setup" aria-labelledby="plan-setup-title">
+        <h2 id="plan-setup-title" class="section-title">{% translate 'Add a bank account to plan your month' %}</h2>
+        <p class="subtle-copy">{% translate 'Left to spend comes from the money in your bank accounts and the amounts still due. Add an account with its current balance, then return to this page.' %}</p>
+        <ol><li><a href="{% url 'banking:account_create' %}">{% translate 'Add a bank account' %}</a></li></ol>
+    </section>
+    {% else %}
+    {% if missing_currencies %}<p role="status" class="text-sm text-expense dark:text-expense-light" data-plan-partial>{% translate 'Partial totals: missing reference exchange rates for' %} {{ missing_currencies|join:', ' }}. <a class="underline" href="{% url 'banking:exchange_rates' %}">{% translate 'Review exchange rates' %}</a></p>{% endif %}
+    <div class="plan-month-grid">
+        {% include 'planning/_left_to_spend.html' %}
+        {% include 'planning/_attention.html' %}
+        {% include 'planning/_still_due.html' %}
+        {% include 'planning/_monthly_spending.html' %}
+        {% include 'planning/_limits.html' %}
+        {% include 'planning/_goals_month.html' %}
+        {% include 'planning/_calculation_help.html' %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% asset 'js/plan-month.js' %}" defer></script>{% endblock %}

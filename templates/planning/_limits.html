@@ -1,0 +1,22 @@
+{% load i18n navigation %}
+<section class="surface-panel plan-block plan-limits" data-plan-block="limits" aria-labelledby="plan-limits-title">
+    <div class="plan-block-heading">
+        <h2 id="plan-limits-title" class="section-title">{% translate 'Category limits' %}</h2>
+        {% if plan.limits %}<span class="plan-heading-value subtle-copy">{% translate 'used / limit' %}</span>{% endif %}
+    </div>
+    {% if plan.limits %}
+    <ul class="plan-limit-list" data-plan-limits>
+        {% for row in plan.limits %}
+        <li class="plan-limit-card{% if row.over %} plan-limit-over{% elif row.forecast_over %} plan-limit-forecast{% endif %}" data-plan-limit="{{ row.category_id|stringformat:'d' }}">
+            <p class="plan-limit-name">{{ row.name }}</p>
+            <p class="plan-limit-values tabular-nums">{{ row.currency }} {{ row.used.amount|floatformat:2 }} / {{ row.limit.amount|floatformat:2 }}</p>
+            <p class="plan-limit-state tabular-nums">{% if row.over %}<span class="text-expense dark:text-expense-light" data-plan-limit-over>{% blocktranslate with amount=row.remaining.amount|floatformat:2|cut:'-' %}{{ amount }} over{% endblocktranslate %}</span>{% else %}{% blocktranslate with amount=row.remaining.amount|floatformat:2 %}{{ amount }} left{% endblocktranslate %}{% endif %}</p>
+            {% if row.forecast_over and not row.over %}<p class="text-sm text-expense dark:text-expense-light" data-plan-limit-forecast>{% blocktranslate with currency=row.currency amount=row.due.amount|floatformat:2 %}Forecast over the limit with {{ currency }} {{ amount }} still due.{% endblocktranslate %}</p>{% elif row.due.amount %}<p class="subtle-copy text-sm">{% blocktranslate with currency=row.currency amount=row.due.amount|floatformat:2 %}{{ currency }} {{ amount }} still due.{% endblocktranslate %}</p>{% endif %}
+            {% if not row.completeness.complete %}<p class="text-sm text-expense dark:text-expense-light">{% translate 'Partial: missing exchange rates.' %}</p>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="subtle-copy" data-plan-limits-empty>{% translate 'No category limits for this month.' %} <a class="underline" href="{% contextual_url edit_url %}">{% translate 'Add a limit' %}</a></p>
+    {% endif %}
+</section>

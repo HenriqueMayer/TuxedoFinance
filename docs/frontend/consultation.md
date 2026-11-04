@@ -97,6 +97,14 @@ The groups stack on narrower screens and use two columns on mobile; All levels
 spans the first row so longer labels remain readable.
 An ordinary GET submit remains available without JavaScript or after failure.
 
+Transactions › Review is a second exception: it has no text search and only
+two short criteria, so they stay visible without a disclosure. The check kind
+(`kind`: empty, `duplicates`, `subscriptionincrease`, `priceincrease`) is a
+native segmented radio group, as in Categories, and **Include reviewed items**
+(`reviewed=1`) is a native checkbox. Clear has a stable slot, `live-filters.js`
+applies changes immediately, and the native Filter submit remains available
+without JavaScript.
+
 Transactions adds `.transaction-consultation` with its existing stable tracks.
 At viewport widths of at least 1440px, search/month, type choices, Filters and
 Clear share one rail. Smaller desktop layouts use two rows, and mobile uses

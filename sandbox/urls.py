@@ -1,3 +1,10 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Old Simulations routes: each name gives a 302 to its Plan route, with the query (decision D4-13).
+
+The calculators and saved scenarios moved to the Plan area in package 4.3b;
+package 4.5 removed the old pages. The route names stay, so old links and
+bookmarks still open the new pages.
+"""
 from django.urls import path
 from sandbox import views
 

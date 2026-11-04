@@ -1,0 +1,5 @@
+{% load i18n %}<li class="plan-due-row" data-plan-due-kind="{{ item.kind }}">
+    <span class="plan-due-date">{% if item.date %}{{ item.date|date:USER_DATE_FORMAT }}{% else %}{% translate 'No date' %}{% endif %}</span>
+    <span class="plan-due-label">{% if item.kind == 'invoice' %}{% blocktranslate with card=item.label %}{{ card }} invoice{% endblocktranslate %}{% elif item.kind == 'overdue_invoice' %}{% blocktranslate with card=item.label %}{{ card }} invoice, overdue{% endblocktranslate %}{% elif item.kind == 'bank_costs' %}{% translate 'Bank costs' %}{% elif item.kind == 'awaiting' %}{% blocktranslate with title=item.label %}{{ title }}, waits for confirmation{% endblocktranslate %}{% elif item.kind == 'expected' %}{% blocktranslate with title=item.label %}{{ title }}, to confirm{% endblocktranslate %}{% else %}{{ item.label }}{% endif %}</span>
+    <span class="plan-due-amount tabular-nums">{{ item.amount.currency }} {{ item.amount.amount|floatformat:2 }}</span>
+</li>

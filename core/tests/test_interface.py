@@ -24,7 +24,7 @@ from investments.forms import (
     PriceObservationForm,
 )
 from pages.templatetags.form_ui import form_control
-from planning.forms import FinancialGoalForm
+from planning.forms import EditPlanForm, FinancialGoalForm, LimitFormSet
 from transactions.commitment_forms import AmountChangeForm, OccurrenceForm
 from transactions.forms import TransactionDateFilterForm, TransactionForm
 
@@ -282,6 +282,29 @@ class DomainInterfaceAdoptionTests(TestCase):
                     self.assertNotIn('data-date-picker', widget.attrs)
                     self.assertNotIn('data-money-input', widget.attrs)
         self.assertNotIn('data-money-input', OccurrenceForm()['amount'].field.widget.attrs)
+
+    def test_plan_forms_keep_native_scopes_month_and_searchable_limit_categories(self):
+        # Edit plan (package 4.3a): scopes are native radio groups, the month
+        # is a hidden machine value and each limit row has its own search ID.
+        form = EditPlanForm(initial={'month': '2026-11'})
+        for name in ('target_scope', 'limit_scope'):
+            with self.subTest(field=name):
+                self.assertTrue(form.fields[name].widget.is_segmented_choice)
+                markup = render_to_string('partials/form_field.html', {'field': form[name]})
+                self.assertIn('type="radio"', markup)
+                self.assertIn('<fieldset', markup)
+        self.assertIsInstance(form.fields['month'].widget, forms.HiddenInput)
+        self.assertNotIn('data-date-picker', form.fields['month'].widget.attrs)
+        formset = LimitFormSet(prefix='limits', user=self.user, initial=[
+            {'category': self.category, 'currency': 'BRL', 'amount': Decimal('600.00')}])
+        saved, new = formset.forms
+        self.assertTrue(saved.fields['category'].disabled)
+        with override('pt-br'):
+            control = ControlMarkup(form_control(new['category'])).find('select')
+        self.assertIn('data-search-select', control)
+        self.assertEqual(control['data-search-id'], 'limits-1-category-search')
+        option = ControlMarkup(form_control(new['category'])).find('option', value='1520')
+        self.assertIsNotNone(option)
 
     def test_full_date_fields_share_calendar_opt_in_across_domain_forms(self):
         form_classes = (

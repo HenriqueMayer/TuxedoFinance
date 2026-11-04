@@ -1,0 +1,40 @@
+{% load i18n navigation %}
+<section class="surface-panel workspace-summary plan-block plan-left" data-plan-block="left-to-spend" data-plan-left-to-spend aria-labelledby="plan-left-title">
+    {% translate 'Left to spend' as left_label %}
+    <div class="plan-block-heading">
+        <h2 id="plan-left-title" class="section-title">{% if month_state == 'past' %}{% blocktranslate with month=month|date:'F' %}Spending in {{ month }}{% endblocktranslate %}{% else %}{% blocktranslate with month=month|date:'F' %}Left to spend in {{ month }}{% endblocktranslate %}{% endif %}</h2>
+        {% if plan.projection %}<span class="status-badge">{% translate 'Projection' %}</span>{% else %}<span class="status-badge">{% translate 'Recorded' %}</span>{% endif %}
+        {% translate 'The lower of the plan remainder and the cash remainder. Plan remainder: spending target minus the spending paid so far and the spending still due this month. Cash remainder: the lowest projected available money until the month end, minus the planned goal contributions that are not reserved yet. Without a spending target, it is the cash remainder.' as left_help %}
+        {% include 'partials/help_popover.html' with help_id='plan-left-help' help_label=left_label help_text=left_help only %}
+    </div>
+    {% if month_state == 'past' %}
+        <p class="money-highlight workspace-summary-value plan-left-value tabular-nums" data-plan-paid-value><span class="workspace-summary-currency">{{ plan.paid.currency }}</span> {{ plan.paid.amount|floatformat:2 }}</p>
+        <p class="subtle-copy">{% if plan.target %}{% blocktranslate with currency=plan.target.currency amount=plan.target.amount|floatformat:2 %}Paid in the month. The spending target was {{ currency }} {{ amount }}.{% endblocktranslate %}{% else %}{% translate 'Paid in the month. No spending target applied to this month.' %}{% endif %}</p>
+    {% elif plan.left_to_spend %}
+        <p class="money-highlight workspace-summary-value plan-left-value tabular-nums{% if plan.left_to_spend.amount < 0 %} text-expense dark:text-expense-light{% endif %}" data-plan-left-value><span class="workspace-summary-currency">{{ plan.left_to_spend.currency }}</span> {{ plan.left_to_spend.amount|floatformat:2 }}</p>
+        <p class="plan-limited-by" data-plan-limited-by="{{ plan.limited_by }}">
+            {% if plan.limited_by == 'cash' %}
+                {% if plan.plan_remainder %}{% blocktranslate with currency=plan.plan_remainder.currency amount=plan.plan_remainder.amount|floatformat:2 %}Limited by cash. The plan allows {{ currency }} {{ amount }}.{% endblocktranslate %}{% else %}{% translate 'Limited by cash. No spending target applies to this month.' %}{% endif %}
+            {% else %}
+                {% blocktranslate with currency=plan.cash_remainder.currency amount=plan.cash_remainder.amount|floatformat:2 %}Limited by the plan. Cash allows {{ currency }} {{ amount }}.{% endblocktranslate %}
+            {% endif %}
+        </p>
+        {% if plan.lowest_point %}<p class="subtle-copy" data-plan-lowest-point>{% blocktranslate with currency=plan.cash_remainder.currency amount=plan.cash_remainder.amount|floatformat:2 day=plan.lowest_point|date:USER_DATE_FORMAT %}Lowest point after planned contributions: {{ currency }} {{ amount }} on {{ day }}.{% endblocktranslate %}</p>{% endif %}
+        {% if not plan.daily_complete %}<p role="status" class="text-sm text-expense dark:text-expense-light" data-plan-incomplete-path>{% translate 'Some amounts still due have no payment date. The cash remainder uses the amount at the month end.' %}</p>{% endif %}
+        {% if month_state == 'future' %}<p class="subtle-copy">{% translate 'Projection from the available money on the first day of the month. It also sets aside the planned contributions of the earlier months that are not reserved yet.' %}</p>{% endif %}
+    {% else %}
+        <p class="money-highlight plan-left-value" data-plan-left-value>{% translate 'Not available' %}</p>
+        <p role="status" class="subtle-copy">{% translate 'An amount needs a missing exchange rate, so Left to spend cannot be calculated. It is never shown as zero.' %}</p>
+    {% endif %}
+    {% if month_state != 'past' %}
+    <dl class="plan-metrics">
+        {% if month_state == 'current' %}<div><dt>{% translate 'Available now' %}</dt><dd class="tabular-nums" data-plan-available-now>{{ plan.available_now.currency }} {{ plan.available_now.amount|floatformat:2 }}</dd></div>{% endif %}
+        {% if plan.unreserved_contributions is not None %}<div><dt>{% translate 'Planned contributions not reserved' %}</dt><dd class="tabular-nums" data-plan-unreserved>{{ plan.unreserved_contributions.currency }} {{ plan.unreserved_contributions.amount|floatformat:2 }}</dd></div>{% endif %}
+        {% if plan.redeemable_pots.amount %}<div><dt>{% translate 'Cash pots (redeemable)' %}</dt><dd class="tabular-nums">{{ plan.redeemable_pots.currency }} {{ plan.redeemable_pots.amount|floatformat:2 }}</dd></div>{% endif %}
+    </dl>
+    {% endif %}
+    <div class="plan-block-actions">
+        <a id="plan-edit" class="action-primary" href="{% contextual_url edit_url %}">{% translate 'Edit plan' %}</a>
+        {% if not plan.target and month_state != 'past' %}<a class="quiet-action" href="{% contextual_url edit_url %}">{% translate 'Set a spending target' %}</a>{% endif %}
+    </div>
+</section>

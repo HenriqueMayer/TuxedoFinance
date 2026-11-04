@@ -1,0 +1,98 @@
+{% extends 'base.html' %}{% load i18n assets l10n %}
+{% block title %}{% if draft %}{{ draft.name }}{% else %}{% translate 'Next months' %}{% endif %} — Tuxedo Finance{% endblock %}
+{% block content %}
+<div class="planning-workspace cash-workspace plan-months space-y-6" data-plan-months="{{ basis|default:'live' }}">
+    <header class="workspace-header">
+        <div>
+            <p class="eyebrow">{% if draft %}{% translate 'Saved scenario' %}{% else %}{% translate 'Plan' %}{% endif %}</p>
+            <h1 class="page-title plan-months-title">{% if draft %}{{ draft.name }}{% else %}{% translate 'Next months' %}{% endif %}</h1>
+            <p class="subtle-copy mt-2">{% if draft %}{% translate 'A saved what-if scenario. It keeps the sources of its capture date until you use current data.' %}{% else %}{% translate 'Your recorded and recurring sources for the next months, with the planned goal contributions as earmarks. A what-if change never changes your records.' %}{% endif %}</p>
+        </div>
+        <div class="form-actions">
+            {% if draft %}<a class="quiet-action" href="{% url 'planning:months' %}">{% translate 'Next months' %}</a>{% endif %}
+            <a class="quiet-action" href="{% url 'planning:scenarios' %}">{% translate 'Saved scenarios' %}</a>
+        </div>
+    </header>
+    {% if capture_errors %}
+    <section class="surface-panel space-y-3" role="alert">
+        <h2 class="section-title">{% translate 'The projection is not available' %}</h2>
+        {% for error in capture_errors %}<p>{{ error }}</p>{% endfor %}
+        <a class="action-primary" href="{% url 'planning:months' %}">{% translate 'Open Next months again' %}</a>
+    </section>
+    {% else %}
+    {% if not snapshot.accounts %}
+    {% if has_bank_accounts %}
+    <section class="surface-panel space-y-2" data-plan-setup="planning">
+        <p>{% translate 'None of your bank accounts is in planning. Select accounts in Months and accounts, or turn on planning for an account. What-if changes still work without creating financial records.' %}</p>
+        <a class="quiet-action" href="{% url 'banking:list' %}">{% translate 'Review bank accounts' %}</a>
+    </section>
+    {% else %}
+    <section class="surface-panel space-y-2" data-plan-setup="bank">
+        <p>{% translate 'Add a bank account to project real cash. What-if changes still work without creating financial records.' %}</p>
+        <a class="quiet-action" href="{% url 'banking:list' %}">{% translate 'Set up bank accounts' %}</a>
+    </section>
+    {% endif %}
+    {% endif %}
+    <form id="cash-plan" method="post" action="{{ request.path }}" autocomplete="off" hx-boost="false" novalidate data-cash-plan
+          data-source-fingerprint="{{ source_fingerprint }}"
+          data-source-changed-label="{% translate 'The saved scenario or your records changed since you left. Earlier fields were not restored. Review the current scenario before editing.' %}"
+          data-records-changed-label="{% translate 'Your records changed. The projection now uses the current records.' %}"
+          data-stale-label="{% translate 'Inputs changed — results are out of date.' %}"
+          data-loading-label="{% translate 'Recalculating…' %}"
+          data-error-label="{% translate 'Could not update. Check the inputs and use Recalculate.' %}">
+        {% csrf_token %}
+        <input type="hidden" name="fingerprint" value="{{ fingerprint }}">
+        {% if draft %}<input type="hidden" name="revision" value="{{ revision|unlocalize }}"><input type="hidden" name="basis" value="{{ basis }}">{% endif %}
+        {% include 'partials/form_error_summary.html' with form=form %}
+        {% if valid and errors %}
+        <section class="surface-panel space-y-2" role="alert" data-save-errors>
+            {% for error in errors %}<p class="text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+        </section>
+        {% endif %}
+        {% for notice in notices %}<p class="surface-panel subtle-copy" role="status" data-plan-notice>{{ notice }}</p>{% endfor %}
+        {% if review %}
+        <section class="surface-panel space-y-2 plan-months-review" role="alert" data-plan-review>
+            <h2 class="section-title">{% translate 'Review the current projection' %}</h2>
+            <p>{% translate 'Your records changed after the projection was shown. The table now uses the current records. Nothing was saved. Save again to keep this projection.' %}</p>
+        </section>
+        {% endif %}
+        {% if draft %}
+        <section class="surface-panel plan-scenario-capture" aria-labelledby="scenario-capture-title" data-scenario-capture>
+            <div>
+                <h2 id="scenario-capture-title" class="section-title">{% if basis == 'current' %}{% translate 'Current data' %}{% else %}{% translate 'Saved sources' %}{% endif %}</h2>
+                {% if basis == 'current' %}
+                <p class="subtle-copy">{% translate 'This scenario now uses your current records. Save it to keep them; Cancel keeps the saved sources.' %}</p>
+                {% elif captured_at %}
+                <p class="subtle-copy" data-cash-captured-at>{% blocktranslate with day=captured_at|date:USER_DATE_FORMAT %}Sources captured on {{ day }}. Records that changed after that day are not included.{% endblocktranslate %}</p>
+                {% endif %}
+            </div>
+            <div class="form-actions">
+                {% if basis == 'current' %}
+                <a class="quiet-action" href="{% url 'planning:scenario_detail' draft.pk %}">{% translate 'Cancel' %}</a>
+                {% else %}
+                <a class="quiet-action" href="{% url 'planning:scenario_compare' draft.pk %}">{% translate 'Compare with current data' %}</a>
+                <button class="quiet-action" type="submit" name="action" value="apply_current">{% translate 'Use current data' %}</button>
+                {% endif %}
+                <a class="quiet-action" href="{% url 'planning:scenario_delete' draft.pk %}">{% translate 'Delete' %}</a>
+            </div>
+        </section>
+        {% endif %}
+        <div class="plan-months-layout">
+            <div class="plan-months-results">
+                <div class="plan-months-baseline" data-plan-baseline>
+                    <p>
+                        <strong>{% if basis == 'saved' %}{% translate 'Saved baseline' %}{% else %}{% translate 'Baseline (live data)' %}{% endif %}</strong>
+                        · <span data-whatif-count>{% include 'planning/_whatif.html' with count_only=True %}</span>
+                    </p>
+                    <a class="action-link" href="#whatif">{% translate 'Add a change' %}</a>
+                </div>
+                <p id="cash-preview-status" class="subtle-copy" role="status" aria-live="polite"></p>
+                <div id="cash-results">{% include 'planning/_months_table.html' %}</div>
+            </div>
+            {% include 'planning/_whatif.html' %}
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% asset 'js/form-error-summary.js' %}" defer></script><script src="{% asset 'js/cash-plan.js' %}" defer></script>{% endblock %}

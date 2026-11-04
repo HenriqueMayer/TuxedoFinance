@@ -72,7 +72,7 @@
     function simulationResult() {
         // A native preview POST renders a new, pristine form document while
         // the operation itself is still unsaved. Keep its departure warning.
-        return Boolean(main()?.querySelector('#scenario-result-title, #simulation-result .panel-heading, [data-unsaved-preview]'));
+        return Boolean(main()?.querySelector('#simulation-result .panel-heading, [data-unsaved-preview]'));
     }
     function changed() {
         return Boolean(main() && (formState() !== baseline || simulationResult()));
@@ -271,6 +271,10 @@
         const destination = destinationFor(link);
         const replacesDraft = link.hasAttribute('data-replaces-draft');
         if (!destination || (destination === currentUrl && !replacesDraft)) return;
+        // A link that carries the visible result into its destination URL
+        // (Use this amount in Next months) takes the result along, so it is
+        // not a departure from unsaved work. Back still restores the form.
+        if (link.hasAttribute('data-carries-result')) { remember(); return; }
         if (needsConfirmation(destination, false, replacesDraft)) {
             event.preventDefault();
             event.stopImmediatePropagation();

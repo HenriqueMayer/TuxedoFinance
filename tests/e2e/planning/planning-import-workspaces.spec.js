@@ -65,12 +65,18 @@ for (const theme of ['light', 'dark']) {
     test(`planning overview and one-step goal reserve keep keyboard and context (${theme})`, async ({ page }, info) => {
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
         const { bank, account } = await fixture(page, info);
-        await page.goto('/planning/budgets/');
-        await expect(page.getByRole('heading', { name: 'Category budgets', exact: true })).toBeVisible();
+        await page.goto('/planning/');
+        await expect(page.getByRole('heading', { name: 'Category limits', exact: true })).toBeVisible();
         await page.locator('nav[aria-label="Planning sections"]').getByRole('link', { name: 'Goals', exact: true }).press('Enter');
         await expect(page.getByRole('navigation', { name: 'Planning sections', exact: true })
-            .getByRole('link', { name: 'Simulations', exact: true })).toBeVisible();
+            .getByRole('link', { name: 'This month', exact: true })).toBeVisible();
+        // This month also offers "New goal" when there are no goals. Wait for the
+        // Goals page, or the click can start a second boosted navigation from the
+        // old page and the form then posts to the wrong URL.
+        await expect(page).toHaveURL(/\/planning\/goals\/$/);
+        await expect(page.getByRole('heading', { name: 'Goals', level: 1, exact: true })).toBeVisible();
         await page.getByRole('link', { name: 'New goal', exact: true }).press('Enter');
+        await expect(page).toHaveURL(/\/planning\/goals\/create\//);
         await page.locator('#id_name').fill('Flow goal');
         await page.locator('#id_target_amount').fill('2000');
         await expect(page.locator('#id_reserve_now')).not.toBeChecked();

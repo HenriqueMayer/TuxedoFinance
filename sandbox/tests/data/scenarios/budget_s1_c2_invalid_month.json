@@ -1,0 +1,150 @@
+{
+ "kind": "budget",
+ "migration": {
+  "base_month": null,
+  "schema_version": 1
+ },
+ "name": "Salary with an unfinished month",
+ "payload": {
+  "calculation_version": 2,
+  "complete": false,
+  "input_format": {
+   "date_order": "DMY",
+   "decimal": ".",
+   "month": "YYYY-MM"
+  },
+  "inputs": {
+   "clt_dependents": [
+    "1"
+   ],
+   "clt_food": [
+    "0.00"
+   ],
+   "clt_health": [
+    "85.50"
+   ],
+   "clt_other": [
+    "0.00"
+   ],
+   "clt_pension": [
+    "0.00"
+   ],
+   "clt_transport": [
+    "220.00"
+   ],
+   "gross_salary": [
+    "5000.00"
+   ],
+   "planning_month": [
+    "2026-"
+   ],
+   "variable_label": [
+    "Rent",
+    "Gym"
+   ],
+   "variable_type": [
+    "currency",
+    "percent"
+   ],
+   "variable_value": [
+    "1200.00",
+    "2.00"
+   ]
+  },
+  "schema_version": 1,
+  "snapshot": {
+   "captured_at": "2026-11-01T12:00:00+00:00",
+   "currency": "BRL",
+   "month_basis": "reference_month",
+   "rows": [
+    {
+     "amount": "410.35",
+     "currency": "BRL",
+     "included": true,
+     "installment": "",
+     "instrument": "Cash",
+     "key": "transaction:11:once",
+     "kind": "oneoff",
+     "label": "Groceries",
+     "native_amount": "410.35",
+     "override": "",
+     "payment_date": "2026-11-08",
+     "reference_month": "2026-11"
+    },
+    {
+     "amount": "39.90",
+     "currency": "BRL",
+     "included": true,
+     "installment": "",
+     "instrument": "Cash",
+     "key": "transaction:12:recurring:2026-11",
+     "kind": "recurring",
+     "label": "Streaming",
+     "native_amount": "39.90",
+     "override": "29.90",
+     "payment_date": "2026-11-20",
+     "reference_month": "2026-11"
+    },
+    {
+     "amount": "150.00",
+     "currency": "BRL",
+     "included": true,
+     "installment": "",
+     "instrument": "Cash",
+     "key": "transaction:13:installment:2",
+     "kind": "installment",
+     "label": "Phone",
+     "native_amount": "150.00",
+     "override": "",
+     "payment_date": "2026-12-05",
+     "reference_month": "2026-11"
+    },
+    {
+     "amount": "90.00",
+     "currency": "BRL",
+     "included": false,
+     "installment": "",
+     "instrument": "Cash",
+     "key": "transaction:14:once",
+     "kind": "oneoff",
+     "label": "Excluded dinner",
+     "native_amount": "90.00",
+     "override": "",
+     "payment_date": "2026-11-15",
+     "reference_month": "2026-11"
+    },
+    {
+     "amount": "25.00",
+     "currency": "BRL",
+     "included": true,
+     "installment": "",
+     "instrument": "Cash",
+     "key": "invoice-credit:3",
+     "kind": "invoice_credit",
+     "label": "Refund",
+     "native_amount": "25.00",
+     "override": "",
+     "payment_date": "2026-11-28",
+     "reference_month": "2026-11"
+    },
+    {
+     "amount": "12.60",
+     "currency": "USD",
+     "included": true,
+     "installment": "",
+     "instrument": "Cash",
+     "key": "iof:2",
+     "kind": "oneoff",
+     "label": "Redemption IOF",
+     "native_amount": "2.10",
+     "override": "",
+     "payment_date": "2026-10-28",
+     "reference_month": "2026-10"
+    }
+   ],
+   "start_month": "2026-11",
+   "user_id": 4201
+  },
+  "tax_rule_year": 2026
+ }
+}

@@ -13,11 +13,11 @@ from accounts.models import UserPreference
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from investments.services import refresh_fx_snapshot, sync_investment_ledger
 from planning.models import FinancialGoal, GoalAllocation
+from planning.cash_engine import calculate_cash_flow, capture_snapshot
 from planning.cash_forms import CashPlanForm, CashIncomeFormSet, CashAdjustmentFormSet
 from planning.services import goal_sources, save_allocation
 from sandbox.forms import SalarySandboxForm, YieldSimulationForm
 from sandbox.models import ScenarioDraft
-from sandbox.cash_flow import calculate_cash_flow, capture_snapshot
 from sandbox.planning import commitment_snapshot, simulate_yield, snapshot_total
 from sandbox.tax_rules import get_tax_rules
 

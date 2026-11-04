@@ -253,7 +253,7 @@ class LedgerProjectionRecoveryTests(ProjectionGuardFixture, TestCase):
             reverse('banking:invoices'),
             reverse('banking:card_invoices', args=[self.credit.pk]),
             reverse('banking:invoice_detail', args=[invoice.pk]),
-            reverse('planning:budgets'),
+            reverse('planning:index'),
         ):
             with self.subTest(url=url):
                 response = self.client.get(url, follow=True)

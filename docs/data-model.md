@@ -561,11 +561,20 @@ time-weighted or money-weighted returns. See [investments](apps/investments.md).
 
 ## Operational planning
 
-`CategoryBudget(user, category, month, currency, amount)` is unique per owned
-category/month/currency, requires a positive limit and includes descendants.
-Overlapping category branches in the same month/currency are rejected. Actual
-and forecast spending use economic reference months and category allocations;
-limits do not post or reserve money.
+`CategoryBudget(user, category, month, end_month, currency, amount)` requires a
+positive limit and includes descendants. `end_month` is nullable: empty repeats
+the limit in every later month, and a set value must be on or after `month`.
+The month ranges of one owned category/currency do not overlap, and overlapping
+category branches in the same month/currency are rejected. Actual and forecast
+spending use economic reference months and category allocations; limits do not
+post or reserve money.
+
+`SpendingTarget(user, start_month, end_month, currency, amount)` is the planned
+monthly spending (2.0.0 R5). The amount is positive, `end_month` is nullable
+(empty repeats the target), the start month is unique per owner and the ranges
+of one owner do not overlap. `planning.plan_settings` is the only writer of
+targets and limits. "From this month on" replaces the later rows; "Only this
+month" splits the row around the month.
 
 `FinancialGoal(user, name, target_amount, currency, target_date, is_archived)`
 receives `GoalAllocation` rows. Each allocation stores one account or one
@@ -576,13 +585,23 @@ negative cash. Account availability sets aside the greater of manual reserve
 and active goal allocations; cash-pot reservations also reduce availability.
 Archiving releases active availability, and restoring rechecks backing.
 
+`FinancialGoal.monthly_contribution` (nullable, positive) is the planned monthly
+contribution; it never moves money. `reserved_month` and `reserved_in_month`
+(default zero) are the Reserve now memo of one month, not a log (decision
+D4-02): this month's contribution counts as reserved only when `reserved_month`
+is the current month, limited to the backed amount. Only a Reserve now save of
+an allocation writes them.
+
 Saved source references use `PROTECT` even for archived goals. Product purpose
 and asset currency/valuation mode are guarded against semantic redefinition.
 Historical progress excludes later-created reservations but uses current edited
 definitions, not a historical snapshot of target/allocation edits.
 
 `SignalSettings` is optional one-to-one per user. Unsaved defaults require no
-read-time write. `SignalDecision(user, key, action)` is unique by owner/evidence
+read-time write. `goalbehind_enabled` (default true) switches the attention item
+for a goal whose plan reaches the target after its target date. The duplicate
+and subscription fields belong to Transactions › Review; the limit, cash-shortage
+and goal fields belong to the Plan attention settings. `SignalDecision(user, key, action)` is unique by owner/evidence
 key; acknowledge/dismiss changes only the review decision. Signals inspect
 local source evidence, include forecast manual obligations without posting them
 and never automatically alter financial records. See [planning](apps/planning.md).
@@ -730,6 +749,13 @@ money uses decimal text; incomplete date input retains its original format.
 Optional commitment snapshots retain their capture context until an explicit
 refresh. Drafts are planning artifacts, not ledger sources.
 
+`ScenarioDraft.schema_version` copies the version of the payload,
+`revision` starts at 1 and increases on each save (the stale-save check between
+tabs compares it, decision D4-24), and `base_month` is the first month of the
+scenario or null. The stored kind `budget` has the label "Salary calculation".
+`CashCapture` stays for existing rows; Next months captures in memory and writes
+no row (decision D4-08). Package 4.5 removed the last code that wrote it.
+
 ### Supported upgrades
 
 Supported released installations, including v0.3.0, upgrade through committed
@@ -758,7 +784,12 @@ adds a row. `transactions.0005_ledgersyncstate` adds an
 empty `LedgerSyncState` table, so the first write or sign-in of each user after
 the upgrade synchronizes once. `planning.0001_initial` and
 `ingestion.0001_initial` create the new operational planning and local evidence
-tables; no existing financial records are imported or reserved automatically.
+tables; no existing financial records are imported or reserved automatically. `planning.0002_plan_settings` adds
+`SpendingTarget`, the goal fields and `goalbehind_enabled`. `planning.0003_budget_end_month`
+adds `CategoryBudget.end_month` and sets it to `month` on every existing row,
+so an existing limit keeps its single month. `sandbox.0004` and `0005` add the
+scenario version fields and fill them from the stored payloads, which do not
+change.
 Retain the full migration chain. A code/image downgrade alone cannot reverse
 schema or discard new records safely; use an owner-tested matching backup when
 rollback is required.

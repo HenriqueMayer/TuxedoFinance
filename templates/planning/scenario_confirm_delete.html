@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block title %}{% translate 'Delete scenario' %} — Tuxedo Finance{% endblock %}
+{% block content %}
+<div class="finance-entry-page plan-months space-y-6">
+    <h1 class="page-title">{% translate 'Delete scenario' %}</h1>
+    <div class="surface-panel finance-entry-form space-y-5">
+        <p class="plan-scenario-name">{% blocktranslate with name=draft.name %}Delete “{{ name }}”? Its saved inputs and captured sources are removed. Your financial records do not change.{% endblocktranslate %}</p>
+        <form method="post" hx-boost="false" class="form-actions">{% csrf_token %}<button type="submit" class="action-danger">{% translate 'Delete scenario' %}</button> <a class="quiet-action" href="{% url 'planning:scenario_detail' draft.pk %}">{% translate 'Cancel' %}</a></form>
+    </div>
+</div>
+{% endblock %}

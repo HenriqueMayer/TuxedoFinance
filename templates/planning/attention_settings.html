@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block title %}{{ heading }} — Tuxedo Finance{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="workspace-form-page finance-entry-page mx-auto space-y-6">
+        <header><h1 class="page-title">{{ heading }}</h1><p class="subtle-copy mt-2">{% translate 'Choose which conditions show in Attention on the Plan page. Items that wait for confirmation always show. Changing a setting never changes financial records.' %}</p></header>
+        <form autocomplete="off" method="post" action="{% url 'planning:attention_settings' %}" hx-boost="false" novalidate class="workspace-form finance-entry-form surface-panel space-y-5" data-attention-settings>
+            {% csrf_token %}
+            {% include 'partials/form_error_summary.html' with form=form %}
+            <input type="hidden" name="next" value="{{ return_url }}">
+            {% for error in form.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+            <div class="finance-entry-grid">
+                {% for group in form.review_groups %}
+                <fieldset class="finance-entry-group space-y-4" aria-label="{{ group.enabled.label }}">
+                    {% include 'partials/form_field.html' with field=group.enabled %}
+                    {% if group.threshold %}{% include 'partials/form_field.html' with field=group.threshold %}{% endif %}
+                </fieldset>
+                {% endfor %}
+            </div>
+            <p class="subtle-copy text-sm">{% translate 'Possible duplicates and price increases are reviewed in Transactions.' %}</p>
+            <div class="form-actions flex flex-wrap items-center gap-3">
+                <button class="action-primary" type="submit">{% translate 'Save' %}</button>
+                <a class="quiet-action" href="{{ cancel_url }}">{% translate 'Cancel' %}</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

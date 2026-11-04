@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 const { test, expect } = require('@playwright/test');
+const { editPlanForm } = require('../helpers/plan');
 
 async function post(page, path, values) {
     const response = await page.request.get(path);
@@ -29,12 +30,11 @@ async function seed(page, info) {
     const category = await page.locator('#id_category option').filter({ hasText: 'Daily food' }).getAttribute('value');
     const transport = await page.locator('#id_category option').filter({ hasText: /^\s*Transport\s*$/ }).getAttribute('value');
     const account = await page.locator('#id_bank_account option').filter({ hasText: 'Daily account' }).getAttribute('value');
-    await page.goto('/planning/budgets/');
-    const month = await page.locator('#id_month').inputValue();
+    await page.goto('/planning/edit/');
+    const month = await page.locator('input[name="month"]').inputValue();
     await post(page, '/transactions/create/', { title: 'Groceries', transaction_type: 'EXPENSE',
         amount: '50', category, payment_channel: 'ACCOUNT', bank_account: account, date: `${month}-01`, installments: '1' });
-    await post(page, '/planning/budgets/create/', { category, month, currency: 'BRL', amount: '250' });
-    await post(page, '/planning/budgets/create/', { category: transport, month, currency: 'BRL', amount: '120' });
+    await post(page, `/planning/edit/?month=${month}`, editPlanForm(month, { limits: { [category]: '250', [transport]: '120' } }));
     const goal = await post(page, '/planning/goals/create/', { name: 'Travel target', target_amount: '2000', currency: 'BRL',
         reserve_now: 'on', source: `account:${account}`, reserved_amount: '100' });
     return { month, goal };
@@ -105,43 +105,20 @@ test(`simple finance workspaces keep data, keyboard, filters and context (${widt
         await expect(row).toBeInViewport();
         await page.screenshot({ path: info.outputPath(`investments-${width}-${theme}.png`), fullPage: true });
 
-        await page.goto('/planning/budgets/');
-        await expect(page.locator('[data-monthly-available]')).toContainText(/BRL 750[,.]00/);
-        await expect(page.locator('.monthly-outlook .status-badge')).toHaveText(portuguese ? 'Projeção' : 'Projection');
-        // The excluded 100 cash pot joins the account's 200 reserve; its real
-        // balance stays recorded while available cash remains 750.
-        await expect(page.locator('.monthly-outlook-metrics')).toContainText(/BRL 300[,.]00/);
-        await expect(page.locator('.budget-row')).toHaveCount(2);
-        await expect(page.locator('.budget-row').filter({ hasText: 'Daily food' }).locator('progress')).toHaveAttribute('value', '20');
-        await expect(page.locator('.budget-row').filter({ hasText: 'Daily food' }).locator('progress')).toHaveCSS('accent-color', 'rgb(184, 138, 89)');
-        const calculation = page.locator('#monthly-calculation');
+        // This month (package 4.3a) replaced the old Budgets page.
+        await page.goto('/planning/');
+        await expect(page.locator('[data-plan-available-now]')).toContainText(/BRL 750[,.]00/);
+        await expect(page.locator('[data-plan-limit]')).toHaveCount(2);
+        await expect(page.locator('[data-plan-limit]').filter({ hasText: 'Daily food' })).toContainText(/50[,.]00 \/ 250[,.]00/);
+        const calculation = page.locator('#plan-calculation');
         await calculation.locator('summary').press('Enter');
         await expect(calculation).toHaveAttribute('open', '');
-        const trigger = page.locator('#id_month-trigger');
-        await trigger.press('Enter');
-        const search = page.locator('#id_month-choice-search');
-        await expect(search).toBeFocused();
-        await page.locator('#id_month-year').fill('');
-        await page.locator('#id_month-year').press('Enter');
-        await expect(page.locator('#id_month-year')).toHaveAttribute('aria-invalid', 'true');
-        await expect(page.locator('#id_month')).toHaveValue(month);
-        await page.keyboard.press('Escape');
-        await expect(trigger).toBeFocused();
-        await trigger.press('Enter');
-        await search.pressSequentially(portuguese ? 'sete' : 'sep');
-        await search.press('Enter');
-        await expect(page).toHaveURL(url => url.searchParams.get('month') === `${month.slice(0, 4)}-09`);
-        await expect(trigger).toBeFocused();
-        await expect(calculation).toHaveAttribute('open', '');
-        await trigger.press('Enter');
-        await page.locator('#id_month-panel').getByRole('button', { name: portuguese ? 'Este mês' : 'This month', exact: true }).press('Enter');
-        await expect(page).toHaveURL(url => url.searchParams.get('month') === month);
-        await expect(page.locator('.budget-row')).toHaveCount(2);
+        await page.locator('#plan-month-next').press('Enter');
+        await expect(page).toHaveURL(url => url.searchParams.get('month') !== null && url.searchParams.get('month') > month);
+        await expect(page.locator('[data-plan-limit]')).toHaveCount(2);
         await page.goBack();
-        await expect(page.locator('#id_month')).toHaveValue(`${month.slice(0, 4)}-09`);
-        await page.goForward();
-        await expect(page.locator('#id_month')).toHaveValue(month);
-        await expect(page.locator('.budget-row')).toHaveCount(2);
+        await expect(page).toHaveURL(url => url.searchParams.get('month') === null);
+        await expect(page.locator('[data-plan-limit]')).toHaveCount(2);
         await noOverflow(page);
         await page.screenshot({ path: info.outputPath(`planning-${width}-${theme}.png`), fullPage: true });
         await page.locator('nav[aria-label]').getByRole('link', { name: portuguese ? 'Metas' : 'Goals', exact: true }).press('Enter');
@@ -165,13 +142,7 @@ test(`simple finance workspaces keep data, keyboard, filters and context (${widt
         await page.getByRole('textbox', { name: portuguese ? 'Valor da meta *' : 'Goal amount *', exact: true }).focus();
         await expect(page.locator('#id_target_amount')).toBeFocused();
         await page.goto('/planning/tools/');
-        await expect(page).toHaveURL(/\/sandbox\/$/);
-        await expect(page.locator('[data-planning-navigation] > a')).toHaveCount(5);
-        const simulationLinks = page.locator('[data-simulation-navigation] > a');
-        await expect(simulationLinks).toHaveCount(3);
-        await simulationLinks.first().focus();
-        await page.keyboard.press('Tab');
-        await expect(simulationLinks.nth(1)).toBeFocused();
+        await expect(page).toHaveURL(/\/planning\/calculators\/salary\/$/);
         await noOverflow(page);
         await page.screenshot({ path: info.outputPath(`planning-tools-${width}-${theme}.png`), fullPage: true });
         expect(dialogs).toEqual([]);
@@ -180,7 +151,7 @@ test(`simple finance workspaces keep data, keyboard, filters and context (${widt
 }
 }
 
-test('simple finance workspaces retain native filters, monthly errors and budget actions', async ({ browser }, info) => {
+test('simple finance workspaces retain native filters, month errors and limit removal', async ({ browser }, info) => {
     const context = await browser.newContext({ javaScriptEnabled: false, locale: 'en-US', viewport: { width: 390, height: 820 } });
     const page = await context.newPage();
     try {
@@ -190,17 +161,14 @@ test('simple finance workspaces retain native filters, monthly errors and budget
         await page.locator('#position-scope').selectOption('cash');
         await page.getByRole('button', { name: 'Search', exact: true }).press('Enter');
         await expect(page.locator('#investment-position-list article:visible')).toHaveCount(1);
-        await page.goto('/planning/budgets/?month=invalid');
-        await expect(page.locator('#id_month')).toHaveAttribute('aria-invalid', 'true');
-        await expect(page.locator('#id_month')).toHaveValue('invalid');
-        await page.locator('#id_month').fill(month);
-        await page.getByRole('button', { name: 'Show month', exact: true }).press('Enter');
-        await expect(page.locator('.budget-row')).toHaveCount(2);
-        const budget = page.locator('.budget-row').filter({ hasText: 'Daily food' });
-        await budget.locator('details > summary').press('Enter');
-        await expect(budget).toContainText(/BRL 50[,.]00/);
-        await budget.getByRole('button', { name: 'Remove limit', exact: true }).press('Enter');
-        await expect(page.locator('.budget-row')).toHaveCount(1);
+        await page.goto('/planning/?month=invalid');
+        await expect(page.locator('[data-plan-month-notice]')).toBeVisible();
+        await expect(page.locator('[data-plan-limit]')).toHaveCount(2);
+        await page.goto('/planning/edit/');
+        await page.locator('[data-plan-limit-saved]').filter({ has: page.locator('option:checked', { hasText: 'Daily food' }) })
+            .locator('input[name$="-remove"]').check();
+        await page.getByRole('button', { name: 'Save plan', exact: true }).last().press('Enter');
+        await expect(page.locator('[data-plan-limit]')).toHaveCount(1);
         await page.goto('/planning/goals/');
         await page.locator('#goal-extra-filters > summary').press('Enter');
         await page.locator('#goal-filters input[name="archived"]').press('Space');

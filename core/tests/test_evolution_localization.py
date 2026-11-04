@@ -15,10 +15,11 @@ class EvolutionLocalizationTests(TestCase):
         self.client.cookies['django_language'] = 'pt-br'
         for path, heading in (
             ('/imports/', 'Transações'),
-            ('/planning/', 'Fluxo de caixa'),
-            ('/planning/budgets/', 'Planejar este mês'),
+            # This month (package 4.3a): the old Budgets and Alerts routes redirect to it.
+            ('/planning/', 'Este mês'),
+            ('/planning/budgets/', 'Este mês'),
             ('/planning/goals/', 'Metas'),
-            ('/planning/signals/', 'Alertas locais'),
+            ('/planning/signals/', 'Este mês'),
             ('/dashboard/wealth/', 'Dashboard'),
             ('/banking/invoices/', 'Faturas'),
             ('/categories/?view=tree', 'Categorias'),

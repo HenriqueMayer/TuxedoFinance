@@ -1,0 +1,25 @@
+{% load i18n %}
+<section class="surface-panel plan-block plan-due" data-plan-block="still-due" aria-labelledby="plan-due-title">
+    <div class="plan-block-heading">
+        <h2 id="plan-due-title" class="section-title">{% blocktranslate with month=month|date:'F' %}Still due in {{ month }}{% endblocktranslate %}</h2>
+        <span class="plan-heading-value tabular-nums" data-plan-due-total>{{ plan.due.currency }} {{ plan.due.amount|floatformat:2 }}</span>
+    </div>
+    {% if plan.due_items %}
+    <ul class="plan-due-list" data-plan-due-list>
+        {% for item in due_first %}{% include 'planning/_due_item.html' %}{% endfor %}
+    </ul>
+    {% if due_more %}
+    <details class="plan-due-more" data-plan-due-more><summary>{% blocktranslate count counter=due_more|length %}Show {{ counter }} more item{% plural %}Show {{ counter }} more items{% endblocktranslate %}</summary>
+        <ul class="plan-due-list">{% for item in due_more %}{% include 'planning/_due_item.html' %}{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% else %}
+    <p class="subtle-copy" data-plan-due-empty>{% if month_state == 'past' %}{% translate 'The month is complete. Nothing is still due.' %}{% else %}{% translate 'Nothing else is due this month.' %}{% endif %}</p>
+    {% endif %}
+    {% if month_state != 'past' and plan.contributions %}
+    <h3 class="plan-subheading">{% translate 'Planned goal contributions' %}</h3>
+    <ul class="plan-due-list" data-plan-due-contributions>
+        {% for row in plan.contributions %}{% if row.unreserved.amount %}<li class="plan-due-row"><span class="plan-due-date" aria-hidden="true">—</span><span class="plan-due-label">{{ row.name }}</span><span class="plan-due-amount tabular-nums">{{ row.unreserved.currency }} {{ row.unreserved.amount|floatformat:2 }}</span></li>{% endif %}{% endfor %}
+    </ul>
+    {% endif %}
+</section>

@@ -14,8 +14,9 @@ derived ledger calls ``transactions.services.read_ledger_state``, which never
 writes: invoice status and outstanding amounts are calculated when a page is
 read, Home and Analytics stop forward navigation at the stored coverage, and
 writes, sign-in and ``migrate`` synchronize the ledger
-(``transactions.ledger_state``). Only the private cash-plan captures
-(``CAPTURE_ROUTES``) still write on GET.
+(``transactions.ledger_state``). Package 4.5 removed the last page that wrote
+on GET, the old cash workspace that stored a private capture, so every
+allowlist below is empty.
 
 Method:
 
@@ -60,18 +61,21 @@ Limits:
   example one created with ``createsuperuser``) inserts that row. This audit
   does not record that conditional write.
 """
+import json
 import re
 from collections import Counter
+from copy import deepcopy
 from contextlib import contextmanager, nullcontext
 from datetime import date, datetime, timezone as dt_timezone
 from decimal import Decimal
+from pathlib import Path
 from typing import NamedTuple
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.db import connection, transaction
-from django.test import Client, TestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import URLResolver, get_resolver, reverse
 
 from accounts.models import UserPreference
@@ -91,6 +95,7 @@ from ingestion.tests.samples import MAPPING
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from investments.services import sync_investment_ledger
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation
+from planning.cash_engine import calculate_cash_flow, capture_snapshot
 from planning.services import save_allocation, save_budget
 from sandbox.models import ScenarioDraft
 from transactions.commitments import adjust_occurrence, change_amount_from, set_confirmation
@@ -110,34 +115,28 @@ GATES_OPEN = frozenset({'wealth', 'imports'})
 
 # Route label -> reason. Labels come from ``GetWriteAuditTests.routes``.
 #
-# Documented R3 exception: the Plan cash workspace stores a private capture
-# (sandbox.cash_captures.store_capture) on every GET. Every store also issues
-# the DELETE that prunes expired captures, even when no row matches. Package
-# 4.5 removes this group with the old Plan views.
-CAPTURE_ROUTES = {
-    'planning:index': 'Stores the private cash capture of the latest saved plan (UPDATE created_at, DELETE prune).',
-    'planning:index [new plan]': 'Stores a new private cash capture (INSERT, DELETE prune).',
-    'planning:cash_draft': 'Stores the private cash capture of the opened plan (UPDATE created_at, DELETE prune).',
-    'sandbox:draft_detail [cash plan]': ('Stores the private cash capture through the Plan cash workspace '
-                                         '(UPDATE created_at, DELETE prune).'),
-}
+# R3 has no exception left: package 4.5 removed the old Plan cash workspace,
+# which stored a private capture on every GET. Next months captures again on
+# each request, in memory (decision D4-08). Add an entry only for a
+# documented exception.
+#
+# Same-day pass: a GET after an ORM change of a ledger input.
+WRITING_ROUTES = {}
 
-# Same-day pass: a GET after an ORM change of a ledger input. Remove an entry
-# when its route stops writing.
-WRITING_ROUTES = dict(CAPTURE_ROUTES)
-
-# HEAD pass. The capture routes refuse HEAD with 405
-# (planning.cash_views.workspace accepts only GET and POST), so they store no
-# capture.
+# HEAD pass.
 HEAD_WRITING_ROUTES = {}
 
 # Later-day pass, first and second GET of the day. Page loads do not
-# synchronize on a later day either, so only the capture routes write.
-LATER_DAY_FIRST_GET = dict(CAPTURE_ROUTES)
-LATER_DAY_SECOND_GET = dict(CAPTURE_ROUTES)
+# synchronize on a later day either.
+LATER_DAY_FIRST_GET = {}
+LATER_DAY_SECOND_GET = {}
 
 # Outdated-rules pass: the state records the previous LEDGER_RULES_VERSION.
-OUTDATED_RULES_ROUTES = dict(CAPTURE_ROUTES)
+OUTDATED_RULES_ROUTES = {}
+
+# The payload fixtures of package 4.2 (sandbox/tests/data/scenarios/): one
+# saved draft of each kind.
+SCENARIO_FIXTURES = Path(__file__).resolve().parents[2] / 'sandbox' / 'tests' / 'data' / 'scenarios'
 
 # Named routes outside this audit, with the reason. The inventory test requires
 # every other named route in a namespaced URLconf to have at least one request.
@@ -383,30 +382,31 @@ class GetWriteAuditTests(TestCase):
 
     @classmethod
     def save_drafts(cls):
-        # Saved plans come from their own save actions, so their payloads match real drafts.
-        client = Client()
-        client.force_login(cls.user)
-        responses = [
-            client.post(reverse('sandbox:index'), {'action': 'save', 'draft_name': 'Audit monthly plan',
-                                                   'gross_salary': '8000', 'planning_month': '2026-10'}),
-            client.post(reverse('sandbox:simulation'), {
-                'action': 'save', 'draft_name': 'Audit yield', 'currency': 'BRL', 'start_month': '2026-10',
-                'months': '12', 'initial_balance': '1000', 'rate': '1', 'rate_period': 'monthly',
-                'contribution': '100', 'withdrawal': '0'}),
-        ]
-        opened = client.get(reverse('planning:index'), {'new': '1'})
-        data = opened.context['form'].data.copy()
-        for key, value in {'snapshot': opened.context['snapshot_token'], 'action': 'save', 'name': 'Audit cash plan',
-                           'incomes-0-id': 'salary', 'incomes-0-label': 'Pay', 'incomes-0-amount': '2000',
-                           'incomes-0-date': '2026-10-25', 'incomes-0-recurrence': 'monthly'}.items():
-            data[key] = value
-        # Lists keep both selected accounts; posting the QueryDict would send only its last value.
-        responses.append(client.post(reverse('planning:index'), dict(data.lists())))
-        for response in responses:
-            if response.status_code != REDIRECT:
-                context = response.context or {}
-                errors = context.get('errors') or getattr(context.get('form'), 'errors', None)
-                raise AssertionError(f'A fixture draft was not saved ({response.status_code}): {errors}')
+        # The calculators no longer save (decisions D4-11 and D4-12), so the
+        # drafts come from the payload fixtures of package 4.2. The cash plan
+        # fixture is bound to this owner: its snapshot is a capture of this
+        # owner, and its what-ifs refer to no source of the fixture owner.
+        def fixture(name):
+            return json.loads((SCENARIO_FIXTURES / f'{name}.json').read_text(encoding='utf-8'))
+
+        for name in ('budget_s1_c2_reference_month', 'yield_s1_c1_overrides'):
+            draft = fixture(name)
+            ScenarioDraft.objects.create(user=cls.user, kind=draft['kind'], name=f"Audit {draft['name']}",
+                                         payload=draft['payload'])
+        cash = fixture('cash_flow_s1_c1_start_month')
+        snapshot = capture_snapshot(cls.user, TODAY)
+        adjustments = deepcopy(cash['payload']['adjustments'])
+        adjustments['excluded_source_keys'] = []
+        for group in ('incomes', 'expenses', 'reserves'):
+            for entry in adjustments[group]:
+                entry['date'] = '2026-10-25'
+                entry.pop('replace_source_keys', None)
+        inputs = {**cash['payload']['inputs'], 'accounts': [str(pk) for pk in snapshot['account_ids']],
+                  'cutoff': [TODAY.isoformat()], 'months': [str(snapshot['months'])], 'name': ['Audit cash plan']}
+        result = calculate_cash_flow(snapshot, adjustments)
+        ScenarioDraft.objects.create(user=cls.user, kind=ScenarioDraft.Kind.CASH_FLOW, name='Audit cash plan',
+                                     payload={**cash['payload'], 'inputs': inputs, 'snapshot': snapshot,
+                                              'adjustments': adjustments, 'complete': result['complete']})
         drafts = {draft.kind: draft for draft in ScenarioDraft.objects.filter(user=cls.user)}
         cls.budget_draft, cls.yield_draft, cls.cash_draft = (drafts[kind] for kind in ('budget', 'yield', 'cash_flow'))
 
@@ -454,6 +454,11 @@ class GetWriteAuditTests(TestCase):
             # Transactions and categories.
             route('transactions:list'),
             route('transactions:export'),
+            route('transactions:review'),
+            route('transactions:review', variant='filtered', query={'kind': 'priceincrease', 'reviewed': '1'}),
+            route('transactions:review', variant='count', query={'part': 'count'}),
+            route('transactions:review_decision', status=POST_ONLY),
+            route('transactions:review_settings'),
             route('transactions:create'),
             route('transactions:update', self.purchase.pk),
             route('transactions:duplicate', self.purchase.pk),
@@ -554,35 +559,54 @@ class GetWriteAuditTests(TestCase):
             route('investments:update', self.operation.pk),
             route('investments:delete', self.operation.pk),
             # Scenarios and the Plan area.
-            route('sandbox:index'),
-            route('sandbox:simulation'),
-            route('sandbox:drafts'),
-            route('sandbox:compare', query=drafts),
-            route('sandbox:draft_detail', self.budget_draft.pk, variant='monthly plan'),
-            route('sandbox:draft_detail', self.yield_draft.pk, variant='yield simulation'),
-            route('sandbox:draft_detail', self.cash_draft.pk, variant='cash plan'),
-            route('sandbox:draft_duplicate', self.budget_draft.pk, status=POST_ONLY),
-            route('sandbox:draft_delete', self.budget_draft.pk),
+            # The old Simulations routes redirect (package 4.5, decision D4-13).
+            route('sandbox:index', status=REDIRECT),
+            route('sandbox:simulation', status=REDIRECT),
+            route('sandbox:drafts', status=REDIRECT),
+            route('sandbox:compare', query=drafts, status=REDIRECT),
+            route('sandbox:draft_detail', self.cash_draft.pk, status=REDIRECT),
+            route('sandbox:draft_duplicate', self.budget_draft.pk, status=REDIRECT),
+            route('sandbox:draft_delete', self.budget_draft.pk, status=REDIRECT),
             route('planning:index'),
             route('planning:index', variant='new plan', query={'new': '1'}),
-            route('planning:cash_draft', self.cash_draft.pk),
+            route('planning:index', variant='past month', query={'month': '2026-09'}),
+            route('planning:index', variant='future month', query={'month': '2026-12'}),
+            route('planning:edit'),
+            route('planning:attention_settings'),
+            route('planning:attention_review', status=POST_ONLY),
+            route('planning:cash_draft', self.cash_draft.pk, status=REDIRECT),
             route('planning:tools', status=REDIRECT),
-            route('planning:budgets'),
-            route('planning:budget_create'),
-            route('planning:budget_update', self.budget.pk),
-            route('planning:budget_delete', self.budget.pk, status=POST_ONLY),
-            route('planning:budget_copy', status=POST_ONLY),
+            route('planning:budgets', status=REDIRECT),
+            route('planning:budget_create', status=REDIRECT),
+            route('planning:budget_update', self.budget.pk, status=REDIRECT),
+            route('planning:budget_delete', self.budget.pk, status=REDIRECT),
+            route('planning:budget_copy', status=REDIRECT),
             route('planning:goals'),
             route('planning:goal_create'),
             route('planning:goal_detail', self.goal.pk),
             route('planning:goal_update', self.goal.pk),
             route('planning:goal_archive', self.goal.pk, status=POST_ONLY),
+            route('planning:goal_reserve_now', self.goal.pk, status=REDIRECT),
             route('planning:allocation_create', self.goal.pk),
+            route('planning:allocation_create', self.goal.pk, variant='reserve now',
+                  query={'reserve_month': '2026-10', 'amount': '600.00', 'source': f'account:{self.savings.pk}'}),
             route('planning:allocation_update', self.goal.pk, self.allocation.pk),
             route('planning:allocation_delete', self.allocation.pk, status=POST_ONLY),
-            route('planning:signals'),
-            route('planning:signals_settings'),
-            route('planning:signal_decision', status=POST_ONLY),
+            route('planning:signals', status=REDIRECT),
+            route('planning:signals_settings', status=REDIRECT),
+            route('planning:signal_decision', status=REDIRECT),
+            route('planning:months'),
+            route('planning:months', variant='calculator link',
+                  query={'income_amount': '6500.00', 'income_date': '2026-12-01'}),
+            route('planning:scenarios'),
+            route('planning:scenario_detail', self.cash_draft.pk, variant='what-if scenario'),
+            route('planning:scenario_detail', self.budget_draft.pk, variant='salary archive'),
+            route('planning:scenario_detail', self.yield_draft.pk, variant='yield archive'),
+            route('planning:scenario_compare', self.cash_draft.pk),
+            route('planning:scenario_delete', self.cash_draft.pk),
+            route('planning:salary'),
+            route('planning:yield'),
+            route('planning:yield', variant='goal', query={'goal': self.goal.pk}),
             # Statement imports. Gated routes redirect while the review gate is closed.
             route('ingestion:index', status=REDIRECT),
             route('ingestion:index', variant='review gate open', features=GATES_OPEN),
@@ -599,7 +623,9 @@ class GetWriteAuditTests(TestCase):
         ]
 
     def get(self, item, method='get'):
-        """Send one GET (or ``method``); return its counted writes, status and number of synchronizations.
+        """Send one request with ``method`` (GET by default); return its counted writes, status and synchronizations.
+
+        For a POST, ``item.query`` is the form data.
 
         sync_user_ledger looks up _sync_user_ledger in its module at call
         time, so the spy counts every synchronization of the page load: through
@@ -663,14 +689,15 @@ class GetWriteAuditTests(TestCase):
     def test_a_full_query_log_hides_no_write(self):
         # connection.queries_log keeps at most connection.queries_limit
         # entries. A long pass can fill it, and the audit must still see the
-        # writes of each request.
-        capture = route('planning:index')
-        expected = {operation for operation, _sql in self.request(capture)[0]}
-        self.assertTrue(expected)
+        # writes of each request. No GET writes any more, so a writing POST
+        # (archive a goal) is the reference.
+        archive = route('planning:goal_archive', self.goal.pk, status=REDIRECT)
+        expected = {operation for operation, _sql in self.request(archive, method='post')[0]}
+        self.assertIn('UPDATE planning_financialgoal', expected)
         self.addCleanup(connection.queries_log.clear)
         connection.queries_log.extend({'sql': 'SELECT 1', 'time': '0.000'} for _ in range(connection.queries_limit))
-        statements, status, synchronizations = self.request(capture)
-        self.assertEqual((status, synchronizations), (200, 0))
+        statements, status, _synchronizations = self.request(archive, method='post')
+        self.assertEqual(status, REDIRECT)
         self.assertEqual({operation for operation, _sql in statements}, expected)
 
     def test_later_day_invoice_status_is_calculated_without_a_write(self):

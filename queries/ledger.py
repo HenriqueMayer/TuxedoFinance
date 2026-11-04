@@ -415,3 +415,36 @@ def balances(reader, as_of=None, *, projected=False, accounts=None):
         as_of, bool(projected), Money(total, currency), tuple(rows),
         Completeness(missing, unknown, partial_months(today, as_of)),
     )
+
+
+def change_dates(reader, start, end):
+    """Return the sorted dates from ``start`` to ``end`` on which a projected balance can change.
+
+    The result always contains ``start``. The other dates are the dates of
+    stored movements, the opening dates of the accounts, and, from today on,
+    the dates on which ``balances(projected=True)`` applies a manual
+    obligation or an expected occurrence (``max(today, due or cash date)``).
+    Between two returned dates, every projected balance is constant, so a
+    caller reads ``balances`` only on these dates to find the lowest point.
+    The read uses the loads of ``DailyBalances``, which keeps each one for the reader.
+    """
+    if type(start) is not date or type(end) is not date:
+        raise TypeError('start and end must be dates.')
+    if end < start:
+        raise ValueError('end must not be before start.')
+    daily = reader.daily_balances
+    if daily._daily is None:
+        daily._load()
+    today = reader.today
+    found = {start}
+    for dates, _totals in daily._daily.values():
+        found.update(day for day in dates[bisect_right(dates, start):] if day <= end)
+    for account in reader.sources.accounts:
+        if account.opening_date is not None and start < account.opening_date <= end:
+            found.add(account.opening_date)
+    if end >= today:
+        for invoice in daily.manual_obligations(today):
+            found.add(max(today, invoice.due_date))
+        for _item, occurrence in daily.expected_occurrences(end.replace(day=1)):
+            found.add(max(today, occurrence.cash_date))
+    return tuple(sorted(day for day in found if start <= day <= end))

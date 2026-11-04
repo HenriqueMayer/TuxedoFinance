@@ -20,10 +20,16 @@ Analytics, both bases (19 queries; the monthly part is the same):
 - 1 for the split rows of the category rows;
 - 1 for the date preference of the template context.
 
-The reports part has no category rows, so it has 18. Home (28) has no
-projected balance and no category rows (16 of the queries above), and adds
-the open invoices with their payments (2), the planning availability (7) and
-the setup steps of the page (3).
+The reports part has no category rows, so it has 18. Home (32) has no
+projected balance of its own and no category rows (16 of the queries above),
+and adds the open invoices with their payments (2), the planning
+availability (7) and the plan summary (7, package 4.4). The summary reads
+the projected balances (2), the spending target (1), the goal allocations
+and the goals (2; this fixture has no allocation to prefetch), the
+effective limits (1) and the attention settings (1). The setup steps of the
+page come from the accounts and categories of the reader, so they add no
+query when both exist (before package 4.4, Home had 28 with 3 setup-step
+queries).
 
 Engine expansions: a reader expands each transaction at most once for each
 reference month (``queries.occurrences.ReportSources``). Home reads two
@@ -49,7 +55,7 @@ MONTHLY = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'finance-monthly-analysi
 REPORTS = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'reports-charts'}
 # Each page, its query and headers, and its SQL budget.
 PAGES = {
-    'home': ('dashboard:index', {}, {}, 28),
+    'home': ('dashboard:index', {}, {}, 32),
     'analytics': ('analytics:index', {}, {}, 19),
     'analytics statement': ('analytics:index', {'basis': 'statement'}, {}, 19),
     'monthly part': ('analytics:index', {}, MONTHLY, 19),

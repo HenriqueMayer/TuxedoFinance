@@ -25,17 +25,49 @@ class OwnedPlan(models.Model):
         abstract = True
 
 
+def _valid_month(value):
+    return value.day == 1 and 1901 <= value.year <= 9988
+
+
+def ranges_overlap(start_a, end_a, start_b, end_b):
+    """Return whether two month ranges share a month. An end of None is open (no end)."""
+    return (end_b is None or start_a <= end_b) and (end_a is None or start_b <= end_a)
+
+
+class EffectiveQuerySet(models.QuerySet):
+    """Plan rows that have a month range: ``month`` or ``start_month`` to an optional ``end_month``."""
+
+    start_field = 'month'
+
+    def effective(self, user, month):
+        """Return the rows of ``user`` whose range contains ``month`` (the first day of a month)."""
+        return self.filter(user=user, **{f'{self.start_field}__lte': month}).filter(
+            models.Q(end_month__isnull=True) | models.Q(end_month__gte=month))
+
+
+class StartMonthQuerySet(EffectiveQuerySet):
+    start_field = 'start_month'
+
+
 class CategoryBudget(OwnedPlan):
+    """A category limit from ``month`` to ``end_month``; an empty ``end_month`` repeats the limit (A2)."""
+
     category = models.ForeignKey('categories.Category', on_delete=models.PROTECT, related_name='budgets')
     month = models.DateField(verbose_name=_('Month'))
+    end_month = models.DateField(null=True, blank=True, verbose_name=_('Last month'))
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='BRL')
     amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[POSITIVE], verbose_name=_('Budget limit'))
+
+    objects = EffectiveQuerySet.as_manager()
 
     class Meta:
         ordering = ['month', 'category__name', 'currency']
         constraints = [
             models.UniqueConstraint(fields=['user', 'category', 'month', 'currency'], name='planning_unique_category_budget'),
             models.CheckConstraint(condition=models.Q(amount__gt=0), name='planning_budget_positive'),
+            models.CheckConstraint(
+                condition=models.Q(end_month__isnull=True) | models.Q(end_month__gte=models.F('month')),
+                name='planning_budget_range'),
         ]
 
     def __str__(self):
@@ -43,21 +75,28 @@ class CategoryBudget(OwnedPlan):
 
     def clean(self):
         errors = {}
-        if self.month and (self.month.day != 1 or not 1901 <= self.month.year <= 9988):
+        if self.month and not _valid_month(self.month):
             errors['month'] = _('Select a month between 1901 and 9988.')
+        if self.end_month and not _valid_month(self.end_month):
+            errors['end_month'] = _('Select a month between 1901 and 9988.')
+        elif self.end_month and self.month and self.end_month < self.month:
+            errors['end_month'] = _('The last month cannot be before the first month.')
         if self.category_id and self.user_id:
             if self.category.user_id != self.user_id:
                 errors['category'] = _('Select a category that belongs to you.')
             elif self.category.transaction_type == 'INCOME':
                 errors['category'] = _('Expense budgets cannot use an income category.')
-            elif self.month:
+            elif self.month and not errors:
                 # Ancestors and descendants cover the same expenses; reject
-                # overlapping limits even when the categories are several levels apart.
+                # overlapping limits even when the categories are several levels
+                # apart. Two rows overlap when their month ranges share a month.
                 overlapping = category_family(self.user, self.category_id)
-                if CategoryBudget.objects.filter(
-                    user_id=self.user_id, month=self.month, currency=self.currency,
-                    category_id__in=overlapping,
-                ).exclude(pk=self.pk).exists():
+                rows = CategoryBudget.objects.filter(
+                    user_id=self.user_id, currency=self.currency, category_id__in=overlapping,
+                ).exclude(pk=self.pk)
+                if self.end_month is not None:
+                    rows = rows.filter(month__lte=self.end_month)
+                if rows.filter(models.Q(end_month__isnull=True) | models.Q(end_month__gte=self.month)).exists():
                     errors['category'] = _('A budget for this category, an ancestor or a descendant already exists in this month and currency.')
         if errors:
             raise ValidationError(errors)
@@ -69,13 +108,72 @@ class FinancialGoal(OwnedPlan):
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='BRL', verbose_name=_('Target currency'))
     target_date = models.DateField(null=True, blank=True, verbose_name=_('Target date'))
     is_archived = models.BooleanField(default=False)
+    # The amount that the owner plans to earmark every month (A3). Empty: no plan.
+    monthly_contribution = models.DecimalField(
+        max_digits=16, decimal_places=2, null=True, blank=True, validators=[POSITIVE],
+        verbose_name=_('Monthly contribution'))
+    # Decision D4-02: a memo of one month, not a contribution log. Only
+    # "Reserve now" saves write it: the allocation increase of the month
+    # ``reserved_month`` (the first day of the month).
+    reserved_month = models.DateField(null=True, blank=True)
+    reserved_in_month = models.DecimalField(max_digits=16, decimal_places=2, default=ZERO)
 
     class Meta:
         ordering = ['is_archived', 'target_date', 'name', 'pk']
-        constraints = [models.CheckConstraint(condition=models.Q(target_amount__gt=0), name='planning_goal_positive')]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(target_amount__gt=0), name='planning_goal_positive'),
+            models.CheckConstraint(
+                condition=models.Q(monthly_contribution__isnull=True) | models.Q(monthly_contribution__gt=0),
+                name='planning_goal_contribution_positive'),
+            models.CheckConstraint(condition=models.Q(reserved_in_month__gte=0), name='planning_goal_reserved_gte_zero'),
+        ]
 
     def __str__(self):
         return self.name
+
+
+class SpendingTarget(OwnedPlan):
+    """The planned monthly spending from ``start_month`` to ``end_month`` (A2, decision D4-04).
+
+    An empty ``end_month`` repeats the target. One target applies to a month,
+    in any currency, so the ranges of one owner never overlap.
+    """
+
+    start_month = models.DateField(verbose_name=_('First month'))
+    end_month = models.DateField(null=True, blank=True, verbose_name=_('Last month'))
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='BRL', verbose_name=_('Currency'))
+    amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[POSITIVE], verbose_name=_('Spending target'))
+
+    objects = StartMonthQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['start_month', 'pk']
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'start_month'], name='planning_unique_spending_target'),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name='planning_target_positive'),
+            models.CheckConstraint(
+                condition=models.Q(end_month__isnull=True) | models.Q(end_month__gte=models.F('start_month')),
+                name='planning_target_range'),
+        ]
+
+    def __str__(self):
+        return f'{self.start_month:%Y-%m} · {self.currency} {self.amount}'
+
+    def clean(self):
+        errors = {}
+        if self.start_month and not _valid_month(self.start_month):
+            errors['start_month'] = _('Select a month between 1901 and 9988.')
+        if self.end_month and not _valid_month(self.end_month):
+            errors['end_month'] = _('Select a month between 1901 and 9988.')
+        elif self.end_month and self.start_month and self.end_month < self.start_month:
+            errors['end_month'] = _('The last month cannot be before the first month.')
+        if not errors and self.start_month and self.user_id:
+            rows = SpendingTarget.objects.filter(user_id=self.user_id).exclude(pk=self.pk)
+            if any(ranges_overlap(self.start_month, self.end_month, row.start_month, row.end_month)
+                   for row in rows.only('start_month', 'end_month')):
+                errors['start_month'] = _('A spending target already applies to one of these months.')
+        if errors:
+            raise ValidationError(errors)
 
 
 class GoalAllocation(OwnedPlan):
@@ -135,6 +233,7 @@ class SignalSettings(models.Model):
     subscriptionincrease_enabled = models.BooleanField(default=True, verbose_name=_('Possible subscription increases'))
     budgetoverspend_enabled = models.BooleanField(default=True, verbose_name=_('Budget limits'))
     futurecashshortage_enabled = models.BooleanField(default=True, verbose_name=_('Projected bank cash shortages'))
+    goalbehind_enabled = models.BooleanField(default=True, verbose_name=_('Goals behind plan'))
     duplicate_days = models.PositiveSmallIntegerField(default=3, validators=[MaxValueValidator(14)], verbose_name=_('Duplicate window (days)'))
     subscription_increase_percent = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('10.00'), validators=[MinValueValidator(Decimal('0.01')), MaxValueValidator(Decimal('9999.99'))], verbose_name=_('Minimum increase (%)'))
     forecast_days = models.PositiveSmallIntegerField(default=30, validators=[MinValueValidator(1), MaxValueValidator(90)], verbose_name=_('Cash forecast horizon (days)'))

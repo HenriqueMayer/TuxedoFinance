@@ -80,7 +80,7 @@ for (const theme of ['light', 'dark']) {
             ['/categories/create/', '#id_name'],
             ['/investments/add/', '#id_name'],
             ['/planning/goals/create/', '#id_name'],
-            ['/sandbox/simulation/', '#id_rate'],
+            ['/planning/calculators/yield/', '#id_rate'],
         ];
         for (const width of [1440, 390]) {
             await page.setViewportSize({width, height: 900});
@@ -236,7 +236,7 @@ for (const theme of ['light', 'dark']) {
     test(`shared field styling preserves rates, durations and eight-decimal investment error recovery (${theme})`, async ({page}, info) => {
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
         const {bank} = await seed(page, info);
-        await page.goto('/sandbox/simulation/');
+        await page.goto('/planning/calculators/yield/');
         await page.locator('#id_rate').fill('1.25');
         await page.locator('#id_months').fill('24');
         await page.locator('#id_rate').press('Tab');

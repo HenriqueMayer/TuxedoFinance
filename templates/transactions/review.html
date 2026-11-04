@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load i18n navigation %}
+
+{% comment %}
+Review list of Transactions (docs/apps/transactions.md#review-list). The GET
+reads only. The kind and "include reviewed" criteria apply live through
+static/js/live-filters.js; the Filter button submits the same GET without
+JavaScript. A decision is a separate POST that changes only its review status.
+{% endcomment %}
+
+{% block title %}{% translate 'Review transactions' %} — Tuxedo Finance{% endblock %}
+
+{% block content %}
+{% url 'transactions:review' as review_url %}
+{% url 'transactions:review_settings' as settings_url %}
+<div class="review-workspace space-y-4">
+    <header class="workspace-header">
+        <div>
+            <h1 class="page-title">{% translate 'Review transactions' %}</h1>
+            <p class="subtle-copy mt-2">{% translate 'Possible duplicates and price increases in recorded expenses. A review changes only its review status, never a transaction.' %}</p>
+        </div>
+        <a href="{% contextual_url settings_url %}" class="quiet-action shrink-0">{% translate 'Review settings' %}</a>
+    </header>
+
+    {% for notice in review.notices %}<p role="status" class="subtle-copy">{{ notice }}</p>{% endfor %}
+
+    <form id="review-filters" method="get" action="{{ review_url }}" data-live-filters data-live-results="review-results" hx-boost="false" class="consultation-bar review-filters">
+        {% comment %}The two short criteria stay visible, as the Categories criteria do: native radios keep the GET values and arrow-key navigation.{% endcomment %}
+        <fieldset id="review-kind" class="review-filter-group">
+            <legend class="field-label">{% translate 'Check' %}</legend>
+            <div class="entry-segment-options">
+                {% for value, label in kind_choices %}
+                <div><label for="review-kind-{{ value|default:'all' }}"><input id="review-kind-{{ value|default:'all' }}" type="radio" name="kind" value="{{ value }}" data-live-change{% if selected_kind == value %} checked{% endif %}>{{ label }}</label></div>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <label for="review-reviewed" class="review-reviewed-choice"><input id="review-reviewed" type="checkbox" name="reviewed" value="1" data-live-change{% if include_reviewed %} checked{% endif %} class="h-5 w-5 accent-caramel">{% translate 'Include reviewed items' %}</label>
+        <button id="review-apply-filters" type="submit" data-live-submit class="quiet-action">{% translate 'Filter' %}</button>
+        <span id="review-clear-control" class="consultation-clear-control" data-live-fragment="review-filters">
+        {% if has_filters %}
+            <a id="review-clear-filters" href="{{ review_url }}" data-live-reset data-live-link="review-filters" class="quiet-action" aria-label="{% translate 'Clear review filters' %}">{% translate 'Clear' %}</a>
+        {% endif %}
+        </span>
+    </form>
+
+    <div id="review-result-meta" data-live-fragment="review-filters">
+        <p id="review-results-status" role="status" class="subtle-copy">{% blocktranslate count count=open_count %}{{ count }} open item{% plural %}{{ count }} open items{% endblocktranslate %}</p>
+    </div>
+
+    <div id="review-results" class="space-y-4">
+    {% for item in items %}
+        <article class="surface-panel review-item space-y-4" aria-labelledby="review-item-{{ forloop.counter }}" data-review-kind="{{ item.kind }}">
+            <header class="panel-heading">
+                <h2 id="review-item-{{ forloop.counter }}" class="section-title">{{ item.title }}</h2>
+                {% if item.decision %}<span class="status-badge">{{ item.decision.get_action_display }}</span>{% endif %}
+            </header>
+            <p class="text-sm leading-relaxed break-words">{{ item.explanation }}</p>
+            <ul class="divide-y divide-forest/10 dark:divide-cream/10" aria-label="{% translate 'Records' %}">
+                {% for source in item.sources %}
+                <li><a href="{% if source.editable %}{% contextual_url source.url %}{% else %}{{ source.url }}{% endif %}" class="review-source"><span class="min-w-0 break-words">{{ source.title|default:source.label }}{% if source.date %} <span class="subtle-copy">· {{ source.date|date:USER_DATE_FORMAT }}</span>{% endif %}</span><span aria-hidden="true">↗</span></a></li>
+                {% endfor %}
+            </ul>
+            <form method="post" action="{% url 'transactions:review_decision' %}" hx-boost="false" class="form-actions flex flex-wrap items-center gap-3 border-t border-forest/10 pt-4 dark:border-cream/10">
+                {% csrf_token %}<input type="hidden" name="key" value="{{ item.key }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% if item.decision %}
+                <button type="submit" name="action" value="REOPEN" class="action-link">{% translate 'Reopen' %}</button>
+                {% else %}
+                <button type="submit" name="action" value="ACK" class="action-link">{% translate 'Acknowledge' %}</button>
+                <button type="submit" name="action" value="DISMISS" class="quiet-action">{% translate 'Dismiss' %}</button>
+                {% endif %}
+            </form>
+        </article>
+    {% empty %}
+        {% if has_filters %}
+            {% translate 'No matching items' as empty_title %}{% translate 'Change or clear the filters to see other items.' as empty_message %}
+        {% else %}
+            {% translate 'Nothing to review' as empty_title %}{% translate 'The checks found no open item in your recorded expenses.' as empty_message %}
+        {% endif %}
+        {% include 'partials/empty_state.html' with title=empty_title message=empty_message %}
+    {% endfor %}
+    </div>
+
+    <details class="explanation-disclosure">
+        <summary>{% translate 'About these checks' %}</summary>
+        <p class="subtle-copy">{% translate 'Duplicate and subscription checks use up to 1,000 expenses of the last 90 days. The price check compares each amount change of a recurring expense with the amount before it, from the month 90 days ago on, including planned changes. These patterns need your review; they never prove a duplicate or a price change.' %}</p>
+    </details>
+</div>
+{% endblock %}

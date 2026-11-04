@@ -10,7 +10,7 @@ from dashboard.details import composition
 from dashboard.services import get_dashboard_summary, get_instrument_activity, get_ledger_snapshot
 from dashboard.tests.fixtures import DashboardFixture
 from planning.models import CategoryBudget
-from planning.services import budget_progress
+from queries.reader import FinanceReader
 from transactions.models import TransactionSplit
 from transactions.services import sync_user_ledger
 
@@ -41,7 +41,9 @@ class ReportingIntegrityTests(DashboardFixture):
         summary = get_dashboard_summary(self.user, 2026, 10)
         self.assertEqual(summary['performance']['through_cutoff']['expenses'], Decimal('500'))
         self.assertEqual(summary['expense_categories'][0]['total'], Decimal('500'))
-        self.assertEqual(budget_progress(self.user, TODAY, as_of=TODAY)[0]['actual'], Decimal('500'))
+        # The category limit of the Plan (package 4.1) reads the same cutoff.
+        [limit] = FinanceReader(self.user, today=TODAY).plan_month(TODAY.replace(day=1)).limits
+        self.assertEqual(limit.used.amount, Decimal('500'))
         self.assertEqual(summary['performance']['full_month']['expenses'], Decimal('500'))
         self.assertEqual(summary['performance']['remaining']['expenses'], Decimal('0'))
         detail = composition(self.user, {'scope': 'categories', 'series': 'expenses',

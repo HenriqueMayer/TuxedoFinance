@@ -87,9 +87,13 @@ for (const theme of ['light', 'dark']) {
         await expect(page).toHaveURL(/\/investments\/settings\/$/);
         await expect(tabs.getByRole('link', { name: 'Setup', exact: true })).toHaveAttribute('aria-current', 'page');
         await page.getByRole('navigation', { name: 'Main navigation', exact: true }).getByRole('link', { name: 'Plan', exact: true }).click();
-        await page.getByRole('navigation', { name: 'Planning sections', exact: true }).getByRole('link', { name: 'Simulations', exact: true }).click();
-        await page.getByRole('navigation', { name: 'Simulation sections', exact: true }).getByRole('link', { name: 'Yield', exact: true }).click();
-        await expect(page).toHaveURL(/\/sandbox\/simulation\/$/);
+        await expect(page).toHaveURL(/\/planning\/$/);
+        // The yield calculator belongs to Next months (decision D4-22); an old
+        // Simulations bookmark opens it (package 4.5).
+        await page.goto('/sandbox/simulation/');
+        await expect(page).toHaveURL(/\/planning\/calculators\/yield\/$/);
+        await expect(page.getByRole('navigation', { name: 'Planning sections', exact: true })
+            .getByRole('link', { name: 'Next months', exact: true })).toHaveAttribute('aria-current', 'page');
     });
 }
 

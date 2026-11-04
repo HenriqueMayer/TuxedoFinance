@@ -1,8 +1,7 @@
-{% load i18n %}
+{% load i18n %}{% url 'planning:months' as months_url %}
+{# Section tabs of the Plan area (decision D4-22). The calculators have no tab. #}
 <nav class="section-nav planning-sections mb-6" data-planning-navigation aria-label="{% translate 'Planning sections' %}">
-    <a href="{% url 'planning:index' %}"{% if section == 'cash_flow' %} aria-current="page"{% endif %}>{% translate 'Cash flow' %}</a>
-    <a href="{% url 'planning:budgets' %}"{% if section == 'budgets' %} aria-current="page"{% endif %}>{% translate 'Budgets' %}</a>
+    <a href="{% url 'planning:index' %}"{% if section == 'this_month' %} aria-current="page"{% endif %}>{% translate 'This month' %}</a>
+    {% if months_url %}<a href="{{ months_url }}"{% if section == 'months' %} aria-current="page"{% endif %}>{% translate 'Next months' %}</a>{% endif %}
     <a href="{% url 'planning:goals' %}"{% if section == 'goals' %} aria-current="page"{% endif %}>{% translate 'Goals' %}</a>
-    <a href="{% url 'sandbox:index' %}"{% if request.resolver_match.namespace == 'sandbox' and section != 'cash_flow' %} aria-current="page"{% endif %}>{% translate 'Simulations' %}</a>
-    <a href="{% url 'planning:signals' %}"{% if section == 'signals' %} aria-current="page"{% endif %}>{% translate 'Alerts' %}</a>
 </nav>

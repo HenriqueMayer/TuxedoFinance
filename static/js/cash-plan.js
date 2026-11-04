@@ -8,9 +8,41 @@
             form.dataset.cashReady = 'true';
             const results = form.querySelector('#cash-results');
             const status = form.querySelector('#cash-preview-status');
-            let timer, controller, generation = 0;
+            let timer, controller, generation = 0, recordsChanged = false;
             form.toggleAttribute('data-cash-invalid', Boolean(results.querySelector('[data-cash-invalid]')));
+            function targetKeys(root) {
+                return Array.from(root.querySelectorAll('[data-cash-target]'), item => item.dataset.cashTarget).join(',');
+            }
+            function applyTargets(html) {
+                // Replace the monthly spending fields only when the months changed
+                // and the person is not typing in them. Values come back bound.
+                const targets = form.querySelector('#cash-target-fields');
+                if (!targets || !html || targets.contains(document.activeElement)) return;
+                const next = document.createElement('template');
+                next.innerHTML = html;
+                if (targetKeys(next.content) !== targetKeys(targets)) targets.innerHTML = html;
+            }
             function applyCapture(data) {
+                // Next months captures again on every request (D4-08). The form
+                // keeps the fingerprint of the capture that the person last saw,
+                // so Save can find a change that happened after it.
+                const field = form.elements.namedItem('fingerprint');
+                if (field && data.fingerprint) {
+                    const changed = field.value && field.value !== data.fingerprint;
+                    field.value = data.fingerprint;
+                    form.dataset.sourceFingerprint = data.fingerprint;
+                    if (changed) recordsChanged = true;
+                }
+                if (data.summary_html !== undefined) {
+                    const summary = form.querySelector('#whatif-summary');
+                    if (summary) summary.innerHTML = data.summary_html;
+                }
+                if (data.count_html !== undefined) {
+                    const count = form.querySelector('[data-whatif-count]');
+                    if (count) count.innerHTML = data.count_html;
+                }
+                applyTargets(data.targets_html);
+                // The old cash workspace sends a signed capture reference instead.
                 // A new plan without hypotheses may be recaptured for a changed
                 // period. Only evidence and the still-empty month fields change.
                 if (!data.snapshot) return;
@@ -53,14 +85,20 @@
                     form.toggleAttribute('data-cash-invalid', !data.valid);
                     // Only this output region changes. Inputs, selection, focus and
                     // all assumption disclosures remain mounted throughout.
+                    // Help inside the replaced region closes with its owner; help
+                    // elsewhere stays open. New help triggers are initialized.
+                    if (results.querySelector('[data-help-trigger][aria-expanded="true"]')) window.TuxedoHelp?.close();
                     results.innerHTML = data.html;
+                    window.TuxedoHelp?.init();
                     results.querySelectorAll('details[id]').forEach(item => { item.open = opened.has(item.id); });
                     results.querySelectorAll('.cash-table-scroll').forEach((item,index) => { if (scrolls[index]) item.scrollTo(...scrolls[index]); });
                     applyCapture(data);
                     if (focusId) results.querySelector(`[id="${CSS.escape(focusId)}"]`)?.focus({preventScroll:true});
                     window.scrollTo(...page);
                     results.toggleAttribute('data-cash-stale', !data.valid);
-                    status.textContent = data.valid ? '' : form.dataset.staleLabel;
+                    status.textContent = !data.valid ? form.dataset.staleLabel
+                        : recordsChanged ? (form.dataset.recordsChangedLabel || '') : '';
+                    recordsChanged = false;
                 } catch (error) {
                     if (error.name !== 'AbortError' && current === generation) status.textContent = form.dataset.errorLabel;
                 }
@@ -89,9 +127,13 @@
             });
         });
     }
+    function revisionOf(form) {
+        // Saved scenarios carry their revision (D4-24); the old workspace a version.
+        return form.elements.namedItem('revision')?.value || form.elements.namedItem('version')?.value || '';
+    }
     function capture(root = document) {
         return Array.from(root.querySelectorAll('[data-cash-plan]'), form => ({formId:form.id,
-            fingerprint:form.dataset.sourceFingerprint, version:form.elements.namedItem('version')?.value || '',
+            fingerprint:form.dataset.sourceFingerprint, version:revisionOf(form),
             counts:Object.fromEntries(['incomes','expenses','reserves'].map(prefix =>
                 [prefix, form.querySelectorAll(`[data-cash-rows="${prefix}"] > [data-cash-row]`).length]))}));
     }
@@ -101,7 +143,7 @@
             if (!snapshot || typeof snapshot.formId !== 'string') continue;
             const form = root.querySelector(`[data-cash-plan][id="${CSS.escape(snapshot.formId)}"]`);
             if (!form) continue;
-            if (snapshot.fingerprint !== form.dataset.sourceFingerprint || snapshot.version !== (form.elements.namedItem('version')?.value || '')) {
+            if (snapshot.fingerprint !== form.dataset.sourceFingerprint || snapshot.version !== revisionOf(form)) {
                 form.dataset.cashSourceChanged = 'true';
                 form.querySelector('#cash-results')?.setAttribute('data-cash-stale', '');
                 const status = form.querySelector('#cash-preview-status');

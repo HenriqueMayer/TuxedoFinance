@@ -80,14 +80,17 @@ menu entries; their roadmap lives in documentation. Old operation URLs still
 stop at server gates; owned confirmed import provenance remains read-only.
 Accounts includes Invoices and Exchange rates. Investments opens a simple list
 of holdings with Update beside each row; History, Prices and Setup have explicit
-section links, while charts belong to Analytics. Plan opens the monthly cash
-outlook and budgets, with four sections: This month, Goals, Simulations and
-Alerts. Simulations exposes Salary, Yield and Saved drafts through a second row
-of native section links. Local review is reachable directly through Alerts.
+section links, while charts belong to Analytics. Plan opens This month (left to
+spend, category limits, still due and attention items), with three sections:
+This month, Next months and Goals. Next months owns the what-if changes and
+the saved scenarios; the salary and yield calculators have no tab and are
+reached from Next months, goals and archived scenarios. Transaction review
+lives in Transactions › Review.
 The shared section navigation retains its 24px space before the page header;
 workspace density overrides must not compress that separation.
 Existing domain URLs retain ownership and safe contextual return behavior;
-`/planning/budgets/?month=…` redirects to the same month at `/planning/`.
+`/planning/budgets/?month=…` redirects to the same month at `/planning/`, and
+old `/sandbox/` routes redirect to the calculators and saved scenarios.
 Account settings and language live in account options. Primary links navigate
 directly in both sidebar and bottom navigation. Option buttons, including
 Export CSV, account options, project links and row actions, open only by click,
@@ -100,8 +103,8 @@ atomic institution/product/asset registration with explicit purpose and valuatio
 mode. It accepts a zero opening without creating cash or financial evidence;
 nonzero openings require a date. Update opens a contextual choice of contribution,
 withdrawal, yield or local price, retaining server financial validation. My investments, History, Prices and Setup are explicit section tabs; analyses
-live in the primary Analytics workspace. Simulations are reachable through
-Plan → Simulations → Yield. See the investment guide for the zero-position
+live in the primary Analytics workspace. The yield calculator is reachable from Plan
+(Next months and goal details). See the investment guide for the zero-position
 configuration rule and the distinction between acquisition cost and market price.
 Asset configuration separates active assets from a native Archived assets
 disclosure. Archive/Restore use deliberate, CSRF-protected POSTs. Same-page
@@ -134,17 +137,15 @@ they do not relax user ownership.
 ## Planning parameter controls
 
 The Plan section rail retains native links, full accessible labels, 44px targets
-and horizontal overflow at narrow widths. Simulation subnavigation identifies
-the active salary, yield or saved-draft screen. Draft details, comparisons and
-deletions retain Saved drafts as their owning section. The primary rail stays
-outside the compact form sheet. Old Tools bookmarks redirect to Simulations; budget bookmarks retain their selected month and anchor.
+and horizontal overflow at narrow widths. The calculators, scenario details,
+comparisons and deletions keep Next months as their active tab. The primary
+rail stays outside the compact form sheet. Old Tools and Simulations bookmarks
+redirect to the calculators and saved scenarios; budget bookmarks retain their
+selected month and anchor.
 
 Planning month fields retain native keyboard entry and open the native picker
-from the entire field when `showPicker` is available. Monthly-plan arrows submit
-unsent form values along with the new month; localized month text identifies the
-selection. The forecast submit button remains as the no-JavaScript fallback and
-is hidden after enhancement, since changing the month already refreshes it.
-Additional expenses explicitly choose BRL or a percentage of gross salary.
+from the entire field when `showPicker` is available. Salary deductions
+explicitly choose BRL or a percentage of gross salary.
 
 Yield simulation puts the rate period before the rate value and updates its label
 and help name together. Currency labels follow the currency selector. Duration

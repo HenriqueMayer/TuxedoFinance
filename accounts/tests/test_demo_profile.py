@@ -14,15 +14,22 @@ from banking.services import account_balance
 from categories.models import Category
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from investments.positions import get_portfolio_valuation
-from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings
-from planning.services import budget_progress, goal_progress, local_signals
+from planning.attention import attention_items
+from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings, SpendingTarget
+from planning.review import review_items
+from planning.services import goal_progress
 from queries.availability import get_planning_availability, reserved_by_source
+from queries.reader import FinanceReader
 from sandbox.models import ScenarioDraft
-from sandbox.cash_flow import calculate_cash_flow
+from planning.cash_engine import calculate_cash_flow
 from transactions.models import Transaction
 
 
 AS_OF = date(2026, 9, 28)
+
+
+def _next_month(month):
+    return (month + timedelta(days=31)).replace(day=1)
 
 
 OWNED_MODELS = (
@@ -30,7 +37,7 @@ OWNED_MODELS = (
     BankTransfer, BankMovement, LoyaltyProgram, LoyaltyEntry, RewardRedemption,
     ExchangeRate, Category, Transaction, InvestmentProduct, Asset, Investment,
     ScenarioDraft, InvoicePayment, PriceObservation, CategoryBudget, FinancialGoal,
-    GoalAllocation, SignalSettings, SignalDecision,
+    GoalAllocation, SignalSettings, SignalDecision, SpendingTarget,
 )
 
 
@@ -147,7 +154,8 @@ class DemoProfileContentTests(TestCase):
                 # Sign-in synchronizes the ledger; count the records after it.
                 self.client.force_login(user)
                 counts = {model: model.objects.filter(user=user).count() for model in OWNED_MODELS}
-                response = self.client.get(reverse('planning:cash_draft', args=[draft.pk]))
+                # The saved scenario opens the frozen plan (package 4.3b).
+                response = self.client.get(reverse('planning:scenario_detail', args=[draft.pk]))
                 self.assertEqual(response.status_code, 200)
                 self.assertTrue(response.context['valid'], response.context['errors'])
                 self.assertEqual(response.context['result']['closing'], expected['closing'])
@@ -176,13 +184,37 @@ class DemoProfileContentTests(TestCase):
                 self.assertEqual(payment.movement.effective_date, payment.date)
                 self.assertFalse(user.bank_movements.filter(source_key__in=[f'invoice:{item.pk}' for item in invoices]).exists())
 
+    def test_plan_settings_repeat_and_the_month_plan_reads_the_demo(self):
+        month = AS_OF.replace(day=1)
+        for user in self.profiles.values():
+            with self.subTest(user=user.username):
+                budgets = list(CategoryBudget.objects.filter(user=user))
+                self.assertTrue(all(row.end_month == row.month for row in budgets if row.month < month))
+                self.assertTrue(all(row.end_month is None for row in budgets if row.month == month))
+                [target] = SpendingTarget.objects.filter(user=user)
+                self.assertEqual((target.start_month, target.end_month, target.currency, target.amount),
+                                 (month, None, 'BRL', Decimal('9000')))
+                planned = FinancialGoal.objects.filter(user=user, monthly_contribution__isnull=False)
+                self.assertEqual([goal.monthly_contribution for goal in planned], [Decimal('2500.00')])
+                reader = FinanceReader(user, today=AS_OF)
+                plan = reader.plan_month()
+                self.assertEqual((plan.state, plan.target.amount), ('current', Decimal('9000')))
+                self.assertEqual(len(plan.limits), 3)
+                self.assertIsNotNone(plan.left_to_spend)
+                self.assertEqual(sum((row.amount.amount for row in plan.due_items), Decimal('0')), plan.due.amount)
+                self.assertEqual(len(reader.plan_month(_next_month(month)).limits), 3)
+                statuses = {plan.status for plan in reader.goals().rows}
+                self.assertIn('no_plan', statuses)
+                attention = attention_items(user, reader, month, plan=plan)
+                self.assertIn('budgetoverspend', {item.kind for item in attention.items})
+
     def test_category_budgets_real_goals_and_explained_signals_are_connected(self):
         for user in self.profiles.values():
             with self.subTest(user=user.username):
-                rows = budget_progress(user, AS_OF.replace(day=1), as_of=AS_OF)
-                self.assertEqual(len(rows), 3)
-                self.assertTrue(all(row['complete'] for row in rows))
-                self.assertTrue(any(row['over_budget'] for row in rows))
+                plan = FinanceReader(user, today=AS_OF).plan_month()
+                self.assertEqual(len(plan.limits), 3)
+                self.assertTrue(all(row.completeness.complete for row in plan.limits))
+                self.assertTrue(any(row.over for row in plan.limits))
                 goals = goal_progress(user, as_of=AS_OF)
                 self.assertEqual(len(goals), 3)
                 self.assertTrue(all(row['complete'] and row['progress'] > 0 and not row['has_shortfall'] for row in goals))
@@ -200,11 +232,16 @@ class DemoProfileContentTests(TestCase):
                 cash = availability['cash_pots'][0]
                 self.assertEqual(cash['reserved'], Decimal('1200'))
                 self.assertEqual(cash['available'], cash['balance'] - Decimal('1200'))
-                signals = local_signals(user, as_of=AS_OF)['signals']
-                self.assertTrue({'duplicates', 'subscriptionincrease', 'budgetoverspend', 'futurecashshortage'}.issubset({item['kind'] for item in signals}))
-                self.assertTrue(any(item['decision'] is not None for item in signals))
-                self.assertTrue(any(item['kind'] == 'duplicates' and item['decision'] is None for item in signals))
-                self.assertTrue(all(item['explanation'] and item['sources'] for item in signals))
+                # The review list (package 4.4) and the attention items (package 4.1)
+                # replace the old Alerts page (package 4.5).
+                review = review_items(user, as_of=AS_OF).items
+                attention = attention_items(user, FinanceReader(user, today=AS_OF), AS_OF.replace(day=1)).items
+                self.assertTrue({'duplicates', 'subscriptionincrease'}.issubset({item.kind for item in review}))
+                self.assertIn('budgetoverspend', {item.kind for item in attention})
+                # The demo acknowledges one duplicate pair and leaves every other item open.
+                self.assertEqual([item.kind for item in review if item.decision is not None], ['duplicates'])
+                self.assertTrue(any(item.kind == 'duplicates' and item.decision is None for item in review))
+                self.assertTrue(all(item.explanation and item.sources for item in (*review, *attention)))
                 forecast = user.bank_accounts.get(opening_balance=Decimal('100'))
                 self.assertEqual(account_balance(forecast, AS_OF), Decimal('100'))
                 self.assertEqual(account_balance(forecast, AS_OF + timedelta(days=10)), Decimal('-100'))
@@ -256,11 +293,11 @@ class DemoProfileContentTests(TestCase):
 
     def test_populated_pages_render_in_both_interface_languages(self):
         routes = (
-            'dashboard:index', 'analytics:index', 'transactions:list',
+            'dashboard:index', 'analytics:index', 'transactions:list', 'transactions:review',
             'categories:list', 'banking:list', 'banking:exchange_rates',
             'investments:list', 'analytics:investments', 'investments:operations',
-            'investments:settings', 'sandbox:index', 'sandbox:simulation',
-            'sandbox:drafts', 'accounts:settings', 'planning:index', 'planning:tools',
+            'investments:settings', 'planning:salary', 'planning:yield', 'planning:months',
+            'planning:scenarios', 'accounts:settings', 'planning:index', 'planning:tools',
             'planning:goals', 'planning:signals', 'banking:invoices', 'investments:prices',
         )
         for language, user in self.profiles.items():
@@ -269,12 +306,12 @@ class DemoProfileContentTests(TestCase):
             self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = locale
             pages = [reverse(route) for route in routes]
             pages.extend(reverse('banking:detail', args=[bank.pk]) for bank in user.banks.all())
-            pages.extend(reverse('sandbox:draft_detail', args=[draft.pk]) for draft in user.scenario_drafts.all())
+            pages.extend(reverse('planning:scenario_detail', args=[draft.pk]) for draft in user.scenario_drafts.all())
+            # Month bookmarks of tools and the former Alerts page redirect.
+            redirects = {reverse('planning:tools'): reverse('planning:salary'),
+                         reverse('planning:signals'): reverse('planning:index')}
             for url in pages:
                 with self.subTest(language=locale, url=url):
-                    # Month bookmarks of tools and the former Plan month view redirect.
-                    redirects = {reverse('planning:tools'): reverse('sandbox:index'),
-                                 reverse('planning:index'): reverse('planning:budgets')}
                     response = self.client.get(url, {'month': AS_OF.strftime('%Y-%m')}, follow=url in redirects)
                     if url in redirects:
                         self.assertEqual(response.redirect_chain, [(redirects[url] + f'?month={AS_OF:%Y-%m}', 302)])
@@ -282,11 +319,10 @@ class DemoProfileContentTests(TestCase):
                     self.assertContains(response, f'<html lang="{locale}"', html=False)
             plan = self.client.get(reverse('planning:index'))
             self.assertEqual(plan.status_code, 200)
-            self.assertTrue(plan.context['valid'])
-            response = self.client.get(reverse('sandbox:compare'), {
-                'draft': list(user.scenario_drafts.values_list('pk', flat=True)[:3]),
-            })
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(len(response.context['scenarios']), 3)
-            for scenario in response.context['scenarios']:
-                self.assertIsNotNone(scenario['result'])
+            self.assertIsNotNone(plan.context['plan'].left_to_spend)
+            # Draft compare was removed (D4-12); the archive shows each saved result.
+            for draft in user.scenario_drafts.exclude(kind=ScenarioDraft.Kind.CASH_FLOW):
+                with self.subTest(language=locale, draft=draft.name):
+                    response = self.client.get(reverse('planning:scenario_detail', args=[draft.pk]))
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIsNotNone(response.context['result'])

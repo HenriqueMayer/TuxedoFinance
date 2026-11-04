@@ -17,6 +17,9 @@
             {% translate 'Transactions' as transactions_label %}{% translate 'Your recorded income and expenses.' as transactions_help %}{% include 'partials/help_popover.html' with help_id='transactions-help' help_label=transactions_label help_text=transactions_help only %}
         </div>
         <div class="flex flex-wrap items-center gap-3">
+            {% comment %}Review list link (package 4.4). The open count loads after the page with ?part=count, so this list request does not run the review checks; without JavaScript the link shows no count.{% endcomment %}
+            {% url 'transactions:review' as review_url %}
+            <a href="{{ review_url }}" class="quiet-action inline-flex items-center gap-2" data-review-link>{% translate 'Review transactions' %} <span hx-get="{{ review_url }}?part=count" hx-trigger="load" hx-target="this" hx-swap="innerHTML" hx-push-url="false" data-review-count></span></a>
             <details class="secondary-actions" data-export-menu hx-boost="false">
                 <summary>
                     {% translate "Export CSV" %}

@@ -1,34 +1,34 @@
 # `planning`
 
-This app owns the cash-planning interface, operational category budgets,
-financial goals, reservations and deterministic local review signals. The
-cash engine and private draft model live in `sandbox`; hypothetical plans do
-not become real budgets or ledger postings. Package 4.2 of the 2.0.0 plan
-moves the cash engine (`sandbox/cash_flow.py`) to the planning layer (R7). Current product metadata is 1.0.0;
-this working-tree evolution is unreleased.
+This app owns the Plan area (This month, Next months, Goals and the
+calculators), category limits, financial goals, reservations, attention items
+and the transaction review checks. The cash engine is `planning/cash_engine.py`
+(package 4.2, R7); `sandbox/cash_flow.py` re-exports it. The private draft
+model (`ScenarioDraft`) and the scenario registry live in `sandbox`;
+hypothetical plans do not become real limits or ledger postings. Current
+product metadata is 1.0.0; this working-tree evolution is unreleased.
 
 ## Cash planning
 
-`/planning/` opens the latest explicitly saved `ScenarioDraft.Kind.CASH_FLOW`
-(or a fresh, unsaved capture when none exists). `?new=1` starts a new capture;
-`/planning/cash/<id>/` opens one owned draft. The six primary destinations stay
-unchanged. Plan's section tabs are Cash flow, Budgets, Goals, Simulations and
-Alerts. Category budgets live only in `/planning/budgets/`, which owns the
-previous monthly outlook. Older `/planning/?month=YYYY-MM#budgets` bookmarks
-redirect there with their query; the Budgets section tab is the only link.
+This section gives the rules of the cash engine (`planning/cash_engine.py`)
+that Next months uses ([Next months, saved scenarios and
+calculators](#next-months-saved-scenarios-and-calculators)). Package 4.5
+removed the old cash workspace (`planning/cash_views.py`); `/planning/cash/<id>/`
+and the old draft routes redirect to the saved scenario.
 
-`planning/cash_forms.py` validates a 1–12 month horizon (default six), a dated
-bank-cash opening and explicit owned-account selection. The first planned month
+`planning/cash_forms.py` validates a 1–12 month horizon (default six) and an
+explicit owned-account selection. In Next months the opening is always today
+(`MonthsForm`). The first planned month
 is the first month containing a day after the cutoff: a month-end cutoff
 starts with the following month instead of an empty partial month. Snapshots
 without `start_month` keep their original cutoff-month layout. Month fields
-keep stable ISO names (`target_YYYY_MM`) and show localized month labels. All bank accounts,
-including negative balances, start selected independently of the older
-monthly-planning include flag. Pots, investments and loyalty balances are not
+keep stable ISO names (`target_YYYY_MM`) and show localized month labels. The
+default accounts are the accounts in planning (decision D4-05); the owner can
+change the selection. Pots, investments and loyalty balances are not
 bank cash. Manual and named real reservations use the greater amount per
 account, so naming an existing reserve does not count it twice.
 
-The read-only `sandbox/cash_flow.py` capture reuses
+The read-only capture (`capture_snapshot`) reuses
 `transactions/projection_plan.py`, the same pure source projection applied by
 the normal ledger synchronizer. A preview never calls the synchronizer and
 never creates transactions, invoices, investments, movements or allocations.
@@ -70,81 +70,102 @@ can be calculated, while daily balances are withheld for incomplete months.
 Dated cash rows show end-of-day balances, without inventing intraday order.
 Known invoice debt at the historical plan end stays visible when its later
 confirmed payment falls beyond the horizon; no payment is moved inside it.
-Results open with a summary: available money and closing cash at the end of
-the plan, the lowest known daily cash, the first projected shortage and the
-months that need attention (negative available money, uncovered invoices or
-uncovered reserves). The month table is the primary result. Phones read each
-row as a labelled card without horizontal scrolling. Per-month reconciliations
-are in one disclosure. Month-end bars show cash and available money; they do
-not suggest a daily path, and the table is the equivalent accessible evidence.
+The month table of Next months is the primary result; at 640 px and narrower,
+each month is a labelled card without horizontal scrolling.
 
 ### Calculation and persistence
 
-Cash-plan preview is an explicit exception to the default form contract:
-authenticated CSRF-protected POST recalculates after 350 ms of editing, with
-request cancellation and a response-generation guard. Only results/status
+The Next months preview is an explicit exception to the default form contract:
+an authenticated CSRF-protected POST recalculates after 350 ms of editing, with
+request cancellation and a response-generation guard. Only results and status
 change; inputs, caret, open controls and scroll stay mounted. Incomplete or
-failed inputs mark output stale. History restoration rebuilds only bounded
-formset structure and visible inputs, never financial HTML or hidden identities.
-It marks results stale without replaying a POST; a changed capture fingerprint or saved version blocks restoring old fields
-over the fresh authorized document and explains why. Native Recalculate and all row/refresh/save
-actions work without JavaScript. Calculations are not saved automatically.
+failed inputs mark the output stale. Native Recalculate and all row and save
+actions work without JavaScript. Calculations are never saved automatically.
 
-The form carries a signed, owner-bound reference to a stored `CashCapture`
-(see [Sandbox](sandbox.md#captured-cash-flow-plans)), not the serialized
-snapshot. Opening a plan stores or reuses one private capture row; this is the
-only write of a GET or preview, and it never touches financial records,
-preferences or drafts. A plan that is new, unsaved and without hypotheses
-recaptures a changed date, month count or account selection directly; the
-preview response then also replaces the source summary and the still-empty
-month fields. Any plan with hypotheses, and any saved plan, still requires
-Update sources and Apply reviewed sources. A saved plan captured before today
-shows its capture date and a Check for changes action. Save accepts only
-bounded known fields, canonicalizes dates/decimals and writes the draft alone.
-A locked version comparison rejects overwrites from another tab (HTTP409).
-The saved payload has schema/calculation version1, canonical inputs, the source
-snapshot with FX evidence/fingerprint and compiled adjustments. Opening a saved
-plan never recaptures current records. Update sources shows added, changed and
-removed identities plus cash/reserve/FX/context differences; Apply reviewed
-sources changes only the in-form capture. Missing replacement identities need
-explicit release; shortening the period also requires explicit removal of any
-nonempty monthly targets outside the new period. Other assumptions survive. Save remains separate.
+Each request captures the sources again, in memory; no request stores a
+`CashCapture` row (decision D4-08). Save accepts only bounded known fields,
+canonicalizes dates and decimals, checks the posted fingerprint of the sources
+and earmarks, and writes the draft alone. A saved scenario keeps its frozen
+snapshot; its stale-save check and Compare with current data are in
+[saved scenarios in the Plan area](sandbox.md#saved-scenarios-in-the-plan-area).
 
-Tests: `sandbox.tests.test_cash_flow`, `planning.tests.test_cash_workspace`,
-`tests/e2e/planning/cash-flow.spec.js`. See the
+Tests: `sandbox.tests.test_cash_flow`, `planning.tests.test_months_view`,
+`planning.tests.test_scenarios_view`, `tests/e2e/planning/plan-next-months.spec.js`
+and `plan-scenarios.spec.js`. See the
 [operation catalogue](../operation-catalog.md) for correction paths.
 
 ## Category budgets
 
 `CategoryBudget` sets a positive native limit for an owned expense-compatible
-category, currency and calendar month. Months are stored on their first day.
-The category includes its descendants. Overlapping ancestor/descendant budgets
-in the same month and currency are rejected, as is a duplicate category limit.
-Category type/hierarchy edits are also rejected if they invalidate saved limits
-or introduce overlapping covered branches.
-Both checks read the category tree through `categories.hierarchy`
-(`category_family` and `descendants`), so `planning.models` imports no planning
-service and stays in layer 5 of the
-[target layers](../v2/architecture.md#target-layers).
-Copy previous month adds compatible missing limits without overwriting the
-destination month's existing settings.
+category and currency, from `month` to an optional `end_month`. Months are
+stored on their first day. An empty `end_month` repeats the limit until the
+owner changes it (A2 of the [2.0.0 plan](../v2/README.md)); the
+`planning_budget_range` constraint keeps `end_month >= month`. Migration
+`0003_budget_end_month` set `end_month = month` on each row that existed
+before 2.0.0, so those rows keep their single-month meaning. New rows are
+open-ended by default.
 
-`budget_progress(user, month, *, as_of=None)` returns recorded spending through
-the cutoff and a full-month forecast from known source transactions. Economic
-spending follows the transaction's reference month, including installments and
-fixed recurrences; it does not follow invoice-payment cash dates. Category
-splits contribute their exact allocated cents. Investment cash legs and own
-transfers are not categorized consumer spending.
-The amounts, category allocations and economic dates of transactions come from
-one pass of the [occurrence engine](transactions.md#occurrence-engine) over the
-month. Spending is recorded when its economic date is on or before the cutoff.
-Invoice credits keep their own month methods.
+The category includes its descendants. Two limits *overlap* when their
+categories are in one family (the category, its ancestors and its
+descendants), they have the same currency and their month ranges share a
+month. Overlapping limits are rejected, as is a duplicate category limit
+(`planning_unique_category_budget`). Category type/hierarchy edits are also
+rejected if they invalidate saved limits or introduce overlapping covered
+branches in a shared month range. Both checks read the category tree through
+`categories.hierarchy` (`category_family` and `descendants`), so
+`planning.models` imports no planning service and stays in layer 5 of the
+[target layers](../v2/architecture.md#target-layers). `Category.clean` calls
+the hierarchy check through the change-validator hook of `categories.hierarchy`
+(`register_change_validator`); `PlanningConfig.ready` registers
+`planning.services.validate_budget_category_change`. Thus `categories`
+imports no `planning` module (decision D4-17).
 
-Foreign spending is converted into the budget currency using the available
-rate at the requested cutoff, capped at month end. Missing rates remain explicit
-and the total is partial; spending is never treated as zero merely because a
-conversion is absent. Remaining budget can be negative. These are spending
-limits, not account balances, and saving them creates no movement.
+`CategoryBudget.objects.effective(user, month)` returns the limits that apply
+to a month. Edit plan changes a limit for one month or from a month on
+([Edit plan](#edit-plan), decision D4-03); package 4.5 removed the old budget
+pages, `budget_progress` and `copy_previous_budgets`.
+
+The Plan area compares each limit with the payment-basis spending of its
+category family ([month plan](queries.md#month-plan), decision D4-01). A
+limit in another currency is calculated in that currency (decision D4-16).
+Missing rates remain explicit and the total is partial; spending is never
+treated as zero merely because a conversion is absent. Remaining budget can be
+negative. These are spending limits, not account balances, and saving them
+creates no movement.
+
+## Plan settings
+
+Package 4.1 (R5) adds the plan settings of the [Plan area](../v2/plan-area.md).
+They are plan records only: they never create transactions, movements or
+allocations (invariant 11).
+
+- `SpendingTarget`: the planned monthly spending from `start_month` to an
+  optional `end_month`, in one currency (the base currency by default,
+  decision D4-04). One target applies to a month: the ranges of an owner do
+  not overlap in any currency (`clean`), and `(user, start_month)` is unique.
+  The amount is positive.
+- `FinancialGoal.monthly_contribution`: the amount that the owner plans to
+  earmark every month (A3). Empty means no plan.
+- `SignalSettings.goalbehind_enabled`: the setting of the `goalbehind`
+  [attention items](#attention-items) (default on, decision D4-15).
+
+A *key* identifies the rows that cannot overlap: the owner for a spending
+target, and `(owner, category, currency)` for a category limit.
+`planning.plan_settings` writes the rows of a key at a month M with one of two
+*scopes* (decision D4-03):
+
+| Scope | A new amount | No amount (None) |
+|---|---|---|
+| `forward` ("From this month on") | The row that applies at M ends at M − 1; later rows of the key are deleted; a new open row starts at M. A row that starts at M gets the new amount instead. | The value is removed from M on. |
+| `month` ("Only this month") | The row that applies at M splits into `[start, M − 1]`, `[M, M]` with the new amount and `[M + 1, old end]` with the old amount. A month without a row gets a row of one month. | M is removed and leaves a gap. |
+
+An equal value writes nothing. The functions are `effective_target(user,
+month)`, `effective_limits(user, month)`, `set_spending_target`,
+`set_category_limit`, `set_goal_contribution` and `save_month_plan`, which
+saves one Edit plan form atomically. Each write locks the owner row and
+validates each saved row with `full_clean`, so an overlap or another owner's
+category raises `ValidationError` and rolls back the save. Goal contributions
+have no scope (decision D4-19).
 
 ## Financial goals and existing cash
 
@@ -167,6 +188,16 @@ of an account's manual reserve and its active named reservations
 (`reserved_by_source`), rather than adding both claims of the same money. Cash-pot reservations reduce planning availability in their
 own currency. Neither reservation reduces net worth.
 
+*Reserve now* (decision D4-02) is an allocation save with
+`save_allocation(allocation, reserve_month=month)`. It adds the increase of the
+allocation, `max(0, new amount − old amount)` converted to the goal currency,
+to a memo of one month on the goal: `reserved_month` and `reserved_in_month`.
+A memo of another month restarts at zero. Ordinary allocation saves never
+write the memo. The memo is not a contribution log (A3); the
+[goal plan](queries.md#goal-plans) reads it only in its month. Without an
+exchange rate between the source and the goal currency, the memo does not
+change.
+
 `goal_progress(user, *, as_of=None, include_archived=False)` separates declared
 reservations from currently backed progress. If cash is subsequently spent or
 withdrawn, positive backing is apportioned proportionally in stable order with
@@ -175,6 +206,9 @@ uses the requested date and exposes missing currencies. Historical cutoffs
 exclude both goals and allocations created later, including detailed and
 declared amounts, but use the current saved goal/allocation
 definitions: this is not an immutable history of prior target or reserve edits.
+Since package 4.1, `goal_sources` and `goal_progress` are adapters over
+`queries.goals` (`goal_sources` and `goal_backing`), which also builds the
+typed [goal plans](queries.md#goal-plans).
 
 Archiving a goal releases its active reservations without deleting their
 meaning. Restoring revalidates backing against other active goals. Accounts,
@@ -182,12 +216,40 @@ products and assets remain protected by saved allocations, including archived
 ones. Product purpose and asset currency/valuation mode cannot be changed in a
 way that reinterprets those reservations.
 
-## Local signals
+## Attention items
 
-`local_signals(user, *, as_of=None)` returns reviewable evidence and contextual
-owned-source links. There is no remote service, AI inference, automatic
-categorization or automatic correction. `SignalSettings` independently enables
-four heuristics and stores their thresholds:
+`planning.attention` gives the attention items of the Plan area (package 4.1).
+An *attention item* is a condition that needs a decision of the owner. Its key
+is the kind, a colon and the SHA-256 digest of its evidence list, as on the
+old Alerts page (removed in package 4.5); a `SignalDecision` with the same key records an
+acknowledgement or a dismissal, and changed evidence gives a new key.
+
+| Kind | Condition | Setting |
+|---|---|---|
+| `budgetoverspend` | A category limit of the month is over (paid above the limit) or forecast over (paid plus due above the limit), on the payment basis. The key format and the evidence list are those of the old Alerts page. | `budgetoverspend_enabled` |
+| `futurecashshortage` | The projected balance of an account becomes negative within `forecast_days` days (`FinanceReader.account_paths`). | `futurecashshortage_enabled` |
+| `goalbehind` | The planned contribution reaches the goal after its target month. | `goalbehind_enabled` |
+| `expectedawaiting` | An occurrence waits for its confirmation and its date is before today (decision D4-09). | Always on |
+
+`attention_items(user, reader, month, *, settings=None, plan=None)` returns an
+`Attention` value: the items, the open notices and the settings. A *notice* is
+information without a condition. The notice `notice:limits-payment-basis`
+shows while the owner has a category limit and no decision with that key; it
+says that limits now compare with payment-basis spending, so acknowledged
+overspend items can show once more. The dismissal is a POST (package 4.3).
+`home_summary(user, reader)` returns the `HomeSummary` of Home (package 4.4):
+the current `PlanMonth`, the first three open items and the open count. It
+reads the category spending only when a limit applies to the month. These
+functions read only; they never save settings or decisions.
+
+<a id="local-signals"></a>
+
+## Transaction review checks
+
+`planning.review.review_items(user, *, as_of=None, settings=None)` gives the
+items of the Transactions review list (package 4.4, decision D4-14). There is
+no remote service, AI inference, automatic categorization or automatic
+correction. `SignalSettings` enables each check and stores its threshold:
 
 - Possible duplicates: equal normalized description, payment instrument,
   currency and amount within a configurable window up to 14 days (default three;
@@ -195,141 +257,209 @@ four heuristics and stores their thresholds:
 - Possible subscription increases: two similar recorded expenses 20–45 days
   apart with an increase above the chosen threshold. A pattern does not prove a
   subscription; fixed templates do not preserve a historical price series.
-- Budget overspending: recorded or known month-forecast spending exceeds a
-  saved category limit, with incomplete-conversion status retained.
-- Future bank cash shortage: current account cash plus dated future recorded
-  movements and outstanding manual invoice obligations crosses below zero
-  within a configurable 1–90 day horizon.
+- Price increases: an amount change of a recurring expense
+  (`ScheduleAmount`) that is at least the same threshold above the amount
+  before it.
 
 Transaction pattern checks are bounded to the latest 1,000 eligible non-fixed,
-non-generated expenses in the last 90 days and at most 100 transaction
-suggestions. The screen discloses these limits. Cash-shortage checks do not
-assume unrecorded income, future cash-pot withdrawals or spending of reserved
-goals. Manual amounts use the unpaid remainder at the cutoff, once at their due
-date or today when overdue. Already confirmed payment movements are included in
-current cash and reduce that remainder, preventing a second deduction. For a
-historical cutoff, later known payments remain dated cash movements on their
-actual paying account and are excluded from the forecast obligation, including
-late payments and payments from another owned account. Invoice
-obligations remain forecast evidence and never create a synthetic cash debit.
-Absence of a warning is not proof that unrecorded obligations are funded.
+non-generated expenses in the last 90 days and at most 100 items. The list
+discloses these limits. The duplicate and subscription keys are byte-identical
+to the keys of the old Alerts page (`local_signals`, removed in package 4.5),
+so its decisions stay valid; `planning/tests/data/review_keys.json` holds
+keys that it gave. The category limit and cash shortage checks of that page
+are [attention items](#attention-items).
 
 Acknowledging or dismissing writes only a `SignalDecision` keyed by the evidence
 hash. Source changes produce new evidence rather than silently inheriting a
 previous decision. Reading defaults does not persist a settings row, and no
-signal alters a financial source or ledger.
+check alters a financial source or ledger.
 
-## Routes, forms and isolation
+## Plan area interface
 
-`/planning/` opens the monthly cash outlook and budgets; `/planning/goals/` and `/planning/signals/` expose
-goals and local checks. Budgets and allocations support owned create, edit and
-delete flows. Goals support creation/editing and reversible archiving rather
-than a destructive delete route; archiving and signal decisions are explicit POSTs.
-Settings are saved only through their explicit form.
+Package 4.3a of the 2.0.0 plan replaced the old Budgets, Alerts and cash-flow
+index pages with This month, Edit plan and the attention routes. The Plan
+section tabs are This month, Next months and Goals (decision D4-22). The
+calculators have no tab; the old `/sandbox/` routes redirect ([old
+routes](#old-routes)).
 
-Month filters use ordinary GETs. Forms use shared field/choice rendering,
-`novalidate`, Django error recovery and complete native submissions. Reservation
-sources use a stable shared searchable selector, start empty and reveal the
-amount only after deliberate selection. Foreign-key ownership, category
-compatibility, source denomination and balance validation remain on the server.
+The views are in the package `planning/views/`: `this_month.py`, `edit.py`,
+`goals.py` and `attention.py` (package 4.3a), and `months.py`, `scenarios.py`
+and `calculators.py` (package 4.3b). The 4.3a read pages (This month, Edit
+plan, Goals, the goal detail and Reserve now) read the ledger state once with
+`read_ledger_state`, then use one `FinanceReader`. A GET never synchronizes,
+never saves settings or decisions and never stores a capture.
+
+### This month
+
+`/planning/` (`planning:index`, GET and HEAD) shows the `PlanMonth` of one
+month ([month plan](queries.md#month-plan)). `?month=YYYY-MM` selects the
+month (decision D4-21):
+
+- The current month shows Left to spend, its limiting value (cash or plan), the
+  lowest point after the planned contributions, available now and the
+  contributions that are not reserved.
+- A future month shows a projected Left to spend from the available money on
+  its first day. It also sets aside the unreserved contributions of the
+  earlier months.
+- A past month shows the paid amount against the target and the limits. It
+  has no Left to spend.
+- An invalid month, or a month after `last_forecast_month(covered_through,
+  today)`, shows the current month with a notice. The next-month arrow stops
+  at that last month, as on Home.
+
+The DOM order is the phone reading order: month, Left to spend (with Edit
+plan), Attention, Still due, Monthly spending (with the next card invoice),
+category limits, Goals this month and "How this is calculated". Each block
+has a `data-plan-block` attribute. From 1024px the grid shows the blocks in two
+columns, one row of blocks at a time. Still due shows three items, and a native
+disclosure shows the rest. The planned contributions that are not reserved
+follow as their own list; they are not part of the still-due total.
+
+Empty states:
+
+- No bank account: one setup step that opens the account form. The rest of the
+  page does not render.
+- No spending target: Left to spend is the cash remainder, and the page offers
+  "Set a spending target".
+- No category limits: one line with "Add a limit".
+
+Month changes are plain GET links in the shared `period-navigation`
+component. `static/js/plan-month.js` only returns keyboard focus to the
+activated arrow after the boosted page swap. Left to spend has one
+question-mark help that uses the shared help contract.
+
+### Edit plan
+
+`/planning/edit/?month=YYYY-MM` (`planning:edit`, GET and POST) is one native
+form for the month: the spending target with its currency and scope, the
+category limits with one scope, and the contributions of the active goals
+(decision D4-19; contributions have no scope). The scope radios are native
+`SegmentedChoice` groups: "From this month on" (default) or "Only this month"
+(decision D4-03).
+
+- A saved limit keeps its category and currency (disabled fields). To change
+  the category, select "Remove this limit" and add a new row.
+- Each row posts a hidden version key (category id, currency and amount of the
+  limit that the page showed). When the current limits of the month have other
+  keys (a change in another tab or device), the save is refused: the page shows
+  the current limits with an error and saves nothing, also not the target or
+  the contributions. The posted target and contributions stay in the form.
+- "Add another limit" is a submit button that renders one more empty row and
+  saves nothing. A visually hidden Save button comes first in the form, so
+  Enter in a field saves. The page that "Add another limit" or a refused
+  stale save renders has `data-unsaved-preview`, so leaving it asks for
+  confirmation. An invalid save follows the other entry forms.
+- An unchanged saved limit is not written. A forward-scope write of an
+  unchanged limit would split its row and delete the later limit rows.
+- Each new row uses the shared searchable category choice with its own search
+  ID (`limits-<n>-category-search`).
+- Save writes only the changed values in one transaction: the target only when
+  its amount or currency changed, the changed or removed limits and the changed
+  contributions. A forward-scope write of an unchanged target would delete the
+  later target rows. A validation error of any row rolls back the whole save
+  and shows the error on the form.
+- Save never writes transactions, movements or allocations. Save and Cancel
+  keep a validated local `next`; the default is This month of the edited month.
+- A POST with an invalid month gives HTTP 400 and changes nothing.
+
+### Goals and Reserve now
+
+`/planning/goals/` lists the goal plans (`FinanceReader.goals`): backed amount
+and target with progress, Per month, the amount needed for the target date,
+the projected month and the status (reached, on time, months late, no plan,
+no target date or partial). The goal detail adds the planned and required
+amounts, the projected month, the amount reserved this month and Reserve now.
+The goal form has the optional planned monthly contribution.
+
+`/planning/goals/<id>/reserve-now/` (`planning:goal_reserve_now`, GET and
+HEAD) writes nothing. It redirects to the reservation editor with the
+defaults of decision D4-25:
+
+- the goal's allocation with the largest amount (its editor), or else the
+  planning account with the most available money (a new reservation);
+- the amount: the existing amount plus the unreserved contribution of this
+  month, when the source and the goal have the same currency.
+
+The editor carries `reserve_month` as a hidden field. Its POST calls
+`save_allocation(allocation, reserve_month=...)`, which writes the reserve memo
+(decision D4-02). Only the current month is accepted; another month shows an
+error and saves nothing. An amount above the balance shows the existing
+validation message. Cancel returns to the origin without a write.
+
+### Attention review and settings
+
+The Attention block of This month lists the open items with their source
+links and Acknowledge and Dismiss buttons. Reviewed items are in a native
+disclosure with Reopen. The one-time notice has "Dismiss notice".
+
+- `/planning/attention/review/` (`planning:attention_review`, POST only)
+  records `ACK` or `DISMISS`, or deletes the decision for `REOPEN`. The key
+  must be an item of the posted month, or the notice key (dismiss only).
+  Another key gives HTTP 404; another action gives HTTP 400.
+- `/planning/attention/settings/` (`planning:attention_settings`) edits
+  `budgetoverspend_enabled`, `futurecashshortage_enabled` with
+  `forecast_days`, and `goalbehind_enabled`. The duplicate and subscription
+  settings belong to the Transactions review list and do not change here.
+
+### Next months, saved scenarios and calculators
+
+Next months (`planning:months`) captures the sources again in memory on every
+request with `capture_snapshot`; it never stores a `CashCapture` row (decision
+D4-08). The baseline earmarks come from `planning.months.plan_reserves`: each
+goal earmarks its unreserved amount plus the planned contributions up to that
+month, limited to its remaining amount. Available money and the Check column
+come from `account_checks`, added up per account; the default accounts are the
+accounts in planning (D4-05, D4-06). The 350 ms preview and the native
+Recalculate write nothing. Save compares the posted fingerprint of the captured
+sources and the baseline earmarks with the current one; a difference gives
+HTTP 409 with the current projection and saves nothing.
+
+Saved scenarios, the stale-save revision check, Compare with current data and
+the read-only archives are described in
+[saved scenarios in the Plan area](sandbox.md#saved-scenarios-in-the-plan-area).
+The salary and yield calculators (`planning:salary`, `planning:yield`) save
+nothing; "Use this amount in Next months" is a GET link that fills one what-if
+income.
+
+### Old routes
+
+The old route names stay as 302 redirects that keep the query string, for
+every method (decision D4-13). A POST to an old route writes nothing; the
+browser follows with a GET.
+
+| Old name | Path | New route |
+|---|---|---|
+| `budgets` | `/planning/budgets/` | `planning:index` |
+| `budget_create`, `budget_update`, `budget_delete`, `budget_copy` | `/planning/budgets/…` | `planning:edit` |
+| `cash_draft` | `/planning/cash/<id>/` | `planning:scenario_detail` (same id) |
+| `tools` | `/planning/tools/` | `planning:salary` |
+| `signals`, `signal_decision` | `/planning/signals/`, `/planning/signals/review/` | `planning:index` |
+| `signals_settings` | `/planning/signals/settings/` | `planning:attention_settings` |
+| `sandbox:index` | `/sandbox/` | `planning:salary` |
+| `sandbox:simulation` | `/sandbox/simulation/` | `planning:yield` |
+| `sandbox:drafts`, `sandbox:compare` | `/sandbox/drafts/`, `/sandbox/drafts/compare/` | `planning:scenarios` |
+| `sandbox:draft_detail`, `sandbox:draft_duplicate`, `sandbox:draft_delete` | `/sandbox/drafts/<id>/…` | `planning:scenario_detail` (same id) |
+
+`planning.views.LegacyRedirect` serves every old name, also the `sandbox`
+names (`sandbox/views.py`). Tests: `planning/tests/test_redirects.py` and
+`sandbox/tests/test_redirects.py`.
+
+Forms use the shared field renderer, `novalidate`, `autocomplete="off"`, Django
+error recovery and complete native submissions. Ownership, category
+compatibility, source denomination and balance validation stay on the server.
 Follow the [shared form contract](../frontend/forms.md#keyboard-and-choice-contract).
-
 See [banking availability](banking.md#monthly-planning-availability),
-[category splits](transactions.md#category-splits) and
-[sandbox](sandbox.md) for their separate accounting boundaries.
+[category splits](transactions.md#category-splits) and [sandbox](sandbox.md)
+for their separate accounting boundaries.
 
-## Daily planning workspace
+<a id="daily-monthly-workspace"></a>
 
-`/planning/` opens the monthly cash outlook and budgets. Four explicit section
-links separate This month, Goals, Simulations and Alerts. Simulations opens
-`/sandbox/`, with Salary, Yield and Saved drafts as its own secondary navigation.
-`/planning/tools/` remains a compatible redirect to that simulation entry.
-Budget links preserve the selected month.
+## Projection window
 
-The month selector sits beside the page title, using the shared localized-name
-picker. A required monthly workspace cannot mean "all months": its explicit
-reset returns to the current month, while optional month filters elsewhere keep
-their empty reset. Invalid native month values remain editable with server
-errors and a complete no-JavaScript GET submission.
-
-The available-money surface keeps its recorded/projected status visible beside
-the main amount. Recorded available cash and projected reserves are separately
-labelled; unpaid confirmed invoices and calculation explanations are accessible
-in a deliberate disclosure. Missing conversions, unknown openings and unsupported
-forecast horizons remain visible. Budgets occupy one divided list with aligned
-recorded spending, limit, remaining value and Edit action; forecasts and removal
-stay with the relevant row. Opening these details does not create a reservation.
-
-Goals use one divided list with aligned identity, backed progress/target and
-deadline columns. Phones stack the same values with visible labels; long names
-wrap, and archived/shortfall/FX notices remain with their goal. Each progress
-value retains its own currency rather than creating a cross-goal total. Search
-and the archived criterion use the same stable consultation rail as Investments.
-Local signals have their own Alerts section, headed Local alerts; salary, yield and saved drafts
-remain ordinary links within Simulations. Form fields, reservations and scenario
-calculations retain their existing semantics.
-Goal forms and summaries explicitly label the goal amount, avoiding the generic
-target/destination terminology used by unrelated financial forms. Reserved/goal
-rows still display backed progress, not an unbacked allocation claim.
-
-Goal, budget and reservation editors use the shared compact finance-entry sheet,
-with related short values in responsive columns. A separate reservation reveals
-its amount only after an explicit source choice, just like the optional initial
-reservation. Both selectors show the remaining capacity after other active goal
-allocations; editing excludes the current allocation from that comparison.
-These labels explain the existing server validation and do not reserve money.
-Choice labels start with the account or asset name, followed by distinct product
-and institution context, currency and remaining capacity. Repeated pot names
-are not duplicated; asset codes distinguish otherwise identical choices.
-The full option wraps inside the shared picker, including on short phone screens.
-Source links open the exact account row or cash-pot position for consultation;
-editing the reservation remains a separate explicit action. Goal detail dates
-follow the owner's date preference in the same way as the list.
-
-Local-signal settings and review actions preserve the explicit consultation
-origin and reviewed filter. Settings Save/Cancel return to that origin; decisions
-still change only review state, never financial records.
-Each signal's enable checkbox stays beside its threshold in the complete
-settings form. Disabled rules retain and submit their previous thresholds;
-switching a review rule off does not erase its configuration. Signal source
-dates follow the owner's preference in presentation only, without changing
-evidence fingerprints. Editable source links carry the signal consultation as
-their explicit return context, including the reviewed filter.
-
-Goal detail leads with backed progress and keeps target, remainder and deadline
-beside it. Reserved sources share a divided surface with saved bank markers,
-readable account/asset names and separate Edit/Release actions. Initial
-reservation guidance uses the shared help beside its checkbox; the source and
-amount still follow the same explicit conditional selection and error recovery.
-Long goal names wrap within the header while Edit retains a separate action
-target; they must not widen the document or expose the off-canvas navigation.
-
-A new goal can optionally reserve an existing bank/cash-pot balance during the
-same submission. The checkbox begins unchecked; selecting it reveals an empty
-owned source choice, then the amount. New form fields use the shared renderer,
-conditional error recovery and a complete native path. Source choice labels
-identify the currency and remaining balance after active goal allocations.
-
-`create_goal` serializes by owner and saves the goal and optional allocation
-atomically through the existing reservation validation. Invalid or insufficient
-backing creates neither record and retains the bound form. This names a portion
-of existing cash; it never transfers money or manufactures progress. Goal and
-budget editors carry a validated local origin through Save/Cancel and errors.
-
-
-## Daily monthly workspace
-
-`monthly_outlook(user, month, covered_through=None)` separates recorded available cash at the cutoff
-(minimum of today and month end) from projected month-end available cash. It
-reuses synchronized bank movements and the existing manual-invoice obligation
-calculation; unpaid manual invoices are forecast evidence, never fabricated bank
-debits. Reserve backing is capped after obligations, so an excluded positive
-account does not produce an invented deficit while real negative cash remains
-visible. Monetary cash pots use their per-position participation and named goal
-reservations. Conversions are request-owned, Decimal-based and expose missing FX.
-Unknown account and monetary cash-pot opening dates remain a visible historical
-limitation. A cash-pot opening belongs only to its configured product/asset pair;
-zero openings and operations in another product do not create a false warning.
+Package 4.5 removed `planning.monthly.monthly_outlook`, the cash outlook of the
+old Budgets page; This month uses `FinanceReader.plan_month`
+([month plan](queries.md#month-plan)). Unpaid manual invoices are forecast
+evidence, never fabricated bank debits.
 
 Projections cover the current month and the next eleven months, matching the
 ledger horizon. Later months still support category limits but show no cash
@@ -337,27 +467,16 @@ forecast. The projection reads the stored derived rows, and a page load does
 not synchronize them, so a month also needs complete rows:
 `last_forecast_month(covered_through, today)` stops the projection at the last
 month that the recorded horizon covers ([horizon](transactions.md#horizon)).
-When the recorded horizon ends before the window, Budgets name the last month
-with a projection and say that the next saved change or login extends it. This
+When the recorded horizon ends before the window, This month stops its
+next-month navigation at the last month with a projection. This
 happens only in a session longer than a month without writes, or after a
-refused synchronization. Budgets
-read the ledger state with `read_ledger_state`; the page never writes. Past months show recorded end balances. Availability/reservation flags
+refused synchronization. This month
+reads the ledger state with `read_ledger_state`; the page never writes. Past months show recorded end balances. Availability/reservation flags
 and goal definitions are current settings, not an immutable history of past edits.
 Budget spending follows invoice reference months while cash follows payments;
 these are separate comparisons and budgets are not deducted as reservations.
 
-Cash flow, Budgets, Goals, Simulations and Alerts are the five workspace sections.
-Section links remain available at phone widths through native horizontal
-scrolling, with 44px targets, visible focus and the shared 24px header spacing.
-Simulation subpages retain their own active Salary, Yield or Saved drafts link,
-with reopened, compared and deleted drafts owned by Saved drafts. Budgets owns
-the existing monthly outlook at `/planning/budgets/`; the cash-flow index also
-retains the monthly category-budget section. Monthly controls and goal searches use
-the shared live-filter contract; native GET fallback and invalid-month recovery
-remain available. Simulation calculations and saved drafts do not become
-financial postings.
-
-The product assistant and its tools have been removed. Cash plans remain
-available through this workspace and its owned draft actions; the former
+The product assistant and its tools have been removed. Saved cash plans remain
+available as saved scenarios of Next months; the former
 [assistant integration boundary](../assistant/consultation.md#saved-cash-plan-boundary)
 is historical reference only.

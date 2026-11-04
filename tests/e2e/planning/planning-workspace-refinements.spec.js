@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 const {test, expect} = require('@playwright/test');
 const {selectChoice} = require('../helpers/forms');
+const {editPlanForm} = require('../helpers/plan');
 
 async function post(page, path, values) {
     const response = await page.request.get(path);
@@ -53,41 +54,35 @@ test(`planning compact forms, capacity and exact balance sources (${width}, ${th
     await page.context().addCookies([{name: 'django_language', value: portuguese ? 'pt-br' : 'en', url: info.project.use.baseURL}]);
     const save = portuguese ? 'Salvar' : 'Save';
     const cancel = portuguese ? 'Cancelar' : 'Cancel';
-    const monthlyOrigin = '/planning/budgets/?month=2030-03#budgets';
-    await page.goto(`/planning/budgets/create/?month=2030-03&next=${encodeURIComponent(monthlyOrigin)}`);
-    const month = await page.locator('#id_month').boundingBox();
-    const currency = await page.locator('#id_currency').boundingBox();
+    // Edit plan (package 4.3a) replaced the old budget editor; its labels
+    // are located by structure because the pt-BR catalogue follows later.
+    const monthlyOrigin = '/planning/?month=2030-03';
+    await page.goto(`/planning/edit/?month=2030-03&next=${encodeURIComponent(monthlyOrigin)}`);
+    await selectChoice(page.locator('#id_limits-0-category'), category);
     if (width >= 640) {
-        expect(Math.abs(month.y - currency.y)).toBeLessThan(3);
-        expect(currency.x).toBeGreaterThan(month.x + month.width);
-    } else expect(currency.y).toBeGreaterThan(month.y + month.height);
-    await selectChoice(page.locator('#id_category'), category);
-    if (width >= 640) {
-        const categoryInput = await page.locator('#category-search').boundingBox();
-        const limitInput = await page.locator('#id_amount').boundingBox();
-        expect(Math.abs(categoryInput.y - limitInput.y)).toBeLessThanOrEqual(2);
+        const categoryInput = await page.locator('#limits-0-category-search').boundingBox();
+        const limitInput = await page.locator('#id_limits-0-amount').boundingBox();
+        expect(Math.abs(categoryInput.y - limitInput.y)).toBeLessThanOrEqual(4);
     }
-    await page.locator('#id_amount').fill('-1');
-    await page.getByRole('button', {name: save, exact: true}).press('Enter');
-    await expect(page.locator('#id_amount')).toHaveValue('-1');
+    await page.locator('#id_limits-0-amount').fill('-1');
+    const savePlan = page.locator('#plan-edit-form .form-actions button[name="save"]');
+    await savePlan.press('Enter');
+    await expect(page.locator('#id_limits-0-amount')).toHaveValue('-1');
     await expect(page.locator('[data-field-error]').first()).toBeVisible();
     await expect(page.locator('main input[name="next"]')).toHaveValue(monthlyOrigin);
     await noOverflow(page);
     await page.screenshot({path: info.outputPath(`budget-invalid-${width}-${theme}.png`), fullPage: true});
-    await page.locator('#id_amount').focus();
-    await page.keyboard.press('Tab');
-    const saveButton = page.getByRole('button', {name: save, exact: true});
-    await expect(saveButton).toBeFocused();
-    expect(await saveButton.evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    await savePlan.focus();
+    expect(await savePlan.evaluate(element => element.matches(':focus-visible'))).toBe(true);
     if (width < 640) {
         await expect.poll(async () => {
-            const button = await saveButton.boundingBox();
+            const button = await savePlan.boundingBox();
             const dock = await page.locator('.app-bottom-navigation').boundingBox();
             return button.y + button.height - dock.y;
         }).toBeLessThanOrEqual(0);
     }
-    await page.getByRole('link', {name: cancel, exact: true}).press('Enter');
-    await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === monthlyOrigin);
+    await page.locator('#plan-edit-form .form-actions a').press('Enter');
+    await expect(page).toHaveURL(url => url.pathname + url.search === monthlyOrigin);
 
     await page.goto('/planning/goals/create/');
     const amount = await page.locator('#id_target_amount').boundingBox();
@@ -170,38 +165,37 @@ test(`planning compact forms, capacity and exact balance sources (${width}, ${th
 });
 }
 
-test(`signal settings and review actions preserve the reviewed consultation (${theme})`, async ({page}, info) => {
+test(`attention settings and review actions preserve the month consultation (${theme})`, async ({page}, info) => {
     await page.setViewportSize({width: 390, height: 820});
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
     const {account, category} = await seed(page, info);
     await page.context().addCookies([{name: 'django_language', value: 'en', url: info.project.use.baseURL}]);
     const date = new Date().toISOString().slice(0, 10);
+    const month = date.slice(0, 7);
     for (let index = 0; index < 2; index++) await post(page, '/transactions/create/', {
         title: 'Review duplicate', amount: '1', transaction_type: 'EXPENSE', payment_channel: 'ACCOUNT',
         bank_account: account, category, date});
-    const origin = '/planning/signals/?reviewed=1';
-    await page.goto('/planning/signals/');
-    await page.locator('#signal-filters input[name="reviewed"]').press('Space');
-    await expect(page).toHaveURL(url => url.pathname + url.search === origin);
-    const settingsTarget = new URL(await page.getByRole('link', {name: 'Signal settings', exact: true}).getAttribute('href'), info.project.use.baseURL);
+    await post(page, `/planning/edit/?month=${month}`, editPlanForm(month, {limits: {[category]: '1'}}));
+    const origin = `/planning/?month=${month}`;
+    await page.goto(origin);
+    const settingsTarget = new URL(await page.getByRole('link', {name: 'Attention settings', exact: true}).getAttribute('href'), info.project.use.baseURL);
     expect(settingsTarget.searchParams.get('next')).toBe(origin);
-    await page.getByRole('link', {name: 'Signal settings', exact: true}).press('Enter');
-    await expect(page.locator('main input[name="next"]')).toHaveValue(origin);
-    await page.locator('#id_duplicate_days').fill('99');
+    await page.getByRole('link', {name: 'Attention settings', exact: true}).press('Enter');
+    await expect(page.locator('form[data-attention-settings] input[name="next"]')).toHaveValue(origin);
+    await page.locator('#id_forecast_days').fill('99');
     await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
-    await expect(page.locator('#id_duplicate_days')).toHaveValue('99');
+    await expect(page.locator('#id_forecast_days')).toHaveValue('99');
     await expect(page.locator('[data-field-error]').first()).toBeVisible();
     await page.getByRole('link', {name: 'Cancel', exact: true}).press('Enter');
     await expect(page).toHaveURL(url => url.pathname + url.search === origin);
-    await expect(page.locator('#signal-filters input[name="reviewed"]')).toBeChecked();
-    await page.getByRole('link', {name: 'Signal settings', exact: true}).press('Enter');
-    await page.locator('#id_duplicate_days').fill('2');
+    await page.getByRole('link', {name: 'Attention settings', exact: true}).press('Enter');
+    await page.locator('#id_forecast_days').fill('2');
     await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
     await expect(page).toHaveURL(url => url.pathname + url.search === origin);
     await page.getByRole('button', {name: 'Acknowledge', exact: true}).press('Enter');
     await expect(page).toHaveURL(url => url.pathname + url.search === origin);
-    await expect(page.getByRole('button', {name: 'Reopen signal', exact: true})).toBeVisible();
-    await page.getByRole('button', {name: 'Reopen signal', exact: true}).press('Enter');
+    await page.locator('[data-plan-reviewed] summary').press('Enter');
+    await page.getByRole('button', {name: 'Reopen', exact: true}).press('Enter');
     await expect(page).toHaveURL(url => url.pathname + url.search === origin);
     await expect(page.getByRole('button', {name: 'Acknowledge', exact: true})).toBeVisible();
     await noOverflow(page);

@@ -53,7 +53,7 @@ for (const dark of [false, true]) {
         await expect(analytics.getByRole('link', { name: 'Finances', exact: true })).toHaveAttribute('aria-current', 'page');
         await navigation.getByRole('link', { name: 'Transactions', exact: true }).click();
         const activity = page.getByRole('navigation', { name: 'Transaction sections' });
-        await expect(activity.getByRole('link')).toHaveText(['Transactions', 'Categories']);
+        await expect(activity.getByRole('link')).toHaveText(['Transactions', 'Review', 'Categories']);
         await activity.getByRole('link', { name: 'Categories', exact: true }).click();
         await expect(page).toHaveURL(/\/categories\/$/);
         await expect(navigation.getByRole('link', { name: 'Transactions', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -239,3 +239,21 @@ for (const width of [1440, 390]) {
         expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     });
 }
+
+test('a background island swap keeps an open account menu, and Log out still works', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await createAccount(page, testInfo);
+    const firstCount = page.waitForResponse(response => response.url().includes('/transactions/review/?part=count'));
+    await page.goto('/transactions/');
+    await firstCount;
+    const account = page.locator('body > header .secondary-actions');
+    await account.locator('summary').press('Enter');
+    await expect(account).toHaveAttribute('open', '');
+    // The lazy Review count swaps again while the menu is open (package 4.4).
+    // htmx.ajax resolves after the swap.
+    await page.evaluate(() => window.htmx.ajax('GET', '/transactions/review/?part=count',
+        { target: '[data-review-count]', swap: 'innerHTML' }));
+    await expect(account).toHaveAttribute('open', '');
+    await account.getByRole('button', { name: 'Log out', exact: true }).press('Enter');
+    await expect(page).toHaveURL(url => url.pathname === '/');
+});

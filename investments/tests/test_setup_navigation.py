@@ -55,7 +55,7 @@ class InvestmentSetupNavigationTests(TestCase):
         response = self.client.get(reverse('investments:settings'))
         self.assertNotContains(response, 'Private')
 
-    def test_direct_tabs_replace_more_and_planning_keeps_its_simulation(self):
+    def test_direct_tabs_replace_more_and_planning_redirects_its_old_tools(self):
         for route in ['investments:list', 'investments:settings', 'investments:operations']:
             response = self.client.get(reverse(route))
             self.assertNotContains(response, 'data-investment-more')
@@ -64,11 +64,17 @@ class InvestmentSetupNavigationTests(TestCase):
             self.assertContains(response, reverse('investments:settings'))
             self.assertNotContains(response, 'data-workspace-shortcut')
             self.assertContains(response, reverse('planning:index'))
+        # The Plan tabs are This month, Next months and Goals (decision
+        # D4-22); the calculators have no tab. The old tools and Simulations
+        # routes redirect to the calculators (package 4.5).
         planning = self.client.get(reverse('planning:index'))
-        self.assertContains(planning, reverse('sandbox:index'))
-        self.assertRedirects(self.client.get(reverse('planning:tools')), reverse('sandbox:index'))
-        simulations = self.client.get(reverse('sandbox:index'))
-        self.assertContains(simulations, reverse('sandbox:simulation'))
+        self.assertNotContains(planning, '/sandbox/')
+        salary = reverse('planning:salary')
+        self.assertRedirects(self.client.get(reverse('planning:tools')), salary, fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse('sandbox:index')), salary, fetch_redirect_response=False)
+        yield_page = self.client.get(reverse('planning:yield'))
+        self.assertEqual(yield_page.status_code, 200)
+        self.assertNotContains(yield_page, '/sandbox/')
 
     def test_portuguese_setup_tabs_are_translated(self):
         self.client.cookies['django_language'] = 'pt-br'

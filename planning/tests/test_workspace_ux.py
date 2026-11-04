@@ -21,39 +21,37 @@ class PlanningWorkspaceUXTests(PlanningFixture):
         return {'name': 'Connected target', 'target_amount': '2000', 'currency': 'BRL',
             'reserve_now': 'on', 'source': f'account:{self.account.pk}', 'reserved_amount': '200', **changes}
 
-    def test_overview_exposes_owned_budgets_goals_and_secondary_simulations(self):
+    def test_overview_exposes_owned_limits_goals_and_plan_tabs(self):
         CategoryBudget.objects.create(user=self.user, category=self.category, month=self.month, amount='100', currency='BRL')
         self.goal()
         FinancialGoal.objects.create(user=self.other, name='Private target', target_amount='100', currency='BRL')
-        response = self.client.get(reverse('planning:budgets'))
-        self.assertEqual((response.context['budget_count'], response.context['goal_count']), (1, 1))
-        self.assertContains(response, 'id="budgets"')
-        for name in ['planning:goals', 'sandbox:index', 'planning:signals']:
+        response = self.client.get(reverse('planning:index'))
+        self.assertEqual(len(response.context['plan'].limits), 1)
+        self.assertContains(response, 'data-plan-limits')
+        for name in ['planning:goals', 'planning:edit', 'planning:attention_settings']:
             self.assertContains(response, reverse(name))
         self.assertNotContains(response, reverse('sandbox:simulation'))
-        self.assertRedirects(self.client.get(reverse('planning:tools')), reverse('sandbox:index'))
         self.assertNotContains(response, 'Private target')
 
-    def test_overview_new_budget_keeps_its_selected_month(self):
+    def test_edit_plan_keeps_its_selected_month(self):
         for route in ('planning:budgets', 'planning:index'):
             with self.subTest(route=route):
-                response = self.client.get(reverse(route), {'month': '2030-03'}, follow=True)
-                self.assertContains(response, reverse('planning:budget_create') + '?month=2030-03')
+                response = self.client.get(reverse(route), {'month': '2024-03'}, follow=True)
+                self.assertContains(response, reverse('planning:edit') + '?month=2024-03')
 
-    def test_bare_budget_edit_cancel_keeps_original_month_even_on_invalid_post(self):
-        budget = CategoryBudget.objects.create(user=self.user, category=self.category, month=date(2024, 2, 1), amount='100', currency='BRL')
-        path = reverse('planning:budget_update', args=[budget.pk])
-        expected = reverse('planning:budgets') + '?month=2024-02'
-        response = self.client.get(path)
+    def test_edit_plan_cancel_keeps_its_month_even_on_invalid_post(self):
+        path = reverse('planning:edit')
+        expected = reverse('planning:index') + '?month=2024-02'
+        response = self.client.get(path, {'month': '2024-02'})
         self.assertEqual(response.context['cancel_url'], expected)
-        response = self.client.post(path, {'month': '2030-03', 'category': self.category.pk, 'amount': '-1', 'currency': 'BRL'})
+        response = self.client.post(path, {'month': '2024-02', 'target_amount': '-1', 'target_currency': 'BRL',
+            'target_scope': 'forward', 'limit_scope': 'forward', 'limits-TOTAL_FORMS': '1',
+            'limits-INITIAL_FORMS': '0', 'contributions-TOTAL_FORMS': '0', 'contributions-INITIAL_FORMS': '0'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['cancel_url'], expected)
-        self.assertEqual(response.context['form']['month'].value(), '2030-03')
-        budget.refresh_from_db()
-        self.assertEqual(budget.month, date(2024, 2, 1))
+        self.assertEqual(response.context['form']['target_amount'].value(), '-1')
         origin = reverse('planning:index') + '?month=2024-02'
-        response = self.client.get(path, {'next': origin})
+        response = self.client.get(path, {'month': '2024-02', 'next': origin})
         self.assertEqual(response.context['cancel_url'], origin)
 
     def test_unavailable_reservation_source_is_rendered_but_cannot_be_funded(self):
@@ -169,29 +167,28 @@ class PlanningWorkspaceUXTests(PlanningFixture):
         self.assertNotIn(f'account:{self.private_account.pk}', sources)
         self.assertFalse(BankMovement.objects.exists())
 
-    def test_signal_settings_and_reviews_keep_the_validated_reviewed_origin(self):
-        self.expense(title='Review source')
-        self.expense(title='Review source')
-        origin = reverse('planning:signals') + '?reviewed=1'
-        settings_url = reverse('planning:signals_settings')
-        payload = {'duplicates_enabled': 'on', 'subscriptionincrease_enabled': 'on',
-                   'budgetoverspend_enabled': 'on', 'futurecashshortage_enabled': 'on',
-                   'duplicate_days': '3', 'subscription_increase_percent': '10',
+    def test_attention_settings_and_reviews_keep_the_validated_origin(self):
+        CategoryBudget.objects.create(user=self.user, category=self.category, month=self.month, amount='10', currency='BRL')
+        self.expense(amount='50.00')
+        origin = reverse('planning:index') + f'?month={self.month:%Y-%m}'
+        settings_url = reverse('planning:attention_settings')
+        payload = {'budgetoverspend_enabled': 'on', 'futurecashshortage_enabled': 'on', 'goalbehind_enabled': 'on',
                    'forecast_days': '30', 'next': origin}
         response = self.client.get(settings_url, {'next': origin})
         self.assertEqual(response.context['cancel_url'], origin)
-        response = self.client.post(settings_url, {**payload, 'duplicate_days': '99'})
+        response = self.client.post(settings_url, {**payload, 'forecast_days': '99'})
         self.assertEqual(response.context['return_url'], origin)
-        self.assertEqual(response.context['form']['duplicate_days'].value(), '99')
+        self.assertEqual(response.context['form']['forecast_days'].value(), '99')
         self.assertRedirects(self.client.post(settings_url, payload), origin)
         response = self.client.get(origin)
-        key = next(row['key'] for row in response.context['signals'] if row['kind'] == 'duplicates')
-        review_url = reverse('planning:signal_decision')
+        key = next(item.key for item in response.context['attention'].items if item.kind == 'budgetoverspend')
+        review_url = reverse('planning:attention_review')
         self.assertRedirects(self.client.post(review_url, {'key': key, 'action': 'ACK', 'next': origin}), origin)
         self.assertTrue(SignalDecision.objects.filter(user=self.user, key=key).exists())
-        self.assertContains(self.client.get(origin), f'name="next" value="{origin}"')
         self.assertRedirects(self.client.post(review_url, {'key': key, 'action': 'REOPEN', 'next': origin}), origin)
         self.assertFalse(SignalDecision.objects.filter(user=self.user, key=key).exists())
-        self.assertRedirects(self.client.post(settings_url, {**payload, 'next': '//outside.example/'}), reverse('planning:signals'))
-        self.assertRedirects(self.client.post(review_url, {'key': key, 'action': 'DISMISS', 'next': 'https://outside.example/'}), reverse('planning:signals'))
+        self.assertRedirects(self.client.post(settings_url, {**payload, 'next': '//outside.example/'}),
+                             reverse('planning:index'))
+        self.assertRedirects(self.client.post(review_url, {'key': key, 'action': 'DISMISS',
+                                                           'next': 'https://outside.example/'}), origin)
         self.assertFalse(BankMovement.objects.exists())

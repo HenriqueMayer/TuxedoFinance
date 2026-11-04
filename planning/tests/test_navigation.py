@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Explicit planning and simulation destinations retain native page ownership."""
+"""Plan pages, calculators and saved scenarios keep the Plan section tabs and their owner checks."""
 from html.parser import HTMLParser
 from urllib.parse import urlencode
 
@@ -31,6 +31,10 @@ class NavigationParser(HTMLParser):
             self.current = None
 
 
+# The Plan section tabs (decision D4-22).
+PLAN_TABS = ('planning:index', 'planning:months', 'planning:goals')
+
+
 class PlanningNavigationTests(PlanningFixture):
     def setUp(self):
         self.client.force_login(self.user)
@@ -45,21 +49,17 @@ class PlanningNavigationTests(PlanningFixture):
         parser.feed(response.content.decode())
         primary = parser.groups['data-planning-navigation']
         self.assertEqual(len(primary), 1)
-        self.assertEqual([link['href'] for link in primary[0]], [
-            reverse(name) for name in ('planning:index', 'planning:budgets', 'planning:goals', 'sandbox:index', 'planning:signals')
-        ])
+        self.assertEqual([link['href'] for link in primary[0]], [reverse(name) for name in PLAN_TABS])
         return parser.groups
 
     def test_month_goal_and_alert_editors_keep_the_owning_primary_destination(self):
         for route, args, active in [
             ('planning:index', None, 'planning:index'),
-            ('planning:budgets', None, 'planning:budgets'),
-            ('planning:budget_create', None, 'planning:budgets'),
+            ('planning:edit', None, 'planning:index'),
+            ('planning:attention_settings', None, 'planning:index'),
             ('planning:goals', None, 'planning:goals'),
             ('planning:goal_create', None, 'planning:goals'),
             ('planning:goal_detail', [self.goal_record.pk], 'planning:goals'),
-            ('planning:signals', None, 'planning:signals'),
-            ('planning:signals_settings', None, 'planning:signals'),
         ]:
             with self.subTest(route=route):
                 groups = self.navigation(route, args)
@@ -67,42 +67,40 @@ class PlanningNavigationTests(PlanningFixture):
                                   if link.get('aria-current') == 'page'], [reverse(active)])
                 self.assertNotIn('data-simulation-navigation', groups)
 
-    def test_simulation_and_saved_draft_pages_have_one_primary_and_one_secondary_navigation(self):
-        for route, args, active in [
-            ('sandbox:index', None, 'sandbox:index'),
-            ('sandbox:simulation', None, 'sandbox:simulation'),
-            ('sandbox:drafts', None, 'sandbox:drafts'),
-            ('sandbox:compare', None, 'sandbox:drafts'),
-            ('sandbox:draft_detail', [self.draft.pk], 'sandbox:drafts'),
-            ('sandbox:draft_delete', [self.draft.pk], 'sandbox:drafts'),
+    def test_calculator_and_scenario_pages_belong_to_next_months(self):
+        # The old Simulations pages and their secondary navigation were removed in package 4.5.
+        for route, args in [
+            ('planning:salary', None),
+            ('planning:yield', None),
+            ('planning:scenarios', None),
+            ('planning:scenario_detail', [self.draft.pk]),
+            ('planning:scenario_delete', [self.draft.pk]),
         ]:
             with self.subTest(route=route):
                 groups = self.navigation(route, args)
                 self.assertEqual([link['href'] for link in groups['data-planning-navigation'][0]
-                                  if link.get('aria-current') == 'page'], [reverse('sandbox:index')])
-                secondary = groups['data-simulation-navigation']
-                self.assertEqual(len(secondary), 1)
-                self.assertEqual([link['href'] for link in secondary[0]], [reverse(name) for name in (
-                    'sandbox:index', 'sandbox:simulation', 'sandbox:drafts')])
-                self.assertEqual([link['href'] for link in secondary[0]
-                                  if link.get('aria-current') == 'page'], [reverse(active)])
+                                  if link.get('aria-current') == 'page'], [reverse('planning:months')])
+                self.assertNotIn('data-simulation-navigation', groups)
         self.assertEqual(ScenarioDraft.objects.filter(user=self.user).count(), 1)
         self.assertFalse(BankMovement.objects.exists())
 
     def test_legacy_tools_redirect_is_local_and_preserves_encoded_query_values(self):
         path = reverse('planning:tools')
-        self.assertRedirects(self.client.get(path), reverse('sandbox:index'))
+        salary = reverse('planning:salary')
+        self.assertRedirects(self.client.get(path), salary, fetch_redirect_response=False)
         query = urlencode([('month', '2030-03'), ('q', 'A & B'), ('draft', '11'), ('draft', '12')])
         response = self.client.get(f'{path}?{query}')
-        self.assertRedirects(response, reverse('sandbox:index') + '?' + query, fetch_redirect_response=False)
+        self.assertRedirects(response, salary + '?' + query, fetch_redirect_response=False)
         self.assertEqual(ScenarioDraft.objects.filter(user=self.user).count(), 1)
         self.assertFalse(BankMovement.objects.exists())
 
-    def test_legacy_tools_and_saved_draft_navigation_remain_authenticated_and_owned(self):
+    def test_saved_scenarios_and_old_routes_remain_authenticated_and_owned(self):
         self.client.force_login(self.other)
-        self.assertEqual(self.client.get(reverse('sandbox:draft_delete', args=[self.draft.pk])).status_code, 404)
-        self.assertEqual(self.client.get(reverse('sandbox:draft_detail', args=[self.draft.pk])).status_code, 404)
+        for route in ('planning:scenario_detail', 'planning:scenario_delete'):
+            self.assertEqual(self.client.get(reverse(route, args=[self.draft.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('sandbox:draft_detail', args=[self.draft.pk]),
+                                         follow=True).status_code, 404)
         self.client.logout()
-        for route in ('planning:tools', 'sandbox:index', 'sandbox:drafts'):
+        for route in ('planning:tools', 'planning:salary', 'sandbox:index', 'sandbox:drafts'):
             self.assertEqual(self.client.get(reverse(route)).status_code, 302)
             self.assertIn(reverse('accounts:login'), self.client.get(reverse(route)).url)

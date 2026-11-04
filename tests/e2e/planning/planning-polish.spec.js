@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 const {test, expect} = require('@playwright/test');
+const {editPlanForm} = require('../helpers/plan');
 const {selectChoice} = require('../helpers/forms');
 const fs = require('node:fs/promises');
 
@@ -50,7 +51,7 @@ async function seed(page, info) {
     const today = new Date().toISOString().slice(0, 10), month = today.slice(0, 7);
     for (let i = 0; i < 2; i++) await post(page, '/transactions/create/', {title: categoryName,
         amount: '50', category, transaction_type: 'EXPENSE', payment_channel: 'ACCOUNT', bank_account: account, date: today});
-    await post(page, '/planning/budgets/create/', {month, category, currency: 'BRL', amount: '80'});
+    await post(page, `/planning/edit/?month=${month}`, editPlanForm(month, {limits: {[category]: '80'}}));
     const goal = await post(page, '/planning/goals/create/', {name: goalName, target_amount: '2000',
         currency: 'BRL', target_date: '2031-12-24', reserve_now: 'on', source: `account:${account}`, reserved_amount: '1000'});
     await page.goto(`${goal}reserve/`);
@@ -92,8 +93,7 @@ test(`planning long-name screens, choices and short-mobile actions (${theme})`, 
         for (const [name, route] of [
             ['month', `/planning/?month=${data.month}`], ['goals', '/planning/goals/'],
             ['goal-detail', data.goal], ['goal-unbroken', data.longGoal],
-            ['tools', '/planning/tools/'], ['signals', '/planning/signals/?reviewed=1'],
-            ['settings', '/planning/signals/settings/'], ['budget-create', `/planning/budgets/create/?month=${data.month}`],
+            ['settings', '/planning/attention/settings/'], ['edit-plan', `/planning/edit/?month=${data.month}`],
             ['reserve', `${data.goal}reserve/`],
         ]) {
             await page.goto(route); await record(page, info, `${width}-${name}`, observations);
@@ -144,13 +144,15 @@ test(`planning long-name screens, choices and short-mobile actions (${theme})`, 
                 await expect(search).toHaveValue(await page.locator('#id_source option:checked').textContent());
                 await expect(page.locator('#id_amount')).toBeVisible();
             }
-            if (name === 'signals') {
-                const signal = page.locator('#signal-results article').first();
-                await signal.locator('button[value="ACK"]').press('Enter');
-                await expect(page).toHaveURL(url => url.pathname + url.search === '/planning/signals/?reviewed=1');
-                await expect(signal.locator('.status-badge')).toBeVisible();
-                await signal.locator('button[value="REOPEN"]').press('Enter');
-                await expect(signal.locator('.status-badge')).toHaveCount(0);
+            if (name === 'month') {
+                // Acknowledge and Reopen change only the review state (package 4.3a).
+                const item = page.locator('[data-plan-attention-item="budgetoverspend"]');
+                await item.locator('button[value="ACK"]').press('Enter');
+                await expect(page).toHaveURL(url => url.pathname + url.search === `/planning/?month=${data.month}`);
+                await expect(item).toHaveCount(0);
+                await page.locator('[data-plan-reviewed] summary').press('Enter');
+                await page.locator('[data-plan-reviewed] button[value="REOPEN"]').press('Enter');
+                await expect(item).toHaveCount(1);
             }
         }
         await page.goto('/planning/goals/create/');

@@ -21,6 +21,60 @@ is expressed through owned banking accounts, cards, invoices, and movements.
 withdrawals belong to the investments workflow and create banking movements
 without becoming income or expense.
 
+## Review list
+
+The review list is a **Review** section tab of Transactions at
+`/transactions/review/` (decision D4-14). Its code is in `planning/review.py`,
+`planning/review_views.py` and `planning/review_forms.py`, so
+`transactions.urls` is in layer 7 (`MODULE_LAYERS`).
+
+A *review item* is a pattern in recorded expenses that the owner must check.
+It never proves an error. The kinds are:
+
+- `duplicates`: two expenses with the same description, payment instrument,
+  currency and amount within the duplicate window (days).
+- `subscriptionincrease`: two similar expenses 20 to 45 days apart, the later
+  one at least the minimum increase (%) higher.
+- `priceincrease`: an amount change of a recurring expense
+  (`ScheduleAmount`) at least the minimum increase higher than the amount
+  before it. The amount before the first change is `Transaction.amount`.
+  A change counts when its month is on or after the first month of the
+  date 90 days before today, also when it is a planned change in a later
+  month. Example: on 10 November 2026 the window starts on 1 August 2026.
+  The item text shows the month name and the numbers in the active
+  language; the key does not depend on the language.
+
+The first two kinds copy the rules, evidence lists and texts of the old
+`planning.services.local_signals` (removed in package 4.5; stored fixtures in
+`planning/tests/data/review_keys.json` keep the comparison). Their keys (`kind:sha256(evidence)`) are
+byte-identical, so decisions from the old Alerts page stay valid. The switch
+"Possible subscription increases" controls both increase kinds. The list
+reads at most 1,000 expenses of the last 90 days and shows at most 100 items.
+
+| Route | Name | Methods |
+|---|---|---|
+| `review/` | `transactions:review` | GET (live filter: `kind`, `reviewed=1`; `part=count` returns only the open-count badge) |
+| `review/decision/` | `transactions:review_decision` | POST (`key`, `action` = `ACK`, `DISMISS` or `REOPEN`, `next`) |
+| `review/settings/` | `transactions:review_settings` | GET, POST |
+
+- **Filters:** the check kind is a native segmented radio group, always
+  visible, and "Include reviewed items" is a checkbox. Both apply live
+  through `static/js/live-filters.js`; Clear has a stable slot; the Filter
+  button submits the same GET without JavaScript. An unknown `kind` applies
+  no filter.
+- **Decisions:** a POST is accepted only for a current item of the owner
+  (otherwise 404). It changes only the `SignalDecision` of the key and
+  returns to the validated `next` origin.
+- **Settings:** the form changes only `duplicates_enabled`, `duplicate_days`,
+  `subscriptionincrease_enabled` and `subscription_increase_percent`. Other
+  `SignalSettings` fields keep their stored values. A GET creates no row.
+- **Transactions list link:** the list header has a **Review transactions**
+  link. Its open-count badge loads after the list response from
+  `transactions:review` with `?part=count` (HTMX `load` trigger), so the list
+  request does not run the review checks. The badge is empty without open
+  items. Without JavaScript the link shows no count.
+- **Writes:** no GET writes. No review action changes a financial record.
+
 ## Module ownership
 
 `models.py` owns transaction validation, calendar attribution and exact category
@@ -264,7 +318,8 @@ detail and the POST of Budgets or wealth, keep the full synchronization. Write
 views keep their explicit `sync_user_ledger` calls. The
 [GET-write audit](../../core/tests/test_get_writes.py) checks GET and HEAD
 after an ORM change, and GET on a later day in a later month and with outdated
-rules: only the private cash-plan captures of the Plan area write.
+rules: no page load writes (package 4.5 removed the last exception, the
+private cash-plan captures).
 
 ### Triggers
 

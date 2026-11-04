@@ -244,6 +244,10 @@ monthly totals against amounts calculated by hand.
 | `card_debt(as_of=None)` | `CardDebt` with `CardDebtRow` rows | `dashboard.wealth.card_debt`; the `debt_total` and `card_credits` of `wealth_snapshot` |
 | `commitments(start_month=None, months=12, *, basis=Basis.PAYMENT)` | `Commitments` with `CommitmentRow` rows; `status` is the occurrence status of a transaction row | The rows of `sandbox.planning.commitment_snapshot`, in any base currency |
 | `forecast(months=6, *, start=None, accounts=None, adjustments=(), basis=Basis.PAYMENT)` | `Forecast` with `ForecastMonth` rows | On the statement basis: the `outlook` of the summary and the months of `get_account_evolution` |
+| `plan_month(month=None)` | `PlanMonth` with `GoalContribution`, `DueItem`, `LimitRow` and `NextInvoice` rows | New in package 4.1; see [month plan](#month-plan). `paid + due` equals the payment-basis expenses of the Home month (R9) |
+| `goals(*, include_archived=False)` | `GoalPlans` with `GoalPlan` and `GoalSource` rows | New in package 4.1; see [goal plans](#goal-plans). `backed`, `declared` and `remaining` equal `planning.services.goal_progress` |
+| `account_paths(start, end)` | `AccountPaths` with `AccountPath`, `PathPoint` and `DayAvailable` rows | New in package 4.1; see [month plan](#month-plan) |
+| `for_currency(currency)` | Another `FinanceReader` with that base currency | It shares `sources`, `report_sources` and `daily_balances`, so it adds only exchange-rate reads |
 
 Other public reads of `queries.spending` and `queries.forecast`:
 
@@ -338,10 +342,98 @@ package 2.2. It equals:
   posted on or before the due date. The payment basis counts every credit of
   the statement in the due month, and realizes a later credit on its posting
   date.
-- `planning.services.budget_progress` is not on the payment basis. It is a
+- The stored `budget_progress` results
+  (`queries/tests/data/budget_progress_reference.json`, captured before
+  package 4.5 removed the function) are not on the payment basis. They are a
   statement-basis cross-check: the rows of the budget's category family,
   rounded to cents, equal `actual` (through today) and `forecast` for a budget
   in the base currency. In a future month `actual` is 0 by rule.
+
+## Month plan
+
+`queries.plan` answers "How much can I still spend this month?" of the
+[Plan area](../v2/plan-area.md#calculation-rules). The terms are those of the
+[Plan area terms](../v2/plan-area.md#terms). `FinanceReader.plan_month(month)`
+returns a `PlanMonth`; amounts are in the base currency, except `target`
+(its own currency) and the limit rows (the limit currency).
+
+- `paid` is `spending(Period(month), PAYMENT, through=min(today, month end)).total`.
+  `due` is the rest of the month's payment-basis spending. In the current
+  month, `due` also contains the remainder of manual invoices due before the
+  month (invariant 3, decision D4-10) and the expected expenses of earlier
+  months that wait for confirmation (decision D4-09).
+- `due_items` are the unrealized occurrences of the month: card occurrences
+  grouped by card and payment date into one `invoice` row, other items as
+  `expense`, `expected` or `awaiting` rows, plus `overdue_invoice` and
+  `bank_costs` rows without a date. Their sum equals `due`.
+- `plan_remainder` is the target (converted on the earlier of today and the
+  month end) minus `paid` minus `due`.
+- `account_paths(start, end)` gives, for each bank account, the projected
+  balance (`balances(day, projected=True)`) on each date of
+  `queries.ledger.change_dates(reader, start, end)`: the start and every date
+  on which a projected balance can change. The earmark of a day is
+  `min(requested, max(balance, 0))`, where `requested` is the larger of the
+  manual reserve and the active goal allocations; an account outside planning
+  earmarks all of its positive balance, as in
+  [planning availability](#planning-availability). `days` holds the sum of the
+  available money of all accounts. `daily_complete` is False when an overdue
+  manual obligation or an occurrence that waits for confirmation has no real
+  payment date in the path.
+- `cash_remainder` is the lowest available money from today (a future month:
+  its first day) to the month end, minus `earlier_contributions` and
+  `unreserved_contributions`. When the path is not complete, it uses the
+  month-end value and `lowest_point` is None.
+- `unreserved_contributions` holds the unreserved planned contributions of
+  the month. For the current month, each goal gives
+  `GoalPlan.unreserved_this_month`. For a future month, the plan earmarks the
+  contributions cumulatively, as decision D4-07 does for the Next months
+  baseline: through month *n* months after the current month, a goal earmarks
+  `min(unreserved_this_month + n × contribution, remaining)`.
+  `earlier_contributions` is the part of that amount for the months before
+  the month (zero for the current month); the rest is the month's
+  contribution. This rule is a deviation of the fix round of package 4.1;
+  the design did not state it.
+- `left_to_spend` is the lower of the two remainders; `limited_by` is `cash`
+  or `plan` (`cash` on a tie). Without a target it is the cash remainder (A1).
+  With a target that needs a missing rate, the plan remainder is None, so
+  `left_to_spend` and `limited_by` are None too.
+  A past month has no cash values and no Left to spend (decision D4-21).
+- `limits` use one reader in the limit currency (`for_currency`, decision
+  D4-16) and the payment-basis category breakdown, summed over the category
+  and its descendants: `used` through today, `due` for the rest of the month
+  (decision D4-01). The breakdown is read only when a limit applies.
+- `next_invoices` holds, for each card, the first open invoice due after the
+  month: `so_far` is its stored amount and `counts_in` the month of its due
+  date (A8).
+- A value that needs a missing rate is None, never zero, and the currency is
+  in `completeness`.
+
+## Goal plans
+
+`queries.goals` holds the goal backing rules that package 4.1 moved from
+`planning.services` (`goal_sources`, `goal_backing`; the planning names stay
+as adapters) and the typed `FinanceReader.goals()` read. A `GoalPlan` has the
+amounts in the goal currency:
+
+- `backed`: the allocations that the positive source balances cover;
+  `remaining = max(0, target − backed)`.
+- `reserved_this_month`: `min(reserve memo, backed)` when the memo month is
+  the current month (decision D4-02), otherwise zero.
+- `first_month`: the current month while `reserved_this_month` is less than
+  the contribution, otherwise the next month.
+- `months_until_target`: the months from `first_month` to the target month,
+  both included; `required_monthly = remaining / months_until_target`,
+  rounded up to the cent (decision D4-20).
+- `months_needed = ceil(remaining / contribution)`;
+  `projected_month = first_month + months_needed − 1`.
+- `status`: `reached`, `on_time`, `late` (with `months_late`), `no_plan`
+  (no contribution), `no_date` (no target date) or `partial` (a source
+  without an exchange rate; the plan values are then None).
+
+`GoalPlan.unreserved_this_month` is the contribution minus
+`reserved_this_month`, at least zero and at most `remaining`. The reader keeps
+the result of each `include_archived` value, and reads the source balances
+from `availability()`.
 
 ## Planning availability
 
@@ -380,6 +472,7 @@ investments or manual invoices):
 | `commitments(start)` | 8 | as `spending` |
 | `forecast(6)` | 13 | the spending loads, investment legs, daily totals, the movement owner check, the payment check, obligations |
 | The Home sequence on one reader | 23 | spending (full, through and categories), income, `balances(today)`, `forecast(6)`, `invoices()`, `availability()` |
+| `plan_month()` on data set S of the Plan area, with one limit | 27 | the spending loads, split rows, availability, goals, the paths, the target, the limits and invoices; at most 35 (design-4 of package 4.1) |
 
 The pages of package 2.2 have exact budgets on the benchmark with a card due
 in the next month (`dashboard/tests/test_basis_query_budgets.py`): Home 28

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% load i18n l10n %}
+{% block title %}{% translate 'Saved scenarios' %} — Tuxedo Finance{% endblock %}
+{% block content %}
+<div class="planning-workspace plan-months space-y-6" data-plan-scenarios>
+    <header class="workspace-header">
+        <div>
+            <p class="eyebrow">{% translate 'Next months' %}</p>
+            <div class="cash-heading-with-help">
+                <h1 class="page-title">{% translate 'Saved scenarios' %}</h1>
+                {% translate 'A what-if scenario keeps the sources of the day on which you saved it. Compare it with current data to see what changed. Salary calculations and yield simulations of earlier versions open read-only.' as scenarios_help %}
+                {% include 'partials/help_popover.html' with help_id='scenarios-help' help_label=_('Saved scenarios') help_text=scenarios_help %}
+            </div>
+        </div>
+        <div class="form-actions"><a class="action-primary" href="{% url 'planning:months' %}">{% translate 'Open Next months' %}</a></div>
+    </header>
+    {% if rows %}
+    <ul class="plan-scenario-list" aria-label="{% translate 'Saved scenarios' %}">
+        {% for row in rows %}
+        <li class="surface-panel plan-scenario-row" data-scenario-row="{{ row.draft.pk|unlocalize }}">
+            <div class="plan-scenario-name">
+                <a class="underline" href="{% url 'planning:scenario_detail' row.draft.pk %}">{{ row.draft.name }}</a>
+                <p class="subtle-copy">{{ row.draft.get_kind_display }}{% if not row.whatif %} · {% translate 'Read-only archive' %}{% endif %}</p>
+            </div>
+            <dl class="plan-scenario-facts">
+                <div><dt>{% translate 'First month' %}</dt><dd>{% if row.draft.base_month %}{{ row.draft.base_month|date:'F Y' }}{% else %}—{% endif %}</dd></div>
+                <div><dt>{% if row.captured %}{% translate 'Captured' %}{% else %}{% translate 'Updated' %}{% endif %}</dt><dd>{% if row.captured %}{{ row.captured|date:USER_DATE_FORMAT }}{% else %}{{ row.draft.updated_at|date:USER_DATE_FORMAT }}{% endif %}</dd></div>
+            </dl>
+            <div class="form-actions plan-scenario-actions">
+                <a class="quiet-action" href="{% url 'planning:scenario_detail' row.draft.pk %}">{% if row.whatif %}{% translate 'Open' %}{% else %}{% translate 'View' %}{% endif %}<span class="sr-only"> {{ row.draft.name }}</span></a>
+                {% if row.whatif %}<a class="quiet-action" href="{% url 'planning:scenario_compare' row.draft.pk %}">{% translate 'Compare with current data' %}<span class="sr-only"> · {{ row.draft.name }}</span></a>{% endif %}
+                <a class="quiet-action" href="{% url 'planning:scenario_delete' row.draft.pk %}">{% translate 'Delete' %}<span class="sr-only"> {{ row.draft.name }}</span></a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <section class="surface-panel space-y-3" data-scenarios-empty>
+        <p>{% translate 'No saved scenarios yet. Add a what-if change in Next months and save it as a scenario.' %}</p>
+        <a class="quiet-action" href="{% url 'planning:months' %}">{% translate 'Open Next months' %}</a>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

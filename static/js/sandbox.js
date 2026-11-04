@@ -49,13 +49,6 @@
 
     });
 
-    document.addEventListener('change', function (event) {
-        if (event.target.name !== 'planning_month') return;
-        var form = event.target.closest('form');
-        var submitter = form && form.querySelector('#budget-forecast');
-        if (submitter) form.requestSubmit(submitter);
-    });
-
     // Native disclosures keep their state through full-workspace HTMX replacements.
     document.addEventListener('toggle', function (event) {
         var details = event.target;
@@ -108,8 +101,6 @@
             syncYieldRows(form);
             syncParameterLabels(form);
         });
-        var forecast = document.getElementById('budget-forecast');
-        if (forecast) forecast.hidden = true;
     }
     document.addEventListener('DOMContentLoaded', initYieldForms);
     document.addEventListener('htmx:load', initYieldForms);

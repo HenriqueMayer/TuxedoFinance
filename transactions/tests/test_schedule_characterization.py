@@ -40,7 +40,11 @@ Sections added by package 1.1a (paths that phase 0 did not characterize):
   cash-flow chart composition.
 - ``sandbox.cash_flow.legacy_reward_iof``: the same state in
   ``capture_snapshot``, which adds an unsaved card transaction for each card
-  IOF, and a stored round trip through ``sandbox.cash_captures``.
+  IOF. (Package 4.5 removed its stored round trip through
+  ``sandbox.cash_captures`` and the ``planning.services`` section of
+  ``budget_progress``; ``queries/tests/data/budget_progress_reference.json``
+  keeps the budget values, and the ``dashboard.services`` section keeps the
+  economic dates of the report items.)
 - ``transactions.views.consultation``: the billed-month filter of the
   transaction list (rows, type counts, category choices) and the CSV export
   (billed month, amount and category splits of each row).
@@ -132,13 +136,11 @@ from categories.models import Category
 from dashboard import services as dashboard_services
 from dashboard.details import composition
 from dashboard.wealth import wealth_snapshot
-from planning import services as planning_services
 from queries.forecast import investment_flows
 from queries.reader import FinanceReader
 from queries.spending import bank_cost_sources, bank_costs, month_flows
 from queries.types import Basis, Breakdown, Period
 from planning.models import CategoryBudget
-from sandbox.cash_captures import load_capture, store_capture
 from sandbox.cash_flow import capture_snapshot
 from sandbox.planning import commitment_snapshot, snapshot_total
 from transactions.models import Transaction, TransactionSplit
@@ -473,8 +475,9 @@ def build_matrix():
             (food, 'BRL', '600.00'), (housing, 'BRL', '2500.00'), (leisure, 'BRL', '1500.00'),
             (health, 'BRL', '300.00'), (transport, 'USD', '20.00'),
         ):
+            # Single-month limits, as migration planning 0003 leaves the rows of 1.0.0.
             make(CategoryBudget, f'budget_{budget_category.name}_{_month_key(month)}', user=owner,
-                 category=budget_category, month=month, currency=currency, amount=D(amount))
+                 category=budget_category, month=month, end_month=month, currency=currency, amount=D(amount))
 
     other_bank = make(Bank, 'other.bank', user=other, name='Other Bank')
     other_account = make(BankAccount, 'other.account', user=other, bank=other_bank, name='Other Main',
@@ -753,9 +756,8 @@ class Characterization:
             'dashboard.services': self.dashboard(),
             'dashboard.details.composition': self.compositions(),
             'dashboard.wealth.wealth_snapshot': self.wealth(),
-            'planning.services': self.planning(),
             'sandbox.planning.commitment_snapshot': self.commitments(),
-            'sandbox.cash_flow.capture_snapshot': self.cash_captures(),
+            'sandbox.cash_flow.capture_snapshot': self.capture_snapshots(),
             'banking.credits': self.credits(),
             'banking.credit_reporting.invoice_credit_occurrences': self.credit_occurrences(),
             'banking.settlements.manual_invoice_obligations': self.manual_obligations(),
@@ -1196,31 +1198,6 @@ class Characterization:
             }
         return result
 
-    def planning(self):
-        operations = list(planning_services._transactions(self.owner).filter(transaction_type=EXPENSE))
-        operations.extend(invoice_credit_occurrences(self.owner))
-        occurrence_dates = {}
-        for operation in operations:
-            occurrence_dates[self.source_label(operation)] = {
-                _month_key(month): planning_services._occurrence_date(operation, month)
-                for month in MONTHS if operation.amount_for_month(month.year, month.month)
-            }
-        names = dict(Category.objects.filter(user=self.owner).values_list('pk', 'name'))
-        budgets = {}
-        for month in BUDGET_MONTHS:
-            budgets[_month_key(month)] = {
-                f'{row["budget"].category.name}:{row["budget"].currency}': {
-                    **{field: row[field] for field in (
-                        'actual', 'actual_percent', 'complete', 'forecast', 'forecast_over_budget',
-                        'missing_currencies', 'over_budget', 'rate_date', 'remaining',
-                    )},
-                    'categories': sorted(names[pk] for pk in row['categories']),
-                    'limit': row['budget'].amount,
-                }
-                for row in planning_services.budget_progress(self.owner, month, as_of=TODAY)
-            }
-        return {'budget_progress': budgets, 'occurrence_date': occurrence_dates}
-
     def commitments(self):
         # Both month bases build each row with the same code and differ only in
         # the rows they include. Each row is recorded once, with its bases.
@@ -1260,7 +1237,7 @@ class Characterization:
             result[key] = transform(row)
         return result
 
-    def cash_captures(self):
+    def capture_snapshots(self):
         return {
             'cutoff_2026-11-10_months_6': self.capture(capture_snapshot(self.owner, TODAY, months=6)),
             'cutoff_2026-08-31_months_2': self.capture(capture_snapshot(self.owner, date(2026, 8, 31), months=2)),
@@ -1408,12 +1385,9 @@ class Characterization:
         owner = self.legacy_owner
         self.require_legacy_iof_state()
         current = capture_snapshot(owner, TODAY, months=6)
-        # The Plan stores each capture and reads it back through a signed reference.
-        stored = _rolled_back(lambda: load_capture(store_capture(owner, current), owner))
         return {
             'cutoff_2026-11-10_months_6': self.capture(current),
             'cutoff_2026-10-31_months_2': self.capture(capture_snapshot(owner, date(2026, 10, 31), months=2)),
-            'sandbox.cash_captures.load_capture_equals_capture': stored == current,
         }
 
     def consultation(self):

@@ -1,0 +1,36 @@
+{% load i18n navigation %}
+<section class="surface-panel plan-block plan-attention" data-plan-block="attention" aria-labelledby="plan-attention-title">
+    <div class="plan-block-heading">
+        <h2 id="plan-attention-title" class="section-title">{% translate 'Attention' %}</h2>
+        {% if open_items %}<span class="status-badge" data-plan-attention-count>{{ open_items|length }}</span>{% endif %}
+        {% url 'planning:attention_settings' as attention_settings_url %}<a class="quiet-action plan-heading-action" href="{% contextual_url attention_settings_url %}">{% translate 'Attention settings' %}</a>
+    </div>
+    {% for notice in attention.notices %}
+    <div class="plan-notice" data-plan-notice>
+        <p role="status" class="text-sm">{{ notice.text }}</p>
+        <form method="post" action="{% url 'planning:attention_review' %}" hx-boost="false">{% csrf_token %}<input type="hidden" name="key" value="{{ notice.key }}"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" name="action" value="DISMISS" class="quiet-action">{% translate 'Dismiss notice' %}</button></form>
+    </div>
+    {% endfor %}
+    {% if open_items %}
+    <ul class="plan-attention-list" aria-label="{% translate 'Open items' %}">
+        {% for item in open_items %}
+        <li class="plan-attention-item" data-plan-attention-item="{{ item.kind }}">
+            <p class="font-semibold">{{ item.title }}</p>
+            <p class="text-sm leading-relaxed">{{ item.explanation }}</p>
+            {% if item.partial %}<p class="text-sm text-expense dark:text-expense-light">{% translate 'Some amounts have missing exchange rates; these totals are partial.' %}</p>{% endif %}
+            <div class="plan-attention-actions">
+                {% for source in item.sources %}<a class="action-link" href="{{ source.url }}">{% blocktranslate with label=source.label %}Open {{ label }}{% endblocktranslate %}</a>{% endfor %}
+                <form method="post" action="{% url 'planning:attention_review' %}" hx-boost="false" class="plan-review-form">{% csrf_token %}<input type="hidden" name="key" value="{{ item.key }}"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" name="action" value="ACK" class="action-link">{% translate 'Acknowledge' %}</button><button type="submit" name="action" value="DISMISS" class="quiet-action">{% translate 'Dismiss' %}</button></form>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="subtle-copy" data-plan-attention-empty>{% translate 'Nothing needs your attention.' %}</p>
+    {% endif %}
+    {% if reviewed_items %}
+    <details class="explanation-disclosure plan-reviewed" data-plan-reviewed><summary>{% blocktranslate count counter=reviewed_items|length %}{{ counter }} reviewed item{% plural %}{{ counter }} reviewed items{% endblocktranslate %}</summary>
+        <ul class="plan-attention-list mt-3">{% for item in reviewed_items %}<li class="plan-attention-item"><p class="font-semibold">{{ item.title }} <span class="status-badge">{{ item.decision.get_action_display }}</span></p><p class="text-sm">{{ item.explanation }}</p><form method="post" action="{% url 'planning:attention_review' %}" hx-boost="false">{% csrf_token %}<input type="hidden" name="key" value="{{ item.key }}"><input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" name="action" value="REOPEN" class="action-link">{% translate 'Reopen' %}</button></form></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+</section>

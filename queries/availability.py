@@ -6,7 +6,7 @@ and the named-reserve read from ``planning.services``. Two forms of one
 calculation are available:
 
 - ``get_planning_availability`` returns a dict with model instances in its
-  rows. The bank pages and ``planning.monthly`` render these rows.
+  rows. The bank pages render these rows.
 - ``availability`` returns the typed ``Availability`` result through
   ``FinanceReader.availability()``. New callers use this form.
 

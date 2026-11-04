@@ -1,0 +1,174 @@
+{
+ "demo": {
+  "2026-08": {
+   "Education:BRL": {
+    "actual": "190.00",
+    "categories": [
+     "Education"
+    ],
+    "forecast": "190.00"
+   },
+   "Food:BRL": {
+    "actual": "986.55",
+    "categories": [
+     "Dining out",
+     "Food",
+     "Groceries"
+    ],
+    "forecast": "986.55"
+   },
+   "Housing:BRL": {
+    "actual": "2560.35",
+    "categories": [
+     "Housing",
+     "Rent",
+     "Utilities"
+    ],
+    "forecast": "2560.35"
+   }
+  },
+  "2026-09": {
+   "Food:BRL": {
+    "actual": "975.90",
+    "categories": [
+     "Dining out",
+     "Food",
+     "Groceries"
+    ],
+    "forecast": "975.90"
+   },
+   "Housing:BRL": {
+    "actual": "2500.35",
+    "categories": [
+     "Housing",
+     "Rent",
+     "Utilities"
+    ],
+    "forecast": "2500.35"
+   },
+   "Technology:BRL": {
+    "actual": "479.99",
+    "categories": [
+     "Technology"
+    ],
+    "forecast": "479.99"
+   }
+  }
+ },
+ "matrix": {
+  "2026-10": {
+   "Food:BRL": {
+    "actual": "25.00",
+    "categories": [
+     "Food",
+     "Restaurants"
+    ],
+    "forecast": "25.00"
+   },
+   "Health:BRL": {
+    "actual": "648.55",
+    "categories": [
+     "Health"
+    ],
+    "forecast": "648.55"
+   },
+   "Housing:BRL": {
+    "actual": "2100.03",
+    "categories": [
+     "Housing"
+    ],
+    "forecast": "2100.03"
+   },
+   "Leisure:BRL": {
+    "actual": "50.13",
+    "categories": [
+     "Leisure"
+    ],
+    "forecast": "50.13"
+   },
+   "Transport:USD": {
+    "actual": "11.43",
+    "categories": [
+     "Transport"
+    ],
+    "forecast": "11.43"
+   }
+  },
+  "2026-11": {
+   "Food:BRL": {
+    "actual": "527.60",
+    "categories": [
+     "Food",
+     "Restaurants"
+    ],
+    "forecast": "552.60"
+   },
+   "Health:BRL": {
+    "actual": "150.00",
+    "categories": [
+     "Health"
+    ],
+    "forecast": "249.90"
+   },
+   "Housing:BRL": {
+    "actual": "299.99",
+    "categories": [
+     "Housing"
+    ],
+    "forecast": "2099.99"
+   },
+   "Leisure:BRL": {
+    "actual": "1751.90",
+    "categories": [
+     "Leisure"
+    ],
+    "forecast": "1776.30"
+   },
+   "Transport:USD": {
+    "actual": "19.15",
+    "categories": [
+     "Transport"
+    ],
+    "forecast": "19.15"
+   }
+  },
+  "2026-12": {
+   "Food:BRL": {
+    "actual": "0.00",
+    "categories": [
+     "Food",
+     "Restaurants"
+    ],
+    "forecast": "25.00"
+   },
+   "Health:BRL": {
+    "actual": "0.00",
+    "categories": [
+     "Health"
+    ],
+    "forecast": "249.90"
+   },
+   "Housing:BRL": {
+    "actual": "0.00",
+    "categories": [
+     "Housing"
+    ],
+    "forecast": "2099.99"
+   },
+   "Leisure:BRL": {
+    "actual": "0.00",
+    "categories": [
+     "Leisure"
+    ],
+    "forecast": "1166.79"
+   },
+   "Transport:USD": {
+    "actual": "0.00",
+    "categories": [
+     "Transport"
+    ],
+    "forecast": "10.91"
+   }
+  }
+ }
+}

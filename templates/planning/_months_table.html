@@ -1,0 +1,130 @@
+{% load i18n l10n navigation %}
+{% comment %}The result region of Next months. The 350 ms preview replaces only this region, so inputs, focus and disclosures outside it stay mounted.{% endcomment %}
+{% if not valid %}
+<section class="surface-panel space-y-3" data-cash-invalid data-form-error-summary role="alert"{% if preview_post %} data-unsaved-preview{% endif %}>
+    <h2 class="section-title">{% translate 'Results are out of date' %}</h2>
+    <p>{% translate 'Complete or correct the inputs to calculate this projection.' %}</p>
+    {% for item in field_errors %}<p><a class="underline" data-error-field="{{ item.name }}" href="#{{ item.id }}">{{ item.label }}: {{ item.errors|join:', ' }}</a></p>{% endfor %}
+    {% for error in global_errors %}<p class="text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+</section>
+{% else %}
+<section class="surface-panel space-y-4" aria-labelledby="months-summary-title" data-months-result{% if preview_post and has_whatifs %} data-unsaved-preview{% endif %}>
+    <header class="plan-months-heading">
+        <div>
+            <h2 class="section-title" id="months-summary-title">{% translate 'Month by month' %} · {{ snapshot.currency }}</h2>
+            <p class="subtle-copy">{% blocktranslate with start=cutoff_date|date:USER_DATE_FORMAT end=end_date|date:USER_DATE_FORMAT %}Cash after {{ start }}, through {{ end }}{% endblocktranslate %}</p>
+        </div>
+        {% translate 'Earmarks are the money that your reserves and planned goal contributions hold. They are limited to the positive cash of each account. Available is closing cash minus earmarks, added up per account. Check shows the first day on which an account goes below zero; the total of all accounts can hide it. The next month opens with closing cash, not with available money.' as months_help %}
+        {% include 'partials/help_popover.html' with help_id='months-table-help' help_label=_('Month by month') help_text=months_help %}
+    </header>
+    <dl class="cash-key-metrics" data-cash-summary>
+        <div>
+            <dt>{% blocktranslate with month=final.month|date:'F Y' %}Available at the end of {{ month }}{% endblocktranslate %}</dt>
+            <dd{% if final.available < 0 %} class="text-expense dark:text-expense-light"{% endif %} data-final-available>{{ final.available|floatformat:2 }}</dd>
+        </div>
+        <div>
+            <dt>{% translate 'Closing cash' %}</dt>
+            <dd{% if final.closing < 0 %} class="text-expense dark:text-expense-light"{% endif %}>{{ final.closing|floatformat:2 }}</dd>
+        </div>
+        <div>
+            <dt>{% translate 'First shortage' %}</dt>
+            <dd data-first-shortage>{% if first_shortage %}<span class="text-expense dark:text-expense-light">{{ first_shortage.0|date:USER_DATE_FORMAT }}</span>{% else %}{% translate 'None' %}{% endif %}</dd>
+        </div>
+    </dl>
+    {% if first_shortage %}
+    <p class="text-expense dark:text-expense-light" role="status" data-shortage-account>{% blocktranslate with day=first_shortage.0|date:USER_DATE_FORMAT account=first_shortage.1 amount=first_shortage.2|floatformat:2 %}{{ account }} goes below zero on {{ day }}: {{ amount }}. Move money to this account or change the plan.{% endblocktranslate %}</p>
+    {% endif %}
+    {% if result.summary.incomplete_daily %}<p class="subtle-copy">{% translate 'Some months use a monthly spending amount or an overdue invoice without a payment day. Their daily check is not available; their month-end values still show.' %}</p>{% endif %}
+    {% for warning in result.warnings %}<p role="status" class="subtle-copy">{{ warning }}</p>{% endfor %}
+    {% if reserves_missing %}<p role="status" class="subtle-copy">{% translate 'Some goal contributions have no exchange rate. The earmarks are partial.' %} ({{ reserves_missing|join:', ' }})</p>{% endif %}
+    <div class="cash-table-scroll plan-months-table-wrap" tabindex="0" role="region" aria-labelledby="months-table-title">
+        <table class="data-table plan-months-table">
+            <caption id="months-table-title" class="cash-table-caption">{% translate 'Month by month' %} · {% translate 'All amounts in' %} {{ snapshot.currency }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{% translate 'Month' %}</th>
+                    <th scope="col" class="number">{% translate 'Opening' %}</th>
+                    <th scope="col" class="number">{% translate 'Money in' %}</th>
+                    <th scope="col" class="number">{% translate 'Money out' %}</th>
+                    <th scope="col" class="number">{% translate 'Closing' %}</th>
+                    <th scope="col" class="number">{% translate 'Earmarks' %}</th>
+                    <th scope="col" class="number">{% translate 'Available' %}</th>
+                    {% if has_whatifs %}<th scope="col" class="number">{% translate 'What-if change' %}</th>{% endif %}
+                    <th scope="col">{% translate 'Check' %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr data-cash-month-row="{{ row.key }}">
+                    <th scope="row">{{ row.month|date:'F Y' }}</th>
+                    <td class="number" data-col="opening">{{ row.opening|floatformat:2 }}</td>
+                    <td class="number" data-col="in">{{ row.money_in|floatformat:2 }}</td>
+                    <td class="number" data-col="out">{{ row.money_out|floatformat:2 }}</td>
+                    <td class="number{% if row.closing < 0 %} text-expense dark:text-expense-light{% endif %}" data-col="closing">{{ row.closing|floatformat:2 }}</td>
+                    <td class="number" data-col="earmarks">{{ row.earmarks|floatformat:2 }}</td>
+                    <td class="number{% if row.available < 0 %} text-expense dark:text-expense-light{% endif %}" data-col="available"><strong>{{ row.available|floatformat:2 }}</strong></td>
+                    {% if has_whatifs %}<td class="number" data-col="change">{% if row.change > 0 %}+{% endif %}{{ row.change|floatformat:2 }}</td>{% endif %}
+                    <td data-col="check" data-month-check>{% if row.shortages %}{% for check in row.shortages %}<span class="plan-check plan-check-shortage">{% blocktranslate with account=check.label day=check.first_shortage_date|date:USER_DATE_FORMAT amount=check.first_shortage_amount|floatformat:2 %}{{ account }}: below zero on {{ day }} ({{ amount }}){% endblocktranslate %}</span>{% endfor %}{% elif not row.complete %}<span class="plan-check">{% translate 'Partial: missing exchange rate' %}</span>{% elif row.available < 0 %}<span class="plan-check plan-check-shortage">{% translate 'Below zero at month end' %}</span>{% elif not row.daily_complete %}<span class="plan-check">{% translate 'No daily check: undated amounts' %}</span>{% else %}<span class="plan-check plan-check-ok">{% translate 'OK' %}</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'planning/_months_cards.html' %}
+    <details id="cash-month-explanations" class="explanation-disclosure">
+        <summary>{% translate 'Explain each month' %}</summary>
+        {% for row in rows %}{% with month=row.engine %}
+        <article id="cash-month-explanation-{{ row.key }}" class="cash-month-summary space-y-2 mt-4">
+            <h3 class="section-title">{{ row.month|date:'F Y' }}</h3>
+            <dl class="cash-reconciliation">
+                <div><dt>{% translate 'Opening cash' %}</dt><dd>{{ month.opening|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Income' %}</dt><dd>+ {{ month.income|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Recorded pending spending' %}</dt><dd>{{ month.consumption_baseline|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Scenario adjustment' %}</dt><dd>{{ month.consumption_adjustment|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Confirmed payments' %}</dt><dd>{{ month.confirmed_consumption|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Monthly spending used' %}</dt><dd>− {{ month.consumption|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Extra expenses' %}</dt><dd>− {{ month.extra_expenses|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Other inflows' %}</dt><dd>+ {{ month.other_inflow|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Other outflows' %}</dt><dd>− {{ month.other_outflow|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Closing cash' %}</dt><dd>{{ month.closing|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Earmarks' %}</dt><dd>− {{ row.earmarks|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Available' %}</dt><dd>{{ row.available|floatformat:2 }}</dd></div>
+                {% if month.transfer_fx_difference %}<div><dt>{% translate 'Transfer/reference FX difference (included above)' %}</dt><dd>{{ month.transfer_fx_difference|floatformat:2 }}</dd></div>{% endif %}
+                <div><dt>{% translate 'Known invoice obligations' %}</dt><dd>{{ month.obligation_total|floatformat:2 }}</dd></div>
+            </dl>
+            {% if month.reserve_shortfall %}<p>{% translate 'Reserve without coverage' %}: {{ snapshot.currency }} {{ month.reserve_shortfall|floatformat:2 }}</p>{% endif %}
+            {% if month.obligation_gap %}<p class="text-expense dark:text-expense-light">{% translate 'Known commitments not covered by this scenario' %}: {{ snapshot.currency }} {{ month.obligation_gap|floatformat:2 }}</p>{% endif %}
+            {% for warning in month.warnings %}<p class="subtle-copy">{{ warning }}</p>{% endfor %}
+            {% if row.checks|length > 1 %}
+            <ul class="plan-account-checks">
+                {% for check in row.checks %}<li>{{ check.label }}: {% if check.complete %}{% translate 'closing' %} {{ check.closing|floatformat:2 }} · {% translate 'available' %} {{ check.available|floatformat:2 }}{% else %}{% translate 'no exchange rate' %}{% endif %}</li>{% endfor %}
+            </ul>
+            {% endif %}
+        </article>
+        {% endwith %}{% endfor %}
+        <p class="subtle-copy mt-4">{% translate 'Next month opens with closing cash, before subtracting earmarks. A what-if change without an account belongs to the account with the most cash on the opening date.' %}</p>
+    </details>
+</section>
+<details id="cash-dates" class="surface-panel explanation-disclosure mt-4">
+    <summary>{% translate 'Dates, explanations and sources' %}</summary>
+    <p class="subtle-copy mt-3">{% translate 'Recorded sources remain visible even when replaced. A missing payment date leaves the daily trajectory incomplete.' %}</p>
+    <div class="cash-table-scroll mt-3" tabindex="0" role="region" aria-label="{% translate 'Dated cash sources' %}">
+        <table class="data-table">
+            <thead><tr><th scope="col">{% translate 'Date' %}</th><th scope="col">{% translate 'Source' %}</th><th scope="col">{% translate 'Flow' %}</th><th scope="col">{% translate 'Amount' %}</th><th scope="col">{% translate 'Cash at day end' %}</th></tr></thead>
+            <tbody>
+                {% for event in dated_events %}
+                <tr>
+                    <td>{% if event.display_date %}{{ event.display_date|date:USER_DATE_FORMAT }}{% else %}{{ event.month }}{% endif %}</td>
+                    <td class="plan-source-label">{% if event.source_url %}<a class="underline" href="{% contextual_url event.source_url %}">{{ event.label }}</a>{% else %}{{ event.label }}{% endif %}{% if event.evidence_kind == 'hypothetical' %} <span class="status-badge">{% translate 'Hypothesis' %}</span>{% endif %}</td>
+                    <td>{% if event.cash_class == 'income' %}{% translate 'Income' %}{% elif event.cash_class == 'consumption' %}{% translate 'Consumption' %}{% elif event.cash_class == 'transfer' %}{% translate 'Transfer' %}{% elif event.cash_class == 'investment' %}{% translate 'Investment' %}{% elif event.cash_class == 'extra_expense' %}{% translate 'Extra expense' %}{% else %}{% translate 'Adjustment' %}{% endif %}</td>
+                    <td>{% if event.direction == 'out' %}−{% else %}+{% endif %}{{ event.amount|floatformat:2 }}</td>
+                    <td>{% if event.daily_complete %}<span{% if event.balance < 0 %} class="text-expense dark:text-expense-light"{% endif %}>{{ event.balance|floatformat:2 }}</span>{% else %}{% translate 'Incomplete dates' %}{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">{% translate 'No dated movements in this period.' %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</details>
+{% endif %}

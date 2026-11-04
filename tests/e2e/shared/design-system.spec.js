@@ -288,16 +288,16 @@ test('monetary yield keeps server errors visible and clears stale inactive value
     await expect(endingBalance).toBeHidden();
 });
 
-test('salary sandbox keeps the simplified calculation responsive and accessible', async ({ page }, testInfo) => {
+test('salary calculator keeps the simplified calculation responsive and accessible', async ({ page }, testInfo) => {
     await createAccount(page, testInfo);
-    await page.goto('/sandbox/');
+    await page.goto('/planning/calculators/salary/');
 
-    await expect(page.getByRole('heading', { name: 'Salary simulation' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Salary calculator' })).toBeVisible();
     await expect(page.getByLabel('Gross monthly salary', { exact: true })).toBeVisible();
     await page.getByLabel('Gross monthly salary', { exact: true }).fill('6000');
     const expense = page.locator('[data-variable-row]').first();
-    await expense.getByLabel('Fixed expense description').fill('Rent');
-    await expense.getByLabel('Fixed expense monthly amount').fill('1500');
+    await expense.getByLabel('Deduction description').fill('Rent');
+    await expense.getByLabel('Deduction monthly amount').fill('1500');
 
     const grossHelp = page.getByRole('button', { name: 'Explain Gross monthly salary' });
     await grossHelp.hover();
@@ -308,11 +308,11 @@ test('salary sandbox keeps the simplified calculation responsive and accessible'
     await expect(grossTooltip).toBeHidden();
     await expect(grossHelp).toBeFocused();
 
-    await page.getByRole('button', { name: 'Calculate month', exact: true }).click();
+    await page.getByRole('button', { name: 'Calculate', exact: true }).click();
     await expect(page.locator('#sandbox-workspace')).toHaveCount(1);
-    await expect(page.locator('#scenario-result-title')).toBeVisible();
-    await expect(page.getByText('R$ 3.473,39', { exact: true })).toBeVisible();
-    await expect(page.locator('#id_draft_name')).toBeHidden();
+    await expect(page.locator('[data-salary-result]')).toBeVisible();
+    await expect(page.locator('[data-salary-net]')).toHaveText('R$ 3.473,39');
+    await expect(page.locator('#id_draft_name')).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Toggle menu' }).click();
@@ -532,7 +532,7 @@ test('dark forms, menus and charts retain contrast and keyboard interaction', as
     await page.goto('/analytics/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.goto('/sandbox/');
+    await page.goto('/planning/calculators/salary/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

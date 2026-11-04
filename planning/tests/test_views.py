@@ -15,17 +15,19 @@ class PlanningViewTests(PlanningFixture):
         private = FinancialGoal.objects.create(user=self.other, name='Private goal', currency='BRL', target_amount='100')
         self.assertEqual(self.client.get(reverse('planning:goals')).status_code, 302)
         self.client.force_login(self.user)
-        for route in ['index', 'budgets', 'goals', 'signals', 'budget_create', 'goal_create', 'signals_settings']:
+        for route in ['index', 'edit', 'goals', 'goal_create', 'attention_settings']:
             with self.subTest(route=route):
                 self.assertEqual(self.client.get(reverse(f'planning:{route}')).status_code, 200)
-        self.assertRedirects(self.client.get(reverse('planning:tools')), reverse('sandbox:index'))
+        for route in ['budgets', 'signals', 'budget_create', 'signals_settings', 'tools']:
+            with self.subTest(route=route):
+                self.assertEqual(self.client.get(reverse(f'planning:{route}')).status_code, 302)
         self.assertEqual(self.client.get(reverse('planning:goal_detail', args=[private.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse('planning:goal_archive', args=[private.pk])).status_code, 404)
         response = self.client.get(reverse('planning:allocation_create', args=[own.pk]))
         self.assertContains(response, 'data-search-select')
         self.assertContains(response, 'novalidate')
         self.assertNotContains(response, 'Private cash')
-        self.assertEqual(self.client.get(reverse('planning:budget_copy')).status_code, 405)
+        self.assertEqual(self.client.get(reverse('planning:goal_reserve_now', args=[private.pk])).status_code, 404)
         self.assertFalse(BankMovement.objects.exists())
 
     def test_goal_and_reservation_post_retains_invalid_and_valid_values(self):
@@ -42,12 +44,10 @@ class PlanningViewTests(PlanningFixture):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(goal.allocations.get().amount, Decimal('200'))
 
-    def test_budget_invalid_filter_recovery_and_copy_invalid_month(self):
+    def test_invalid_month_recovery_on_this_month_and_edit_plan(self):
         self.client.force_login(self.user)
-        response = self.client.get(reverse('planning:budgets'), {'month': 'invalid'})
+        response = self.client.get(reverse('planning:index'), {'month': 'invalid'})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'value="invalid"')
-        self.assertContains(response, 'role="alert"')
-        response = self.client.post(reverse('planning:budget_copy'), {'month': 'invalid'})
-        self.assertEqual(response.status_code, 400)
-        self.assertContains(response, 'value="invalid"', status_code=400)
+        self.assertContains(response, 'role="status"')
+        response = self.client.get(reverse('planning:edit'), {'month': 'invalid'})
+        self.assertEqual((response.status_code, response.context['month']), (200, self.today.replace(day=1)))

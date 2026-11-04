@@ -8,8 +8,11 @@ snapshot (``queries/tests/test_reader_snapshot.py``), recorded before the
 copies were deleted. This module keeps the comparisons with code that does
 not read through ``queries``:
 
-- ``planning.services.budget_progress`` on the English demo profile and on
-  the R1 matrix of ``transactions.tests.test_schedule_characterization``;
+- the stored results of ``planning.services.budget_progress`` (removed in
+  package 4.5) on the English demo profile and on the R1 matrix of
+  ``transactions.tests.test_schedule_characterization``
+  (``queries/tests/data/budget_progress_reference.json``, captured before the
+  removal);
 - in-test summations that show the order of sums with inverse exchange rates;
 - the SQL budget of each read and the month cache of ``ReportSources``.
 
@@ -18,6 +21,8 @@ exponent agree, and equal row order.
 """
 from datetime import date
 from decimal import Decimal
+import json
+from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -25,9 +30,7 @@ from django.test import TestCase
 
 from banking.models import Bank, BankAccount, ExchangeRate
 from banking.services import ConversionContext
-from categories.hierarchy import category_parents, descendants
 from categories.models import Category
-from planning.services import budget_progress
 from queries.reader import FinanceReader
 from queries.spending import instrument_activity, month_flows
 from queries.tests.fixtures import (
@@ -72,14 +75,19 @@ def instrument_rows(rows):
     return [(row.key, str(row.label), text(row.total)) for row in rows]
 
 
-class BudgetCrossCheck:
-    """``planning.services.budget_progress`` as a statement-basis cross-check (design 2.1, section 5.3).
+REFERENCE_PATH = Path(__file__).resolve().parent / 'data' / 'budget_progress_reference.json'
 
-    ``budget_progress`` reads the reference month and the economic date, as
-    the statement basis does. It converts with ``amount × rate(1)`` at the
-    earlier of the month end and ``as_of``, adds in its own order and rounds
-    at the end. So it equals the rows of the budget's category family,
-    rounded to cents, only for a budget in the base currency (BRL here).
+
+class BudgetCrossCheck:
+    """The stored ``budget_progress`` results as a statement-basis cross-check (design 2.1, section 5.3).
+
+    ``budget_progress`` read the reference month and the economic date, as
+    the statement basis does. It converted with ``amount × rate(1)`` at the
+    earlier of the month end and ``as_of``, added in its own order and
+    rounded at the end. So it equals the rows of the budget's category
+    family, rounded to cents, only for a budget in the base currency (BRL
+    here). The reference file holds, for each month and limit
+    (``category:currency``), its ``actual``, ``forecast`` and category family.
 
     ``BUDGET_MONTHS`` are months up to the current month. A month of
     ``FUTURE_BUDGET_MONTHS`` compares only ``forecast``: there ``actual`` is
@@ -88,11 +96,13 @@ class BudgetCrossCheck:
     """
 
     FUTURE_BUDGET_MONTHS = ()
+    REFERENCE = None
 
     def test_budget_progress_cross_check(self):
         user, reader, today = self.user, FinanceReader(self.user), self.TODAY
         self.assertEqual(reader.base_currency, 'BRL')
-        parents = category_parents(user)
+        reference = json.loads(REFERENCE_PATH.read_text(encoding='utf-8'))[self.REFERENCE]
+        ids = dict(Category.objects.filter(user=user).values_list('name', 'pk'))
         checked = 0
 
         def family_total(spent, family):
@@ -105,22 +115,24 @@ class BudgetCrossCheck:
                 with read_only():
                     actual = reader.spending(period, STATEMENT, CATEGORY, through=today)
                     forecast = reader.spending(period, STATEMENT, CATEGORY)
-                for row in budget_progress(user, month, as_of=today):
-                    budget = row['budget']
-                    if budget.currency != reader.base_currency:
+                rows = reference[f'{month:%Y-%m}']
+                self.assertTrue(rows)
+                for key, row in rows.items():
+                    if not key.endswith(f':{reader.base_currency}'):
                         continue
-                    family = descendants(parents, budget.category_id)
-                    self.assertEqual(family_total(forecast, family), str(row['forecast']))
+                    family = {ids[name] for name in row['categories']}
+                    self.assertEqual(family_total(forecast, family), row['forecast'])
                     if future:
-                        self.assertEqual(str(row['actual']), '0.00')
+                        self.assertEqual(row['actual'], '0.00')
                     else:
-                        self.assertEqual(family_total(actual, family), str(row['actual']))
+                        self.assertEqual(family_total(actual, family), row['actual'])
                     checked += 1
         self.assertGreater(checked, 0)
 
 
 class DemoBudgetCrossCheckTests(BudgetCrossCheck, ClockMixin, TestCase):
     TODAY = DEMO_AS_OF
+    REFERENCE = 'demo'
     BUDGET_MONTHS = (date(2026, 8, 1), date(2026, 9, 1))
 
     @classmethod
@@ -133,6 +145,7 @@ class MatrixBudgetCrossCheckTests(BudgetCrossCheck, ClockMixin, TestCase):
     """The R1 matrix: every month of its window, which holds SUMMARY_MONTHS and REPORT_MONTHS."""
 
     TODAY = MATRIX_TODAY
+    REFERENCE = 'matrix'
     MONTHS = Period.window(date(2026, 1, 1), 15).months
     # BUDGET_MONTHS of the matrix: 2026-10 and 2026-11 are past and current, 2026-12 is future.
     BUDGET_MONTHS = (date(2026, 10, 1), date(2026, 11, 1))

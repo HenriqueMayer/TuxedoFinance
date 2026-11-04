@@ -1,0 +1,60 @@
+{% load i18n %}
+{% comment %}
+Plan summary of Home (decision D4-18): ``summary`` is planning.attention.HomeSummary
+of the current month, read with the reader of the page. It shows Left to spend,
+the value that limits it, the projection label, the open attention count (or
+one sentence when nothing is open), the first three open items and a link to the Plan. It reads nothing and has no form.
+{% endcomment %}
+{% url 'planning:index' as plan_url %}
+{% with plan=summary.plan %}
+<section class="surface-panel plan-summary" aria-labelledby="plan-summary-heading" data-plan-summary>
+    <div class="panel-heading">
+        <div class="label-with-help">
+            {% translate 'Left to spend' as summary_label %}
+            {% translate 'The lower of two values for the rest of the month. Plan: the spending target minus the amounts paid and still due. Cash: the lowest available money until the month end minus the goal contributions not yet reserved.' as summary_help %}
+            <h2 id="plan-summary-heading" class="section-title">{{ summary_label }}</h2>
+            {% include 'partials/help_popover.html' with help_id='plan-summary-help' help_label=summary_label help_text=summary_help %}
+        </div>
+        <a href="{{ plan_url }}" class="quiet-action shrink-0" aria-label="{% translate 'Open Plan for this month' %}">{% translate 'Open Plan' %}</a>
+    </div>
+    {% if not summary.has_bank_account %}
+        <p class="plan-summary-empty subtle-copy">{% translate 'Add a bank account to see the money left to spend this month.' %}</p>
+    {% else %}
+        <div class="plan-summary-body">
+            <div class="plan-summary-value" data-plan-summary-value>
+                {% if plan.left_to_spend is not None %}
+                    <p class="plan-summary-amount tabular-nums{% if plan.left_to_spend.amount < 0 %} text-expense dark:text-expense-light{% endif %}">{{ plan.left_to_spend.currency }} {{ plan.left_to_spend.amount|floatformat:2 }}</p>
+                    <p class="plan-summary-detail">
+                        {% if plan.limited_by == 'plan' %}{% translate 'Limited by the spending target' %}
+                        {% elif plan.lowest_point %}{% blocktranslate with day=plan.lowest_point|date:USER_DATE_FORMAT %}Limited by cash on {{ day }}{% endblocktranslate %}
+                        {% else %}{% translate 'Limited by cash at the month end' %}{% endif %}
+                    </p>
+                {% else %}
+                    <p class="plan-summary-amount tabular-nums" aria-describedby="plan-summary-unknown">—</p>
+                    <p id="plan-summary-unknown" class="plan-summary-detail">{% translate 'Not known: an exchange rate is missing.' %}</p>
+                {% endif %}
+                {% if plan.projection %}<span class="status-badge">{% translate 'Projection' %}</span>{% endif %}
+                {% if not plan.completeness.complete %}<p class="plan-summary-detail text-caramel-ink dark:text-caramel-light">{% translate 'Partial: some evidence is missing.' %}</p>{% endif %}
+            </div>
+            <div class="plan-summary-attention" data-plan-summary-attention>
+                {% if summary.open_count %}
+                    <h3 class="field-label">{% blocktranslate count count=summary.open_count %}{{ count }} item needs attention{% plural %}{{ count }} items need attention{% endblocktranslate %}</h3>
+                {% else %}
+                    {# One statement only: no count heading and no second empty-state sentence. #}
+                    <h3 class="field-label">{% translate 'No item needs attention' %}</h3>
+                {% endif %}
+                {% if summary.items %}
+                    <ul class="divide-y divide-forest/10 dark:divide-cream/10">
+                        {% for item in summary.items %}
+                            {% with source=item.sources|first %}
+                            <li><a href="{{ source.url|default:plan_url }}" class="plan-summary-item"><span class="min-w-0 break-words">{{ item.title }}{% if source.label %} <span class="subtle-copy">· {{ source.label }}</span>{% endif %}</span><span aria-hidden="true">↗</span></a></li>
+                            {% endwith %}
+                        {% endfor %}
+                    </ul>
+                    {% if summary.open_count > summary.items|length %}<a href="{{ plan_url }}" class="action-link">{% translate 'See all in the Plan' %}</a>{% endif %}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</section>
+{% endwith %}

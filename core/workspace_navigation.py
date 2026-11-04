@@ -11,7 +11,7 @@ AREAS = (
     ('transactions', _('Transactions'), 'transactions:list', ('transactions', 'categories', 'ingestion')),
     ('accounts', _('Accounts'), 'banking:list', ('banking',)),
     ('investments', _('Investments'), 'investments:list', ('investments',)),
-    ('plan', _('Plan'), 'planning:index', ('planning', 'sandbox')),
+    ('plan', _('Plan'), 'planning:index', ('planning',)),
     ('analytics', _('Analytics'), 'analytics:index', ('analytics',)),
 )
 
@@ -44,8 +44,10 @@ def workspace_navigation(request):
         ]
     elif active == 'transactions':
         section_label = _('Transaction sections')
+        review = namespace == 'transactions' and url_name.startswith('review')
         sections = [
-            (_('Transactions'), 'transactions:list', namespace == 'transactions'),
+            (_('Transactions'), 'transactions:list', namespace == 'transactions' and not review),
+            (_('Review'), 'transactions:review', review),
             (_('Categories'), 'categories:list', namespace == 'categories'),
             (_('Import statements'), 'ingestion:index', namespace == 'ingestion'),
         ]
