@@ -232,6 +232,18 @@ archived goals, preserving the reservation's native denomination.
 only source of account balance. Source-backed rows are synchronized when their
 transaction, invoice, transfer, investment, or reward source changes.
 
+### `BalanceCheckpoint`
+
+`BalanceCheckpoint(user, account, date, statement_balance, note, adjustment)`
+records the balance that the bank shows at the end of a day, unique per account
+and date. The difference is `statement_balance` minus the tracked balance at the
+end of `date`, calculated on read. `adjustment` is an optional one-to-one link
+to a `BankMovement` of kind `ADJUSTMENT` with source key `checkpoint:{id}`. Only
+an explicit, confirmed POST through `banking.reconciliation` creates it, for the
+difference that the owner confirmed; synchronization never creates, changes or
+deletes it. Rules and screens:
+[reconciliation](apps/banking.md#reconciliation-with-the-bank-balance).
+
 ### Cards and invoices
 
 `DebitCard` and `CreditCard` both belong to one owned account and have a name.
@@ -322,6 +334,22 @@ Fixed recurrences reuse the source split. CSV appends JSON `category_splits`,
 using full allocations or the selected month's cents. The deliberate
 spreadsheet variant neutralizes formula-like text and is separate from the
 verbatim interchange export.
+
+### Recurring commitments
+
+`ScheduleAmount(user, transaction, effective_month, amount)` stores an amount
+change of a fixed source with one installment: `amount` applies from
+`effective_month` (the first day of a month) until the next row, and
+`Transaction.amount` applies before the first row. `OccurrenceOverride(user,
+transaction, month, status, amount, date)` changes one month with status
+`SKIPPED`, `ADJUSTED` or `CONFIRMED`. `Transaction.requires_confirmation` with
+`confirmation_start` makes each month from that month expected until the owner
+confirms it; only sources that do not use a credit card can require it. An
+expected month posts no movement and does not change the account balance;
+projected balances count it from `max(today, cash_date)`. Category splits scale
+with the month's amount. Only `transactions.commitments` writes these rows, and
+the occurrence engine applies them in one place. Rules and screens:
+[recurring commitments](apps/transactions.md#recurring-commitments).
 
 ### `LedgerSyncState`
 
@@ -723,7 +751,10 @@ and credit cards retain their account links, amounts and settlement behavior;
 the migration introduces no financial posting.
 
 `transactions.0003_transactionsplit` adds optional allocations without changing
-old categories or source amounts. `transactions.0005_ledgersyncstate` adds an
+old categories or source amounts. `transactions.0006_recurring_commitments` and
+`banking.0011_balancecheckpoint` add empty tables and a `requires_confirmation`
+field that is false on existing rows, so results do not change until the owner
+adds a row. `transactions.0005_ledgersyncstate` adds an
 empty `LedgerSyncState` table, so the first write or sign-in of each user after
 the upgrade synchronizes once. `planning.0001_initial` and
 `ingestion.0001_initial` create the new operational planning and local evidence

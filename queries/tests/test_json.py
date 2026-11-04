@@ -110,9 +110,12 @@ class ResultJsonTests(ClockMixin, TestCase):
             self.assertEqual(data, value.to_json(), path)
             return 0
         if isinstance(value, Result):
-            self.assertEqual(list(data), [field.name for field in fields(value)], path)
+            # A field with JSON_OMIT_DEFAULT metadata is left out at its default value (R4).
+            shown = [field for field in fields(value) if not (
+                field.metadata.get('json_omit_default') and getattr(value, field.name) == field.default)]
+            self.assertEqual(list(data), [field.name for field in shown], path)
             return sum(self.pair(getattr(value, field.name), data[field.name], f'{path}.{field.name}')
-                       for field in fields(value))
+                       for field in shown)
         if isinstance(value, tuple):
             self.assertEqual(len(value), len(data), path)
             return sum(self.pair(item, part, f'{path}[{index}]') for index, (item, part) in enumerate(zip(value, data)))

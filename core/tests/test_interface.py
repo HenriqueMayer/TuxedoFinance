@@ -12,7 +12,7 @@ from django.test import SimpleTestCase, TestCase
 from django.utils.translation import override
 
 from accounts.models import UserPreference
-from banking.forms import BankAccountForm, BankTransferForm, ExchangeRateFilterForm
+from banking.forms import BankAccountForm, BankTransferForm, CheckpointForm, ExchangeRateFilterForm
 from categories.models import Category
 from core.dates import PreferredDateInput, configure_date_fields
 from ingestion.forms import UploadForm
@@ -25,6 +25,7 @@ from investments.forms import (
 )
 from pages.templatetags.form_ui import form_control
 from planning.forms import FinancialGoalForm
+from transactions.commitment_forms import AmountChangeForm, OccurrenceForm
 from transactions.forms import TransactionDateFilterForm, TransactionForm
 
 
@@ -271,12 +272,23 @@ class DomainInterfaceAdoptionTests(TestCase):
         self.assertEqual(form.cleaned_data['category'], self.category)
         self.assertEqual(list(form.cleaned_data['assets']), [self.category])
 
+    def test_schedule_month_fields_stay_native_month_controls(self):
+        for form, names in ((AmountChangeForm(), ('month',)),
+                            (TransactionForm(user=self.user), ('confirmation_start', 'amount_scope_month'))):
+            for name in names:
+                with self.subTest(form=type(form).__name__, field=name):
+                    widget = form.fields[name].widget
+                    self.assertEqual(widget.input_type, 'month')
+                    self.assertNotIn('data-date-picker', widget.attrs)
+                    self.assertNotIn('data-money-input', widget.attrs)
+        self.assertNotIn('data-money-input', OccurrenceForm()['amount'].field.widget.attrs)
+
     def test_full_date_fields_share_calendar_opt_in_across_domain_forms(self):
         form_classes = (
             TransactionForm, TransactionDateFilterForm, BankAccountForm, BankTransferForm,
             ExchangeRateFilterForm, GuidedInvestmentForm, InvestmentForm,
             InvestmentOperationFilterForm, AssetForm, PriceObservationForm,
-            FinancialGoalForm, UploadForm,
+            FinancialGoalForm, UploadForm, CheckpointForm, OccurrenceForm,
         )
         for order in ('DMY', 'MDY'):
             UserPreference.objects.update_or_create(user=self.user, defaults={'date_format': order})

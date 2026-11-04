@@ -1,0 +1,42 @@
+{% load i18n navigation %}
+{% comment %}
+One month of the monthly schedule (transactions.views.commitments.decorated).
+The month is the reference month: the statement month for a credit card.
+The row menu opens only by deliberate activation; all row menus share one
+details name, so only one is open at a time, also without JavaScript.
+{% endcomment %}
+{% with row=entry.row %}
+<li id="{{ entry.anchor }}" class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between" data-schedule-month="{{ entry.param }}" data-status="{{ row.status }}"{% if entry.is_current %} aria-current="date"{% endif %}>
+    <div class="min-w-0 space-y-1">
+        <h3 class="font-medium">{% if is_card %}{% blocktranslate with month=row.month|date:'M Y' due=row.statement_due|date:'j M' %}Statement {{ month }} · due {{ due }}{% endblocktranslate %}{% else %}{{ row.month|date:'F Y' }}{% endif %}{% if entry.is_current %} <span class="subtle-copy">· {% translate 'this month' %}</span>{% endif %}</h3>
+        {% if not is_card and row.cash_date %}<p class="subtle-copy" data-schedule-date>{{ row.cash_date|date:USER_DATE_FORMAT }}</p>{% endif %}
+    </div>
+    {% comment %}The menu keeps the right end of the row on a phone, so its panel stays in the viewport.{% endcomment %}
+    <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+        <div class="sm:text-right">
+            <p class="whitespace-nowrap font-semibold tabular-nums{% if row.status == 'SKIPPED' %} text-forest/70 dark:text-night-muted{% endif %}" data-schedule-amount-value>{{ currency }} {{ row.amount|floatformat:2 }}</p>
+            {% if entry.changed %}<p class="subtle-copy whitespace-nowrap tabular-nums" data-schedule-was>{% blocktranslate with amount=row.scheduled_amount|floatformat:2 %}was {{ amount }}{% endblocktranslate %}</p>{% endif %}
+        </div>
+        <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold
+            {% if entry.tone == 'awaiting' %}border-caramel bg-caramel/15 text-caramel-ink dark:border-caramel-light dark:text-caramel-light
+            {% elif entry.tone == 'expected' %}border-caramel/40 bg-caramel/10 text-caramel-ink dark:text-caramel-light
+            {% elif entry.tone == 'confirmed' %}border-income/40 bg-income/10 text-income dark:bg-income-light/15 dark:text-income-light
+            {% elif entry.tone == 'adjusted' %}border-fixed/30 bg-fixed/10 text-fixed dark:border-fixed-light/30 dark:bg-fixed-light/10 dark:text-fixed-light
+            {% elif entry.tone == 'skipped' %}border-forest/20 text-forest/70 dark:border-cream/20 dark:text-night-muted
+            {% else %}border-forest/15 bg-forest/5 text-forest/80 dark:border-cream/20 dark:bg-cream/10 dark:text-cream{% endif %}" data-schedule-status>{{ entry.label }}</span>
+        {% if row.awaiting and row.can_confirm %}{% url 'transactions:occurrence_confirm' transaction.pk entry.param as confirm_url %}<a class="action-link" href="{% contextual_url confirm_url %}" data-schedule-confirm>{% translate 'Confirm' context 'occurrence action' %}<span class="sr-only"> — {{ row.month|date:'F Y' }}</span></a>{% endif %}
+        {% if entry.menu %}
+        <details class="secondary-actions compact-menu ml-auto sm:ml-0" name="schedule-month-actions" hx-boost="false">
+            <summary aria-label="{% blocktranslate with month=row.month|date:'F Y' %}Actions for {{ month }}{% endblocktranslate %}"><span aria-hidden="true">⋯</span></summary>
+            <div class="secondary-actions-panel">
+                {% if row.can_adjust %}{% url 'transactions:occurrence_adjust' transaction.pk entry.param as adjust_url %}<a href="{% contextual_url adjust_url %}">{% translate 'Adjust this month' %}</a>{% endif %}
+                {% if row.can_skip %}{% url 'transactions:occurrence_skip' transaction.pk entry.param as skip_url %}<a href="{% contextual_url skip_url %}">{% translate 'Skip this month' %}</a>{% endif %}
+                {% if row.can_confirm %}{% url 'transactions:occurrence_confirm' transaction.pk entry.param as confirm_url %}<a href="{% contextual_url confirm_url %}">{% translate 'Confirm' context 'occurrence action' %}</a>{% endif %}
+                {% if row.can_change_from %}{% url 'transactions:schedule_amount' transaction.pk as amount_base %}{% with amount_target=amount_base|add:'?month='|add:entry.param %}<a href="{% contextual_url amount_target %}">{% translate 'Change amount from this month' %}</a>{% endwith %}{% endif %}
+                {% if row.can_restore %}<form method="post" action="{% url 'transactions:occurrence_restore' transaction.pk entry.param %}" hx-boost="false">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit">{% translate 'Undo month change' %}</button></form>{% endif %}
+            </div>
+        </details>
+        {% endif %}
+    </div>
+</li>
+{% endwith %}

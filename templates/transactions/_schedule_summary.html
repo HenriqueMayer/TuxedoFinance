@@ -1,0 +1,9 @@
+{% load i18n %}
+<section class="surface-panel" aria-label="{% translate 'Monthly schedule' %}" data-schedule-summary>
+    <dl class="grid grid-cols-2 gap-3">
+        <div class="min-w-0"><dt class="subtle-copy">{% translate 'Current amount' %}</dt><dd class="font-semibold tabular-nums" data-schedule-current-amount>{{ currency }} {{ current_amount|floatformat:2 }}</dd></div>
+        {% if can_confirm_months %}
+        <div class="min-w-0"><dt class="subtle-copy">{% translate 'Confirmation of each month' %}</dt><dd class="font-semibold" data-schedule-confirmation>{% if confirmation_month %}{% blocktranslate with month=confirmation_month|date:'F Y' %}On from {{ month }}{% endblocktranslate %}{% else %}{% translate 'Off' context 'confirmation setting' %}{% endif %}</dd></div>
+        {% endif %}
+    </dl>
+</section>

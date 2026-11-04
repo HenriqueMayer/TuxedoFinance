@@ -22,7 +22,7 @@ from core import clock
 from investments.services import get_monthly_cash_positions
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation, SignalDecision, SignalSettings
 from transactions import schedule
-from transactions.models import Transaction
+from transactions.models import Transaction, attach_schedule_rows
 
 ZERO = Decimal('0.00')
 CENT = Decimal('0.01')
@@ -57,7 +57,8 @@ def validate_budget_category_change(category):
 
 
 def _transactions(user):
-    rows = Transaction.objects.filter(user=user).select_related(
+    """Return the user's transactions with their R4 flags; call ``attach_schedule_rows`` on the loaded list."""
+    rows = Transaction.objects.filter(user=user).with_schedule_flags().select_related(
         'category', 'bank_account__bank', 'debit_card__account__bank', 'credit_card__account__bank',
     )
     if any(field.name == 'splits' for field in Transaction._meta.get_fields()):
@@ -98,9 +99,11 @@ def _occurrence_date(operation, month):
 
 
 def _budget_portions(transactions, credits, month):
-    """Yield ``(currency, portions, economic date)`` for each operation with an amount in ``month``.
+    """Yield ``(currency, portions, economic date, expected)`` for each operation with an amount in ``month``.
 
-    ``portions`` are ``(category id, amount)`` pairs. Transactions come first,
+    ``portions`` are ``(category id, amount)`` pairs. ``expected`` is True for
+    an occurrence that waits for its confirmation (R4, status ``EXPECTED``):
+    it counts in the forecast, never as actual spending. Transactions come first,
     in queryset order, then the invoice credits. The sums of
     ``budget_progress`` keep this order, because converted amounts can have
     many digits and the rounding of Decimal sums then depends on the order.
@@ -116,12 +119,13 @@ def _budget_portions(transactions, credits, month):
     occurrences = schedule.expand(
         [item.schedule_source(splits=True) for item in transactions], window, allocations=True)
     for occurrence in occurrences:
-        yield occurrence.currency, occurrence.allocations, occurrence.economic_date
+        yield (occurrence.currency, occurrence.allocations, occurrence.economic_date,
+               occurrence.status == schedule.EXPECTED)
     for operation in credits:
         portions = _allocations_for_month(operation, month.year, month.month)
         if portions:
             yield (operation.native_currency, [(category.pk, amount) for category, amount in portions],
-                   _occurrence_date(operation, month))
+                   _occurrence_date(operation, month), False)
 
 
 def budget_progress(user, month, *, as_of=None):
@@ -140,10 +144,11 @@ def budget_progress(user, month, *, as_of=None):
     } for budget in budgets]
     rates = {}
     from banking.credit_reporting import invoice_credit_occurrences
-    transactions = list(_transactions(user).filter(transaction_type=Transaction.TransactionType.EXPENSE))
+    transactions = attach_schedule_rows(_transactions(user).filter(transaction_type=Transaction.TransactionType.EXPENSE),
+                                        user_id=user.pk)
     credits = invoice_credit_occurrences(user)
-    for currency, portions, economic_date in _budget_portions(transactions, credits, month):
-        actual = month <= as_of.replace(day=1) and economic_date <= as_of
+    for currency, portions, economic_date, expected in _budget_portions(transactions, credits, month):
+        actual = not expected and month <= as_of.replace(day=1) and economic_date <= as_of
         for category_id, amount in portions:
             if not amount:
                 continue
@@ -431,6 +436,13 @@ def local_signals(user, *, as_of=None):
             invoice.forecast_remainder = max(ZERO, invoice.remaining_amount_at_cutoff - later_paid)
             if invoice.forecast_remainder and max(as_of, invoice.due_date) <= end:
                 obligations[invoice.card.account_id].append(invoice)
+        # Months that wait for their confirmation (R4) are not recorded
+        # movements. Like manual invoices, each one counts once, on its cash
+        # date, but never before the cutoff.
+        from queries.reader import FinanceReader  # queries reads planning models
+        expected = defaultdict(list)
+        for pending in FinanceReader(user).expected(as_of=end).rows:
+            expected[pending.account_id].append(pending)
         for account_id, row in balances.items():
             account, balance = row['account'], row['balance']
             by_day = defaultdict(lambda: ZERO)
@@ -444,6 +456,11 @@ def local_signals(user, *, as_of=None):
                 day = max(as_of, invoice.due_date)
                 by_day[day] -= invoice.forecast_remainder
                 evidence.append(('invoice', invoice.pk, day, invoice.forecast_remainder))
+            for pending in expected[account_id]:
+                day = max(as_of, pending.cash_date)
+                amount = pending.native.amount
+                by_day[day] += amount if pending.flow == Transaction.TransactionType.INCOME else -amount
+                evidence.append(('expected', pending.key, day, amount))
             shortage_date = as_of if balance < ZERO else None
             shortage = balance
             for day in sorted(by_day):

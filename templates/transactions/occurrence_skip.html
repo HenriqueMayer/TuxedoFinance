@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% comment %}Skip confirmation: Skip is the first action, then Cancel; no autofocus.{% endcomment %}
+{% block title %}{% translate 'Skip this month' %} · {{ month|date:'F Y' }} — Tuxedo Finance{% endblock %}
+{% block content %}
+{% with row=month_row.row %}
+<div class="workspace-form-page mx-auto max-w-lg space-y-4">
+    {% translate 'Skip this month' as heading %}
+    {% include 'transactions/_schedule_action_header.html' with heading=heading %}
+    <form autocomplete="off" method="post" hx-boost="false" novalidate class="workspace-form surface-panel space-y-5" data-occurrence-skip>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ return_url }}">
+        {% if errors %}<div role="alert" class="text-sm text-expense dark:text-expense-light">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        <p class="text-base font-semibold">{% if is_card %}{% blocktranslate with month=row.month|date:'F Y' %}Skip the statement month {{ month }}?{% endblocktranslate %}{% else %}{% blocktranslate with month=row.month|date:'F Y' %}Skip {{ month }}?{% endblocktranslate %}{% endif %}</p>
+        <dl class="space-y-2 text-sm" data-occurrence-summary>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Amount' %}</dt><dd class="tabular-nums">{{ currency }} {{ row.amount|floatformat:2 }}</dd></div>
+            {% if is_card %}{% if row.statement_due %}<div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Statement due date' %}</dt><dd>{{ row.statement_due|date:USER_DATE_FORMAT }}</dd></div>{% endif %}
+            {% elif row.cash_date %}<div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Date' %}</dt><dd>{{ row.cash_date|date:USER_DATE_FORMAT }}</dd></div>{% endif %}
+        </dl>
+        <p class="text-sm">{% if is_card %}{% translate 'The amount leaves the statement of this month. Other months do not change. You can undo this on the monthly schedule.' %}{% else %}{% translate 'This month gets no amount and no payment. Other months do not change. You can undo this on the monthly schedule.' %}{% endif %}</p>
+        <div class="form-actions">
+            <button type="submit" class="action-primary">{% translate 'Skip this month' %}</button>
+            <a href="{{ return_url }}" class="quiet-action">{% translate 'Cancel' %}</a>
+        </div>
+    </form>
+</div>
+{% endwith %}
+{% endblock %}

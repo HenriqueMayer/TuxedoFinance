@@ -36,7 +36,8 @@ the synchronization horizon, the forward limit of pages and the translated
 occurrence limit; `projection_plan.py` builds the ledger targets from engine
 occurrences. `services.py` retains the financial ledger synchronization
 boundary, the current-state check of the triggers and the read-only check of
-page loads.
+page loads. `commitments.py` holds the write services and the read model of
+[recurring commitments](#recurring-commitments) (R4).
 `ledger_state.py` marks the ledger stale when a ledger input changes and
 holds the synchronization triggers, and
 `management/commands/reconcile_ledger.py` repairs derived rows after changes
@@ -325,7 +326,9 @@ change leaves the state as it was. The receiver then registers the on-commit
 
 | Watched model | What synchronization reads |
 |---|---|
-| `Transaction` | Owner, title (the description of its movements), amount, type, payment channel and instrument, date, recurrence fields, installments, `installment_start`, bill choice and the reward-redemption link. |
+| `Transaction` | Owner, title (the description of its movements), amount, type, payment channel and instrument, date, recurrence fields, installments, `installment_start`, bill choice, the reward-redemption link, `requires_confirmation` and `confirmation_start`. |
+| `ScheduleAmount` | Transaction, effective month and amount: the amount changes of a recurring source (R4). |
+| `OccurrenceOverride` | Transaction, month, status, amount and date: the skipped, adjusted and confirmed months of a recurring source (R4). |
 | `CreditCard` | Account, closing day, due day and `manual_settlement_from`. The card name appears only in the displayed invoice label. |
 | `DebitCard` | Account. |
 | `BankAccount` | The identity of the settlement account. The opening date and the owner validate an IOF expense that synchronization backfills. Other fields do not change derived rows; the receiver marks the ledger stale as a precaution. |
@@ -394,10 +397,16 @@ run without a database.
 occurrences in a deterministic order: sources in the given order, then months.
 A month without an amount has no occurrence. `allocations=True` adds the
 category allocations; the sources then need their split rows
-(`schedule_source(splits=True)`). `overrides` is reserved for
-[R4](../v2/architecture.md#r4-recurring-commitments) and must be empty.
+(`schedule_source(splits=True)`). `include_skipped=True` also returns each
+skipped month with status `SKIPPED` and its scheduled values; only the monthly
+schedule read model uses it. The R4 rows of a source are fields of
+`ScheduleSource` ([recurring commitments](#recurring-commitments)); the
+`overrides` argument stays reserved and must be empty.
 `statement_totals(occurrences)` adds the credit-card occurrences into gross
 statement totals by card and reference month; each total starts at `0.00`.
+Skipped occurrences are not added. `amount_steps(source)` returns the
+scheduled amount steps, `((first month, amount), (month, amount), ...)`, and
+`scheduled_amount(source, month)` the step amount of one month.
 `occurrence_window(source, horizon)` returns the first month and the count that
 the 1,200 limit applies to.
 
@@ -423,11 +432,13 @@ and its CSV export read one month.
 | `cash_date` | For a credit card, the due date of the statement, or None when that date is after 31 December 9999 (see the limits). For a fixed source without a card, the source day in the reference month, clamped. Otherwise the source date. |
 | `allocations` | `(category_id, amount)` pairs that add up to the amount, or None. Installments replay the earlier installments against the remaining split capacities. A legacy fixed row with installments is the exception; see the limits. |
 | `installment` | `(number, count)` for an installment plan: a source that is not fixed and has more than one installment. Numbering keeps `installment_start`. None for other sources. |
-| `status` | `SCHEDULED`. R4 adds other states. |
+| `status` | `SCHEDULED`, or for a [recurring commitment](#recurring-commitments) `ADJUSTED`, `EXPECTED`, `CONFIRMED` or `SKIPPED`. The key and the reference month never change with the status. |
 
 **Callers.** Synchronization (`build_projection_plan`) gets the movement
 targets and all gross statement totals from the engine, also for a stored
-statement with confirmed payments outside the horizon. Points purchases are
+statement with confirmed payments outside the horizon. It never posts an
+`EXPECTED` occurrence: the plan returns it in `expected_occurrences`, which
+synchronization ignores and cash capture shows. Points purchases are
 engine sources for this reason. Invoice credits are not occurrences: the plan
 builder subtracts them from the gross totals. The effect preview, the billed
 month filter of the list and the CSV export also use the engine. The readers
@@ -480,6 +491,197 @@ sources, and for card-debt due dates.
   purchase with a zero cash amount adds no statement, and a credit-card
   transaction without a card shows no due date in the effect preview instead
   of an error.
+
+## Recurring commitments
+
+R4 ([architecture](../v2/architecture.md#r4-recurring-commitments)) adds
+amount changes, month overrides and confirmation to a *commitment source*: a
+fixed transaction with one installment. The engine ignores the rows of an
+installment plan and of a legacy fixed row with installments, and the services
+reject those sources. The *month* of a row is the reference month of the
+occurrence key `transaction:{id}:{YYYY-MM}`: the statement month for a credit
+card, the occurrence month otherwise.
+
+**Data.** Migration `0006_recurring_commitments` is additive.
+
+| Model or field | Meaning |
+|---|---|
+| `ScheduleAmount(user, transaction, effective_month, amount)` | The amount from `effective_month` until the next row. `Transaction.amount` applies before the first row. One row for each month; the amount is positive. |
+| `OccurrenceOverride(user, transaction, month, status, amount, date)` | One row for each month. `SKIPPED` removes the month and has no amount or date. `ADJUSTED` replaces the amount or the date (at least one of them); the date stays in the month. `CONFIRMED` records the actual amount and date of a month of a source that requires confirmation; the date can be in a later month, not after today. A card source has no date: its statement and due date do not move. |
+| `Transaction.requires_confirmation`, `confirmation_start` | Each month from `confirmation_start` (the first day of a month) is `EXPECTED` until a `CONFIRMED` override exists. Only commitment sources paid from an account, by PIX or by debit card can require it; card statements have their own manual settlement. The months before the start month keep their status, so turning confirmation on does not make past months expected. |
+
+The database checks the constraints (unique months, positive amounts, valid
+statuses, SKIPPED without values, ADJUSTED with a value, a start month for
+confirmation and its scope). The first day of a month is checked only in
+`clean()` and in the services: on SQLite such a check needs a Python function
+outside Django connections, the precedent of `CardInvoice.reference_month`.
+`clean()` also checks the owner, the source, that the month has an occurrence
+without its own override, that an amount change is after the first month, not
+after the end of the schedule and differs from the amount in effect, and the
+date rules above, including the account opening date. The `user` field
+repeats the owner of the transaction, so the ledger-input receivers and the
+owner checks can read it. Rows follow their transaction and owner on delete
+(CASCADE). A source that stops being fixed or ends earlier keeps its rows; the
+engine ignores rows outside the active schedule, and they apply again when the
+schedule returns. The admin shows both models read-only.
+
+**Engine rules.** `expand` takes the existing loop (the fast path) for every
+source without rows and confirmation, so results without R4 rows do not
+change. A commitment source with rows takes `_expand_commitments`. For each
+occurrence of reference month `r`:
+
+1. The scheduled amount is the last amount step at or before `r`, or the
+   source amount before the first step.
+2. A `SKIPPED` override removes the occurrence. `ADJUSTED` and `CONFIRMED`
+   replace the amount when it is set, and without a card set the economic and
+   the cash date to the override date.
+3. The status is `CONFIRMED` with a confirmation, otherwise `EXPECTED` when the
+   source requires confirmation from a month at or before `r` (never for a
+   card), otherwise `ADJUSTED` with an adjustment, otherwise `SCHEDULED`.
+   An adjusted month of a source that requires confirmation is `EXPECTED`
+   with the adjusted values.
+4. Category allocations split the final amount in proportion with
+   `split_amount`, the fixed-source rule.
+5. In `Window.through(horizon)`, an occurrence without a card is included when
+   its final cash date is on or before the horizon.
+
+The key and the reference month never change, so a confirmation dated in a
+later month keeps the month in its own month for keys, the list filter and
+the statement basis; only the cash date moves. The 1,200 occurrence limit
+still counts the schedule window, so a skip does not raise it.
+`LEDGER_RULES_VERSION` stays 2: unchanged inputs give unchanged rows.
+
+**Effects.**
+
+- Synchronization posts movements with the final amounts and dates. A skipped
+  month has no movement. An `EXPECTED` occurrence is never posted, whatever
+  its date; a movement of a month that becomes expected or skipped is deleted
+  as a stale movement. A `CONFIRMED` month is posted on its confirmed date.
+- Card statements add the final amounts and drop skipped months. A change of a
+  card month changes the gross total of its statement at the next
+  synchronization, also for a statement already due: its automatic settlement
+  changes, as for an edit of a past card purchase.
+- Readers count an expected occurrence as described in
+  [expected occurrences](queries.md#expected-occurrences): never in recorded
+  cash, in projected balances from `max(today, cash_date)`, in full-month
+  flows as scheduled and never as realized. Budget progress counts it as
+  forecast, not as actual. The cash-shortage signal of planning counts it on
+  its cash date, not before the cutoff. Cash capture shows it as an event
+  with `evidence_kind` `expected`; a cash date on or before the cutoff
+  belongs to the first planned month without a day.
+
+**Row loading.** `Transaction.objects.with_schedule_flags()` annotates one
+integer, `schedule_row_flags`, in the same SELECT: bit `AMOUNT_ROWS_FLAG` (1)
+when the transaction has amount changes and bit `OVERRIDE_ROWS_FLAG` (2) when
+it has month overrides. Two `Exists` probes calculate the bits, and only for a
+commitment source. `attach_schedule_rows(items, *, user_id=None, error=None)`
+then loads the rows of the flagged items with at most two queries (none when
+no item is flagged) and checks that each row has the owner of its transaction
+and `user_id`. `Transaction.schedule_source()` reads the attached rows. Without
+attached rows, a saved commitment source loads its rows with up to two
+queries, once for each instance, so single-object pages stay correct. This
+fallback also refuses a row of another owner with a `ValidationError`. These
+callers attach rows: synchronization, `OwnedSources.transactions`, cash
+capture, the commitment snapshot, budget progress, the billed-month list
+filter and the CSV export, the invoice gross amount and the invoice detail.
+The month helpers (`amount_for_month`, `amount_through_month`,
+`category_allocations_for_month`) keep their arithmetic for a source without
+rows and read the engine otherwise.
+
+**Services** (`transactions/commitments.py`). Each write runs in one atomic
+block, locks the source, checks the owner and the source, validates with
+`full_clean` and calls `sync_user_ledger(user)` unless `synchronize=False`.
+A `ValidationError` has the keys `month`, `amount`, `date` or `__all__`. A
+`ProjectionLimitExceeded` rolls the write back and propagates.
+
+| Service | Effect |
+|---|---|
+| `change_amount_from(item, month, amount, *, user, synchronize=True)` | Creates or updates the `ScheduleAmount` of `month`. |
+| `remove_amount_change(item, effective_month, *, user, synchronize=True)` | Deletes it. |
+| `skip_occurrence(item, month, *, user, synchronize=True)` | Stores a `SKIPPED` override; it replaces another override of the month. |
+| `adjust_occurrence(item, month, *, user, amount=None, date=None, synchronize=True)` | Stores an `ADJUSTED` override. A value equal to the scheduled value is not stored; nothing else to change is an error. |
+| `confirm_occurrence(item, month, *, user, amount=None, date=None, today=None, synchronize=True)` | Stores a `CONFIRMED` override. The defaults are the amount of the occurrence and the earlier of its cash date and today. |
+| `restore_occurrence(item, month, *, user, synchronize=True)` | Deletes the override: the month has its scheduled values again. |
+| `set_confirmation(item, enabled, start_month, *, user, synchronize=True)` | Turns confirmation on from `start_month`, or off (the start month is cleared; confirmed months keep their values). |
+| `default_change_month(item, today)` | The month of the next occurrence with a cash or due date on or after `today`, at least the month after the first month. |
+| `schedule_months(item, first, last, *, today)` | The `MonthRow` read model of the monthly schedule page; it never writes. |
+
+<a id="recurring-commitments-interface"></a>
+
+### Interface (package 3.2)
+
+`transactions/views/commitments.py` serves the monthly schedule of a
+commitment source; `transactions/commitment_forms.py` parses its input. The
+views contain no schedule rule: they read `schedule_months` and call the
+services above. Every route needs the owner and a fixed source with one
+installment that no reward redemption manages; other sources and other owners
+get 404. A `<month>` path segment is `YYYY-MM` (the `month` converter of
+`transactions/urls.py`, `core.dates.parse_month`) and names the reference
+month, the statement month for a card.
+
+| Route | Methods | Purpose |
+|---|---|---|
+| `transactions:schedule` `/<pk>/schedule/?from=YYYY-MM` | GET, HEAD | The schedule page. A window of 15 months (3 past months, the current month, 11 later months), clipped to the schedule; previous and next move by one window. A schedule without an end stops the next link 60 months after the current month. |
+| `transactions:schedule_amount` `/<pk>/schedule/amount/?month=` | GET, POST | Change amount from month. Defaults: `default_change_month` (or `?month=`) and the amount in effect in that month. |
+| `transactions:schedule_amount_remove` `/<pk>/schedule/amount/<month>/remove/` | POST | Remove an amount change. |
+| `transactions:occurrence_skip` `/<pk>/schedule/<month>/skip/` | GET, POST | Skip confirmation page and write. |
+| `transactions:occurrence_adjust` `/<pk>/schedule/<month>/adjust/` | GET, POST | Amount and date of one month. A card month has no date field. |
+| `transactions:occurrence_confirm` `/<pk>/schedule/<month>/confirm/` | GET, POST | Actual amount and payment date. Defaults: the expected amount and the earlier of the cash date and today. |
+| `transactions:occurrence_restore` `/<pk>/schedule/<month>/restore/` | POST | Undo month change. |
+
+- A month without an occurrence gives 404, also for a crafted POST. The GET
+  pages give 404 when the month does not allow the action (`can_skip`,
+  `can_adjust`, a source without confirmation); a POST always reaches the
+  service, which explains a refusal on the form. The exception is an
+  adjustment POST for a skipped month: the view refuses it on the form,
+  because the service would replace the skip. Undo month change restores a
+  skipped month.
+- GET and HEAD never write and never synchronize. Each write service
+  synchronizes the ledger; a `ProjectionLimitExceeded` shows on the form.
+- Each action page keeps its explicit origin (`next`), normally the schedule
+  page with its own origin and window. Success returns there with the anchor
+  `#month-YYYY-MM` and one message; Cancel returns without the anchor.
+- Status labels use the context `occurrence status`: Scheduled, Adjusted,
+  Skipped, Expected, Waiting for confirmation (an expected month whose cash
+  date is before today) and Confirmed. The row menu shows only the actions
+  that the `MonthRow` flags allow. An awaiting month also has a visible
+  Confirm link.
+- A card month whose statement is already due shows that its recorded
+  settlement changes too (adjust, skip and amount pages).
+
+Other screens:
+
+- **Transaction list.** A recurring source has Monthly schedule in its row
+  menu. Its amount is the amount in effect this month, with "from Mon YYYY"
+  when an amount change gives another amount. The list query has the
+  `with_schedule_flags` annotation, so rows load only for sources that have
+  them. A read-only notice counts the months that wait for confirmation
+  (`MonthRow.awaiting` of `schedule_months`, the same months as
+  `FinanceReader.expected()` with `awaiting`) and links each source to its
+  first awaiting month. The link sets `?from=` to that month, so that the
+  window contains its `#month-YYYY-MM` anchor also when the month is before
+  the default window. The view does not import `queries`, which is a higher
+  layer.
+- **Financial effect.** A Monthly schedule link, and lines that name the amount
+  changes and the confirmation setting.
+- **Edit form.** Ask me to confirm each month and Confirm from (default: the
+  current month, or the first month of a later schedule), hidden for a credit
+  card and for a source that does not repeat monthly. The server rejects the
+  setting for a card. The Apply the new amount choice applies A9; see the
+  [forms guide](../frontend/forms.md#amount-scope-fieldset). A note appears
+  when the source has schedule rows, because they apply only while it repeats
+  monthly with one installment. With From month, the effect preview and
+  Review financial effect show the values that Save records: the stored
+  amount, and the pending change among the amount changes.
+- **Balance check adjustment (R8).** The confirmation page lists the expected
+  occurrences of the account with a cash date on or before the check date
+  (`reader.expected(as_of=check date)`): an adjustment recorded before their
+  confirmation would count them twice. Each link sets `?from=` to the month
+  of the occurrence, as the list notice does.
+
+Tests: `transactions/tests/test_commitment_views.py`,
+`banking/tests/test_checkpoint_expected_warning.py`, the GET-write audit and
+`tests/e2e/transactions/recurring-commitments.spec.js`.
 
 ## Recurrence projection and recovery
 

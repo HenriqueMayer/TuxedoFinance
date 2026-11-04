@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Remove adjustment' %} - Tuxedo Finance{% endblock %}
+{% block content %}
+<div class="banking-workspace workspace-form-page mx-auto max-w-md space-y-4">
+    <h1 class="page-title">{% translate 'Remove adjustment' %}</h1>
+    <form autocomplete="off" method="post" hx-boost="false" novalidate class="workspace-form surface-panel space-y-5" data-checkpoint-remove-form>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ return_url }}">
+        <dl class="space-y-2 text-sm">
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Account' %}</dt><dd class="break-words">{{ account.bank.name }} · {{ account.name }}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Check date' %}</dt><dd>{{ checkpoint.date|date:USER_DATE_FORMAT }}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Balance check adjustment' %}</dt><dd data-adjustment-amount>{% include 'banking/_signed_amount.html' with currency=account.currency amount=adjustment.signed_amount only %}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Difference after removal' %}</dt><dd data-restored-difference>{% include 'banking/_signed_amount.html' with currency=account.currency amount=restored only %}</dd></div>
+        </dl>
+        <p class="text-sm">{% translate 'Removing the adjustment deletes its account movement and keeps the balance check. Income and expenses are unchanged.' %}</p>
+        {% if later_checks %}<p class="text-sm font-medium">{% translate 'Later balance checks of this account change by the same amount.' %}</p>{% endif %}
+        <div class="form-actions">
+            <button type="submit" class="action-danger">{% translate 'Remove adjustment' %}</button>
+            <a class="quiet-action" href="{{ return_url }}" hx-boost="false">{% translate 'Cancel' %}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

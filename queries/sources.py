@@ -28,7 +28,7 @@ from banking.models import (
 )
 from categories.models import Category
 from investments.models import Investment, InvestmentProduct
-from transactions.models import Transaction
+from transactions.models import Transaction, attach_schedule_rows
 
 from queries.types import OwnershipError
 
@@ -113,11 +113,16 @@ class OwnedSources:
 
         This is the SQL order of the old dashboard reads (``dashboard.services._transactions``, deleted in package 2.2).
         The category, the account and the cards of each transaction are
-        attached; the split rows load only with ``load_splits()``.
+        attached; the split rows load only with ``load_splits()``. The R4
+        rows (amount changes and month overrides) are attached too: the
+        ``with_schedule_flags`` annotation is in the same SELECT, and the
+        rows of flagged transactions add at most two queries. A row of
+        another owner raises ``OwnershipError``.
         """
         accounts, debit_cards, credit_cards = self.accounts_by_id, self.debit_cards, self.credit_cards
         categories = self.categories
-        items = tuple(Transaction.objects.filter(user=self.user))
+        items = tuple(attach_schedule_rows(Transaction.objects.filter(user=self.user).with_schedule_flags(),
+                                           user_id=self.user_id, error=OwnershipError))
         for item in items:
             item.category = _owned(categories, item.category_id)
             if item.bank_account_id is not None:
@@ -129,6 +134,19 @@ class OwnedSources:
             if item.payment_account is None:
                 raise OwnershipError()
         return items
+
+    @cached_property
+    def confirmation_sources(self):
+        """The owner's transactions that require confirmation of each month (R4), in model order.
+
+        When ``transactions`` is already loaded, this filters it without a
+        query. Otherwise one ``EXISTS`` query looks for such a transaction
+        first, so an owner without one never loads the whole collection.
+        """
+        if 'transactions' not in self.__dict__ and not Transaction.objects.filter(
+                user=self.user, requires_confirmation=True).exists():
+            return ()
+        return tuple(item for item in self.transactions if item.requires_confirmation)
 
     def load_splits(self):
         """Load the category split rows of all transactions once (one query).

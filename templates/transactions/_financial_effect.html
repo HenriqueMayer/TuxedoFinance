@@ -3,7 +3,7 @@
     <h2 id="financial-effect-title" class="section-title">{% translate 'Financial effect' %}</h2>
     {% if effect %}
     <dl class="financial-effect-values">
-        <div><dt>{% translate 'Amount' %}</dt><dd>{{ effect.currency }} {{ effect.item.amount|floatformat:2 }}</dd></div>
+        <div><dt>{% translate 'Amount' %}</dt><dd>{{ effect.currency }} {{ effect.amount|floatformat:2 }}</dd></div>
         <div><dt>{% translate 'Transaction date' %}</dt><dd>{{ effect.item.date|date:USER_DATE_FORMAT }}</dd></div>
         <div><dt>{% translate 'Payment instrument' %}</dt><dd>{{ effect.item.payment_name }}</dd></div>
         {% if effect.item.is_credit_card %}
@@ -16,6 +16,8 @@
     {% else %}<p>{% translate 'This expense reduces the selected account’s cash on its transaction date. Future dates remain planned until effective.' %}</p>{% endif %}
     {% if effect_is_preview %}<p>{% translate 'This preview does not save a transaction or make a payment. Save validates the entry again before recording it.' %}</p>{% endif %}
     {% if effect.item.is_fixed %}<p>{% translate 'This is a monthly recurring source. Its recorded amount repeats through the selected end month, or continues without a fixed end.' %}</p>{% endif %}
+    {% if effect.amount_changes %}<p data-effect-amount-changes>{% translate 'Amount changes:' %} {% for month, amount in effect.amount_changes %}{% blocktranslate with month=month|date:'F Y' currency=effect.currency amount=amount|floatformat:2 %}from {{ month }}, {{ currency }} {{ amount }}{% endblocktranslate %}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+    {% if effect.can_confirm_months %}<p data-effect-confirmation>{% if effect.confirmation_month %}{% blocktranslate with month=effect.confirmation_month|date:'F Y' %}Each month from {{ month }} waits for your confirmation before it changes bank cash.{% endblocktranslate %}{% else %}{% translate 'Confirmation of each month is off.' %}{% endif %}</p>{% endif %}
     {% if effect.item.is_installment_plan %}<p>{% blocktranslate with count=effect.item.installments first=effect.item.installment_start %}The full purchase is divided into {{ count }} installments. Tracking starts at installment {{ first }}; earlier installments stay outside local balances.{% endblocktranslate %}</p>{% endif %}
     {% else %}
     {% if effect_incomplete %}<p class="subtle-copy">{% translate 'Complete the amount, date and payment instrument to see the effect.' %}</p>{% endif %}

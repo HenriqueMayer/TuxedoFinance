@@ -20,12 +20,14 @@ implementations live in the following responsibility-specific modules:
 | Loyalty programs, points entries and redemptions | `forms/loyalty.py` | `views/loyalty.py` |
 | Own-account transfers | `forms/transfers.py` | `views/transfers.py` |
 | Exchange-rate evidence and consultation | `forms/exchange_rates.py` | `views/exchange_rates.py` |
+| [Balance checks and adjustments](#reconciliation-with-the-bank-balance) | `forms/checkpoints.py` | `views/checkpoints.py` |
 
 Modules inside each package import their sibling implementations directly,
 avoiding dependencies on a partially initialized public export module. The URL
 names and `banking.urls` remain unchanged. Domain calculations and mutations
 continue to live in `banking.services` and `banking.settlements`; this division
-does not introduce a second ledger or change transaction boundaries.
+does not introduce a second ledger or change transaction boundaries. The
+services of balance checks live in `banking.reconciliation` (layer 3).
 
 `banking.views` and `banking.urls` are request handlers in layer 7 of the
 [target layers](../v2/architecture.md#target-layers) (`MODULE_LAYERS` in
@@ -312,6 +314,11 @@ Pages and exports show `BankMovement.label`, not the stored `description`.
   (their notes) and reward credits (the redemption notes). The generated IOF
   expense is a `Transaction`; its stored title is a fixed English value that
   `Transaction.display_title` translates.
+- **Balance check adjustment** (an `ADJUSTMENT` movement whose source key
+  starts with `checkpoint:`): the stored description is empty. The label is the
+  msgid `Balance check adjustment` in the active language ("Ajuste de
+  conferência de saldo" in Brazilian Portuguese). See
+  [Reconciliation with the bank balance](#reconciliation-with-the-bank-balance).
 
 Load `invoice__card` with `select_related` where movements are listed, so the
 label adds no query for each row. The bank detail view, the cash-plan capture
@@ -320,6 +327,69 @@ label, not the stored description, in its similar-description hint. After
 the upgrade to the version with this rule, the first
 synchronization of each user empties the stored description of its existing
 automatic invoice movements once ([upgrade note](../operations.md#upgrade-to-daily-ledger-synchronization)).
+
+## Reconciliation with the bank balance
+
+A balance check (`BalanceCheckpoint`, 2.0.0 plan R8) records the balance that
+the bank shows for one account at the end of one day. The owner enters it from
+the bank statement or the bank app. A check never changes a balance by itself.
+
+| Field | Meaning |
+|---|---|
+| `account`, `date` | The account and the day. One check per account and date. The date cannot be after today or before the opening balance date. |
+| `statement_balance` | The bank balance in the account currency, two decimals. It can be negative (overdraft). |
+| `note` | Optional owner text. |
+| `adjustment` | The optional adjustment movement that the owner confirmed. Not a form field. |
+| `checked_difference`, `checked_at` | The baseline: the difference when the owner saved the date or balance, or recorded or removed the adjustment. |
+
+**Tracked balance** is `banking.services.account_balance(account, as_of=date)`:
+the opening balance that applies on the date plus every movement of the account
+dated on or before that day, of every kind. This includes derived transaction
+and invoice rows, transfers, confirmed payments, investments, rewards and the
+adjustments of all checks. Manual invoice obligations are not subtracted.
+**Difference** is statement balance minus tracked balance. It is calculated
+each time a page reads it, so a later edit of an earlier movement changes it.
+When the difference is not equal to the baseline, the page shows "Changed after
+the check" with the baseline value and date, the current value and, when it is
+known, the date of the latest changed movement. A deleted movement or a changed
+opening balance has no such date. An account with an undated nonzero opening
+balance shows a notice, because that balance applies on every date.
+
+Example (synthetic): opening BRL 1,000.00 on 2026-10-01; -200.00 on 10-05;
++3,000.00 on 10-31. A check on 10-31 with 3,780.00 has a tracked balance of
+3,800.00 and a difference of -20.00.
+
+**Adjustment** (assumption A18 of the [2.0.0 plan](../v2/README.md)): the owner
+can confirm a separate `BankMovement` of kind `ADJUSTMENT` for the difference,
+dated on the check date, with the source key `checkpoint:<id>` and no
+description. In the example it is a debit of 20.00, and the difference becomes
+0.00. It changes the account balance only; it is not income or expense.
+
+- Only `banking.reconciliation.record_adjustment` creates it, after a
+  confirmation page. `tests/tooling/test_adjustment_writers.py` keeps other
+  writers out. Statement imports show their closing difference and never
+  create an adjustment.
+- The confirmation posts the difference that the page showed. The POST
+  synchronizes the ledger and compares that value with the current difference
+  in the same transaction. A different value re-renders the page with the new
+  value and writes nothing. A second POST for the same check creates nothing.
+- An adjustment also changes the difference of each later check of the
+  account, because balances accumulate. The confirmation page says so.
+- While a check has an adjustment, only its note can change. Remove the
+  adjustment to change the date or the statement balance. Removing it deletes
+  the movement and keeps the check. Deleting the check also deletes its
+  adjustment. A movement that a statement import matched cannot be removed.
+- Ledger synchronization loads and deletes only `transaction:` and `invoice:`
+  movements, so it keeps the adjustment. `BalanceCheckpoint` is not a ledger
+  input. Every balance reader counts the adjustment, and the cash-plan capture
+  shows it in the `adjustment` cash class.
+- An account with checks cannot change its currency or bank, and its opening
+  date cannot move after its earliest check.
+
+Pages: the account card menu has **Check bank balance**, and the card shows the
+latest check and its difference. The account page lists the checks; each row
+has Edit, Record or Remove adjustment and Delete. Recent balance movements link
+an adjustment to its check. GET requests never write.
 
 ## Loyalty
 
@@ -424,6 +494,8 @@ must be unique per user.
   ledgers are protected from destructive cascade.
 - Account currency cannot change while any goal reservation references it,
   including an archived goal, even if no cash movement has yet been recorded.
+- Account currency and bank cannot change while the account has
+  [balance checks](#reconciliation-with-the-bank-balance).
 - Personal ledger and loyalty entries remain editable; audit-grade reversal
   workflows are out of scope.
 - Exactly one settlement path applies to an event: immediate account movement or

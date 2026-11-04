@@ -24,7 +24,7 @@ from banking.services import create_reward_redemption
 from banking.settlements import save_invoice_payment
 from categories.models import Category
 from core import clock
-from transactions.models import LedgerSyncState, Transaction
+from transactions.models import LedgerSyncState, OccurrenceOverride, ScheduleAmount, Transaction
 from transactions.services import _sync_user_ledger, sync_user_ledger
 from transactions.tests.queries import writes
 
@@ -75,6 +75,12 @@ class LedgerSyncStateFixture(TestCase):
         # After the closing day: the 2026-11 statement, due 2026-11-17.
         cls.source('Headphones', '45.00', 'CREDIT_CARD', date(2026, 10, 15))
         cls.source('Dinner', '150.00', 'CREDIT_CARD', date(2026, 9, 20), credit_card=cls.manual_card)
+        # A recurring source with an amount change from September and a skipped August (R4).
+        cls.rent = cls.source('Rent', '500.00', 'ACCOUNT', date(2026, 6, 10), is_fixed=True)
+        cls.rent_amount = clean_save(ScheduleAmount(user=cls.user, transaction=cls.rent,
+                                                    effective_month=date(2026, 9, 1), amount=Decimal('520.00')))
+        cls.rent_skip = clean_save(OccurrenceOverride(user=cls.user, transaction=cls.rent,
+                                                      month=date(2026, 8, 1), status='SKIPPED'))
         cls.program = clean_save(LoyaltyProgram(user=cls.user, name='State miles', bank=cls.bank))
         clean_save(LoyaltyEntry(user=cls.user, program=cls.program, direction='CREDIT', kind='ADJUSTMENT',
                                 amount=Decimal('10000.00'), date=date(2026, 9, 1)))
@@ -147,4 +153,9 @@ class LedgerSyncStateFixture(TestCase):
             'RewardRedemption delete': (RewardRedemption, self.redemption.delete),
             'InvoicePayment save': (InvoicePayment, save(self.payment, amount=Decimal('90.00'))),
             'InvoicePayment delete': (InvoicePayment, self.payment.delete),
+            'ScheduleAmount save': (ScheduleAmount, save(self.rent_amount, amount=Decimal('530.00'))),
+            'ScheduleAmount delete': (ScheduleAmount, self.rent_amount.delete),
+            'OccurrenceOverride save': (OccurrenceOverride, save(self.rent_skip, status='ADJUSTED',
+                                                                 amount=Decimal('450.00'))),
+            'OccurrenceOverride delete': (OccurrenceOverride, self.rent_skip.delete),
         }

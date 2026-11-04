@@ -532,3 +532,179 @@ class PurityTests(SimpleTestCase):
         result = subprocess.run([sys.executable, '-I', '-B', '-c', code, str(ROOT)], capture_output=True,
                                 text=True, check=True, timeout=60)
         self.assertEqual(json.loads(result.stdout), [])
+
+
+def fields_of(occurrence):
+    """Return every field of an occurrence, with amount texts, for exact comparisons."""
+    return (occurrence.key, occurrence.source_type, occurrence.source_id, occurrence.economic_date,
+            occurrence.reference_month, occurrence.cash_date, str(occurrence.amount), occurrence.currency,
+            occurrence.flow, occurrence.instrument,
+            None if occurrence.allocations is None else tuple(
+                (category, str(value)) for category, value in occurrence.allocations),
+            occurrence.installment, occurrence.status)
+
+
+class CommitmentEngineTests(SimpleTestCase):
+    """R4: amount changes, month overrides and confirmation (docs/apps/transactions.md#recurring-commitments)."""
+
+    def rent(self, instrument=ACCOUNT, **values):
+        return source(date(2026, 1, 31), '100.00', instrument, is_fixed=True, category_id=3, **values)
+
+    def test_amount_steps_apply_from_their_month_until_the_next_step(self):
+        item = self.rent(amounts=((date(2026, 3, 1), D('120.00')), (date(2026, 6, 1), D('90.50'))))
+        found = expand([item], months(date(2026, 1, 1), date(2026, 7, 1)))
+        self.assertEqual([str(occurrence.amount) for occurrence in found],
+                         ['100.00', '100.00', '120.00', '120.00', '120.00', '90.50', '90.50'])
+        self.assertEqual({occurrence.status for occurrence in found}, {schedule.SCHEDULED})
+        self.assertEqual(schedule.amount_steps(item), (
+            (date(2026, 1, 1), D('100.00')), (date(2026, 3, 1), D('120.00')), (date(2026, 6, 1), D('90.50'))))
+        self.assertEqual([str(schedule.scheduled_amount(item, month)) for month in (
+            date(2025, 12, 1), date(2026, 2, 1), date(2026, 3, 1), date(2030, 1, 1))],
+            ['100.00', '100.00', '120.00', '90.50'])
+        # A window that starts after a step reads that step (the bisect).
+        (july,) = expand([item], months(date(2026, 7, 1)))
+        self.assertEqual(str(july.amount), '90.50')
+
+    def test_an_override_after_the_last_step_uses_its_own_amount_and_the_step_after_it(self):
+        item = self.rent(amounts=((date(2026, 3, 1), D('120.00')),),
+                         overrides=(schedule.Override(date(2026, 5, 1), schedule.ADJUSTED, D('130.00')),))
+        found = expand([item], months(date(2026, 4, 1), date(2026, 6, 1)))
+        self.assertEqual([(str(occurrence.amount), occurrence.status) for occurrence in found], [
+            ('120.00', schedule.SCHEDULED), ('130.00', schedule.ADJUSTED), ('120.00', schedule.SCHEDULED)])
+
+    def test_a_skip_removes_the_month_unless_skipped_months_are_requested(self):
+        item = self.rent(overrides=(schedule.Override(date(2026, 2, 1), schedule.SKIPPED),))
+        window = months(date(2026, 1, 1), date(2026, 3, 1))
+        self.assertEqual([occurrence.key for occurrence in expand([item], window)],
+                         ['transaction:1:2026-01', 'transaction:1:2026-03'])
+        skipped = expand([item], window, include_skipped=True)[1]
+        self.assertEqual((skipped.key, skipped.status, str(skipped.amount), skipped.cash_date),
+                         ('transaction:1:2026-02', schedule.SKIPPED, '100.00', date(2026, 2, 28)))
+        self.assertEqual(len(expand([item], Window.through(date(2026, 3, 31)))), 2)
+
+    def test_adjusted_amount_date_and_both(self):
+        cases = (
+            (schedule.Override(date(2026, 2, 1), schedule.ADJUSTED, D('80.00')), ('80.00', date(2026, 2, 28))),
+            (schedule.Override(date(2026, 2, 1), schedule.ADJUSTED, None, date(2026, 2, 3)),
+             ('100.00', date(2026, 2, 3))),
+            (schedule.Override(date(2026, 2, 1), schedule.ADJUSTED, D('75.25'), date(2026, 2, 14)),
+             ('75.25', date(2026, 2, 14))),
+        )
+        for override, (amount, day) in cases:
+            with self.subTest(override=override):
+                (occurrence,) = expand([self.rent(overrides=(override,))], months(date(2026, 2, 1)))
+                self.assertEqual((str(occurrence.amount), occurrence.cash_date, occurrence.economic_date,
+                                  occurrence.status, occurrence.key),
+                                 (amount, day, day, schedule.ADJUSTED, 'transaction:1:2026-02'))
+
+    def test_a_confirmation_dated_in_a_later_month_keeps_its_key_and_reference_month(self):
+        item = self.rent(confirmation_start=date(2026, 2, 1), overrides=(
+            schedule.Override(date(2026, 2, 1), schedule.CONFIRMED, D('101.00'), date(2026, 3, 4)),))
+        found = expand([item], months(date(2026, 1, 1), date(2026, 3, 1)))
+        self.assertEqual([(occurrence.key, occurrence.status) for occurrence in found], [
+            ('transaction:1:2026-01', schedule.SCHEDULED), ('transaction:1:2026-02', schedule.CONFIRMED),
+            ('transaction:1:2026-03', schedule.EXPECTED)])
+        confirmed = found[1]
+        self.assertEqual((confirmed.reference_month, confirmed.cash_date, confirmed.economic_date,
+                          str(confirmed.amount)), (date(2026, 2, 1), date(2026, 3, 4), date(2026, 3, 4), '101.00'))
+        # In a synchronization window, the confirmed month needs its final cash date.
+        self.assertEqual([occurrence.key for occurrence in expand([item], Window.through(date(2026, 3, 3)))],
+                         ['transaction:1:2026-01'])
+        self.assertIn('transaction:1:2026-02',
+                      [occurrence.key for occurrence in expand([item], Window.through(date(2026, 3, 4)))])
+
+    def test_expected_starts_at_the_confirmation_month_and_never_applies_to_a_card(self):
+        item = self.rent(confirmation_start=date(2026, 3, 1),
+                         overrides=(schedule.Override(date(2026, 4, 1), schedule.ADJUSTED, D('99.00')),))
+        found = expand([item], months(date(2026, 2, 1), date(2026, 5, 1)))
+        self.assertEqual([(occurrence.status, str(occurrence.amount)) for occurrence in found], [
+            (schedule.SCHEDULED, '100.00'), (schedule.EXPECTED, '100.00'), (schedule.EXPECTED, '99.00'),
+            (schedule.EXPECTED, '100.00')])
+        card = self.rent(EARLY, confirmation_start=date(2026, 1, 1))
+        self.assertEqual({occurrence.status for occurrence in expand([card], months(date(2026, 1, 1), date(2026, 6, 1)))},
+                         {schedule.SCHEDULED})
+
+    def test_rows_of_installment_plans_and_legacy_fixed_rows_with_installments_are_ignored(self):
+        rows = {'amounts': ((date(2026, 4, 1), D('1.00')),),
+                'overrides': (schedule.Override(date(2026, 3, 1), schedule.SKIPPED),),
+                'confirmation_start': date(2026, 1, 1)}
+        for values in ({'installments': 6}, {'installments': 3, 'is_fixed': True}):
+            with self.subTest(values=values):
+                window = months(date(2026, 1, 1), date(2026, 12, 1))
+                plain = source(date(2026, 2, 27), '600.00', LATE, **values)
+                with_rows = source(date(2026, 2, 27), '600.00', LATE, **values, **rows)
+                self.assertEqual([fields_of(item) for item in expand([with_rows], window)],
+                                 [fields_of(item) for item in expand([plain], window)])
+                self.assertEqual(schedule.amount_steps(with_rows), ((date(2026, 2, 1), D('600.00')),))
+
+    def test_rows_outside_the_window_or_the_schedule_are_ignored(self):
+        item = self.rent(fixed_until=date(2026, 4, 30), amounts=((date(2027, 1, 1), D('5.00')),),
+                         overrides=(schedule.Override(date(2026, 8, 1), schedule.SKIPPED),
+                                    schedule.Override(date(2025, 6, 1), schedule.ADJUSTED, D('3.00'))))
+        found = expand([item], months(date(2025, 1, 1), date(2027, 6, 1)))
+        self.assertEqual([(occurrence.reference_month, str(occurrence.amount)) for occurrence in found], [
+            (date(2026, month, 1), '100.00') for month in (1, 2, 3, 4)])
+
+    def test_through_window_last_month_uses_the_adjusted_cash_date(self):
+        # The source day 31 is after the horizon, 2026-03-10; the adjusted date is not.
+        moved = self.rent(overrides=(schedule.Override(date(2026, 3, 1), schedule.ADJUSTED, None, date(2026, 3, 9)),))
+        self.assertEqual([occurrence.cash_date for occurrence in expand([moved], Window.through(date(2026, 3, 10)))],
+                         [date(2026, 1, 31), date(2026, 2, 28), date(2026, 3, 9)])
+        later = self.rent(overrides=(schedule.Override(date(2026, 2, 1), schedule.ADJUSTED, None, date(2026, 2, 27)),))
+        self.assertEqual([occurrence.cash_date for occurrence in expand([later], Window.through(date(2026, 2, 26)))],
+                         [date(2026, 1, 31)])
+
+    def test_split_cents_follow_the_final_amount_in_proportion(self):
+        splits = ((1, D('66.67')), (2, D('33.33')))
+        item = self.rent(splits=splits, amounts=((date(2026, 2, 1), D('100.01')),),
+                         overrides=(schedule.Override(date(2026, 3, 1), schedule.ADJUSTED, D('0.05')),))
+        found = expand([item], months(date(2026, 1, 1), date(2026, 3, 1)), allocations=True)
+        self.assertEqual([[(category, str(value)) for category, value in occurrence.allocations] for occurrence in found],
+                         [[(1, '66.67'), (2, '33.33')], [(1, '66.68'), (2, '33.33')], [(1, '0.03'), (2, '0.02')]])
+        for occurrence in found:
+            self.assertEqual(sum((value for _category, value in occurrence.allocations), schedule.ZERO),
+                             occurrence.amount)
+        (plain,) = expand([self.rent(amounts=((date(2026, 2, 1), D('7.00')),))], months(date(2026, 2, 1)),
+                          allocations=True)
+        self.assertEqual(plain.allocations, ((3, D('7.00')),))
+
+    def test_statement_totals_use_final_amounts_and_drop_skipped_months(self):
+        item = self.rent(EARLY, overrides=(schedule.Override(date(2026, 3, 1), schedule.ADJUSTED, D('40.00')),
+                                           schedule.Override(date(2026, 4, 1), schedule.SKIPPED)))
+        window = months(date(2026, 2, 1), date(2026, 4, 1))
+        self.assertEqual({key: str(value) for key, value in statement_totals(expand([item], window)).items()},
+                         {(4, date(2026, 2, 1)): '100.00', (4, date(2026, 3, 1)): '40.00'})
+        self.assertEqual({key: str(value) for key, value in statement_totals(
+            expand([item], window, include_skipped=True)).items()},
+            {(4, date(2026, 2, 1)): '100.00', (4, date(2026, 3, 1)): '40.00'})
+        # A card month has no date override: its statement and due date stay.
+        (march,) = expand([item], months(date(2026, 3, 1)))
+        self.assertEqual(march.cash_date, schedule.statement_due_date(EARLY, date(2026, 3, 1)))
+
+    def test_a_card_source_ignores_an_override_date(self):
+        # clean() refuses such a date; the engine also ignores a row that bypassed it.
+        plain = self.rent(EARLY)
+        (expected,) = expand([plain], months(date(2026, 3, 1)))
+        moved = self.rent(EARLY, overrides=(
+            schedule.Override(date(2026, 3, 1), schedule.ADJUSTED, D('40.00'), date(2026, 3, 2)),))
+        (march,) = expand([moved], months(date(2026, 3, 1)))
+        self.assertEqual((march.key, march.cash_date, march.economic_date, str(march.amount)),
+                         (expected.key, expected.cash_date, expected.economic_date, '40.00'))
+        self.assertNotEqual(march.cash_date, date(2026, 3, 2))
+
+    def test_no_op_rows_take_the_commitments_path_with_fast_path_results(self):
+        windows = (months(date(2025, 12, 1), date(2027, 2, 1)), Window.through(date(2026, 9, 15)),
+                   Window.through(date(2026, 9, 30)))
+        for instrument in (ACCOUNT, DEBIT, LATE, EARLY, MONTH_END):
+            plain = self.rent(instrument, fixed_until=date(2026, 11, 1), splits=((3, D('60.00')), (4, D('40.00'))))
+            no_ops = (
+                {'amounts': ((date(2026, 5, 1), D('100.00')),)},
+                {'overrides': (schedule.Override(date(2030, 1, 1), schedule.SKIPPED),)},
+                {'confirmation_start': date(2031, 1, 1)},
+            )
+            for values in no_ops:
+                variant = ScheduleSource(**{**{name: getattr(plain, name) for name in plain.__slots__}, **values})
+                for window in windows:
+                    with self.subTest(channel=instrument.channel, rows=values, window=window):
+                        self.assertEqual([fields_of(item) for item in expand([variant], window, allocations=True)],
+                                         [fields_of(item) for item in expand([plain], window, allocations=True)])

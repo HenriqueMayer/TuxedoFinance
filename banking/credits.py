@@ -27,10 +27,13 @@ def invoice_credit_totals(user, *, card_id=None, reference_month=None, as_of=Non
 
 def invoice_gross_amount(invoice):
     """Gross statement sources before separately recorded credits."""
-    from transactions.models import Transaction
+    from transactions.models import Transaction, attach_schedule_rows
 
     month = invoice.reference_month
-    purchases = Transaction.objects.filter(user_id=invoice.user_id, credit_card_id=invoice.card_id)
+    # The R4 rows change the amounts of recurring purchases (0 to 2 more queries).
+    purchases = attach_schedule_rows(
+        Transaction.objects.filter(user_id=invoice.user_id, credit_card_id=invoice.card_id).with_schedule_flags()
+        .select_related('credit_card__account'))
     amount = sum((item.amount_for_month(month.year, month.month) for item in purchases), ZERO)
     loyalty = LoyaltyEntry.objects.filter(
         user_id=invoice.user_id, kind=LoyaltyEntry.Kind.PURCHASE,

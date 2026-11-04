@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% comment %}Adjust or confirm one month (mode 'adjust' or 'confirm'). A credit-card source has no date field.{% endcomment %}
+{% block title %}{{ page_title }} · {{ month|date:'F Y' }} — Tuxedo Finance{% endblock %}
+{% block content %}
+{% with row=month_row.row %}
+<div class="workspace-form-page mx-auto max-w-lg space-y-4">
+    {% include 'transactions/_schedule_action_header.html' with heading=page_title %}
+    <form id="occurrence-form" autocomplete="off" method="post" hx-boost="false" novalidate class="workspace-form surface-panel space-y-5" data-occurrence-mode="{{ mode }}"{% if unsaved %} data-unsaved-preview{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ return_url }}">
+        {% include 'partials/form_error_summary.html' with form=form %}
+        <dl class="space-y-2 text-sm" data-occurrence-summary>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% if is_card %}{% translate 'Statement' %}{% else %}{% translate 'Month' %}{% endif %}</dt><dd>{{ row.month|date:'F Y' }}{% if is_card and row.statement_due %} · {% blocktranslate with date=row.statement_due|date:USER_DATE_FORMAT %}due {{ date }}{% endblocktranslate %}{% endif %}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Scheduled amount' %}</dt><dd class="tabular-nums">{{ currency }} {{ row.scheduled_amount|floatformat:2 }}</dd></div>
+            {% if not is_card and row.cash_date %}<div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Date' %}</dt><dd>{{ row.cash_date|date:USER_DATE_FORMAT }}</dd></div>{% endif %}
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Status' %}</dt><dd data-schedule-status>{{ month_row.label }}</dd></div>
+        </dl>
+        {% if mode == 'confirm' %}<p class="subtle-copy">{% translate 'Enter the amount and the date that the bank shows. Bank cash changes on that date.' %}</p>
+        {% elif is_card %}<p class="subtle-copy">{% translate 'A card purchase keeps its statement; only its amount can change.' %}</p>
+        {% else %}<p class="subtle-copy">{% translate 'The change applies to this month only. The date stays in this month.' %}</p>{% endif %}
+        {% include 'partials/form_field.html' with field=form.amount %}
+        {% if form.date %}{% include 'partials/form_field.html' with field=form.date %}{% endif %}
+        <div class="form-actions">
+            <button type="submit" class="action-primary">{% translate 'Save' %}</button>
+            <a href="{{ return_url }}" class="quiet-action">{% translate 'Cancel' %}</a>
+        </div>
+    </form>
+</div>
+{% endwith %}
+{% endblock %}

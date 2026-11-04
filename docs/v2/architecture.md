@@ -160,6 +160,12 @@ first GET of a day can still synchronize after step A.
   1,200 occurrences.
 - Tests: identical results without new rows; migration tests; browser tests for
   each new action.
+- As built in phase 3 (2026-11-03): only fixed sources with one installment are
+  eligible. Confirmation applies only to sources without a credit card, and it
+  starts at the month in `Transaction.confirmation_start`, so earlier months
+  stay posted. An expected occurrence is never posted by synchronization;
+  projected balances count it from `max(today, cash_date)`. The ledger rules
+  version stays 2. Rules: [recurring commitments](../apps/transactions.md#recurring-commitments).
 
 ## R5. Plan settings
 

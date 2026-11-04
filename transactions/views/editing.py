@@ -12,6 +12,7 @@ from django.db import transaction as db_transaction
 from django.forms import inlineformset_factory
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -22,7 +23,7 @@ from django.views.generic.edit import ModelFormMixin
 from banking.models import BankAccount, CreditCard, DebitCard
 from core.navigation import ReturnContextMixin, return_url, with_return_url
 from core.onboarding import setup_steps
-from transactions import schedule
+from transactions import commitments, schedule
 from transactions.forms import (
     BaseTransactionSplitFormSet, TransactionForm, TransactionSplitForm,
 )
@@ -31,8 +32,13 @@ from transactions.services import sync_user_ledger
 from transactions.projection import ProjectionLimitExceeded, validate_occurrences
 
 
-def financial_effect(item):
-    """Explain validated source semantics without synchronizing or posting rows."""
+def financial_effect(item, *, pending_change=None):
+    """Explain validated source semantics without synchronizing or posting rows.
+
+    ``pending_change`` is the unsaved ``(month, amount)`` of the edit form's
+    From month scope (A9). It joins the amount changes as Save would store it:
+    it replaces a stored change of the same month.
+    """
     source = item.schedule_source()
     if source.instrument.is_credit_card:
         # Opening installment imports skip earlier invoices. Reuse the same
@@ -41,11 +47,33 @@ def financial_effect(item):
         payment_date = schedule.statement_due_date(source.instrument, billed_month) if billed_month else None
     else:
         billed_month, payment_date = schedule.offset_month(source.date, 0), source.date
+    commitment = item.is_commitment_source and not item.reward_redemption_id
+    amount_changes = ()
+    if commitment:
+        steps = schedule.amount_steps(source)
+        amount_changes = steps[1:]
+        if pending_change is not None and pending_change[0] > steps[0][0]:
+            amount_changes = tuple(sorted(
+                [step for step in amount_changes if step[0] != pending_change[0]] + [tuple(pending_change)]))
     return {
-        'item': item, 'currency': source.currency,
+        # The amount of the first month, read now: the edit preview restores
+        # the submitted amount on the instance after this call.
+        'item': item, 'amount': source.amount, 'currency': source.currency,
         'account': item.payment_account, 'billed_month': billed_month,
         'payment_date': payment_date,
+        # R4: the amount changes after the first month, and the first month to confirm.
+        'amount_changes': amount_changes,
+        'confirmation_month': source.confirmation_start if commitment else None,
+        'can_confirm_months': commitment and item.can_require_confirmation,
     }
+
+
+class AmountScopeRefused(Exception):
+    """The amount change of the edit form was refused; the atomic block rolls the save back."""
+
+    def __init__(self, error):
+        super().__init__(error)
+        self.error = error
 
 
 @login_required
@@ -57,6 +85,7 @@ def transaction_effect(request, pk):
     return render(request, 'transactions/effect.html', {
         'effect': financial_effect(item), 'transaction': item,
         'return_url': return_url(request, reverse('transactions:list')),
+        'has_schedule': item.is_commitment_source and not item.reward_redemption_id,
     })
 
 
@@ -179,6 +208,23 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
             'effect': effect, 'effect_is_preview': bool(effect), 'effect_incomplete': effect is None,
         })
 
+    @staticmethod
+    def unsaved_effect(form):
+        """Return the financial effect of the valid unsaved form, with the values that Save records.
+
+        With the From month scope (A9), Save keeps the stored amount and adds
+        an amount change. The preview shows the stored amount and the pending
+        change, not the new amount as the amount of every month.
+        """
+        if not form.amount_change:
+            return financial_effect(form.instance)
+        submitted = form.instance.amount
+        form.instance.amount = form.stored_amount
+        try:
+            return financial_effect(form.instance, pending_change=form.amount_change)
+        finally:
+            form.instance.amount = submitted
+
     def form_valid(self, form):
         # Adding a row is a native POST round trip, never a financial save.
         if 'add_split' in self.request.POST and not self.is_effect_preview():
@@ -194,20 +240,24 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
         else:
             allocations = []
         if self.is_effect_preview():
-            return self.render_effect(financial_effect(form.instance))
+            return self.render_effect(self.unsaved_effect(form))
         if 'review_effect' in self.request.POST:
-            self.reviewed_effect = financial_effect(form.instance)
+            self.reviewed_effect = self.unsaved_effect(form)
             return self.render_to_response(self.get_context_data(form=form))
         original_pk = form.instance.pk
         try:
             response = self.save_with_ledger(form, allocations)
-        except ProjectionLimitExceeded as error:
+        except (ProjectionLimitExceeded, AmountScopeRefused) as error:
             # Restore the unsaved identity after a rolled-back create. Keep the
             # bound form and avoid a premature success message on any failure.
             form.instance.pk = original_pk
             form.instance._state.adding = original_pk is None
             self.object = form.instance if original_pk else None
-            form.add_error(None, error)
+            if isinstance(error, AmountScopeRefused):
+                form.instance.amount = form.cleaned_data['amount']
+                self.add_scope_errors(form, error.error)
+            else:
+                form.add_error(None, error)
             return self.form_invalid(form)
         if response.status_code < 300:
             return response
@@ -215,6 +265,9 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
         # message instead of adding a second notice to every repeated entry.
         effect_url = with_return_url(reverse('transactions:effect', args=[self.object.pk]), self.get_return_url())
         success = self.get_success_message(form.cleaned_data) or _('Transaction saved.')
+        if form.amount_change:
+            success = '{} {}'.format(success, _('Amount changed from %(month)s on.') % {
+                'month': date_format(form.amount_change[0], 'YEAR_MONTH_FORMAT')})
         messages.success(self.request, format_html(
             '{} <a class="underline" href="{}">{}</a>', success, effect_url, _('Review financial effect'),
         ))
@@ -233,7 +286,17 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
                     for value in values:
                         form.add_error(field if field in form.fields else None, value)
                 return self.form_invalid(form)
+            if form.amount_change:
+                # A9: the stored amount keeps applying before the selected month.
+                form.instance.amount = form.stored_amount
             response = ModelFormMixin.form_valid(self, form)
+            if form.amount_change:
+                month, amount = form.amount_change
+                try:
+                    commitments.change_amount_from(self.object, month, amount, user=self.request.user,
+                                                   synchronize=False)
+                except ValidationError as error:
+                    raise AmountScopeRefused(error) from None
             if form.manage_splits:
                 # Match by category so unchanged allocations retain their IDs,
                 # including when categories are swapped between editor rows.
@@ -257,6 +320,14 @@ class TransactionFormMixin(ReturnContextMixin, LoginRequiredMixin):
                 validate_occurrences(self.get_queryset().get(pk=self.object.pk))
                 self.projection_pending = True
         return response
+
+    @staticmethod
+    def add_scope_errors(form, error):
+        """Put a refused amount change on the scope month, the amount or the form."""
+        fields = {'month': 'amount_scope_month', 'amount': 'amount'}
+        details = error.error_dict if hasattr(error, 'error_dict') else {'__all__': error.error_list}
+        for key, items in details.items():
+            form.add_error(fields.get(key), items)
 
     def form_invalid(self, form):
         if form.manage_splits and form.data.get('split_categories'):

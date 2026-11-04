@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load i18n navigation %}
+
+{% comment %}
+Monthly schedule of one recurring source (R4, package 3.2). The page is a
+read-only GET: its window navigation (?from=YYYY-MM) never warns about
+departure. Every write is an explicit POST on its own action page or button.
+{% endcomment %}
+
+{% block title %}{% translate 'Monthly schedule' %} · {{ transaction.display_title }} — Tuxedo Finance{% endblock %}
+
+{% block content %}
+{% url 'transactions:schedule_amount' transaction.pk as amount_url %}
+<div class="mx-auto max-w-3xl space-y-4" data-schedule-page>
+    <header class="workspace-header">
+        <div class="min-w-0">
+            <p class="subtle-copy mb-1">{% translate 'Monthly schedule' %}</p>
+            <h1 class="page-title break-words">{{ transaction.display_title }}</h1>
+            <p class="subtle-copy mt-2 break-words" data-schedule-source>{{ transaction.payment_name }} ·
+                {% if last_month %}{% blocktranslate with start=first_month|date:'F Y' end=last_month|date:'F Y' %}Monthly since {{ start }}, until {{ end }}{% endblocktranslate %}{% else %}{% blocktranslate with start=first_month|date:'F Y' %}Monthly since {{ start }}, without an end month{% endblocktranslate %}{% endif %}</p>
+        </div>
+        <a class="action-primary" href="{% contextual_url amount_url %}">{% translate 'Change amount from month…' %}</a>
+    </header>
+
+    {% include 'transactions/_schedule_summary.html' %}
+
+    <section class="surface-panel" aria-labelledby="schedule-amounts-title">
+        <h2 id="schedule-amounts-title" class="section-title">{% translate 'Amount changes' %}</h2>
+        <ol class="mt-3 divide-y divide-forest/10 dark:divide-cream/10" data-schedule-amounts>
+            <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                <span>{% translate 'Original amount' %} · {{ first_month|date:'F Y' }}</span>
+                <span class="whitespace-nowrap font-semibold tabular-nums">{{ currency }} {{ original_amount|floatformat:2 }}</span>
+            </li>
+            {% for month, amount in amount_changes %}
+            <li class="flex flex-wrap items-center justify-between gap-3 py-3" data-schedule-amount="{{ month|date:'Y-m' }}">
+                <span>{% blocktranslate with month=month|date:'F Y' %}From {{ month }}{% endblocktranslate %}</span>
+                <span class="flex flex-wrap items-center gap-3">
+                    <span class="whitespace-nowrap font-semibold tabular-nums">{{ currency }} {{ amount|floatformat:2 }}</span>
+                    <form method="post" action="{% url 'transactions:schedule_amount_remove' transaction.pk month|date:'Y-m' %}" hx-boost="false">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="quiet-action text-expense dark:text-expense-light">{% translate 'Remove' %}<span class="sr-only"> — {% blocktranslate with month=month|date:'F Y' %}amount change from {{ month }}{% endblocktranslate %}</span></button>
+                    </form>
+                </span>
+            </li>
+            {% endfor %}
+        </ol>
+    </section>
+
+    <section class="surface-panel space-y-3" aria-labelledby="schedule-months-title">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="schedule-months-title" class="section-title">{% translate 'Months' %}</h2>
+            <span class="label-with-help subtle-copy">{% translate 'Status' %}{% translate 'Status' as status_label %}{% include 'partials/help_popover.html' with help_id='schedule-status-help' help_label=status_label help_template='transactions/help/schedule_status.html' only %}</span>
+        </div>
+        <div role="group" aria-labelledby="schedule-period-heading" class="period-navigation" data-period-navigation>
+            <div class="period-navigation-rail">
+                {% if previous_from %}<a id="schedule-previous" href="{% querystring from=previous_from %}" aria-label="{% translate 'Previous months' %}" class="icon-action shrink-0">&larr;</a>{% else %}<span aria-disabled="true" aria-label="{% translate 'Previous months' %}" class="period-navigation-unavailable">&larr;</span>{% endif %}
+                <div class="period-navigation-caption">
+                    <p id="schedule-period-heading" class="text-base font-semibold text-forest dark:text-cream">{{ window_start|date:'M Y' }} – {{ window_end|date:'M Y' }}</p>
+                </div>
+                {% if next_from %}<a id="schedule-next" href="{% querystring from=next_from %}" aria-label="{% translate 'Next months' %}" class="icon-action shrink-0">&rarr;</a>{% else %}<span aria-disabled="true" aria-label="{% translate 'Next months' %}" class="period-navigation-unavailable">&rarr;</span>{% endif %}
+            </div>
+            <div class="period-navigation-reset">{% if show_reset %}<a id="schedule-current" href="{% querystring from=None %}" class="quiet-action">{% translate 'Back to this month' %}</a>{% endif %}</div>
+        </div>
+        {% if rows %}
+        <ol class="divide-y divide-forest/10 dark:divide-cream/10" data-schedule-months>
+            {% for entry in rows %}{% include 'transactions/_schedule_month.html' %}{% endfor %}
+        </ol>
+        {% else %}
+        <p class="subtle-copy">{% translate 'This period has no month of the schedule.' %}</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load i18n navigation signed_amounts %}
+{% block title %}{% translate 'Balance checks' %} · {{ account.name }} - Tuxedo Finance{% endblock %}
+{% block content %}
+<div class="banking-workspace mx-auto max-w-3xl space-y-4">
+<header class="workspace-header">
+    <div class="min-w-0"><p class="subtle-copy mb-1">{% translate 'Balance checks' %}</p><h1 class="page-title break-words">{{ account.name }}</h1><p class="subtle-copy mt-2 break-words"><a class="underline underline-offset-4" href="{% url 'banking:detail' account.bank_id %}#account-row-{{ account.pk|stringformat:'d' }}">{{ account.bank.name }}</a> · {{ account.currency }}</p></div>
+    <a class="action-primary" href="{% url 'banking:checkpoint_create' account.pk %}">{% translate 'New balance check' %}</a>
+</header>
+{% if opening_date_unknown %}<p class="surface-panel subtle-copy" role="note">{% translate 'The opening balance of this account has no date, so it applies on every date. A check before the real start of tracking can show a wrong difference.' %}</p>{% endif %}
+{% if latest %}
+<section class="surface-panel" aria-labelledby="checkpoint-latest-title">
+    <h2 id="checkpoint-latest-title" class="section-title">{% blocktranslate with date=latest.checkpoint.date|date:USER_DATE_FORMAT %}Last check {{ date }}{% endblocktranslate %}</h2>
+    <dl class="account-balance-grid">
+        <div><dt>{% translate 'Statement balance' %}</dt><dd>{{ account.currency }} {{ latest.checkpoint.statement_balance|floatformat:2 }}</dd></div>
+        <div><dt>{% translate 'Tracked balance' %}</dt><dd>{{ account.currency }} {{ latest.tracked|floatformat:2 }}</dd></div>
+        <div><dt><span class="label-with-help">{% translate 'Difference' %}{% translate 'Difference' as difference_label %}{% include 'partials/help_popover.html' with help_id='checkpoint-difference-help' help_label=difference_label help_template='banking/_reconciliation_help.html' only %}</span></dt><dd class="font-semibold">{% include 'banking/_signed_amount.html' with currency=account.currency amount=latest.difference only %}</dd></div>
+    </dl>
+</section>
+{% endif %}
+<section class="surface-panel" aria-labelledby="checkpoint-list-title">
+    <h2 id="checkpoint-list-title" class="section-title">{% translate 'Balance checks' %}</h2>
+    {% if rows %}
+    <ol class="mt-3 divide-y divide-forest/10 dark:divide-cream/10">
+        {% for row in rows %}{% with checkpoint=row.checkpoint %}
+        <li id="checkpoint-{{ checkpoint.pk|stringformat:'d' }}" class="space-y-2 py-4" data-checkpoint-row>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-medium">{{ checkpoint.date|date:USER_DATE_FORMAT }}</h3>
+                <div class="flex flex-wrap items-center gap-2">
+                    {% if row.needs_adjustment %}<a class="action-link" href="{% url 'banking:checkpoint_adjustment' checkpoint.pk %}">{% translate 'Record adjustment' %}</a>{% endif %}
+                    <details class="secondary-actions compact-menu" name="checkpoint-actions">
+                        <summary aria-label="{% blocktranslate with date=checkpoint.date|date:USER_DATE_FORMAT %}Actions for the balance check of {{ date }}{% endblocktranslate %}"><span aria-hidden="true">⋯</span></summary>
+                        <div class="secondary-actions-panel">
+                            <a href="{% url 'banking:checkpoint_update' checkpoint.pk %}">{% translate 'Edit' %}</a>
+                            {% if checkpoint.adjustment_id %}<a href="{% url 'banking:checkpoint_adjustment_remove' checkpoint.pk %}">{% translate 'Remove adjustment' %}</a>{% elif row.needs_adjustment %}<a href="{% url 'banking:checkpoint_adjustment' checkpoint.pk %}">{% translate 'Record adjustment' %}</a>{% endif %}
+                            <a href="{% url 'banking:checkpoint_delete' checkpoint.pk %}" class="text-expense dark:text-expense-light">{% translate 'Delete' %}</a>
+                        </div>
+                    </details>
+                </div>
+            </div>
+            <dl class="account-balance-grid">
+                <div><dt>{% translate 'Statement balance' %}</dt><dd>{{ account.currency }} {{ checkpoint.statement_balance|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Tracked balance' %}</dt><dd>{{ account.currency }} {{ row.tracked|floatformat:2 }}</dd></div>
+                <div><dt>{% translate 'Difference' %}</dt><dd class="font-semibold" data-checkpoint-difference>{% include 'banking/_signed_amount.html' with currency=account.currency amount=row.difference only %}</dd></div>
+            </dl>
+            <p class="subtle-copy" data-checkpoint-adjustment>{% if checkpoint.adjustment_id %}{% translate 'Adjustment recorded:' %} {% include 'banking/_signed_amount.html' with currency=account.currency amount=checkpoint.adjustment.signed_amount only %}{% else %}{% translate 'No adjustment' %}{% endif %}</p>
+            {% if row.changed %}
+                <p class="text-sm font-medium text-caramel-ink dark:text-caramel-light" data-checkpoint-change>{% with old=checkpoint.checked_difference|signed_amount new=row.difference|signed_amount date=row.checked_on|date:USER_DATE_FORMAT %}{% blocktranslate %}Changed after the check: {{ old }} on {{ date }}, now {{ new }}.{% endblocktranslate %}{% endwith %}{% if row.last_change_on %} {% blocktranslate with date=row.last_change_on|date:USER_DATE_FORMAT %}Last change: {{ date }}{% endblocktranslate %}{% endif %}</p>
+            {% else %}
+                <p class="subtle-copy" data-checkpoint-change>{% blocktranslate with date=row.checked_on|date:USER_DATE_FORMAT %}Unchanged since {{ date }}{% endblocktranslate %}</p>
+            {% endif %}
+            {% if checkpoint.note %}<p class="break-words text-sm">{{ checkpoint.note }}</p>{% endif %}
+        </li>
+        {% endwith %}{% endfor %}
+    </ol>
+    {% else %}
+    <p class="subtle-copy mt-3">{% translate 'No balance check yet.' %}</p>
+    {% endif %}
+</section>
+</div>
+{% endblock %}

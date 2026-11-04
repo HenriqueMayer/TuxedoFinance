@@ -9,6 +9,8 @@
         <h1 class="page-title">{{ form_title }}</h1>
         {% if form_variant == 'loyalty_entry' %}
             <p class="mt-1 text-sm text-forest/70 dark:text-night-muted">{% translate "Choose an entry type to see only the fields you need." %}</p>
+        {% elif form_variant == 'balance_check' %}
+            <p class="subtle-copy mt-2 break-words" data-checkpoint-account>{{ account.bank.name }} · {{ account.name }} · {{ account.currency }}</p>
         {% elif form_variant == 'exchange_rate' %}
             <p class="subtle-copy mt-2">{% translate 'Enter the value of one unit of the source currency in the target currency.' %}</p>
         {% endif %}

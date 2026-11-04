@@ -38,7 +38,7 @@ from banking.services import latest_exchange_rate
 from core.currencies import CURRENCIES, DEFAULT_CURRENCY
 from queries.availability import reserved_by_source
 from transactions import schedule
-from transactions.models import Transaction
+from transactions.models import Transaction, attach_schedule_rows
 from transactions.projection_plan import build_projection_plan, loyalty_purchase_source
 
 
@@ -135,7 +135,9 @@ def _owned_sources(user):
             raise _ownership_error()
         card.account = owned_accounts[card.account_id]
     categories = set(Category.objects.filter(user=user).values_list('pk', flat=True))
-    sources = list(Transaction.objects.filter(user=user))
+    # The R4 rows of the sources; a row of another owner rejects the capture.
+    sources = attach_schedule_rows(Transaction.objects.filter(user=user).with_schedule_flags(),
+                                   user_id=user.pk, error=_ownership_error)
     for item in sources:
         if item.category_id is not None and item.category_id not in categories:
             raise _ownership_error()
@@ -286,6 +288,18 @@ def capture_snapshot(user, cutoff, months=6, account_ids=None, currency=None):
         # Resolve editor URLs only for retained events; most history folds
         # into the opening balance and never needs a link.
         raw.append((key, values, 'scheduled', ('transactions:update', pk) if pk in transaction_ids else ''))
+    for key, values in plan['expected_occurrences'].items():
+        # A month that waits for its confirmation (R4) is not bank cash yet.
+        # As an overdue manual invoice, it never folds into the opening
+        # balance: a cash date on or before the cutoff belongs to the first
+        # planned month, without a payment day.
+        due = values['cash_date']
+        raw.append((key, {
+            'account_id': values['account_id'], 'direction': values['direction'], 'kind': values['kind'],
+            'amount': values['amount'], 'description': values['description'],
+            'effective_date': due if due > cutoff else None,
+            'month': start.strftime('%Y-%m') if due <= cutoff else due.strftime('%Y-%m'),
+        }, 'expected', ('transactions:update', values['transaction_id'])))
     for movement in permanent:
         _owned(user, movement, movement.account, movement.account.bank, movement.transfer, movement.invoice)
         transfer_data = {}

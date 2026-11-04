@@ -1,11 +1,21 @@
 from django import forms
+from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from core.dates import configure_date_fields, date_order
+from core import clock
+from core.dates import configure_date_fields, date_order, parse_month
 from core.widgets import SegmentedChoice, SelectWithMetadata
 from banking.models import BankAccount, CreditCard, DebitCard
 from categories.models import Category
+from transactions import schedule
+from transactions.commitment_forms import MONTH_ATTRS
+from transactions.commitments import default_change_month
 from transactions.models import Transaction, TransactionSplit
+
+
+# Values of the amount-scope choice of the edit form (A9, docs/apps/transactions.md#recurring-commitments).
+SCOPE_FROM_MONTH = 'from_month'
+SCOPE_EVERY_MONTH = 'every_month'
 
 
 INPUT_CLASSES = (
@@ -28,13 +38,28 @@ class TransactionForm(forms.ModelForm):
         required=False, label=_('Split between categories'),
         help_text=_('Allocate the full amount between categories. This remains one transaction and one payment.'),
     )
+    # R4 confirmation setting. A POST without the hidden marker
+    # ``confirmation_setting_present`` (an older client) keeps the stored
+    # values, as ``installment_start`` does.
+    requires_confirmation = forms.BooleanField(required=False, label=_('Ask me to confirm each month'))
+    confirmation_start = forms.CharField(required=False, label=_('Confirm from'),
+                                         widget=forms.TextInput(attrs=dict(MONTH_ATTRS)))
+    # R4 amount scope (A9): only for a saved recurring source with a month
+    # before the current month (``amount_scope_available``). A POST without a
+    # scope changes every month, as before.
+    amount_scope = forms.ChoiceField(
+        required=False, label=_('Apply the new amount'), widget=forms.RadioSelect,
+        choices=((SCOPE_FROM_MONTH, _('From month')), (SCOPE_EVERY_MONTH, _('Every month, also past months'))))
+    amount_scope_month = forms.CharField(required=False, label=_('First month of the new amount'),
+                                         widget=forms.TextInput(attrs=dict(MONTH_ATTRS)))
 
     class Meta:
         model = Transaction
         fields = (
             'title', 'amount', 'transaction_type', 'category', 'payment_channel',
             'bank_account', 'debit_card', 'credit_card', 'installments', 'installment_start',
-            'billing_override', 'date', 'is_fixed', 'fixed_until', 'notes',
+            'billing_override', 'date', 'is_fixed', 'fixed_until', 'requires_confirmation',
+            'confirmation_start', 'notes',
         )
         widgets = {
             'date': forms.DateInput(attrs={'type': 'date'}),
@@ -76,6 +101,8 @@ class TransactionForm(forms.ModelForm):
         self.manage_splits = manage_splits
         if user is not None:
             self.instance.user = user
+        self.amount_change = None
+        self._init_commitment_fields()
         if not self.is_bound and self.instance.pk:
             self.initial.setdefault('split_categories', self.instance.splits.exists())
         split_selected = (self.data.get('split_categories') if self.is_bound
@@ -173,7 +200,7 @@ class TransactionForm(forms.ModelForm):
             },
         )
         for name, field in self.fields.items():
-            field.widget.attrs['class'] = CHECKBOX_CLASSES if name in ('is_fixed', 'split_categories') else INPUT_CLASSES
+            field.widget.attrs['class'] = CHECKBOX_CLASSES if name in CHECKBOXES else INPUT_CLASSES
             described_by = []
             if field.help_text:
                 described_by.append(f'{field.widget.attrs.get("id", "id_" + name)}-help')
@@ -185,7 +212,7 @@ class TransactionForm(forms.ModelForm):
                 )
             if described_by:
                 field.widget.attrs['aria-describedby'] = ' '.join(described_by)
-        for name in ('transaction_type', 'payment_channel'):
+        for name in ('transaction_type', 'payment_channel', 'amount_scope'):
             field = self.fields[name]
             field.choices = [(value, label) for value, label in field.choices if value]
             field.widget = SegmentedChoice(attrs={
@@ -200,8 +227,55 @@ class TransactionForm(forms.ModelForm):
                 'data-payment-kind': 'account' if name == 'bank_account' else 'card',
             })
         for name, field in self.fields.items():
-            if name not in ('transaction_type', 'payment_channel'):
-                field.widget.attrs['class'] = CHECKBOX_CLASSES if name in ('is_fixed', 'split_categories') else 'entry-input'
+            if name not in ('transaction_type', 'payment_channel', 'amount_scope'):
+                field.widget.attrs['class'] = CHECKBOX_CLASSES if name in CHECKBOXES else 'entry-input'
+        for name in ('confirmation_start', 'amount_scope_month'):
+            if self.is_bound and self.errors.get(name):
+                # Native month widgets drop invalid text instead of allowing recovery.
+                self.fields[name].widget = forms.TextInput(attrs=self.fields[name].widget.attrs)
+
+    def _init_commitment_fields(self):
+        """Prepare the R4 fields: the confirmation start month and the amount scope."""
+        item = self.instance
+        today = clock.today()
+        current = today.replace(day=1)
+        # Values of the stored source, before this form assigns the submitted ones.
+        self.stored_amount = item.amount if item.pk else None
+        first = None
+        if item.pk and item.is_commitment_source and not item.reward_redemption_id:
+            first = schedule.amount_steps(item.schedule_source())[0][0]
+        self.amount_scope_available = first is not None and first < current
+        amounts, overrides = item.schedule_rows()
+        self.has_amount_changes = bool(amounts)
+        self.has_schedule_rows = bool(amounts or overrides)
+        if item.pk and not self.has_schedule_rows and not item.is_commitment_source:
+            # The engine ignores the rows of a source that no longer repeats monthly; say that they exist.
+            self.has_schedule_rows = (item.schedule_amounts.exists() or item.occurrence_overrides.exists())
+        # The default start month of confirmation: the current month, or the
+        # first month of a schedule that starts later.
+        start = max(current, first or (item.date.replace(day=1) if item.date else current))
+        self.default_confirmation_month = start.strftime('%Y-%m')
+        stored = item.confirmation_start if item.pk else None
+        # model_to_dict gives a date or None; the month input needs YYYY-MM.
+        self.initial['confirmation_start'] = (stored or start).strftime('%Y-%m')
+        self.fields['confirmation_start'].widget.attrs['data-inactive-value'] = self.default_confirmation_month
+        if self.amount_scope_available:
+            self.initial.setdefault('amount_scope', SCOPE_FROM_MONTH)
+            self.initial.setdefault('amount_scope_month', default_change_month(item, today).strftime('%Y-%m'))
+
+    @property
+    def amount_scope_open(self):
+        """Return whether the scope choice starts visible with JavaScript: after a changed amount or an error."""
+        if not self.is_bound:
+            return False
+        if self.errors.get('amount_scope') or self.errors.get('amount_scope_month'):
+            return True
+        amount = getattr(self, 'cleaned_data', {}).get('amount')
+        return amount is not None and amount != self.stored_amount
+
+    @property
+    def confirmation_setting_submitted(self):
+        return not self.instance.pk or 'confirmation_setting_present' in self.data
 
     def _set_choice_data(self, field_name, choice_data):
         field = self.fields[field_name]
@@ -214,6 +288,23 @@ class TransactionForm(forms.ModelForm):
         installments = self.cleaned_data.get('installments')
         return 1 if installments is None else installments
 
+    def clean_requires_confirmation(self):
+        if not self.confirmation_setting_submitted:
+            return self.instance.requires_confirmation
+        return self.cleaned_data.get('requires_confirmation', False)
+
+    def clean_confirmation_start(self):
+        if not self.confirmation_setting_submitted:
+            return self.instance.confirmation_start
+        value = self.cleaned_data.get('confirmation_start', '')
+        return parse_month(value) if value else None
+
+    def clean_amount_scope_month(self):
+        value = self.cleaned_data.get('amount_scope_month', '')
+        if self.data.get('amount_scope') != SCOPE_FROM_MONTH or not value:
+            return None
+        return parse_month(value)
+
     def clean_installment_start(self):
         value = self.cleaned_data.get('installment_start')
         # Older clients omit this additive field; editing must not reintroduce
@@ -224,6 +315,12 @@ class TransactionForm(forms.ModelForm):
         cleaned = super().clean()
         if self.manage_splits and cleaned.get('split_categories'):
             cleaned['category'] = None
+        if not cleaned.get('requires_confirmation'):
+            cleaned['confirmation_start'] = None
+        elif 'confirmation_start' in self.errors:
+            # The month error is enough: the model must not add "Choose the first month to confirm".
+            cleaned['requires_confirmation'] = self.instance.requires_confirmation
+        self._clean_amount_scope(cleaned)
         if self.instance.pk and not self.manage_splits:
             splits = list(self.instance.splits.select_related('category'))
             if splits and cleaned.get('amount') != sum((row.amount for row in splits), 0):
@@ -231,6 +328,37 @@ class TransactionForm(forms.ModelForm):
             if any(row.category.transaction_type and row.category.transaction_type != cleaned.get('transaction_type') for row in splits):
                 self.add_error('transaction_type', _('Clear incompatible category splits before changing the transaction type.'))
         return cleaned
+
+
+    def _clean_amount_scope(self, cleaned):
+        """Set ``amount_change`` to ``(month, amount)`` when the new amount applies from a month only.
+
+        The view then keeps the stored ``Transaction.amount`` and calls
+        ``transactions.commitments.change_amount_from`` in the same atomic
+        block, so the months before ``month`` keep their amount.
+        """
+        amount = cleaned.get('amount')
+        if (not self.amount_scope_available or cleaned.get('amount_scope') != SCOPE_FROM_MONTH
+                or amount is None or amount == self.stored_amount
+                or not cleaned.get('is_fixed') or cleaned.get('installments', 1) != 1):
+            return
+        if 'amount_scope_month' in self.errors:
+            return
+        month = cleaned.get('amount_scope_month')
+        if month is None:
+            self.add_error('amount_scope_month', ValidationError(_('Choose the first month of the new amount.')))
+            return
+        split = (cleaned.get('split_categories') if self.manage_splits
+                 else self.instance.splits.exists())
+        if split:
+            self.add_error('amount_scope', _(
+                'With a category split, an amount change applies to every month. Choose Every month, '
+                'or use Change amount from month… on the monthly schedule.'))
+            return
+        self.amount_change = (month, amount)
+
+
+CHECKBOXES = ('is_fixed', 'split_categories', 'requires_confirmation')
 
 
 class TransactionSplitForm(forms.ModelForm):

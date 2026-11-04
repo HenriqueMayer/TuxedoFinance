@@ -2,7 +2,7 @@ from django.contrib import admin
 from core.admin import FinancialInspectionAdmin
 from django.utils.translation import gettext_lazy as _
 
-from transactions.models import Transaction
+from transactions.models import OccurrenceOverride, ScheduleAmount, Transaction
 
 
 @admin.register(Transaction)
@@ -27,6 +27,7 @@ class TransactionAdmin(FinancialInspectionAdmin):
         'installments',
         'category',
         'payment_channel',
+        'requires_confirmation',
     )
     search_fields = (
         'title', 'notes', 'bank_account__name', 'debit_card__name',
@@ -43,3 +44,17 @@ class TransactionAdmin(FinancialInspectionAdmin):
     @admin.display(description=_('Payment label'))
     def payment_label(self, transaction):
         return transaction.payment_label
+
+
+@admin.register(ScheduleAmount)
+class ScheduleAmountAdmin(FinancialInspectionAdmin):
+    list_display = ('transaction', 'effective_month', 'amount', 'user')
+    list_filter = ('user',)
+    search_fields = ('transaction__title',)
+
+
+@admin.register(OccurrenceOverride)
+class OccurrenceOverrideAdmin(FinancialInspectionAdmin):
+    list_display = ('transaction', 'month', 'status', 'amount', 'date', 'user')
+    list_filter = ('user', 'status')
+    search_fields = ('transaction__title',)

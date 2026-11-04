@@ -3,11 +3,12 @@ from decimal import Decimal
 import uuid
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Case, DecimalField, F, Sum, Value, When
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 from django.utils.translation import gettext as gettext
 from django.utils.translation import gettext_lazy as _
 
@@ -28,6 +29,8 @@ CURRENCY_CHOICES = [(code, CURRENCY_NAMES[code]) for code in CURRENCIES]
 ZERO = Decimal('0.00')
 POSITIVE = MinValueValidator(Decimal('0.01'))
 NON_NEGATIVE = MinValueValidator(ZERO)
+# Source-key prefix of the adjustment movement of a balance check.
+CHECKPOINT_KEY_PREFIX = 'checkpoint:'
 CARD_COLOR = RegexValidator(r'^#[0-9a-fA-F]{6}$', _('Enter a color in #RRGGBB format.'))
 
 
@@ -550,6 +553,9 @@ class BankMovement(TimestampedModel):
         """
         if self.kind == self.Kind.INVOICE and self.invoice_id:
             return self.invoice_label(self.invoice.card.name, self.invoice.reference_month)
+        if self.kind == self.Kind.ADJUSTMENT and self.source_key.startswith(CHECKPOINT_KEY_PREFIX):
+            # The adjustment of a balance check stores no text either.
+            return gettext('Balance check adjustment')
         return self.description
 
     def clean(self):
@@ -568,6 +574,81 @@ class BankMovement(TimestampedModel):
                 errors['transfer'] = _('The transfer must belong to the movement owner.')
             if self.kind != self.Kind.TRANSFER:
                 errors['kind'] = _('A transfer-linked movement must have TRANSFER kind.')
+        if errors:
+            raise ValidationError(errors)
+
+
+class BalanceCheckpoint(TimestampedModel):
+    """The balance that the bank shows for an account at the end of one day (R8).
+
+    The owner enters ``statement_balance`` from the bank statement or the bank
+    app. The difference to the tracked balance is calculated each time it is
+    read (``banking.reconciliation``). ``adjustment`` is the optional movement
+    that the owner confirmed to remove that difference. Only
+    ``banking.reconciliation.record_adjustment`` creates it.
+
+    ``checked_difference`` and ``checked_at`` are the baseline: the difference
+    when the owner last saved the date or the balance, or recorded or removed
+    the adjustment. A different current difference shows that the tracked
+    balance changed after the check.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='balance_checkpoints'
+    )
+    account = models.ForeignKey(
+        BankAccount, on_delete=models.PROTECT, related_name='balance_checkpoints'
+    )
+    date = models.DateField()
+    # Negative values are valid: an overdraft.
+    statement_balance = models.DecimalField(max_digits=16, decimal_places=2)
+    note = models.CharField(max_length=255, blank=True)
+    adjustment = models.OneToOneField(
+        BankMovement, on_delete=models.PROTECT, related_name='balance_checkpoint',
+        null=True, blank=True, editable=False,
+    )
+    # The difference of two 16-digit amounts can have 17 digits.
+    checked_difference = models.DecimalField(max_digits=17, decimal_places=2, editable=False, default=ZERO)
+    checked_at = models.DateTimeField(editable=False, default=timezone.now)
+
+    class Meta:
+        ordering = ['-date', '-pk']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['account', 'date'], name='banking_unique_checkpoint_account_date'
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.account} {self.date.isoformat()}'
+
+    @property
+    def adjustment_key(self):
+        return f'{CHECKPOINT_KEY_PREFIX}{self.pk}'
+
+    def clean(self):
+        errors = {}
+        account = self.account if self.account_id else None
+        if account and self.user_id and account.user_id != self.user_id:
+            # The check forms have no account field, so this is not a field error.
+            errors[NON_FIELD_ERRORS] = [_('The account must belong to the balance check owner.')]
+        if isinstance(self.date, date):
+            if self.date > clock.today():
+                errors['date'] = _('The check date cannot be after today.')
+            elif account and account.predates_opening(self.date):
+                errors['date'] = _('The check cannot precede the account opening balance date.')
+            elif account and BalanceCheckpoint.objects.filter(
+                    account=account, date=self.date).exclude(pk=self.pk).exists():
+                errors['date'] = _('This account already has a balance check on this date.')
+        if self.adjustment_id:
+            movement = self.adjustment
+            if (movement.user_id != self.user_id or movement.account_id != self.account_id
+                    or movement.kind != BankMovement.Kind.ADJUSTMENT
+                    or movement.source_key != self.adjustment_key
+                    or movement.effective_date != self.date
+                    or movement.invoice_id or movement.transfer_id):
+                errors.setdefault(NON_FIELD_ERRORS, []).append(
+                    _('The adjustment movement does not match this balance check.'))
         if errors:
             raise ValidationError(errors)
 

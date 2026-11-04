@@ -64,6 +64,27 @@ class CashFlowTests(TestCase):
         self.assertEqual(snapshot['events'][0]['amount'], '120.00')
         json.dumps(snapshot)
 
+    def test_expected_occurrences_stay_cash_events_of_the_plan(self):
+        # R4: a monthly rent that requires confirmation from September. Its
+        # September and October months are not bank cash yet: September
+        # (before the cutoff) belongs to the first planned month without a
+        # day, October keeps its date. November is the second planned month.
+        rent = self.source(amount='300', day=date(2026, 1, 5), is_fixed=True, requires_confirmation=True,
+                           confirmation_start=date(2026, 9, 1))
+        snapshot = self.snapshot()
+        expected = [event for event in snapshot['events'] if event['evidence_kind'] == 'expected']
+        self.assertEqual([(event['source_key'], event['date'], event['month'], event['amount'], event['direction'])
+                          for event in expected], [
+            (f'transaction:{rent.pk}:2026-09', None, '2026-10', '300.00', 'out'),
+            (f'transaction:{rent.pk}:2026-10', None, '2026-10', '300.00', 'out'),
+            (f'transaction:{rent.pk}:2026-11', '2026-11-05', '2026-11', '300.00', 'out'),
+        ])
+        # The opening balance contains the eight posted months only.
+        self.assertEqual(snapshot['opening_balance'], '-1400.00')
+        self.assertEqual({event['cash_class'] for event in expected}, {'consumption'})
+        result = calculate_cash_flow(snapshot, {})
+        self.assertEqual([month['closing'] for month in result['months']], [D('-2000'), D('-2300')])
+
     def test_carry_forward_and_earmark_do_not_manufacture_expenses(self):
         self.source(amount='500', is_fixed=True)
         result = calculate_cash_flow(self.snapshot(), {

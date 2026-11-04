@@ -305,10 +305,27 @@ def to_json_value(value):
     raise TypeError(f'A result cannot contain a {type(value).__name__} value.')
 
 
+# Field metadata: to_json() leaves out the field when its value equals its
+# default. New fields of existing results use it, so the JSON of a result
+# without the new data does not change (R4: AccountBalance.expected and
+# CommitmentRow.status).
+JSON_OMIT_DEFAULT = {'json_omit_default': True}
+
+
 class Result:
-    """Mixin of the result dataclasses: ``to_json()`` in field order."""
+    """Mixin of the result dataclasses: ``to_json()`` in field order.
+
+    A field with ``JSON_OMIT_DEFAULT`` metadata is left out when its value
+    equals its default.
+    """
 
     __slots__ = ()
 
     def to_json(self):
-        return {field.name: to_json_value(getattr(self, field.name)) for field in fields(self)}
+        data = {}
+        for field in fields(self):
+            value = getattr(self, field.name)
+            if field.metadata.get('json_omit_default') and value == field.default:
+                continue
+            data[field.name] = to_json_value(value)
+        return data

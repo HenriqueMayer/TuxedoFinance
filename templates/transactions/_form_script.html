@@ -33,6 +33,9 @@
         const billingOverride = document.getElementById('{{ form.billing_override.id_for_label }}');
         const fixed = document.getElementById('{{ form.is_fixed.id_for_label }}');
         const fixedUntil = document.getElementById('{{ form.fixed_until.id_for_label }}');
+        const requiresConfirmation = document.getElementById('{{ form.requires_confirmation.id_for_label }}');
+        const amount = document.getElementById('{{ form.amount.id_for_label }}');
+        const amountScope = document.getElementById('amount-scope-fields');
         const status = document.getElementById('payment-channel-status');
         const creditBestPurchase = document.getElementById('credit-card-best-purchase');
         const groups = {
@@ -43,6 +46,7 @@
             installmentStart: document.getElementById('installment-start-fields'),
             category: document.getElementById('category-fields'),
             fixedUntil: document.getElementById('fixed-until-fields'),
+            confirmation: document.getElementById('confirmation-fields'),
         };
         if (!category || !channel) return;
         const setHidden = window.TuxedoForms.setHidden;
@@ -103,6 +107,7 @@
             }
             updateBestPurchaseDay();
             updateCardDetails(clearStale);
+            updateConfirmationFields(clearStale);
             if (transactionType.value === 'INCOME' && isCard) {
                 status.textContent = '{% translate "Debit and credit cards are available only for expenses." %}';
             } else if (value === 'ACCOUNT') {
@@ -140,10 +145,28 @@
             });
             updateCategoryFields(clearStale);
         }
+        function updateConfirmationFields(clearStale) {
+            // R4: confirmation of each month exists only for monthly sources
+            // without a credit card; card statements have their own settlement.
+            if (!groups.confirmation || !requiresConfirmation) return;
+            const inactive = !fixed.checked || !channel.value || channel.value === 'CREDIT_CARD';
+            if (inactive && clearStale && requiresConfirmation.checked) {
+                requiresConfirmation.checked = false;
+                window.TuxedoForms.refresh(requiresConfirmation.form);
+            }
+            setHidden(groups.confirmation, inactive, !clearStale);
+        }
         function updateFixedFields(clearStale) {
             setHidden(groups.fixedUntil, !fixed.checked, !clearStale);
             if (!fixed.checked && clearStale) fixedUntil.value = '';
             updateInstallmentStart(clearStale);
+            updateConfirmationFields(clearStale);
+        }
+        if (amountScope && amountScope.dataset.amountScopeOpen !== 'true') {
+            // A9: the scope choice appears on the first change of the amount
+            // and stays visible. Revealing it never moves focus.
+            setHidden(amountScope, true);
+            amount.addEventListener('input', () => setHidden(amountScope, false), { once: true });
         }
 
         transactionType.form.addEventListener('tuxedo:restore', () => {

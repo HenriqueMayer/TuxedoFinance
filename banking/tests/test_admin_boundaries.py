@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase, RequestFactory
 from django.urls import reverse
 from banking.credits import delete_invoice_credit, save_invoice_credit
-from banking.models import (Bank, BankAccount, BankMovement, BankTransfer, CardInvoice,
+from banking.models import (BalanceCheckpoint, Bank, BankAccount, BankMovement, BankTransfer, CardInvoice,
                             CardInvoiceCredit, CreditCard, DebitCard, ExchangeRate,
                             LoyaltyEntry, LoyaltyProgram, RewardRedemption)
 from banking.tests.factories import make_account
@@ -27,7 +27,7 @@ class FinancialAdminBoundaryTests(TestCase):
     def test_financial_models_are_inspection_only_even_for_superuser(self):
         request = RequestFactory().get('/admin/')
         request.user = self.user
-        for model in (Bank, BankAccount, BankMovement, BankTransfer, CardInvoice, CreditCard, DebitCard,
+        for model in (BalanceCheckpoint, Bank, BankAccount, BankMovement, BankTransfer, CardInvoice, CreditCard, DebitCard,
                       ExchangeRate, LoyaltyEntry, LoyaltyProgram, RewardRedemption, Category,
                       Asset, Investment, InvestmentProduct, PriceObservation, Transaction):
             with self.subTest(model=model.__name__):

@@ -44,6 +44,17 @@
         </div>
     </div>
 
+    {% if awaiting_confirmation.count %}
+    <section id="transaction-confirmation-notice" class="surface-panel space-y-2 border-caramel/40" aria-labelledby="transaction-confirmation-title" data-confirmation-notice>
+        <h2 id="transaction-confirmation-title" class="text-base font-semibold">{% blocktranslate count count=awaiting_confirmation.count %}{{ count }} month waits for confirmation{% plural %}{{ count }} months wait for confirmation{% endblocktranslate %}</h2>
+        <ul class="flex flex-wrap gap-3 text-sm">
+            {% for source in awaiting_confirmation.sources %}
+            <li class="min-w-0 break-words"><a class="font-medium underline underline-offset-4" href="{% contextual_url source.schedule_url %}#month-{{ source.month|date:'Y-m' }}">{{ source.title }}</a> <span class="subtle-copy">({% blocktranslate count count=source.count %}{{ count }} month{% plural %}{{ count }} months{% endblocktranslate %})</span></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
     <form id="transaction-filters" method="get" action="{{ list_url }}" data-live-filters data-live-results="transaction-results" data-live-url="{{ list_url }}{% querystring filter_params %}" hx-boost="false" class="surface-panel consultation-bar transaction-consultation">
         <input type="hidden" name="type" value="{{ selected_type }}">
         <input type="hidden" name="recurrence" value="{{ selected_recurrence }}">
@@ -158,8 +169,9 @@
                                     {% elif transaction.transaction_type == 'EXPENSE' %}text-expense dark:text-expense-light
                                     {% else %}text-investment dark:text-investment-light
                                     {% endif %}">
-                                    {% if transaction.transaction_type == 'INCOME' %}+{% else %}-{% endif %}{{ transaction.native_currency }} {{ transaction.amount|floatformat:2 }}
+                                    {% if transaction.transaction_type == 'INCOME' %}+{% else %}-{% endif %}{{ transaction.native_currency }} {% if transaction.current_amount %}{{ transaction.current_amount|floatformat:2 }}{% else %}{{ transaction.amount|floatformat:2 }}{% endif %}
                                 </p>
+                                {% if transaction.current_amount %}<p class="subtle-copy whitespace-nowrap" data-current-amount-from>{% blocktranslate with month=transaction.current_amount_from|date:'M Y' %}from {{ month }}{% endblocktranslate %}</p>{% endif %}
                                 {% if transaction.is_installment_plan %}
                                     <p class="text-sm tabular-nums text-forest/70 dark:text-night-muted">
                                         {% blocktranslate with installments=transaction.installments currency=transaction.native_currency installment_amount=transaction.installment_amount|floatformat:2 %}{{ installments }}x {{ currency }} {{ installment_amount }} / month{% endblocktranslate %}
@@ -176,7 +188,7 @@
                                 {% url 'transactions:delete' transaction.pk as delete_url %}
                                 {% url 'transactions:duplicate' transaction.pk as duplicate_url %}
                                 {% url 'transactions:effect' transaction.pk as effect_url %}
-                                <details class="compact-menu" hx-boost="false"><summary aria-label="{% translate 'More transaction actions' %}">…</summary><div class="compact-menu-panel"><a href="{% contextual_url duplicate_url %}" class="quiet-action">{% translate 'Duplicate' %}</a><a href="{% contextual_url effect_url %}" class="quiet-action">{% translate 'Financial effect' %}</a></div></details>
+                                <details class="compact-menu" hx-boost="false"><summary aria-label="{% translate 'More transaction actions' %}">…</summary><div class="compact-menu-panel"><a href="{% contextual_url duplicate_url %}" class="quiet-action">{% translate 'Duplicate' %}</a><a href="{% contextual_url effect_url %}" class="quiet-action">{% translate 'Financial effect' %}</a>{% if transaction.is_commitment_source %}{% url 'transactions:schedule' transaction.pk as schedule_url %}<a href="{% contextual_url schedule_url %}" class="quiet-action">{% translate 'Monthly schedule' %}</a>{% endif %}</div></details>
                                 {% with split_target=update_url|add:'?split=1' %}<a href="{% contextual_url split_target %}#category-split-choice" class="quiet-action">{% translate 'Split' %}</a>{% endwith %}
                                 <a href="{% contextual_url update_url %}"
                                    class="quiet-action">

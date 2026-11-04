@@ -11,7 +11,7 @@ from banking.services import MissingExchangeRate, convert
 from core import clock
 from sandbox.services import money
 from transactions import schedule
-from transactions.models import Transaction
+from transactions.models import Transaction, attach_schedule_rows
 
 
 ZERO = Decimal('0')
@@ -74,11 +74,14 @@ def commitment_snapshot(user, start_month, *, month_basis="payment_date"):
         })
 
     # Keep the existing iof:<id> identity and scenario overrides after migration.
-    transactions = list(Transaction.objects.filter(
+    # The R4 rows apply through the engine: skipped months have no row, and
+    # amount changes and adjustments change the amounts. The row format of
+    # stored snapshots does not change.
+    transactions = attach_schedule_rows(Transaction.objects.filter(
         user=user, transaction_type='EXPENSE', reward_redemption__isnull=True,
-    ).select_related(
+    ).with_schedule_flags().select_related(
         'bank_account__bank', 'debit_card__account__bank', 'credit_card__account__bank',
-    ))
+    ), user_id=user.pk)
     if transactions:
         # The 13 reference months from the month before start_month: a card
         # statement of that month can be due in start_month.

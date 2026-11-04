@@ -76,6 +76,7 @@ from django.urls import URLResolver, get_resolver, reverse
 
 from accounts.models import UserPreference
 from banking.credits import save_invoice_credit
+from banking.reconciliation import difference, record_adjustment, save_checkpoint
 from core import clock
 from banking.models import (
     Bank, BankAccount, CardInvoice, CardInvoiceCredit, CreditCard, DebitCard,
@@ -92,6 +93,7 @@ from investments.services import sync_investment_ledger
 from planning.models import CategoryBudget, FinancialGoal, GoalAllocation
 from planning.services import save_allocation, save_budget
 from sandbox.models import ScenarioDraft
+from transactions.commitments import adjust_occurrence, change_amount_from, set_confirmation
 from transactions.models import LedgerSyncState, Transaction
 from transactions.projection import projection_horizon
 from transactions.services import LEDGER_RULES_VERSION, _sync_user_ledger, ensure_ledger_current, sync_user_ledger
@@ -269,6 +271,8 @@ class GetWriteAuditTests(TestCase):
         cls.create_invoice_records()
         cls.create_plans()
         cls.create_imports()
+        cls.create_checkpoints()
+        cls.create_commitments()
         cls.save_drafts()
         sync_user_ledger(cls.user)
 
@@ -284,9 +288,9 @@ class GetWriteAuditTests(TestCase):
     def create_sources(cls):
         cls.purchase = cls.source('Groceries', '80.00', 'ACCOUNT', date=date(2026, 10, 5))
         cls.source('Pharmacy', '45.00', 'DEBIT_CARD', date=date(2026, 10, 3))
-        cls.source('Salary', '6000.00', 'ACCOUNT', transaction_type='INCOME', category=cls.income,
-                   date=date(2026, 1, 5), is_fixed=True)
-        cls.source('Rent', '1800.00', 'PIX', date=date(2026, 1, 8), is_fixed=True)
+        cls.salary = cls.source('Salary', '6000.00', 'ACCOUNT', transaction_type='INCOME', category=cls.income,
+                                date=date(2026, 1, 5), is_fixed=True)
+        cls.rent = cls.source('Rent', '1800.00', 'PIX', date=date(2026, 1, 8), is_fixed=True)
         cls.source('Streaming', '39.90', 'CREDIT_CARD', date=date(2026, 3, 12), is_fixed=True)
         cls.installment = cls.source('Laptop', '3000.00', 'CREDIT_CARD', date=date(2026, 8, 12), installments=6)
         cls.source('Dinner', '150.00', 'CREDIT_CARD', credit_card=cls.manual_card, date=date(2026, 9, 20))
@@ -358,6 +362,24 @@ class GetWriteAuditTests(TestCase):
             'counterparty_account_id': None, 'counterparty_amount': None}})
         cls.confirmed.refresh_from_db()
         confirm_batch(cls.user, cls.confirmed.pk, decision_digest(cls.confirmed))
+
+    @classmethod
+    def create_checkpoints(cls):
+        # One balance check with a confirmed adjustment and one with an open difference.
+        cls.checkpoint = save_checkpoint(user=cls.user, account=cls.account, date=date(2026, 10, 15),
+                                         statement_balance=Decimal('100.00'))
+        record_adjustment(user=cls.user, checkpoint_id=cls.checkpoint.pk,
+                          expected_difference=difference(cls.checkpoint))
+        cls.open_checkpoint = save_checkpoint(user=cls.user, account=cls.account, date=date(2026, 10, 18),
+                                              statement_balance=Decimal('50.00'), note='Audit check')
+
+    @classmethod
+    def create_commitments(cls):
+        # R4 rows: an amount change and an adjusted month of the rent, and a
+        # salary that asks for confirmation from 2026-10 (one awaiting month).
+        change_amount_from(cls.rent, date(2026, 6, 1), Decimal('1900.00'), user=cls.user, synchronize=False)
+        adjust_occurrence(cls.rent, date(2026, 9, 1), user=cls.user, amount=Decimal('1950.00'), synchronize=False)
+        set_confirmation(cls.salary, True, date(2026, 10, 1), user=cls.user, synchronize=False)
 
     @classmethod
     def save_drafts(cls):
@@ -438,6 +460,13 @@ class GetWriteAuditTests(TestCase):
             route('transactions:effect', self.installment.pk),
             route('transactions:split', self.purchase.pk),
             route('transactions:delete', self.purchase.pk),
+            route('transactions:schedule', self.rent.pk),
+            route('transactions:schedule_amount', self.rent.pk),
+            route('transactions:schedule_amount_remove', self.rent.pk, '2026-06', status=POST_ONLY),
+            route('transactions:occurrence_skip', self.rent.pk, '2026-09'),
+            route('transactions:occurrence_adjust', self.rent.pk, '2026-09'),
+            route('transactions:occurrence_confirm', self.salary.pk, '2026-10'),
+            route('transactions:occurrence_restore', self.rent.pk, '2026-09', status=POST_ONLY),
             route('categories:list'),
             route('categories:create'),
             route('categories:export'),
@@ -465,6 +494,14 @@ class GetWriteAuditTests(TestCase):
             route('banking:account_planning', self.account.pk, status=POST_ONLY),
             route('banking:position_planning', *position, status=POST_ONLY),
             route('banking:account_delete', self.account.pk),
+            route('banking:account_reconciliation', self.account.pk),
+            route('banking:checkpoint_create', self.account.pk),
+            route('banking:checkpoint_update', self.checkpoint.pk),
+            route('banking:checkpoint_delete', self.checkpoint.pk),
+            route('banking:checkpoint_adjustment', self.open_checkpoint.pk),
+            route('banking:checkpoint_adjustment', self.checkpoint.pk, variant='already adjusted',
+                  status=REDIRECT),
+            route('banking:checkpoint_adjustment_remove', self.checkpoint.pk),
             route('banking:debit_card_create'),
             route('banking:debit_card_update', self.debit.pk),
             route('banking:debit_card_delete', self.debit.pk),

@@ -10,6 +10,12 @@ engine (``transactions.schedule``) in the synchronization window of the
 horizon. Card-funded points purchases are engine sources too, so all gross
 statement totals come from ``schedule.statement_totals``. Invoice credits are
 not occurrences: this module subtracts them from the gross totals.
+
+An ``EXPECTED`` occurrence (R4: a month that waits for its confirmation)
+never becomes a movement, whatever its date. The plan returns it in
+``expected_occurrences`` instead; synchronization ignores that dictionary,
+and read-only scenarios show it as expected cash. The callers attach the R4
+rows of the sources first (``transactions.models.attach_schedule_rows``).
 """
 from collections import defaultdict
 from copy import copy
@@ -57,6 +63,7 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
     existing_invoices = list(existing_invoices)
     window = schedule.Window.through(horizon)
     movements = {}
+    expected = {}
     credit_transactions = []
     card_sources = []
     for item in transactions:
@@ -69,6 +76,17 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
             continue
         income = item.transaction_type == Transaction.TransactionType.INCOME
         for occurrence in schedule.expand((item.schedule_source(),), window):
+            if occurrence.status == schedule.EXPECTED:
+                expected[occurrence.key] = {
+                    'account_id': occurrence.instrument.account_id,
+                    'direction': BankMovement.Direction.CREDIT if income else BankMovement.Direction.DEBIT,
+                    'kind': BankMovement.Kind.INCOME if income else BankMovement.Kind.EXPENSE,
+                    'amount': occurrence.amount, 'cash_date': occurrence.cash_date, 'description': item.title,
+                    'transaction_id': item.id,
+                }
+                if max_targets is not None and len(movements) + len(expected) > max_targets:
+                    raise _too_many_targets()
+                continue
             movements[occurrence.key] = {
                 'account_id': occurrence.instrument.account_id,
                 'direction': BankMovement.Direction.CREDIT if income else BankMovement.Direction.DEBIT,
@@ -76,7 +94,7 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
                 'amount': occurrence.amount, 'effective_date': occurrence.cash_date, 'description': item.title,
                 'invoice_id': None, 'transfer_id': None,
             }
-            if max_targets is not None and len(movements) > max_targets:
+            if max_targets is not None and len(movements) + len(expected) > max_targets:
                 raise _too_many_targets()
 
     loyalty_sources = [loyalty_purchase_source(entry) for entry in loyalty_purchases]
@@ -95,7 +113,7 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
     # Points purchases and invoice credits are not counted, as before.
     for source in card_sources:
         schedule.statement_totals(schedule.expand((source,), window), computed)
-        if max_targets is not None and len(movements) + len(computed) > max_targets:
+        if max_targets is not None and len(movements) + len(expected) + len(computed) > max_targets:
             raise _too_many_targets()
     schedule.statement_totals(schedule.expand(loyalty_sources, window), computed)
     for key in credits_by_key:
@@ -153,4 +171,4 @@ def build_projection_plan(transactions, loyalty_purchases, invoice_credits,
                          'movement_values': movement, 'statement_at_cutoff': statement,
                          'gross_amount': gross}
     return {'transaction_movements': movements, 'invoices': invoices,
-            'retained_invoice_keys': set(invoices)}
+            'retained_invoice_keys': set(invoices), 'expected_occurrences': expected}

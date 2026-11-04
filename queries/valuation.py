@@ -15,7 +15,7 @@ from decimal import Decimal
 
 from banking.services import MissingExchangeRate
 
-from queries.occurrences import event_date
+from queries.occurrences import event_date, realized_by
 from queries.types import Basis
 
 
@@ -74,14 +74,15 @@ def occurrences_total(reader, item, months_of_item, months, missing, *, basis=Ba
     """Return the base-currency sum of the occurrences of ``item`` in ``months``, in the order of ``months``.
 
     ``months_of_item`` is the inner mapping of ``ReportSources.occurrences``.
-    A month without an occurrence, without a rate or after ``through`` adds
-    zero, as the per-month sum before the engine did.
+    A month without an occurrence, without a rate or not realized by
+    ``through`` (``realized_by``) adds zero, as the per-month sum before the
+    engine did.
     """
     total = ZERO
     for month in months:
         entry = months_of_item.get(month)
         value = None
-        if entry is not None and (through is None or event_date(entry[0], basis) <= through):
+        if entry is not None and realized_by(entry[0], basis, through):
             value = occurrence_value(reader, item, entry[0], month, missing, basis=basis, through=through)
         total += value or ZERO
     return total

@@ -49,7 +49,7 @@ from django.db.models.signals import post_delete, post_save
 from banking.models import (
     BankAccount, CardInvoiceCredit, CreditCard, DebitCard, InvoicePayment, LoyaltyEntry, RewardRedemption,
 )
-from transactions.models import LedgerSyncState, Transaction
+from transactions.models import LedgerSyncState, OccurrenceOverride, ScheduleAmount, Transaction
 from transactions.projection import ProjectionLimitExceeded
 from transactions import services
 
@@ -58,7 +58,7 @@ logger = logging.getLogger(__name__)
 
 WATCHED_MODELS = (
     Transaction, BankAccount, DebitCard, CreditCard, CardInvoiceCredit, LoyaltyEntry, RewardRedemption,
-    InvoicePayment,
+    InvoicePayment, ScheduleAmount, OccurrenceOverride,
 )
 
 # Fields that synchronization does not read, by watched model. A save whose

@@ -22,10 +22,16 @@ Terms:
   balance subtracts it on and after its due date, but never before today: an
   overdue bill stays an obligation of the forecast and never becomes a debit
   of today's recorded cash.
+- An *expected occurrence* is an occurrence with status ``EXPECTED`` of a
+  recurring source that requires confirmation (R4): a month without its
+  confirmation. Synchronization never posts it, so it never changes recorded
+  cash. A projected balance adds it (income) or subtracts it (expense) on
+  and after its cash date, but never before today, as a manual obligation.
+  It is *awaiting confirmation* when its cash date is before today.
 """
 from bisect import bisect_right
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -34,9 +40,11 @@ from django.db.models import Case, DecimalField, F, Q, Sum, When
 from banking.models import BankMovement, InvoicePayment
 from banking.services import MissingExchangeRate, opening_balance_as_of
 from banking.settlements import manual_invoice_obligations
+from transactions import schedule
+from transactions.models import Transaction
 from transactions.projection import projection_horizon
 
-from queries.types import Completeness, Money, OwnershipError, RecordText, Result
+from queries.types import JSON_OMIT_DEFAULT, Completeness, Money, OwnershipError, RecordText, Result
 
 
 ZERO = Decimal('0.00')
@@ -64,6 +72,7 @@ class DailyBalances:
         self.user = sources.user
         self._daily = None
         self._obligations = {}
+        self._expected = {}
         self._movement_owners_checked = False
         self._payment_owners_checked = False
 
@@ -158,6 +167,93 @@ class DailyBalances:
         return self._obligations[as_of]
 
 
+    def expected_occurrences(self, through_month):
+        """Return ``(transaction, occurrence)`` for each expected occurrence through ``through_month``.
+
+        The sources are the transactions that require confirmation and do
+        not use a credit card. Each one is expanded over
+        ``Window.months(confirmation_start, through_month)``; only the
+        ``EXPECTED`` occurrences are kept, in transaction order and then month
+        order. The result is kept for each month. The sources come from
+        ``OwnedSources.confirmation_sources``: no query when the transactions
+        are already loaded, otherwise one ``EXISTS`` query, and the
+        transactions load only when such a source exists.
+        """
+        key = schedule.month_index(through_month)
+        if key not in self._expected:
+            found = []
+            for item in self.sources.confirmation_sources:
+                start = item.confirmation_start
+                if (start is None or not item.can_require_confirmation or item.reward_redemption_id
+                        or schedule.month_index(start) > key):
+                    continue
+                window = schedule.Window.months(start, schedule.month_at(key))
+                found.extend((item, occurrence) for occurrence in schedule.expand((item.schedule_source(),), window)
+                             if occurrence.status == schedule.EXPECTED)
+            self._expected[key] = tuple(found)
+        return self._expected[key]
+
+
+@dataclass(frozen=True, slots=True)
+class ExpectedOccurrence(Result):
+    """An occurrence that waits for its confirmation (R4).
+
+    - ``key``: the occurrence key, ``transaction:{id}:{YYYY-MM}``; the month is
+      the reference month.
+    - ``flow``: ``INCOME`` or ``EXPENSE``.
+    - ``native``: the amount in the account currency, positive for both flows.
+    - ``awaiting``: the cash date is before the ``today`` of the reader, so
+      the owner can confirm the month now.
+    """
+
+    transaction_id: int
+    key: str
+    account_id: int
+    title: RecordText
+    flow: str
+    reference_month: date
+    cash_date: date
+    native: Money
+    awaiting: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ExpectedOccurrences(Result):
+    """The expected occurrences with a cash date on or before ``as_of``, in transaction and month order.
+
+    ``completeness`` has no missing evidence today: the amounts are native and
+    come from the engine. It is part of the result for the readers that
+    convert them.
+    """
+
+    as_of: date
+    rows: tuple
+    completeness: Completeness
+
+
+def _expected_row(item, occurrence, today):
+    account = item.payment_account
+    return ExpectedOccurrence(
+        item.id, occurrence.key, account.id, RecordText(item.title), item.transaction_type,
+        occurrence.reference_month, occurrence.cash_date, Money(occurrence.amount, account.currency),
+        occurrence.cash_date < today,
+    )
+
+
+def expected(reader, as_of=None):
+    """Return the ``ExpectedOccurrences`` with a cash date on or before ``as_of`` (today by default)."""
+    today = reader.today
+    as_of = today if as_of is None else as_of
+    if type(as_of) is not date:
+        raise TypeError('as_of must be a date.')
+    rows = tuple(
+        _expected_row(item, occurrence, today)
+        for item, occurrence in reader.daily_balances.expected_occurrences(as_of.replace(day=1))
+        if occurrence.cash_date <= as_of
+    )
+    return ExpectedOccurrences(as_of, rows, Completeness())
+
+
 @dataclass(frozen=True, slots=True)
 class InvoiceObligation(Result):
     """A manual obligation that a projected balance subtracts.
@@ -181,12 +277,14 @@ class AccountBalance(Result):
     """The balance of one account.
 
     - ``native``: the balance in the account currency, after the manual
-      obligations of a projected read.
+      obligations and the expected occurrences of a projected read.
     - ``recorded_native``: the recorded balance, before those obligations.
     - ``value`` and ``recorded_value``: the same in the base currency, or
       None without a rate.
     - ``opening_date_unknown``: the account has a nonzero opening balance
       without an opening date, so its balance on a date can be wrong.
+    - ``expected``: the ``ExpectedOccurrence`` rows that a projected read
+      applied. ``to_json()`` leaves the field out when it is empty.
     """
 
     account_id: int
@@ -201,6 +299,7 @@ class AccountBalance(Result):
     obligations: tuple
     opening_date_unknown: bool
     planning_enabled: bool
+    expected: tuple = field(default=(), metadata=JSON_OMIT_DEFAULT)
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,7 +335,9 @@ def balances(reader, as_of=None, *, projected=False, accounts=None):
     projected=projected, forecast_from=today)``: one exchange rate for each
     currency on ``as_of``, and ``native × rate`` for each value. With
     ``projected`` and ``as_of`` on or after today, the manual obligations of
-    today that are due on or before ``as_of`` reduce the native balance.
+    today that are due on or before ``as_of`` reduce the native balance, and
+    each expected occurrence with ``max(today, cash_date) <= as_of`` changes
+    it: an expense reduces it and an income increases it.
 
     ``accounts`` is None or a set of account ids that the caller has checked
     against ``OwnedSources.account_ids``; the result then has only these
@@ -250,10 +351,14 @@ def balances(reader, as_of=None, *, projected=False, accounts=None):
     conversion = reader.conversion
     currency = reader.base_currency
     obligations = {}
+    expected_rows = {}
     if projected and as_of >= today:
         for invoice in daily.manual_obligations(today):
             if max(today, invoice.due_date) <= as_of:
                 obligations.setdefault(invoice.card.account_id, []).append(invoice)
+        for item, occurrence in daily.expected_occurrences(as_of.replace(day=1)):
+            if max(today, occurrence.cash_date) <= as_of:
+                expected_rows.setdefault(occurrence.instrument.account_id, []).append((item, occurrence))
     rows = []
     total = ZERO
     missing = set()
@@ -265,9 +370,15 @@ def balances(reader, as_of=None, *, projected=False, accounts=None):
         recorded_native = native
         account_obligations = obligations.get(account.pk, [])
         native -= sum((invoice.remaining_amount_at_cutoff for invoice in account_obligations), ZERO)
+        account_expected = expected_rows.get(account.pk, ())
+        for item, occurrence in account_expected:
+            if item.transaction_type == Transaction.TransactionType.INCOME:
+                native += occurrence.amount
+            else:
+                native -= occurrence.amount
         # A zero net balance can still contain recorded cash and a manual
         # obligation; these values still need a rate.
-        if not (native or recorded_native or account_obligations):
+        if not (native or recorded_native or account_obligations or account_expected):
             rate = ONE
         else:
             if account.currency not in rates:
@@ -298,6 +409,7 @@ def balances(reader, as_of=None, *, projected=False, accounts=None):
                 for invoice in account_obligations
             ),
             opening_unknown, account.planning_enabled,
+            tuple(_expected_row(item, occurrence, today) for item, occurrence in account_expected),
         ))
     return Balances(
         as_of, bool(projected), Money(total, currency), tuple(rows),

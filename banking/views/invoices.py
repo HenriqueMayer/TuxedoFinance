@@ -165,8 +165,9 @@ def invoice_detail(request, pk):
             # origin is for Cancel; recording a payment remains on this invoice.
             target = with_return_url(reverse('banking:invoice_detail', args=[pk]), return_url(request, ''))
             return redirect(target + '#invoice-summary')
-    from transactions.models import Transaction
-    items = Transaction.objects.filter(user=request.user, credit_card=invoice.card).select_related('category')
+    from transactions.models import Transaction, attach_schedule_rows
+    items = attach_schedule_rows(Transaction.objects.filter(user=request.user, credit_card=invoice.card)
+                                 .with_schedule_flags().select_related('category', 'credit_card__account'), user_id=request.user.pk)
     sources = [(item, item.amount_for_month(invoice.reference_month.year, invoice.reference_month.month)) for item in items]
     # Nested editors return to this invoice with its explicit outer origin;
     # request.path alone would discard the filtered consultation after an edit.

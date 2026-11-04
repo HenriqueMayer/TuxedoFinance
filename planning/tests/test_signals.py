@@ -56,6 +56,22 @@ class SignalTests(PlanningFixture):
         self.assertIn('-50.00', signals[0]['explanation'])
         self.assertEqual(account_balance(self.account), 60)
 
+    def test_cash_signal_includes_months_that_wait_for_confirmation(self):
+        # R4: the month of today is expected, so synchronization posts no
+        # movement; the signal still counts it on its cash date.
+        from transactions.services import sync_user_ledger
+        self.account.opening_balance = Decimal('100')
+        self.account.save()
+        self.expense(amount=Decimal('150.00'), is_fixed=True, requires_confirmation=True,
+                     confirmation_start=self.month)
+        sync_user_ledger(self.user)
+        self.assertFalse(BankMovement.objects.filter(account=self.account).exists())
+        SignalSettings.objects.create(user=self.user, forecast_days=20)
+        signals = [row for row in local_signals(self.user)['signals'] if row['kind'] == 'futurecashshortage']
+        self.assertEqual(len(signals), 1)
+        self.assertIn('-50.00', signals[0]['explanation'])
+        self.assertEqual(account_balance(self.account), 100)
+
     def test_duplicates_explained_owned_stable_and_review_does_not_mutate_sources(self):
         self.expense(title='  Local subscription ', date=self.today - timedelta(days=1))
         latest = self.expense(title='local   subscription', date=self.today)

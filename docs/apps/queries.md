@@ -53,7 +53,8 @@ then kept. The invoices with their payments use two queries.
 |---|---|
 | `accounts`, `accounts_by_id`, `account_ids`, `banks` | Bank accounts in model order, with their banks |
 | `debit_cards`, `credit_cards`, `categories` | Dictionaries by primary key; each card has its owned account |
-| `transactions` | Transactions in model order (`-date, -created_at`), with category, account and cards attached; `load_splits()` adds the split rows with one more query |
+| `transactions` | Transactions in model order (`-date, -created_at`), with category, account and cards attached; `load_splits()` adds the split rows with one more query. The R4 rows (amount changes and month overrides) are attached too: the `with_schedule_flags` annotation is in the same SELECT, and the rows of flagged transactions add at most two queries ([recurring commitments](transactions.md#recurring-commitments)) |
+| `confirmation_sources` | The transactions that require confirmation of each month (R4). A filter of `transactions` when that collection is loaded; otherwise one `EXISTS` query first, so an owner without such a source does not load the transactions |
 | `credits`, `report_items` | Invoice credits; the transactions followed by one `InvoiceCreditOccurrence` for each credit |
 | `loyalty_purchases`, `reward_iof` | Points purchases in any direction; reward redemptions with IOF, with `has_iof_transaction` |
 | `investment_cash_legs` | Deposits and withdrawals of investment products |
@@ -135,7 +136,11 @@ tuple without repeated values.
 `ValueError` with one constant message (see [Ownership](#ownership)).
 `Result.to_json()` changes a Decimal to its `str()`, a date to ISO text, an
 enumeration to its value and a tuple to a list. Another type raises
-`TypeError`.
+`TypeError`. A field with the `JSON_OMIT_DEFAULT` metadata is left out when
+its value equals its default. Fields added to existing results use it, so the
+JSON of a result without the new data does not change: `AccountBalance.expected`
+and `CommitmentRow.status` (R4). The reader snapshot therefore stays the same
+for owners without R4 rows.
 
 ## Spending bases
 
@@ -232,11 +237,12 @@ monthly totals against amounts calculated by hand.
 |---|---|---|
 | `spending(period, basis=Basis.PAYMENT, by=None, *, through=None)` | `Spending`: `sources_total`, `bank_costs`, `total`, `rows`, `rows_total`, `completeness` | Statement basis: the `performance` expenses of `get_dashboard_summary` (full month and through the cutoff); the summary category rows; `expenses_by_category` of `get_account_evolution`; `get_expenses_by_instrument` for one month and the rolling year; the expense side of `get_instrument_activity`; `get_expenses_by_recurrence`. Payment basis: see below |
 | `income(period, by=None, *, through=None)` | `Income` | The `performance` income; `get_income_by_account`; the income side of `get_instrument_activity` |
-| `balances(as_of=None, *, projected=False)` | `Balances` with `AccountBalance` and `InvoiceObligation` rows | `get_ledger_snapshot(user, as_of, projected=..., forecast_from=today)` |
+| `balances(as_of=None, *, projected=False)` | `Balances` with `AccountBalance`, `InvoiceObligation` and `ExpectedOccurrence` rows | `get_ledger_snapshot(user, as_of, projected=..., forecast_from=today)` for owners without [expected occurrences](#expected-occurrences) |
+| `expected(as_of=None)` | `ExpectedOccurrences` with `ExpectedOccurrence` rows | New in package 3.1; see [expected occurrences](#expected-occurrences) |
 | `availability(as_of=None)` | `Availability` with `AvailableAccount` and `CashPot` rows | `queries.availability.get_planning_availability`; `available_total == available_bank + redeemable_pots` (A4) |
 | `invoices(*, open_only=True, card_id=None)` | `Invoices` with `InvoiceRow` rows | The `open_invoices` of the summary; with `open_only=False`, the order of `InvoiceListView` |
 | `card_debt(as_of=None)` | `CardDebt` with `CardDebtRow` rows | `dashboard.wealth.card_debt`; the `debt_total` and `card_credits` of `wealth_snapshot` |
-| `commitments(start_month=None, months=12, *, basis=Basis.PAYMENT)` | `Commitments` with `CommitmentRow` rows | The rows of `sandbox.planning.commitment_snapshot`, in any base currency |
+| `commitments(start_month=None, months=12, *, basis=Basis.PAYMENT)` | `Commitments` with `CommitmentRow` rows; `status` is the occurrence status of a transaction row | The rows of `sandbox.planning.commitment_snapshot`, in any base currency |
 | `forecast(months=6, *, start=None, accounts=None, adjustments=(), basis=Basis.PAYMENT)` | `Forecast` with `ForecastMonth` rows | On the statement basis: the `outlook` of the summary and the months of `get_account_evolution` |
 
 Other public reads of `queries.spending` and `queries.forecast`:
@@ -257,6 +263,40 @@ Other public reads of `queries.spending` and `queries.forecast`:
   that `bank_costs` adds, with its model name, id, program name, date and
   value. The chart composition lists them as Bank costs.
 - `instrument_key(item, *, income)` returns the row key of an item.
+
+### Expected occurrences
+
+An *expected occurrence* is an occurrence with status `EXPECTED`: a month of a
+recurring source that requires confirmation and has no confirmation yet
+([R4](transactions.md#recurring-commitments)). The status does not depend on
+the date. Synchronization never posts it, so it never changes recorded cash.
+An expected occurrence is *awaiting confirmation* when its cash date is before
+the `today` of the reader.
+
+- `reader.expected(as_of=None)` returns `ExpectedOccurrences(as_of, rows,
+  completeness)`: the expected occurrences with a cash date on or before
+  `as_of` (today by default), in transaction order and then month order. Each
+  `ExpectedOccurrence` has `transaction_id`, `key`, `account_id`, `title`
+  (`RecordText`), `flow`, `reference_month`, `cash_date`, `native` (a positive
+  amount in the account currency) and `awaiting`. The amounts are native, so
+  `completeness` is complete. The transaction-list notice, phase 4 attention
+  items and the checkpoint warning of R8 read it.
+- `balances(as_of, projected=True)` with `as_of` on or after today adds each
+  expected income and subtracts each expected expense when
+  `max(today, cash_date) <= as_of`, as it does for a manual obligation. The
+  applied rows are in `AccountBalance.expected`; `recorded_native` does not
+  include them. A recorded balance (`projected=False`) never includes them.
+  Overdue expected income therefore also counts from today
+  (design 3.1, risk 1; package 4.1 can exclude it from the cash remainder).
+- In `spending`, `income` and `month_flows`, an expected occurrence counts in
+  its basis month as scheduled. With `through`, it is never realized:
+  `queries.occurrences.realized_by` is False for it, whatever its date.
+- `commitments` rows keep their key, `transaction:{id}:recurring:YYYY-MM` of
+  the economic month, and carry `status`.
+- `DailyBalances.expected_occurrences(through_month)` expands each source of
+  `OwnedSources.confirmation_sources` over
+  `Window.months(confirmation_start, through_month)` once for each month and
+  keeps only the `EXPECTED` occurrences.
 
 `InvoiceObligation.reference_month` is the statement month of a manual
 obligation. The chart composition labels an obligation as `CardInvoice` does:
@@ -333,7 +373,7 @@ investments or manual invoices):
 | `income(...)` | 6 | the first six loads |
 | `month_flows(...)` | 8 | as `spending` |
 | `balances(as_of)` | 3 | accounts, daily totals, the movement owner check (Q13) |
-| `balances(as_of, projected=True)` with `as_of` on or after today | 5 | + the payment check of manual invoices, manual obligations |
+| `balances(as_of, projected=True)` with `as_of` on or after today | 6 | + the payment check of manual invoices, manual obligations, the `EXISTS` check of `confirmation_sources` (R4) |
 | `availability()` | 8 | the movement owner check, then 7 of `get_planning_availability` |
 | `invoices()` | 4 | accounts, credit cards, invoices, payments |
 | `card_debt(as_of)` | 9 | the first five loads, points purchases, credits, invoices, payments |
@@ -357,6 +397,12 @@ template context.
   `availability` share it, so the Home sequence needs 7 queries for
   `availability` after `balances`.
 - The budgets do not grow from 60 to 240 benchmark sources.
+- R4 rows cost no query without rows: the `with_schedule_flags` annotation
+  is in the transaction SELECT. Transactions with amount changes or overrides
+  add at most two queries for the whole collection. The `EXISTS` check of
+  `confirmation_sources` runs only when a projected balance needs it before
+  the transactions are loaded; on Home, Analytics and in `forecast` the
+  transactions are already loaded, so their budgets do not change.
 - After `spending(Period.window(month, 6))`, each read of a month inside that
   window calls `schedule.expand` 0 times. A payment-basis read also needs the
   reference month before its first month.
@@ -375,6 +421,8 @@ The checked links are:
 
 - transaction → account, debit card, credit card and category; split →
   category; card → account; account → bank;
+- amount change and month override (R4) → owner: a row whose `user` differs
+  from the owner of its transaction or from the reader's user;
 - invoice credit → card and category;
 - invoice → card; payment → account and user; settlement movement → account
   and user;

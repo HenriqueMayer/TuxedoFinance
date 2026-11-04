@@ -105,9 +105,19 @@ class FinanceReader:
         """Return the account balances on ``as_of``, today by default (``queries.ledger.Balances``).
 
         With ``projected`` and ``as_of`` on or after today, the manual card
-        obligations due on or before ``as_of`` reduce the balances.
+        obligations due on or before ``as_of`` reduce the balances, and the
+        expected occurrences (R4) change them from ``max(today, cash_date)``.
         """
         return ledger_reads.balances(self, as_of, projected=projected)
+
+    def expected(self, as_of=None):
+        """Return the occurrences that wait for confirmation, through ``as_of`` (``queries.ledger.ExpectedOccurrences``).
+
+        These are the ``EXPECTED`` occurrences (R4) with a cash date on or
+        before ``as_of``, today by default. ``awaiting`` marks a cash date
+        before today.
+        """
+        return ledger_reads.expected(self, as_of)
 
     def availability(self, as_of=None):
         """Return the cash available for planning on ``as_of`` (``queries.availability.Availability``).

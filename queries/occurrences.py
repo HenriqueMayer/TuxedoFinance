@@ -104,6 +104,22 @@ def event_date(occurrence, basis):
     return occurrence.economic_date if basis == Basis.STATEMENT else realized_date(occurrence)
 
 
+def realized_by(occurrence, basis, through):
+    """Return whether an occurrence counts in a read limited to realized amounts through ``through``.
+
+    Without ``through`` every occurrence counts. Otherwise the event date of
+    the basis must be on or before ``through``. An ``EXPECTED`` occurrence (R4:
+    a month without its confirmation) is never realized, whatever its date:
+    it counts only in full-month reads, as a scheduled amount. An invoice
+    credit (``CreditMonth``) has no status.
+    """
+    if through is None:
+        return True
+    if getattr(occurrence, 'status', None) == schedule.EXPECTED:
+        return False
+    return not event_date(occurrence, basis) > through
+
+
 class ReportSources:
     """The engine sources and occurrences of the report items of one reader.
 

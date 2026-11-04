@@ -15,7 +15,7 @@ from banking.models import Bank, BankAccount, CreditCard
 from categories.models import Category
 from planning.models import CategoryBudget
 from planning.services import budget_progress
-from transactions.models import Transaction, TransactionSplit
+from transactions.models import OccurrenceOverride, Transaction, TransactionSplit
 
 
 D = Decimal
@@ -56,6 +56,19 @@ class BudgetOccurrenceTests(TestCase):
         self.assertEqual(self.progress(month, date(2026, 11, 5))['Food']['actual'], D('100.00'))
         row = self.progress(month, date(2026, 11, 4))['Food']
         self.assertEqual((row['actual'], row['forecast']), (D('0.00'), D('100.00')))
+
+    def test_an_expected_month_is_forecast_but_not_recorded(self):
+        # R4: a month that waits for its confirmation is not actual spending.
+        month = date(2026, 11, 1)
+        self.budget(month)
+        item = self.expense(date=date(2026, 1, 5), is_fixed=True, requires_confirmation=True,
+                            confirmation_start=date(2026, 11, 1))
+        row = self.progress(month, date(2026, 11, 20))['Food']
+        self.assertEqual((row['actual'], row['forecast']), (D('0.00'), D('100.00')))
+        OccurrenceOverride.objects.create(user=self.user, transaction=item, month=month, status='CONFIRMED',
+                                          amount=D('90.00'), date=date(2026, 11, 6))
+        row = self.progress(month, date(2026, 11, 20))['Food']
+        self.assertEqual((row['actual'], row['forecast']), (D('90.00'), D('90.00')))
 
     def test_fixed_card_source_is_recorded_on_its_event_date_before_the_statement_is_due(self):
         # The purchase day is after the closing day, so the November statement

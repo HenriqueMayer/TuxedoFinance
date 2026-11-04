@@ -8,6 +8,7 @@ from .invoices import InvoicePaymentForm, InvoiceCreditForm, InvoiceFilterForm
 from .loyalty import LoyaltyProgramForm, LoyaltyEntryForm, RewardRedemptionForm
 from .transfers import BankTransferForm
 from .exchange_rates import ExchangeRateForm, ExchangeRateFilterForm
+from .checkpoints import CheckpointForm
 
 __all__ = [
     'BankAccountForm',
@@ -15,6 +16,7 @@ __all__ = [
     'BankForm',
     'BankTransferForm',
     'CardForm',
+    'CheckpointForm',
     'CreditCardForm',
     'DebitCardForm',
     'ExchangeRateFilterForm',

@@ -36,7 +36,7 @@ from banking.models import LoyaltyEntry
 from transactions import schedule
 from transactions.models import Transaction
 
-from queries.occurrences import card_instrument, event_date
+from queries.occurrences import card_instrument, realized_by
 from queries.types import Basis, Breakdown, Completeness, Money, Period, RecordText, Result
 from queries.valuation import (
     category_values,
@@ -214,7 +214,7 @@ def _flow(reader, period, basis, flow, by, through, missing):
                 if entry is None:
                     continue
                 occurrence, allocations = entry
-                if through is not None and event_date(occurrence, basis) > through:
+                if not realized_by(occurrence, basis, through):
                     continue
                 for category, part in category_values(
                     reader, item, occurrence, allocations, month, missing, basis=basis, through=through,
@@ -386,7 +386,7 @@ def month_flows(reader, month, basis, *, through=None):
     income_total = expenses = ZERO
     for item, months_of_item in reader.report_sources.occurrences((month,), basis).values():
         occurrence = months_of_item[month][0]
-        if through is not None and event_date(occurrence, basis) > through:
+        if not realized_by(occurrence, basis, through):
             continue
         value = occurrence_value(reader, item, occurrence, month, missing, basis=basis, through=through)
         if value is None:

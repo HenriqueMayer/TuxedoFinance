@@ -98,13 +98,24 @@ class BankAccountForm(OwnedModelForm):
                 or original.debit_cards.filter(transactions__isnull=False).exists()
                 or original.credit_cards.filter(transactions__isnull=False).exists()
             )
-            if has_history and currency != original.currency:
-                self.add_error('currency', _('Currency cannot change after financial activity.'))
-            if has_history and bank != original.bank:
-                self.add_error('bank', _('The bank cannot change after financial activity.'))
+            # A balance check is in the account currency (R8).
+            checks = original.balance_checkpoints.all()
+            has_checks = checks.exists()
+            if currency != original.currency:
+                if has_history:
+                    self.add_error('currency', _('Currency cannot change after financial activity.'))
+                elif has_checks:
+                    self.add_error('currency', _('Currency cannot change while this account has balance checks.'))
+            if bank != original.bank:
+                if has_history:
+                    self.add_error('bank', _('The bank cannot change after financial activity.'))
+                elif has_checks:
+                    self.add_error('bank', _('The bank cannot change while this account has balance checks.'))
             opening_date = cleaned.get('opening_date')
             if opening_date and original.movements.filter(effective_date__lt=opening_date).exists():
                 self.add_error('opening_date', _('Review earlier movements before changing the opening balance date.'))
+            elif opening_date and checks.filter(date__lt=opening_date).exists():
+                self.add_error('opening_date', _('Review balance checks before changing the opening balance date.'))
         elif cleaned.get('opening_balance') and not cleaned.get('opening_date'):
             self.add_error('opening_date', _('Enter the date of a new opening balance.'))
         return cleaned

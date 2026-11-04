@@ -20,7 +20,7 @@ date. For a legacy installment row on an account, whose cash date is always
 the source date, this differs from ``spending`` on the payment basis (Q5),
 which uses the reference month.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -30,7 +30,7 @@ from transactions import schedule
 from transactions.models import Transaction
 
 from queries.occurrences import FIRST_MONTH_INDEX, card_instrument
-from queries.types import Basis, Completeness, Money, RecordText, Result
+from queries.types import JSON_OMIT_DEFAULT, Basis, Completeness, Money, RecordText, Result
 
 
 CENT = Decimal('0.01')
@@ -60,6 +60,9 @@ class CommitmentRow(Result):
     - ``instrument``: the payment label of a transaction, the card name of a
       credit, or the account name of a points purchase or IOF.
     - ``installment``: ``(number, count)`` of an installment, otherwise None.
+    - ``status``: the occurrence status of a transaction row
+      (``schedule.SCHEDULED``, ``ADJUSTED``, ``EXPECTED`` or ``CONFIRMED``);
+      ``SCHEDULED`` for other rows. ``to_json()`` leaves out ``SCHEDULED``.
     """
 
     key: str
@@ -71,6 +74,7 @@ class CommitmentRow(Result):
     reference_month: date
     instrument: RecordText
     installment: tuple | None
+    status: str = field(default=schedule.SCHEDULED, metadata=JSON_OMIT_DEFAULT)
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,7 +144,8 @@ def commitments(reader, start_month=None, months=12, *, basis=Basis.PAYMENT):
     rates = {}
     missing = set()
 
-    def append(key, kind, label, amount, native, due, reference, instrument, installment=None):
+    def append(key, kind, label, amount, native, due, reference, instrument, installment=None,
+               status=schedule.SCHEDULED):
         when = due if payment else reference
         if when is None or not first <= schedule.month_index(when) < end:
             return
@@ -154,7 +159,7 @@ def commitments(reader, start_month=None, months=12, *, basis=Basis.PAYMENT):
         value = None if rate is None else Money((amount * rate).quantize(CENT, rounding=ROUND_HALF_UP), currency)
         rows.append(CommitmentRow(
             key, kind, None if label is None else RecordText(label), Money(amount, native), value,
-            due, reference, RecordText(instrument), installment,
+            due, reference, RecordText(instrument), installment, status,
         ))
 
     sources = reader.sources
@@ -172,7 +177,8 @@ def commitments(reader, start_month=None, months=12, *, basis=Basis.PAYMENT):
             else:
                 identity, kind, installment = 'once', 'oneoff', None
             append(f'transaction:{item.pk}:{identity}', kind, item.title, occurrence.amount, occurrence.currency,
-                   occurrence.cash_date, occurrence.reference_month, item.payment_label, installment)
+                   occurrence.cash_date, occurrence.reference_month, item.payment_label, installment,
+                   occurrence.status)
     for credit in sources.credits:
         reference = credit.reference_month
         card = credit.card

@@ -53,6 +53,14 @@ from .loyalty import (
     RewardRedemptionUpdateView,
 )
 from .transfers import BankTransferCreateView, BankTransferUpdateView, BankTransferDeleteView
+from .checkpoints import (
+    CheckpointDeleteView,
+    account_reconciliation,
+    checkpoint_adjustment,
+    checkpoint_adjustment_remove,
+    checkpoint_create,
+    checkpoint_update,
+)
 from .exchange_rates import (
     ExchangeRateListView,
     ExchangeRateFormMixin,
@@ -74,6 +82,7 @@ __all__ = [
     'BankTransferUpdateView',
     'BankTransferDeleteView',
     'BankUpdateView',
+    'CheckpointDeleteView',
     'CreditCardCreateView',
     'CreditCardDeleteView',
     'CreditCardUpdateView',
@@ -102,6 +111,11 @@ __all__ = [
     'RewardRedemptionCreateView',
     'RewardRedemptionUpdateView',
     'account_planning',
+    'account_reconciliation',
+    'checkpoint_adjustment',
+    'checkpoint_adjustment_remove',
+    'checkpoint_create',
+    'checkpoint_update',
     'invoice_detail',
     'invoice_credit_create',
     'invoice_credit_edit',

@@ -18,6 +18,7 @@ or clock: callers supply the sources, the window and the horizon.
 ``Transaction`` methods and ``transactions.projection`` call the rule
 functions of this module, so each rule has one implementation.
 """
+from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_DOWN, Decimal
@@ -38,8 +39,17 @@ CREDIT_CARD = 'CREDIT_CARD'
 # Source types.
 TRANSACTION = 'transaction'
 LOYALTY_PURCHASE = 'loyalty_purchase'
-# The status of every occurrence until R4 adds overrides.
+# Occurrence statuses (docs/apps/transactions.md#occurrence-engine).
+# SCHEDULED: the scheduled values. ADJUSTED: an ADJUSTED override changes the
+# amount or the date. EXPECTED: the source requires confirmation and the month
+# has no confirmation yet; the status does not depend on the date. CONFIRMED:
+# a CONFIRMED override records the actual values. SKIPPED: a SKIPPED override
+# removes the month; only expand(..., include_skipped=True) returns it.
 SCHEDULED = 'SCHEDULED'
+ADJUSTED = 'ADJUSTED'
+EXPECTED = 'EXPECTED'
+CONFIRMED = 'CONFIRMED'
+SKIPPED = 'SKIPPED'
 
 
 def month_index(value):
@@ -301,6 +311,24 @@ def instrument(channel, instrument_id, account_id, closing_day=None, due_day=Non
 
 
 @dataclass(frozen=True, slots=True)
+class Override:
+    """The override of one month of a recurring source (one ``OccurrenceOverride`` row).
+
+    ``month`` is the first day of the reference month. ``status`` is
+    ``SKIPPED``, ``ADJUSTED`` or ``CONFIRMED``. ``amount`` and ``date``
+    replace the scheduled amount and the scheduled date when they are not
+    None. A source with a credit card never has a ``date``.
+    """
+
+    month: date
+    status: str
+    amount: Decimal | None = None
+    # A string: the default None would otherwise replace the type in the
+    # annotation, because the field has the name of the type.
+    date: 'date | None' = None
+
+
+@dataclass(frozen=True, slots=True)
 class ScheduleSource:
     """What the engine needs from one source.
 
@@ -311,6 +339,19 @@ class ScheduleSource:
     ``(category_id, amount)`` capacities of the category split in split order:
     an empty tuple for a source without a split, and None when the caller did
     not load the split rows. ``expand(..., allocations=True)`` needs them.
+
+    The recurring commitments of R4 apply only to a fixed source with one
+    installment (``is_commitment_source``); the engine ignores them for other
+    sources:
+
+    - ``amounts``: ``(effective_month, amount)`` pairs in month order. Each
+      amount applies from its month until the next pair; ``amount`` applies
+      before the first pair.
+    - ``overrides``: ``Override`` values in month order, at most one for each
+      month.
+    - ``confirmation_start``: the first reference month that needs a
+      confirmation, or None when the source does not require confirmation.
+      A credit-card source never needs a confirmation.
     """
 
     source_type: str
@@ -327,6 +368,18 @@ class ScheduleSource:
     billing_override: int | None = None
     category_id: int | None = None
     splits: tuple | None = ()
+    amounts: tuple = ()
+    overrides: tuple = ()
+    confirmation_start: date | None = None
+
+
+def is_commitment_source(source):
+    """Return whether R4 amount changes, overrides and confirmation apply to ``source``.
+
+    Only a fixed source with one installment has them. The engine ignores the
+    rows of an installment plan and of a legacy fixed row with installments.
+    """
+    return source.is_fixed and source.installments == 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,7 +410,11 @@ class Occurrence:
     - ``installment``: ``(number, count)`` for an installment plan (a source
       that is not fixed and has more than one installment), otherwise None.
       The number of the first tracked installment is ``installment_start``.
-    - ``status``: ``SCHEDULED``.
+    - ``status``: ``SCHEDULED``, ``ADJUSTED``, ``EXPECTED``, ``CONFIRMED`` or
+      ``SKIPPED`` (see the constants of this module). The ``key`` and the
+      ``reference_month`` of an occurrence never change with its status: a
+      confirmation dated in a later month moves only ``economic_date`` and
+      ``cash_date``.
     """
 
     key: str | None
@@ -575,14 +632,166 @@ def _expand_source(source, window, allocations, occurrences):
         ))
 
 
-def expand(sources, window, overrides=(), *, allocations=False):
+def _first_reference_index(source, billing):
+    """Return the month index of offset 0 of a source."""
+    return month_index(source.date) + billing
+
+
+def amount_steps(source):
+    """Return the scheduled amount steps of a source as ``((month, amount), ...)``.
+
+    The first pair is the first reference month (offset 0) with the source
+    amount. Each amount change (``ScheduleSource.amounts``) after that month
+    adds one pair. A change at or before the first month replaces the first
+    amount. A source without R4 rows, or for which they do not apply
+    (``is_commitment_source``), has one pair. Package 4.4 reads these steps
+    for the price-increase check.
+    """
+    billing = 0 if source.instrument.closing_day is None else billing_offset(
+        source.date, source.instrument.closing_day, source.billing_override)
+    first = _first_reference_index(source, billing)
+    steps = [(month_at(first), source.amount)]
+    if not is_commitment_source(source):
+        return tuple(steps)
+    for month, amount in source.amounts:
+        if month_index(month) <= first:
+            steps[0] = (steps[0][0], amount)
+        else:
+            steps.append((month, amount))
+    return tuple(steps)
+
+
+def scheduled_amount(source, reference_month):
+    """Return the amount that the amount steps give for ``reference_month``.
+
+    This is the amount of the last step at or before the month, or the source
+    amount before the first step. Overrides do not change it, and the
+    function does not check that the month has an occurrence.
+    """
+    index = month_index(reference_month)
+    amount = source.amount
+    if not is_commitment_source(source):
+        return amount
+    for month, value in source.amounts:
+        if month_index(month) > index:
+            break
+        amount = value
+    return amount
+
+
+def _expand_commitments(source, window, allocations, include_skipped, occurrences):
+    """Expand a fixed source with amount changes, overrides or confirmation (R4).
+
+    ``_expand_source`` is the fast path for all other sources and keeps its
+    loop unchanged. This path applies, for each occurrence with reference
+    month index ``r``:
+
+    1. the scheduled amount: the last amount step at or before ``r``;
+    2. the override of ``r``: SKIPPED removes the occurrence (or returns it
+       with status SKIPPED and the scheduled values with
+       ``include_skipped``); ADJUSTED and CONFIRMED replace the amount and,
+       without a card, the economic and cash dates;
+    3. the status: CONFIRMED, then EXPECTED (from ``confirmation_start``,
+       never for a card), then ADJUSTED, then SCHEDULED;
+    4. the allocations of the final amount with ``split_amount``.
+
+    In a synchronization window, an occurrence without a card is included
+    when its final cash date is on or before the horizon.
+    """
+    instrument = source.instrument
+    card = instrument.channel == CREDIT_CARD
+    start = source.date
+    billing = 0 if instrument.closing_day is None else billing_offset(
+        start, instrument.closing_day, source.billing_override)
+    base = start.year * 12 + start.month - 1 + billing
+    last = last_fixed_offset(True, start, source.fixed_until)
+    horizon = window.horizon
+    if horizon is not None:
+        # The window without the trim of the last month by the source day:
+        # an override date can move a cash date into the horizon. The final
+        # cash dates are filtered below. A cash date is never before its
+        # reference month, so later months cannot qualify.
+        first_month, count = schedule_window(
+            _first_month(source, billing), horizon, settles_on_date=False, day=start.day,
+            is_fixed=True, last_offset=last, installments=1, installment_start=1,
+        )
+        if not count:
+            return
+        low = month_index(first_month) - base
+        offsets = range(low, low + count)
+    else:
+        offsets = _offsets(source, window, billing, base, last)
+    if not offsets:
+        return
+    if allocations:
+        if source.splits is None:
+            raise ValueError('Allocations need the split capacities of each source.')
+        category_ids = tuple(category_id for category_id, _capacity in source.splits)
+        capacities = [capacity for _category_id, capacity in source.splits]
+    step_indices = [month_index(month) for month, _amount in source.amounts]
+    step_amounts = [amount for _month, amount in source.amounts]
+    by_month = {month_index(override.month): override for override in source.overrides}
+    confirmation = None if card or source.confirmation_start is None else month_index(source.confirmation_start)
+    source_type, source_id = source.source_type, source.source_id
+    prefix = None if source_id is None else f'{source_type}:{source_id}:'
+    day = start.day
+    for offset in offsets:
+        if not amount_at(offset, source.amount, True, last, 1, 1):
+            continue
+        index = base + offset
+        step = bisect_right(step_indices, index) - 1
+        scheduled = source.amount if step < 0 else step_amounts[step]
+        year, month = divmod(index, 12)
+        month += 1
+        reference = date(year, month, 1)
+        if card:
+            cash = statement_due_date(instrument, reference)
+            economic = day_in_month(index - billing, day) if billing else day_in_month(index, day)
+        else:
+            cash = economic = day_in_month(index, day)
+        override = by_month.get(index)
+        value = scheduled
+        if override is None:
+            status = SCHEDULED
+        elif override.status == SKIPPED:
+            if not include_skipped:
+                continue
+            status = SKIPPED
+        else:
+            status = override.status
+            if override.amount is not None:
+                value = override.amount
+            if override.date is not None and not card:
+                cash = economic = override.date
+        if status != CONFIRMED and status != SKIPPED and confirmation is not None and index >= confirmation:
+            status = EXPECTED
+        if horizon is not None and not card and cash > horizon:
+            continue
+        allocated = None
+        if allocations:
+            if not source.splits:
+                allocated = ((source.category_id, value),)
+            else:
+                allocated = tuple(zip(category_ids, split_amount(value, capacities)))
+        key = None if prefix is None else prefix + _month_text(year, month)
+        occurrences.append(Occurrence(
+            key, source_type, source_id,
+            economic, reference, cash, value, source.currency, source.flow, instrument, allocated,
+            None, status,
+        ))
+
+
+def expand(sources, window, overrides=(), *, allocations=False, include_skipped=False):
     """Return the occurrences of ``sources`` in ``window``.
 
     The order is deterministic: sources in the given order, and the
     occurrences of each source in month order. Months without an amount have
     no occurrence. ``allocations=True`` adds the category allocations of each
     occurrence; each source must then have its split capacities.
-    ``overrides`` is reserved for R4 and must be empty; another value raises
+    ``include_skipped=True`` also returns each skipped month, with status
+    ``SKIPPED`` and its scheduled values; only the monthly schedule page
+    reads them. The R4 rows of a source are fields of ``ScheduleSource``.
+    ``overrides`` stays reserved and must be empty; another value raises
     ``ValueError``.
 
     The caller limits the window: ``transactions.projection.validate_occurrences``
@@ -595,7 +804,11 @@ def expand(sources, window, overrides=(), *, allocations=False):
         raise TypeError('window must be a transactions.schedule.Window.')
     occurrences = []
     for source in sources:
-        _expand_source(source, window, allocations, occurrences)
+        if (source.amounts or source.overrides or source.confirmation_start is not None) and (
+                source.is_fixed and source.installments == 1):
+            _expand_commitments(source, window, allocations, include_skipped, occurrences)
+        else:
+            _expand_source(source, window, allocations, occurrences)
     return occurrences
 
 
@@ -604,15 +817,15 @@ def statement_totals(occurrences, totals=None):
 
     Return a dictionary from ``(card id, reference month)`` to the sum of the
     amounts. Each total starts at ``ZERO``, so it has at least two decimal
-    places. Occurrences that do not settle through a credit card are ignored.
-    ``totals`` is an existing dictionary to add to; its keys keep their order
+    places. Occurrences that do not settle through a credit card, and skipped
+    occurrences, are ignored. ``totals`` is an existing dictionary to add to; its keys keep their order
     and new keys follow in the order of the occurrences.
     """
     if totals is None:
         totals = {}
     for occurrence in occurrences:
         instrument = occurrence.instrument
-        if instrument.is_credit_card:
+        if instrument.is_credit_card and occurrence.status != SKIPPED:
             key = (instrument.instrument_id, occurrence.reference_month)
             totals[key] = totals.get(key, ZERO) + occurrence.amount
     return totals

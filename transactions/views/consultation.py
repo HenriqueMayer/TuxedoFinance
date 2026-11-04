@@ -17,10 +17,12 @@ from django.views import View
 from django.views.generic import ListView
 
 from categories.models import Category
+from core import clock
 from core.csv import export_row
-from transactions import schedule
+from transactions import commitments, schedule
 from transactions.forms import TransactionDateFilterForm
-from transactions.models import Transaction, TransactionSplit
+from transactions.models import CONFIRMATION_CHANNELS, Transaction, TransactionSplit, attach_schedule_rows
+from transactions.views.commitments import schedule_month_url
 
 
 def _requested_billed_month(raw_month):
@@ -52,7 +54,11 @@ def _filter_transactions_by_billed_month(queryset, raw_month):
     if requested_month is None:
         return queryset
     year, month_number = requested_month
-    return [txn for txn in queryset if _billed_month_occurrence(txn, year, month_number)]
+    # The R4 rows decide the amount of each month: a skipped month has none.
+    if hasattr(queryset, 'with_schedule_flags') and 'schedule_row_flags' not in queryset.query.annotations:
+        queryset = queryset.with_schedule_flags()
+    items = attach_schedule_rows(queryset)
+    return [txn for txn in items if _billed_month_occurrence(txn, year, month_number)]
 
 class TransactionListView(LoginRequiredMixin, ListView):
     """Progressive GET filters over owned economic events.
@@ -95,7 +101,7 @@ class TransactionListView(LoginRequiredMixin, ListView):
         queryset = Transaction.objects.filter(user=self.request.user).select_related(
             'category', 'bank_account__bank', 'debit_card__account__bank',
             'credit_card__account__bank', 'reward_redemption__target_account'
-        ).prefetch_related('splits__category')
+        ).prefetch_related('splits__category').with_schedule_flags()
 
         # FR17: free-text search across everything the row displays, so
         # "salary" finds the transaction whether the word is in its title,
@@ -202,8 +208,58 @@ class TransactionListView(LoginRequiredMixin, ListView):
                 params.pop(key, None)
         return reverse('transactions:list') + '?' + params.urlencode()
 
+    def _current_amounts(self, items):
+        """Give each recurring source on the page the amount in effect this month (R4).
+
+        ``current_amount`` and ``current_amount_from`` are set only when an
+        amount change gives another amount than the stored one. The list
+        query has the ``with_schedule_flags`` annotation, so this loads rows
+        only for sources that have them: at most two queries, none without
+        R4 rows.
+        """
+        sources = [item for item in items if item.is_commitment_source and not item.reward_redemption_id]
+        missing = [item for item in sources if '_schedule_rows' not in item.__dict__]
+        if missing:
+            attach_schedule_rows(missing, user_id=self.request.user.pk)
+        index = schedule.month_index(clock.today())
+        for item in sources:
+            steps = schedule.amount_steps(item.schedule_source())
+            month, amount = steps[0]
+            for step_month, step_amount in steps[1:]:
+                if schedule.month_index(step_month) <= index:
+                    month, amount = step_month, step_amount
+            if amount != item.amount:
+                item.current_amount, item.current_amount_from = amount, month
+
+    def _awaiting_confirmation(self):
+        """Return the months that wait for confirmation, one entry for each source (R4); never write.
+
+        A month waits when its status is expected and its cash date is before
+        today (``MonthRow.awaiting``). The page reads ``schedule_months``, the
+        read model of the schedule page in this layer: ``queries`` is a higher
+        layer (docs/v2/architecture.md#target-layers). The sources load with
+        one query; their rows load only when they exist.
+        """
+        today = clock.today()
+        sources = Transaction.objects.filter(
+            user=self.request.user, is_fixed=True, installments=1, requires_confirmation=True,
+            confirmation_start__isnull=False, confirmation_start__lte=today,
+            reward_redemption__isnull=True, payment_channel__in=CONFIRMATION_CHANNELS,
+        ).select_related('bank_account', 'debit_card__account').with_schedule_flags().order_by('pk')
+        entries, count = [], 0
+        for item in attach_schedule_rows(sources, user_id=self.request.user.pk):
+            waiting = [row for row in commitments.schedule_months(item, item.confirmation_start, today, today=today)
+                       if row.awaiting]
+            if waiting:
+                count += len(waiting)
+                entries.append({'transaction_id': item.pk, 'title': item.title,
+                                'month': waiting[0].month, 'count': len(waiting),
+                                'schedule_url': schedule_month_url(item.pk, waiting[0].month)})
+        return {'count': count, 'sources': entries}
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        self._current_amounts(context['transactions'])
         kind = self.filters.get('type', '')
         recurrence = self.filters.get('recurrence', '')
         extra_filter_count = sum((
@@ -223,6 +279,7 @@ class TransactionListView(LoginRequiredMixin, ListView):
             'selected_category': self.filters.get('category', ''),
             'selected_recurrence': recurrence,
             'extra_filter_count': extra_filter_count,
+            'awaiting_confirmation': self._awaiting_confirmation(),
             'category_choices': self.category_choices,
             'has_transactions': self.has_transactions,
             'has_filters': any(key != 'sort' for key in self.filters) or self.filters['sort'] != 'newest',
@@ -257,6 +314,9 @@ class TransactionExportView(LoginRequiredMixin, View):
             'category', 'bank_account__bank', 'debit_card__account__bank',
             'credit_card__account__bank',
         ).prefetch_related('splits__category').order_by('-date', '-created_at', '-pk')
+        # The monthly amount follows the engine with the R4 rows; total_amount
+        # stays the stored amount.
+        transactions = attach_schedule_rows(transactions.with_schedule_flags(), user_id=request.user.pk)
         if selected_month:
             # One expansion gives the amount and the category allocations of
             # each transaction in the billed month.

@@ -229,6 +229,40 @@ Conditional inputs may be rendered in full with server-side validation when a
 zero-JS interaction would otherwise hide required accounting context. HTMX may
 enhance dependent choices, but the submitted form must work without it.
 
+<a id="amount-scope-fieldset"></a>
+
+### Amount scope of a recurring source
+
+The transaction edit form renders the **Apply the new amount** choice
+(`#amount-scope-fields`) for a saved recurring source (fixed, one installment)
+whose first month is before the current month. Assumption A9 of the 2.0.0 plan
+makes **From month** the preselected value. This is a deliberate exception to
+the rule that branch choices begin empty: the choice reveals no branch, and the
+month field (default: the month of the next occurrence) stays visible beside it.
+
+- Without JavaScript the choice is always rendered. With JavaScript the
+  fieldset is hidden until the first `input` event of the amount, and then stays
+  visible; it starts visible after an invalid POST or a changed bound amount.
+  Revealing it does not move focus.
+- The server applies the scope only when the submitted amount differs from the
+  stored amount. A POST without `amount_scope` (an older client) changes every
+  month, as before.
+- From month keeps `Transaction.amount` and adds an amount change in the same
+  atomic block as the save. A refused amount change rolls the whole save back
+  and puts its error on the month or the amount field. With a category split,
+  From month is an error: use Change amount from month… on the monthly schedule.
+- The automatic effect preview and Review financial effect show what Save
+  records: with From month, the stored amount and the pending change among the
+  amount changes; with Every month, the new amount.
+- The legend carries the `amount-scope-help` popover.
+
+The confirmation setting of the same form (`#confirmation-fields`) follows the
+ordinary conditional rules: it is hidden and unchecked after a deliberate change
+to a credit-card channel or to a non-recurring source, and Confirm from uses
+`data-form-when` with `data-inactive-value` set to the default month. A hidden
+`confirmation_setting_present` marker distinguishes an unchecked box from an
+older client, whose POST keeps the stored setting.
+
 ## Card appearance
 
 Debit and credit cards persist three presentation fields: `color`, optional

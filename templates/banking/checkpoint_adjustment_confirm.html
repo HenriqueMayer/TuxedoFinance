@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load i18n navigation %}
+{% block title %}{% translate 'Record adjustment' %} - Tuxedo Finance{% endblock %}
+{% block content %}
+<div class="banking-workspace workspace-form-page mx-auto max-w-md space-y-4">
+    <h1 class="page-title">{% translate 'Record adjustment' %}</h1>
+    <form autocomplete="off" method="post" hx-boost="false" novalidate class="workspace-form surface-panel space-y-5" data-checkpoint-adjustment-form>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ return_url }}">
+        <input type="hidden" name="expected_difference" value="{{ expected_difference|stringformat:'s' }}">
+        {% if stale %}<p role="alert" class="rounded-xl border border-caramel/40 bg-caramel/10 p-3 text-sm font-medium" data-stale-difference>{% with amount_text=expected_difference|floatformat:2 currency=account.currency %}{% if credit %}{% with amount='+'|add:amount_text %}{% blocktranslate %}The difference changed to {{ currency }} {{ amount }}. Review it and confirm again.{% endblocktranslate %}{% endwith %}{% else %}{% with amount=amount_text %}{% blocktranslate %}The difference changed to {{ currency }} {{ amount }}. Review it and confirm again.{% endblocktranslate %}{% endwith %}{% endif %}{% endwith %}</p>{% endif %}
+        {% if errors %}<div role="alert" class="text-sm text-expense dark:text-expense-light">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        <p class="text-base font-semibold">{% with amount_text=expected_difference|floatformat:2 %}{% if credit %}{% blocktranslate with currency=account.currency amount='+'|add:amount_text %}Record an adjustment of {{ currency }} {{ amount }}?{% endblocktranslate %}{% else %}{% blocktranslate with currency=account.currency amount=amount_text %}Record an adjustment of {{ currency }} {{ amount }}?{% endblocktranslate %}{% endif %}{% endwith %}</p>
+        <dl class="space-y-2 text-sm">
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Account' %}</dt><dd class="break-words">{{ account.bank.name }} · {{ account.name }}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Check date' %}</dt><dd>{{ checkpoint.date|date:USER_DATE_FORMAT }}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Direction' %}</dt><dd data-adjustment-direction>{% if credit %}{% translate 'Credit' %}{% else %}{% translate 'Debit' %}{% endif %}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Amount' %}</dt><dd class="tabular-nums" data-adjustment-amount>{{ account.currency }} {{ amount|floatformat:2 }}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3"><dt class="subtle-copy">{% translate 'Statement balance' %}</dt><dd class="tabular-nums">{{ account.currency }} {{ checkpoint.statement_balance|floatformat:2 }}</dd></div>
+        </dl>
+        <p class="text-sm">{% blocktranslate with date=checkpoint.date|date:USER_DATE_FORMAT %}The adjustment is a separate account movement on {{ date }}. It makes the tracked balance equal to the statement balance. It is not income or expense, and you can remove it later.{% endblocktranslate %}</p>
+        {% if expected_occurrences %}
+        <div role="note" class="space-y-2 rounded-xl border border-caramel/40 bg-caramel/10 p-3 text-sm" data-expected-warning>
+            <p class="font-medium">{% blocktranslate count count=expected_occurrences|length %}{{ count }} recurring month of this account is not confirmed and has a date on or before the check date. Confirm or skip it first: an adjustment now would count it twice.{% plural %}{{ count }} recurring months of this account are not confirmed and have a date on or before the check date. Confirm or skip them first: an adjustment now would count them twice.{% endblocktranslate %}</p>
+            <ul class="space-y-1">
+                {% for entry in expected_occurrences %}{% with occurrence=entry.row %}
+                <li class="break-words"><a class="underline underline-offset-4" href="{% contextual_url entry.schedule_url %}#month-{{ occurrence.reference_month|date:'Y-m' }}">{{ occurrence.title }}</a> · {{ occurrence.reference_month|date:'F Y' }} · {{ account.currency }} {{ occurrence.native.amount|floatformat:2 }}</li>
+                {% endwith %}{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        {% if later_checks %}<p class="text-sm font-medium">{% translate 'Later balance checks of this account change by the same amount.' %}</p>{% endif %}
+        <div class="form-actions">
+            <button type="submit" class="action-primary">{% translate 'Record adjustment' %}</button>
+            <a class="quiet-action" href="{{ return_url }}" hx-boost="false">{% translate 'Cancel' %}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

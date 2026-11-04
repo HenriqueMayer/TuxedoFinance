@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n assets %}
+{% load i18n assets form_ui navigation %}
 
 {% comment %}
 Shared create/update form for Transaction (PRD §13, Sprint 6 — 6.3.2/6.3.3).
@@ -43,6 +43,18 @@ through the shared partials/form_field.html renderer (PRD §9.4).
                 {% include 'partials/form_field.html' with field=form.category %}
             </div>
         </div>
+        {% if form.amount_scope_available %}
+        {% comment %}A9: rendered for every saved recurring source with a past month, so the choice works without JavaScript. The script hides it until the first change of the amount.{% endcomment %}
+        <div id="amount-scope-fields" class="entry-amount-scope space-y-4" data-amount-scope data-amount-scope-open="{{ form.amount_scope_open|yesno:'true,false' }}" data-has-errors="{% if form.amount_scope.errors or form.amount_scope_month.errors %}true{% else %}false{% endif %}">
+            <fieldset class="entry-choice-field" data-entry-choice="amount_scope" id="{{ form.amount_scope.auto_id }}-field">
+                <legend class="field-label"><span class="label-with-help">{{ form.amount_scope.label }}{% include 'partials/help_popover.html' with help_id='amount-scope-help' help_label=form.amount_scope.label help_template='transactions/help/amount_scope.html' only %}</span></legend>
+                {% form_control form.amount_scope %}
+                {% for error in form.amount_scope.errors %}<p id="{{ form.amount_scope.auto_id }}-error-{{ forloop.counter }}" role="alert" data-field-error class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+            </fieldset>
+            {% include 'partials/form_field.html' with field=form.amount_scope_month %}
+            {% if form.has_amount_changes %}{% url 'transactions:schedule' form.instance.pk as schedule_url %}<p class="subtle-copy">{% translate 'The amount changes of later months stay. Review them on the monthly schedule.' %} <a class="underline underline-offset-4" href="{% contextual_url schedule_url %}">{% translate 'Monthly schedule' %}</a></p>{% endif %}
+        </div>
+        {% endif %}
         <div id="category-split-choice" class="entry-split-choice" data-has-errors="{{ form.split_categories.errors|yesno:'true,false' }}">
             {% translate 'The remainder is divided automatically. Edit an amount to keep it fixed, or clear it to distribute it again.' as allocation_help %}
             {% include 'partials/form_field.html' with field=form.split_categories inline_checkbox=True field_help_text=allocation_help %}
@@ -75,7 +87,7 @@ through the shared partials/form_field.html renderer (PRD §9.4).
             </div>
         </div>
 
-        <details class="entry-advanced"{% if form.is_fixed.value or form.fixed_until.errors or form.notes.errors or form.is_fixed.errors %} open{% endif %}>
+        <details class="entry-advanced"{% if form.is_fixed.value or form.fixed_until.errors or form.notes.errors or form.is_fixed.errors or form.requires_confirmation.errors or form.confirmation_start.errors %} open{% endif %}>
             <summary class="entry-advanced-trigger">{% translate "Advanced options" %}</summary>
             <div class="entry-advanced-body">
                 <div class="entry-recurring-choice">
@@ -86,6 +98,22 @@ through the shared partials/form_field.html renderer (PRD §9.4).
                     </div>
                 </div>
                 <div id="fixed-until-fields" data-has-errors="{{ form.fixed_until.errors|yesno:'true,false' }}">{% include 'partials/form_field.html' with field=form.fixed_until %}</div>
+                {% comment %}R4 confirmation setting. The marker tells the server that this form sends the setting; a POST without it keeps the stored values.{% endcomment %}
+                <input type="hidden" name="confirmation_setting_present" value="1">
+                <div id="confirmation-fields" class="space-y-4" data-has-errors="{% if form.requires_confirmation.errors or form.confirmation_start.errors %}true{% else %}false{% endif %}">
+                    <div class="entry-checkbox-choice" data-form-field>
+                        {% form_control form.requires_confirmation %}
+                        <div>
+                            <div class="label-with-help">
+                                <label for="{{ form.requires_confirmation.id_for_label }}" class="field-label">{{ form.requires_confirmation.label }}</label>
+                                {% include 'partials/help_popover.html' with help_id='confirmation-help' help_label=form.requires_confirmation.label help_template='transactions/help/confirmation.html' only %}
+                            </div>
+                            {% for error in form.requires_confirmation.errors %}<p id="{{ form.requires_confirmation.id_for_label }}-error-{{ forloop.counter }}" role="alert" data-field-error class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+                        </div>
+                    </div>
+                    <div id="confirmation-start-fields" data-form-when="{{ form.requires_confirmation.id_for_label }}" data-form-value="checked" data-has-errors="{{ form.confirmation_start.errors|yesno:'true,false' }}">{% include 'partials/form_field.html' with field=form.confirmation_start %}</div>
+                </div>
+                {% if form.has_schedule_rows %}<p class="subtle-copy" data-schedule-rows-note>{% translate 'This transaction has changes on its monthly schedule. They apply only while it repeats monthly with one installment.' %}{% if form.instance.is_commitment_source %} {% url 'transactions:schedule' form.instance.pk as schedule_url %}<a class="underline underline-offset-4" href="{% contextual_url schedule_url %}">{% translate 'Monthly schedule' %}</a>{% endif %}</p>{% endif %}
                 {% include 'partials/form_field.html' with field=form.notes %}
             </div>
         </details>

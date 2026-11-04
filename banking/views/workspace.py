@@ -15,7 +15,9 @@ from django.db.models import (
     Case,
     Count,
     DecimalField,
+    Exists,
     F,
+    OuterRef,
     Prefetch,
     Q,
     Sum,
@@ -30,6 +32,7 @@ from django.views.generic import DetailView, ListView
 from core.navigation import return_url
 from banking.forms import RewardRedemptionForm
 from banking.models import (
+    BalanceCheckpoint,
     Bank,
     BankAccount,
     BankMovement,
@@ -39,6 +42,7 @@ from banking.models import (
     LoyaltyProgram,
     RewardRedemption,
 )
+from banking.reconciliation import adjustment_checkpoint_id, latest_statuses
 from banking.settlements import attach_invoice_states
 from investments.services import set_position_planning
 from queries.availability import get_planning_availability
@@ -56,13 +60,19 @@ def _programs(user):
     )
 
 
-def _accounts(user):
+def _accounts(user, *, check_flags=False):
     # Account cards are rendered by both full pages and planning fragments.
     # Legacy cross-owner card references must stay private in either response.
-    return BankAccount.objects.filter(user=user).prefetch_related(
+    accounts = BankAccount.objects.filter(user=user).prefetch_related(
         Prefetch('debit_cards', queryset=DebitCard.objects.filter(user=user)),
         Prefetch('credit_cards', queryset=CreditCard.objects.filter(user=user)),
     )
+    if check_flags:
+        # A subquery in the account query. _latest_checks uses it to skip
+        # its two queries when no account of the bank has a balance check.
+        accounts = accounts.annotate(has_balance_checks=Exists(
+            BalanceCheckpoint.objects.filter(user=user, account=OuterRef('pk'))))
+    return accounts
 
 
 def _bank_index(user):
@@ -90,13 +100,26 @@ def _prepare_ledger(request):
         sync_user_ledger(request.user)
 
 
-def _decorate_banks(banks, availability):
+def _latest_checks(user, banks):
+    """Return the latest balance check status of each account of ``banks``.
+
+    An account without the ``has_balance_checks`` annotation is read.
+    """
+    return latest_statuses(user, [account.pk for bank in banks for account in bank.accounts.all()
+                                  if getattr(account, 'has_balance_checks', True)])
+
+
+def _decorate_banks(banks, availability, checkpoints=None):
+    # ``checkpoints`` maps an account id to the status of its latest balance
+    # check. The bank list passes none, so it adds no queries.
     rows = {row['account'].pk: row for row in availability['account_rows']}
+    checkpoints = checkpoints or {}
     for bank in banks:
         bank.planning_rows = []
         for account in bank.accounts.all():
             row = dict(rows[account.pk])
             row['account'] = account
+            row['checkpoint_status'] = checkpoints.get(account.pk)
             bank.planning_rows.append(row)
         bank.cash_pots = [row for row in availability['cash_pots'] if row['product'].bank_id == bank.pk]
         bank.included_rows = [row for row in bank.planning_rows if row['account'].planning_enabled]
@@ -123,9 +146,9 @@ def _planning_destination(request, bank_id, anchor):
 
 def _position_response(request, bank_id, *, reserve_open=False):
     bank = get_object_or_404(Bank.objects.prefetch_related(
-        Prefetch('accounts', queryset=_accounts(request.user))), pk=bank_id, user=request.user)
+        Prefetch('accounts', queryset=_accounts(request.user, check_flags=True))), pk=bank_id, user=request.user)
     availability = get_planning_availability(request.user)
-    _decorate_banks([bank], availability)
+    _decorate_banks([bank], availability, _latest_checks(request.user, [bank]))
     return render(request, 'banking/_positions_response.html', {'bank': bank, 'availability': availability,
         'return_to': request.POST.get('return_to', 'detail'), 'reserve_open': reserve_open,
         'planning_return_url': return_url(request, reverse('banking:detail', args=[bank_id]))})
@@ -146,6 +169,7 @@ def account_planning(request, pk):
         availability = get_planning_availability(request.user)
         row = next(row for row in availability['account_rows'] if row['account'].pk == account.pk)
         row['account'] = _accounts(request.user).get(pk=account.pk)
+        row['checkpoint_status'] = latest_statuses(request.user, [account.pk]).get(account.pk)
         return render(request, 'banking/_planning_response.html', {
             'row': row, 'availability': availability,
             'return_to': request.POST.get('return_to', 'detail'),
@@ -227,7 +251,7 @@ class BankDetailView(LoginRequiredMixin, DetailView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
-        accounts = _accounts(self.request.user)
+        accounts = _accounts(self.request.user, check_flags=True)
         return Bank.objects.filter(user=self.request.user).prefetch_related(
             Prefetch('accounts', queryset=accounts),
             Prefetch(
@@ -242,14 +266,19 @@ class BankDetailView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         account_ids = [account.pk for account in self.object.accounts.all()]
         context['availability'] = get_planning_availability(self.request.user)
-        _decorate_banks([self.object], context['availability'])
+        _decorate_banks([self.object], context['availability'], _latest_checks(self.request.user, [self.object]))
         context['banks'] = _bank_index(self.request.user)
         context['selected_bank'] = self.object
         context['reserve_open'] = self.request.GET.get('reserves') == str(self.object.pk)
         # invoice__card gives BankMovement.label without a query for each row.
-        context['movements'] = BankMovement.objects.filter(
+        movements = list(BankMovement.objects.filter(
             user=self.request.user, account_id__in=account_ids
-        ).select_related('account', 'invoice__card').order_by('-effective_date', '-created_at')[:20]
+        ).select_related('account', 'invoice__card').order_by('-effective_date', '-created_at')[:20])
+        for movement in movements:
+            # The balance check of an adjustment comes from its source key;
+            # its page checks the ownership again.
+            movement.checkpoint_id = adjustment_checkpoint_id(movement)
+        context['movements'] = movements
         # The rows show the status as of today, calculated from the payments.
         context['invoices'] = attach_invoice_states(CardInvoice.objects.filter(
             user=self.request.user, card__account_id__in=account_ids

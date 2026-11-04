@@ -7,7 +7,7 @@ from django.db.models import Q
 
 from banking.models import BankMovement, CardInvoice, CardInvoiceCredit, LoyaltyEntry, RewardRedemption
 from core import clock
-from transactions.models import LedgerSyncState, Transaction
+from transactions.models import LedgerSyncState, Transaction, attach_schedule_rows
 from transactions.projection import projection_horizon, validate_occurrences
 from transactions.projection_plan import build_projection_plan
 from banking.services import sync_redemption_iof_transaction
@@ -24,9 +24,11 @@ LEDGER_RULES_VERSION = 2
 
 
 def _sources(user):
-    return Transaction.objects.filter(user=user).select_related(
+    """Return the locked sources of the user with their R4 rows (0 to 2 more queries)."""
+    items = list(Transaction.objects.filter(user=user).with_schedule_flags().select_related(
         'bank_account__bank', 'debit_card__account__bank', 'credit_card__account__bank',
-    )
+    ).select_for_update())
+    return attach_schedule_rows(items, user_id=user.pk)
 
 
 def _save_derived_changes(instance, values):
@@ -187,7 +189,7 @@ def _preflight(user, horizon):
 
 @transaction.atomic
 def _sync_user_ledger(user, through_date, horizon):
-    transactions = list(_sources(user).select_for_update())
+    transactions = _sources(user)
     # Recheck locked source state before even backfilling legacy IOF expenses.
     for item in transactions:
         validate_occurrences(item, horizon)
@@ -198,7 +200,7 @@ def _sync_user_ledger(user, through_date, horizon):
     for redemption in redemptions:
         sync_redemption_iof_transaction(redemption)
     if redemptions:
-        transactions = list(_sources(user).select_for_update())
+        transactions = _sources(user)
     # Reconcile actual source values on every call rather than trusting a
     # timestamp cache: direct ORM imports and changes to card dates also count.
     existing_movements = {

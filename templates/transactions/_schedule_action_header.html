@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="min-w-0">
+    <p class="subtle-copy mb-1">{% translate 'Monthly schedule' %} · <span class="break-words">{{ transaction.display_title }}</span></p>
+    <h1 class="page-title">{{ heading }}</h1>
+    <p class="subtle-copy mt-2 break-words" data-schedule-source>{{ transaction.payment_name }} · {% translate 'Current amount' %} {{ currency }} {{ current_amount|floatformat:2 }}</p>
+</div>
+{% if warning %}<p role="note" class="rounded-xl border border-caramel/40 bg-caramel/10 p-3 text-sm font-medium" data-statement-warning>{{ warning }}</p>{% endif %}

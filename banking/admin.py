@@ -7,6 +7,7 @@ from core.admin import FinancialInspectionAdmin
 from django.db import transaction
 
 from banking.models import (
+    BalanceCheckpoint,
     Bank,
     BankAccount,
     BankMovement,
@@ -33,6 +34,12 @@ class BankAdmin(FinancialInspectionAdmin):
 class BankAccountAdmin(FinancialInspectionAdmin):
     list_display = ('name', 'bank', 'currency', 'user')
     list_filter = ('currency',)
+
+
+@admin.register(BalanceCheckpoint)
+class BalanceCheckpointAdmin(FinancialInspectionAdmin):
+    list_display = ('date', 'account', 'statement_balance', 'adjustment', 'user')
+    list_select_related = ('account__bank',)
 
 
 @admin.register(BankMovement)

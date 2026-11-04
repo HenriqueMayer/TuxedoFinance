@@ -8,6 +8,7 @@
     <p class="subtle-copy">{% translate 'This explanation uses the current saved source. It is not a bank confirmation or an immutable history of previous edits.' %}</p>
     <div class="form-actions">
         {% if not transaction.reward_redemption_id %}{% url 'transactions:update' transaction.pk as edit_url %}<a class="action-primary" href="{% contextual_url edit_url %}">{% translate 'Edit' %}</a>{% endif %}
+        {% if has_schedule %}{% url 'transactions:schedule' transaction.pk as schedule_url %}<a class="quiet-action" href="{% contextual_url schedule_url %}">{% translate 'Monthly schedule' %}</a>{% endif %}
         {% if effect.account %}<a class="quiet-action" href="{% url 'banking:detail' effect.account.bank_id %}#account-row-{{ effect.account.pk|stringformat:'d' }}">{% translate 'Review account' %}</a>{% endif %}
         {% if transaction.is_credit_card %}<a class="quiet-action" href="{% url 'banking:card_invoices' transaction.credit_card_id %}">{% translate 'Review invoices' %}</a>{% endif %}
     </div>

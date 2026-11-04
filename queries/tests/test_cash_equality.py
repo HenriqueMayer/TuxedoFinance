@@ -247,7 +247,9 @@ class BenchmarkCashEqualityTests(CashEqualityChecks, ClockMixin, TestCase):
 
         budgets = {
             'balances': (lambda reader: reader.balances(), 3),
-            'projected balances': (lambda reader: reader.balances(month_end(month_of(self.TODAY, 2)), projected=True), 5),
+            # 6 since R4 (package 3.1): one EXISTS query for sources that require
+            # confirmation, because the transactions are not loaded yet.
+            'projected balances': (lambda reader: reader.balances(month_end(month_of(self.TODAY, 2)), projected=True), 6),
             'availability': (lambda reader: reader.availability(), 8),
             'invoices': (lambda reader: reader.invoices(), 4),
             'all invoices': (lambda reader: reader.invoices(open_only=False), 4),
