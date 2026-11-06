@@ -11,10 +11,13 @@ resolved decisions; reopen only an affected, unresolved requirement. Preserve
 unrelated working changes, installation data, `.env`, databases and backups.
 Implementation does not authorize publication, merge or release.
 
-For multi-agent work, use the [development role catalogue](docs/development-agents.md).
-Assign one writer per shared file/contract, pass explicit scope and acceptance
-criteria, and collect independent validation before integration. The local
-Codex profiles reference that catalogue; they do not enable agents in the product.
+One session writes. Since 2026-11-06 the main session is the only writer of
+code, tests and documentation; do not split implementation among agents. A
+helper agent may only consult: search, read documentation or review a diff, and
+report back without editing files, running full suites or starting servers.
+Apply the [development role catalogue](docs/development-agents.md) as review
+checklists for the affected areas. The local Codex profiles reference that
+catalogue; they do not enable agents in the product.
 
 Read the guide that owns the change instead of treating a dated review as the
 current specification:

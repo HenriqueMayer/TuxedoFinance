@@ -20,7 +20,7 @@ releases, persistent volumes and isolated restore rehearsals.
 | [Preview maintenance](preview.md) | Interactive product presentation, fictional workspace examples, capture isolation and static verification. |
 | [product-requirements.md](product-requirements.md) | Approved scope, requirements, acceptance criteria and release compatibility. |
 | [Operation catalogue](operation-catalog.md) | User operations, availability, financial effects, owning guides and test families. |
-| [Development agents](development-agents.md) | Fifteen portable development roles, shared-file coordination and project-scoped Codex adapters. |
+| [Development agents](development-agents.md) | Single-writer rule, fifteen development roles used as review checklists, and read-only Codex consultation adapters. |
 | [branch-testing.md](branch-testing.md) | Owner walkthrough using an isolated disposable copy; computer/phone acceptance and native fallbacks. |
 | [roadmap.md](roadmap.md) | Paused interfaces and future studies; no implied availability or scheduled release. |
 | [2.0.0 plan](v2/README.md) | Major release in progress: new Plan area, architecture changes and the returning assistant. Owner decisions, assumptions, phases, checkpoints and phase reviews. |
@@ -110,7 +110,7 @@ application and static preview:
 | `scripts/` | Small repository-wide maintenance and validation commands, including isolated preview capture in `scripts/preview/`. |
 | `docs/` | Product, architecture, data, operations and frontend documentation. |
 | `docs/frontend/` | Canonical interaction and presentation guides, reached through `docs/frontend.md`; app guides retain financial rules and deliberate domain exceptions. |
-| `.agents/agents/` | Project-scoped role adapters referencing the portable [development catalogue](development-agents.md); no global configuration or product runtime agents. |
+| `.agents/agents/` | Project-scoped read-only role adapters referencing the portable [development catalogue](development-agents.md); no global configuration or product runtime agents. |
 | `.local/` (ignored) | New disposable test runtime, diagnostics, browser reports, coverage and lint caches. Never installation data. |
 
 Root entries retain Django's launcher, dependency manifests/lockfiles,

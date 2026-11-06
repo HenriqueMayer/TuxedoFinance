@@ -17,36 +17,34 @@ interface work. There are no dates.
 
 ## Method
 
-- The main session is the orchestrator ([role](../development-agents.md#orchestrator)).
-  It splits each phase into work packages, starts agents, checks evidence and
-  integrates the result.
-- Each work package has one implementation owner and a fixed list of editable
-  paths. Two agents never edit the same file at the same time. Packages run in
-  parallel only when their paths are disjoint.
-- The orchestrator is the only writer of shared files: `locale/`,
-  `static/css/app.css`, `CHANGELOG.md`, `docs/README.md` and the
-  [2.0.0 plan](README.md) documents.
-- Agents work in the main working tree. Worktree isolation is not used, because
-  combining worktrees needs Git merges, and Git writes need an explicit owner
-  request.
-- Each brief contains: role, goal, editable paths, references, acceptance
-  criteria, verification commands with isolated settings, the writing rules,
-  and these prohibitions: no Git writes, no installation database or server, no
-  external network calls (except the owner-authorized live probes of phase 5).
-- After implementation, separate agents verify the package: QA always, Finance
-  for financial meaning, Security for authentication, ownership, keys and
-  external calls. The implementation agent does not verify its own work.
-- Phase 5 changes this cadence at the owner's request on 2026-11-05, because one
-  package took about 50 minutes of chained agents. An agent now verifies a
-  package only when its risk needs an independent reader: keys, external calls
-  and financial meaning. For the other packages the implementer delivers the
-  tests that fail before its change, and the orchestrator runs the automated
-  checks between packages. One consolidated security and QA pass runs at the end
-  of the phase. The complete browser catalogue and the benchmark run at the
-  phase gate, not per package.
-- At the end of each phase, the orchestrator runs the complete Django suite and
-  the affected browser specs, repeats the benchmark when performance can
-  change, writes a dated review and reports to the owner.
+Since 2026-11-06 the plan follows the single-writer rule of the
+[development catalogue](../development-agents.md#assignment-and-coordination):
+
+- The main session is the only writer of code, tests and documentation, in the
+  main working tree. Work packages are ordered steps of that session, not
+  assignments to agents. No tree copies or patch exchange.
+- A helper agent may only consult (search, external documentation, a review of
+  a diff) and does not edit files, run the full suites or start servers.
+- Each behavior change starts with a test that fails before it. After each
+  step, the session runs the affected Django tests and browser specs with
+  isolated settings.
+- Before the gate, the session checks the change against the role checklists
+  for the affected areas: Finance for financial meaning, Security for
+  authentication, ownership, keys and external calls, QA for browser and
+  native-fallback behavior.
+- At the gate, the session runs the complete Django suite with coverage and the
+  complete browser catalogue once, reads the result as soon as the run ends,
+  repeats the benchmark only when a measured path changes, writes a dated
+  review and reports to the owner.
+- Prohibitions stay: no Git writes without an explicit owner request, no
+  installation database or server, no external network calls except the
+  owner-authorized live probes of package 5.6.
+
+History: phases 1 to 4 used one implementation agent for each package and
+separate QA, Finance and Security agents. Phase 5 (2026-11-05) dropped the
+per-package QA agents for one consolidated pass. The owner stopped
+multi-agent implementation on 2026-11-06 because the coordination made each
+phase take many hours ([phase 5 review](../reviews/v2-phase5-2026-11-05.md#lessons-for-the-next-phases)).
 
 ## Owner checkpoints
 

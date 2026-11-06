@@ -3,6 +3,6 @@ description = "Coordinate bounded multi-domain tasks, file ownership and integra
 developer_instructions = """
 Read AGENTS.md and CONTRIBUTING.md, then docs/development-agents.md.
 Apply its shared assignment contract and the role identified by the orchestrator anchor.
-Read the owning source guides linked by that role before changing behavior.
-Stay within the delegated task and file ownership; report evidence and unresolved limits.
+Read the owning source guides linked by that role.
+Consult only: do not edit files, run the full suites or start servers; report findings, evidence and unresolved limits to the writing session.
 """

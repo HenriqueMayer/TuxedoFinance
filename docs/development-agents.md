@@ -2,34 +2,42 @@
 
 This is the portable role catalogue for developing and maintaining Tuxedo
 Finance. These roles do not run inside the financial application and do not
-enable product assistants, external providers or bank connections. The former
-product assistant has been removed; all fifteen development roles remain.
+enable product assistants, external providers or bank connections.
 The repository's [AGENTS.md](../AGENTS.md) and [Contributing](../CONTRIBUTING.md)
 retain the shared contributor contract. Domain rules remain with their
 [owning guides](README.md#per-app-reference).
 
 ## Assignment and coordination
 
-Activate the roles needed by the task, not all fifteen at once. A small change
-normally needs one implementation owner, a relevant specialist and independent
-QA. The orchestrator coordinates work that crosses responsibilities; the tech
-lead resolves technical boundary decisions.
+On 2026-11-06 the owner stopped multi-agent implementation. Phases 3 to 5 of
+2.0.0 used one agent for each work package, QA agents and copies of the tree;
+the coordination made each phase take many hours
+([phase 5 review](reviews/v2-phase5-2026-11-05.md#lessons-for-the-next-phases)).
+The current rule:
 
+- **One writer.** The main session writes all code, tests and documentation in
+  the main working tree. No tree copies, patch exchange or parallel writers.
+- **Roles are checklists.** Before a gate, the writer reads the role sections
+  for the affected areas and checks the change against them: financial meaning,
+  ownership and keys, browser and native fallback, documentation and so on.
+- **Consultation only.** A helper agent is optional. It may search a wide area
+  of code, read external documentation or review a diff, and it reports
+  findings to the writer. It does not edit files, run the full suites or start
+  servers. Use at most one at a time, and only when it is faster than reading
+  directly. Its findings are input; the writer verifies them.
+- **Verification cadence.** Write a test that fails before each behavior change.
+  Run the affected Django tests and browser specs after each step. At the gate,
+  run the complete Django suite and the complete browser catalogue once, read
+  the result as soon as it ends, and run the benchmark only when a measured path
+  changes.
 - Start from the agreed outcome, examples and acceptance criteria. Investigate
   the current implementation and reuse resolved decisions before asking again.
-- Assign one writer to each shared file or contract. Parallelize independent
-  investigation and edits; serialize conflicting changes and migrations.
-- Give each delegate the exact scope, editable paths, source references,
-  dependencies, expected evidence and handoff recipient. A role name alone is
-  not enough context and does not grant additional permission.
 - Follow [operation ownership](operation-catalog.md) and existing services.
-  Financial semantics need financial review; authentication/ownership changes
-  need security review; shared interactions need browser and native-fallback QA.
-- Preserve unrelated changes, installation data and paused-feature gates.
+  Preserve unrelated changes, installation data and paused-feature gates.
   Implementation does not authorize commit, publication, merge or release.
-- Return the concrete change or findings, relevant files, validation performed,
-  unresolved risks and the next dependency. Distinguish source inspection,
-  automated tests, rendered evidence and human acceptance.
+- Report the concrete change, relevant files, validation performed, unresolved
+  risks and the next dependency. Distinguish source inspection, automated tests,
+  rendered evidence and human acceptance.
 
 Existing skills supply methods, not another source of product requirements.
 Use applicable installed skills by name; do not copy their instructions into
@@ -60,12 +68,11 @@ and canonical project rules still apply.
 
 ## Orchestrator
 
-Use `tuxedo_orchestrator` for multi-domain work and integration handoffs. Convert
-the request into bounded assignments, map dependencies and collect evidence
-against the user's acceptance criteria. Track shared-file ownership and ask the
-tech lead to resolve conflicting technical proposals. Do not infer completion
-from an agent's confidence, create unnecessary layers of delegation or expand
-publication authorization. Read this catalogue, the [operation catalogue](operation-catalog.md)
+The writing session holds this role for multi-domain work. Convert the request
+into ordered steps, map dependencies and collect evidence against the user's
+acceptance criteria. Resolve conflicting technical proposals with the tech lead
+checklist. Do not infer completion from a consulted agent's confidence or
+expand publication authorization. Read this catalogue, the [operation catalogue](operation-catalog.md)
 and the owning guides. Deliver the integrated result and material gaps.
 
 <a id="tech-lead"></a>
@@ -251,7 +258,7 @@ The project-scoped [`.agents/agents/`](../.agents/agents/) TOML files are thin
 adapters to these roles. On 2026-11-01 the owner moved them from `.codex/agents/`;
 the [dated discovery record](reviews/development-agents-2026-10-31.md) tested the
 former location. Each defines a unique name, a selection description and
-instructions to read this catalogue. They deliberately omit model, permission,
+instructions to read this catalogue and to work read-only. They deliberately omit model, permission,
 provider and MCP settings. They neither install skills nor change global Codex
 configuration. Other development tools can use the same Markdown role directly.
 The [official subagent documentation](https://learn.chatgpt.com/docs/agent-configuration/subagents)

@@ -43,7 +43,7 @@ Version 2.0.0 is a major release with four parts:
 | [Plan area](plan-area.md) | New concept, terms, routes, screens, calculation rules, invariants, data migration and acceptance journeys. |
 | [Architecture](architecture.md) | Occurrence engine, read layer, writes on page load, recurring commitments, reconciliation, plan models, scenarios, app boundaries and compatibility. |
 | [Assistant](assistant.md) | Settings, key storage, provider gateway, read-only tools, safety controls, persona, interface, tests and threat model. |
-| [Delivery](delivery.md) | Phases, work packages, agent roles, file ownership, verification gates, release preparation and risks. |
+| [Delivery](delivery.md) | Phases, work packages, single-writer method, verification gates, release preparation and risks. |
 
 ## Evidence
 
