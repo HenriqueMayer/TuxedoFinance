@@ -206,7 +206,11 @@ def _settings_and_key(user):
     ``Reply``, an event, a message or a log.
     """
     settings = AssistantSettings.for_user(user)
-    credential = credential_for(user, settings.provider) if settings.needs_key() else None
+    # A compatible endpoint can run without a key, but a saved key must still be
+    # sent: the settings probe uses it, and Groq refused the chat without it
+    # (checkpoint C2, 2026-11-06). blocking_reason still requires a key only
+    # for the providers that need one.
+    credential = credential_for(user, settings.provider)
     reason = settings.blocking_reason(credential=credential)
     if reason:
         raise ReplyRefused(_BLOCKING.get(reason, 'not_configured'))

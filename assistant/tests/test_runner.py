@@ -21,7 +21,8 @@ from core import clock
 from assistant.models import Conversation, GenerationRun, Message, ToolInvocation
 from assistant.providers.base import ChatTurn, FinalEvent, TextDelta, UsageEvent
 from assistant.providers.synthetic import SyntheticAdapter, error_turn, text_turn, tool_turn
-from assistant.tests.support_runner import INJECTION_TITLE, KeyFileMixin, configure_assistant, patch_adapter
+from assistant.secret import reveal
+from assistant.tests.support_runner import API_KEY, INJECTION_TITLE, KeyFileMixin, configure_assistant, patch_adapter
 from queries.tests.fixtures import add_transaction, build_owner
 
 PASSWORD = 'Synthetic-runner-password-31'
@@ -237,6 +238,36 @@ class StreamTests(RunnerTestCase):
         with transaction.atomic():
             with self.assertRaises(RuntimeError):
                 next(runner.stream_reply(reply))
+
+
+@override_settings(ASSISTANT_COMPATIBLE_ENDPOINTS=('https://models.example.com/v1',))
+class CompatibleKeyTests(RunnerTestCase):
+    """A compatible endpoint may need no key, but a saved key must be sent (C2, 2026-11-06).
+
+    The settings probe sent the stored Groq key and passed; the chat path looked
+    the key up only when the provider requires one, so Groq answered 401.
+    """
+
+    def configure(self, *, key):
+        self.settings = configure_assistant(self.user, provider='compatible', key=key,
+                                            base_url='https://models.example.com/v1')
+
+    def test_a_saved_compatible_key_reaches_the_adapter(self):
+        self.configure(key=True)
+        self.adapter(text_turn('ok'))
+        reply = self.reply()
+        self.events(reply)
+        sent = self.get_adapter.call_args.kwargs['api_key']
+        self.assertEqual(reveal(sent), API_KEY)
+        self.assertEqual(self.run_row(reply).credential.provider, 'compatible')
+
+    def test_a_compatible_endpoint_without_a_key_still_runs(self):
+        self.configure(key=False)
+        self.adapter(text_turn('ok'))
+        reply = self.reply()
+        self.assertEqual(self.events(reply)[-1].kind, 'done')
+        self.assertEqual(reveal(self.get_adapter.call_args.kwargs['api_key']), '')
+        self.assertIsNone(self.run_row(reply).credential)
 
 
 class ToolLoopTests(RunnerTestCase):

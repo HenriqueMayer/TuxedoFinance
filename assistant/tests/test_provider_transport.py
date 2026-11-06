@@ -113,6 +113,35 @@ class EndpointSafetyTests(QuietTransportLogs, SimpleTestCase):
         self.assertTrue(resolve.called)
 
 
+class UserAgentTests(QuietTransportLogs, SimpleTestCase):
+    """Some gateways refuse the default urllib User-Agent (C2, 2026-11-06).
+
+    Groq's edge answered 403 (Cloudflare error 1010) to ``Python-urllib/3.12``,
+    even for the model list, and 401 to the same request with a named client.
+    """
+
+    def sent_headers(self, headers):
+        captured = {}
+
+        class Opener:
+            def open(self, query, timeout):
+                captured.update({name.lower(): value for name, value in query.header_items()})
+                raise AdapterError('unavailable', stage='request', detail='test')
+
+        with patch.object(http.request, 'build_opener', return_value=Opener()):
+            with self.assertRaises(AdapterError):
+                http.HTTPTransport()('GET', 'https://api.openai.com/v1/models', headers=headers)
+        return captured
+
+    def test_every_request_names_the_client(self):
+        self.assertEqual(self.sent_headers({'Authorization': 'Bearer ' + API_KEY})['user-agent'],
+                         http.USER_AGENT)
+        self.assertFalse(http.USER_AGENT.lower().startswith('python-urllib'))
+
+    def test_an_adapter_header_is_not_replaced(self):
+        self.assertEqual(self.sent_headers({'User-Agent': 'Other/1'})['user-agent'], 'Other/1')
+
+
 class RedactionTests(SimpleTestCase):
     def test_a_credential_never_survives_redaction(self):
         for value in ('Bearer ' + API_KEY, 'x-api-key: ' + API_KEY, 'sk-live-0001',

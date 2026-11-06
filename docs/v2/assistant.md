@@ -4,8 +4,10 @@
 A13–A16 of the [2.0.0 plan](README.md) apply. The removed assistant is
 documented in the [historical guide](../apps/assistant.md) and in its code at
 commit `7d09d22`. The provider details in the gateway table were checked
-against the official provider documentation on 2026-11-05 (package 5.2); no
-adapter has received a live answer before checkpoint C2.
+against the official provider documentation on 2026-11-05 (package 5.2); On
+2026-11-06 the first C2 probes reached Groq through the compatible adapter and
+fixed two defects ([review](../reviews/v2-c2-probes-2026-11-06.md)); OpenAI,
+Anthropic and Gemini have not received a live request yet.
 
 ## Scope
 

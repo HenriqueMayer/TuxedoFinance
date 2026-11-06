@@ -287,6 +287,12 @@ class HTTPStream:
             pass
 
 
+# A named client for every provider request. Some gateways refuse the default
+# urllib User-Agent: Groq's edge answered 403 (Cloudflare error 1010) to it in
+# the checkpoint C2 probes of 2026-11-06. The value holds no installation data.
+USER_AGENT = 'TuxedoFinance (+https://github.com/HenriqueMayer/TuxedoFinance)'
+
+
 class HTTPTransport:
     """The only transport that opens a socket. Tests inject a double instead."""
 
@@ -318,7 +324,10 @@ class HTTPTransport:
                 request.ProxyHandler({}), _NoRedirects(),
                 request.HTTPSHandler(context=ssl.create_default_context()),
             )
-            query = request.Request(url, data=body, headers=dict(headers), method=method)
+            sent = dict(headers)
+            if not any(str(name).lower() == 'user-agent' for name in sent):
+                sent['User-Agent'] = USER_AGENT
+            query = request.Request(url, data=body, headers=sent, method=method)
             try:
                 response = opener.open(query, timeout=min(CONNECT_TIMEOUT, remaining))
             except error.HTTPError as rejected:

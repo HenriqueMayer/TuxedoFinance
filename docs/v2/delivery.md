@@ -7,7 +7,9 @@ Phase 3 complete on 2026-11-03 ([review](../reviews/v2-phase3-2026-11-03.md)).
 Phase 4 complete on 2026-11-04 ([review](../reviews/v2-phase4-2026-11-04.md)); the owner
 accepted checkpoint C1 on 2026-11-05. Phase 5 packages 5.1–5.5 complete on
 2026-11-05 ([review](../reviews/v2-phase5-2026-11-05.md)); package 5.6 waits for
-checkpoint C2. This plan orders the work of the
+checkpoint C2. On 2026-11-06 the first C2 probes found and fixed two defects;
+the owner then stopped package 5.6 and moved the rest to the
+[package 5.6 backlog](#package-56-backlog) ([review](../reviews/v2-c2-probes-2026-11-06.md)). This plan orders the work of the
 [2.0.0 plan](README.md). It authorizes no commit, push, merge, release or
 publication. Effort classes
 are estimates from the architecture audit: S is up to one week, M is one to
@@ -161,6 +163,24 @@ recorded deviation from the 10% budget of package 1.1b.
 
 Gate: conformance suite; security regressions; live probes; checkpoint C2.
 
+#### Package 5.6 backlog
+
+Stopped by the owner on 2026-11-06 after the first probes
+([review](../reviews/v2-c2-probes-2026-11-06.md)). Open items:
+
+| Item | State |
+|---|---|
+| Live probe: OpenAI API | Not started; needs the owner's key. |
+| Live probe: Anthropic API | Not started; needs the owner's key. |
+| Live probe: Google Gemini (compatible) | Not started; endpoint already allowlisted in the disposable installation; needs the owner's key. |
+| Groq (compatible): complete one tool reply | Blocked by the free-tier limit of 8,000 tokens per minute. Options: a paid tier, a slower evaluation outside the product, or an owner decision on a bounded wait after HTTP 429 (adapters do not retry today). |
+| Offline-case evaluation | 12 adapted cases and a script ready in ignored `.local/c2/`; not run. |
+| Continuation size | Not measured (assistant design: 192 KiB limit). |
+| Number format "3.822" in the English chat | Not verified; check the demo user's number-format preference first. |
+| Disposable installation `.local/c2/` | Holds the encrypted Groq key; owner decides on deletion and key revocation. |
+| Deployment | `compose.yaml` does not pass the assistant variables (phase 6). |
+
+
 ### Phase 6: documentation and release preparation (M)
 
 | WP | Role | Editable paths | Acceptance |
@@ -175,7 +195,7 @@ Gate: conformance suite; security regressions; live probes; checkpoint C2.
 | Risk | Control |
 |---|---|
 | Financial numbers change without intent | Characterization and equality tests before each caller moves; Finance review of worked examples. |
-| Agents edit the same file | Fixed editable paths; the orchestrator owns shared files. |
+| Work stalls in coordination | One writer since 2026-11-06; agents only consult; the full browser catalogue runs once at the gate and its result is read when it ends. |
 | Scope growth | Work only inside the confirmed decisions; new ideas go to the 2.x list. |
 | Slower pages | Benchmark at each phase against an archive of the phase 0 base, measured in the same session; SQL and write counts first. |
 | Provider API changes | Conformance suite with synthetic transcripts; live probes before release. |

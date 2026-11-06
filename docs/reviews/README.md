@@ -11,6 +11,7 @@ and [interface map](../interface-map.md) for present behavior.
 
 | Record | Scope and status |
 |---|---|
+| [2.0.0 checkpoint C2: first live provider probes — 2026-11-06](v2-c2-probes-2026-11-06.md) | Partial C2: Groq through the compatible adapter; fixes for the default User-Agent and for the saved compatible key in chat; Groq free-tier limit; open items in the package 5.6 backlog. |
 | [2.0.0 phase 5: assistant — 2026-11-05](v2-phase5-2026-11-05.md) | Assistant packages 5.1–5.5: settings and key storage, gateway and three adapters, read-only tools with write guard, chat page with streaming, security regressions; shorter QA cadence, consolidated security pass and its fixes, gate results; live probes wait for C2. |
 | [2.0.0 phase 4: Plan area — 2026-11-04](v2-phase4-2026-11-04.md) | Plan area (R5, R6): This month, Edit plan, Goals, Next months, saved scenarios, calculators, Transactions › Review and the Home summary; removal of the old Plan code; the D4 decisions for checkpoint C1; suite with coverage, browser catalogue and benchmark. |
 | [2.0.0 phase 3: recurring commitments and reconciliation — 2026-11-03](v2-phase3-2026-11-03.md) | Recurring commitments (R4: amount changes from a month, skipped, adjusted and confirmed months, the Monthly schedule screens) and balance checks with confirmed adjustments (R8); mutation, probe and browser evidence, suite with coverage and a three-way benchmark; items for phase 4. |
