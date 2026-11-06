@@ -18,6 +18,7 @@
 @import "./entry-review.css";
 @import "./report-evidence.css";
 @import "./plan-summary.css";
+@import "./assistant.css";
 
 /* Vendored Inter: English and Portuguese require no external font request. */
 @font-face {

@@ -1,10 +1,11 @@
 # Assistant in 2.0.0
 
-**Status:** Planned. Decisions D4–D6 and assumptions A13–A16 of the
-[2.0.0 plan](README.md) apply. The removed assistant is documented in the
-[historical guide](../apps/assistant.md) and in its code at commit `7d09d22`.
-Provider API details marked "(verify)" must be checked against current official
-documentation before implementation.
+**Status:** In implementation (phase 5). Decisions D4–D6 and assumptions
+A13–A16 of the [2.0.0 plan](README.md) apply. The removed assistant is
+documented in the [historical guide](../apps/assistant.md) and in its code at
+commit `7d09d22`. The provider details in the gateway table were checked
+against the official provider documentation on 2026-11-05 (package 5.2); no
+adapter has received a live answer before checkpoint C2.
 
 ## Scope
 
@@ -88,11 +89,12 @@ Tests inject the transport.
 
 | | OpenAI API | Anthropic API | Compatible endpoint |
 |---|---|---|---|
-| Endpoints | Fixed `/v1/responses` and `/v1/models` | Fixed `/v1/messages` and `/v1/models` (verify) | Allowlisted base URL with `/chat/completions` and `/models` (verify) |
-| Authentication | Bearer key | `x-api-key` and `anthropic-version` headers (verify) | Bearer key, optional |
-| Tool calls | Reuse the completion checks of the removed adapter | `tool_use` and `tool_result` blocks (verify) | Tool-call deltas joined by index; a probe checks tool support (verify) |
-| Continuation | Encrypted reasoning items with `store: false` | Thinking blocks returned unchanged (verify) | Plain messages |
-| End of stream | `response.completed` | `message_stop` (verify) | `[DONE]` |
+| Endpoints | Fixed `/v1/responses` and `/v1/models` | Fixed `/v1/messages` and `/v1/models` | Allowlisted base URL with `/chat/completions` and `/models` |
+| Authentication | Bearer key | `x-api-key` and `anthropic-version: 2026-10-21` headers | Bearer key, optional |
+| Tool calls | `function_call` and `function_call_output` items | `tool_use` and `tool_result` blocks | Tool-call deltas joined by `index` (the documentation does not state the join rule); an explicit probe checks tool support |
+| Continuation | Reasoning items with `encrypted_content`, taken from `response.output_item.done`, with `store: false` | `thinking` and `redacted_thinking` blocks, unchanged and in order | Plain messages |
+| Reasoning effort, temperature | Effort `none` to `max` (each model accepts a subset); temperature | Effort `low` to `max` (`output_config.effort`); API version 2026-10-21 refuses temperature | Temperature; usage only with `stream_options.include_usage` |
+| End of stream | `response.completed` | `message_stop` (no `[DONE]`) | `[DONE]` |
 
 Limits: connect 10 s, read 15 s, total 90 s (up to 300 s for compatible
 endpoints). At most 5 rounds and 10 tool calls per reply. Tool arguments and
@@ -101,12 +103,19 @@ installation. Token usage is stored for each run, and the monthly limit is
 checked before Send.
 
 Transport: the standard-library HTTP client, as in the removed adapter. No
-redirects and no environment proxies. Official SDKs retry by default (verify),
-which conflicts with the no-retry rule.
+redirects and no environment proxies. The official Anthropic SDK retries
+timeouts, conflicts, 429 and 5xx answers two times by default, which conflicts
+with the no-retry rule.
 
 Endpoint safety: compatible endpoints must be on the operator allowlist. They
 use HTTPS, except loopback addresses. The resolved IP address is checked against
-the allowlist entry.
+the allowlist entry. Accepted limit: the check runs immediately before the
+connection, but certificate validation needs the host name, so the socket is not
+pinned to the checked address.
+
+Continuation size: the opaque state of one tool batch is limited to 192 KiB, below
+the 512 KiB request limit. The first live probe (package 5.6) measures the real
+size.
 
 ## Tools
 
@@ -240,3 +249,55 @@ model never supplies a user. Schemas are strict.
 - The removed code at `7d09d22` is a source for the transport, the stream parser,
   the run lifecycle, the safe Markdown renderer, the exports and the prompts.
   Copy only what the conformance suite covers.
+
+## As built in phase 5 (2026-11-05)
+
+Phase 5 implements this design in packages 5.1 to 5.4. These details complete or
+change the sections above:
+
+- **Settings page.** One route answers GET and the five POST actions. The
+  compatible endpoint is a choice of the operator allowlist, not free text, and
+  `compatible` is not offered while the allowlist is empty. Test connection sends
+  16 output tokens at most.
+- **Tools.** Schemas are strict and flat (for example `search_transactions`
+  uses `date_from`, `date_to`, `category_id`, `account_id`, `page`). A missing
+  optional value counts as null, because Anthropic and compatible models often
+  omit it. Record text goes only into `record_text` fields. Results carry
+  `derived_rows` (`stale`, `covered_through`), not the time of the last
+  synchronization. Data areas map to tools; an excluded area removes its tools.
+  The portfolio and exchange-rate tools read through the owning apps, not
+  `FinanceReader`.
+- **Write guard.** Two layers: an `execute_wrapper` that accepts only a plain
+  `SELECT` statement, and SQLite `PRAGMA query_only` on the connection.
+- **Runner.** A reply stops after 300 seconds; a run that stays in the running
+  state for 360 seconds no longer blocks the user. Authorization is checked
+  again before each round, before each tool call and during streaming. The
+  history holds the question and up to 19 earlier turns of completed exchanges
+  and always starts with a question. Adapters carry the continuation of the last
+  tool batch only, so from the third round the results of earlier rounds return
+  inside the first tool result of the round, as `earlier_rounds` with a fixed
+  application note (at most 48 KiB); the history never gets an extra user turn.
+  The monthly token budget is checked again before each round. Refusal codes
+  add `too_long`, `not_found` and `read_only` to the contract.
+- **Probes.** Test connection and Load models take one of the active slots (one
+  per user, four for the installation). Test connection tokens count toward the
+  monthly limit.
+- **Data areas.** A tool has areas that remove it and partial areas that remove
+  only some fields; a result lists `omitted_for_excluded_areas`.
+- **Export.** Links and images become `label (url)` text, raw HTML and autolinks
+  are neutralized, and fenced code stays unchanged.
+- **Debug pages.** An installation exception reporter filter
+  (`assistant.debug.InstallationExceptionReporterFilter`) stays active with
+  `DEBUG=True`, and the API key travels in a masked `SecretKey` wrapper until the
+  request header is built.
+- **Interface.** Server-Sent Events `start`, `text`, `tool`, `usage`, `done` and
+  `error`. Markdown renders on the server; links and images show as text.
+  Delete uses a native disclosure. Contextual "Ask Tuxedo" links are not
+  implemented.
+- **Accepted limits.** Deleting conversations, or all assistant data, lowers
+  the user's own monthly token count. The installation limit of active runs is a
+  constant (4). A slow tool read is not interrupted; its result is discarded. A
+  compatible-endpoint key is bound to the provider, not to one base URL. A reply
+  that streams can continue for at most 300 seconds after a logout in another
+  tab. The write guard covers the connections that exist when a tool starts;
+  tools are fixed code and open no other connection.

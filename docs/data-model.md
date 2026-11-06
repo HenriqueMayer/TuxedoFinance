@@ -628,39 +628,27 @@ See [ingestion](apps/ingestion.md) for parsing limits and duplication rules.
 
 <a id="assistant-conversation-data"></a>
 
-## Retained assistant schema
+## Assistant schema
 
-The product assistant is removed. `assistant.apps.RetiredAssistantConfig`
-retains the `assistant` label, six declarative models and migrations `0001`
-through `0006` solely for schema and user-deletion compatibility. Existing
-records and migration history are preserved; a fresh database creates six empty
-tables. There is no chat UI, provider, financial tool or token-reading code.
-See [retained data and recovery](operations.md#assistant-data-and-integrations).
+`assistant.apps.AssistantConfig` is the active app (2.0.0, phase 5); the
+`assistant` label and migrations `0001` to `0006` do not change. Migration
+`0007` is additive. The [design](v2/assistant.md#data-compatibility) and
+[assistant data and key file](operations.md#assistant-data-and-integrations)
+own the rules; deleting a user deletes every row below.
 
-`Conversation` and `Message` preserve the former owner-linked history schema.
-They are historical records; the current product has no conversation creation,
-editing, export or deletion workflow. Previously confirmed financial changes
-remain ordinary records in their owning domain apps.
+| Model | Purpose | Rules |
+|---|---|---|
+| `AssistantSettings` | One per user: enabled, provider, compatible base URL, model, effort or temperature, token limits, notes, excluded data areas, acknowledged privacy notice version. | `for_user()` never writes. A token value above the installation limit or a base URL outside the operator allowlist fails validation. |
+| `ProviderCredential` | One encrypted API key per owner and provider: `key_id`, `ciphertext`, `last_four`. | No plaintext field. AES-GCM with the key file; the ciphertext is bound to the owner, the credential and the key id. |
+| `Conversation`, `Message` | Owner-linked conversation and its user and assistant messages. | Version 1 conversations (no run with an instructions version) are read-only. |
+| `GenerationRun` | One reply: model, effort, status, error code; new nullable credential, provider, `instructions_version`, input and output tokens and stop reason. | Usage counts toward the monthly limit; a run that stays running longer than its expiry no longer blocks the user. |
+| `ToolInvocation` | Audit row of one tool call: run, sequence, tool, normalized arguments (at most 2,048 characters, truncation marked), status, rows, bytes, duration. | Never stores the tool result. Deleted with its run and conversation. |
 
-### Authorization metadata
-
-`ProviderConnection` and `AuthorizationAttempt` preserve the former account and
-authorization metadata schema. Their presence does not enable OAuth or prove
-that an external grant has been revoked. Existing encrypted vault material,
-including its key and host identity, remains outside the database and untouched.
-
-### Generation runs
-
-`GenerationRun` preserves historical request state and message relationships.
-No generation, cancellation or provider-request workflow remains.
-
-### Reviewed action proposals
-
-`ActionProposal` preserves historical review records and their relationships.
-No assistant confirmation endpoint or tool can execute them. Use ordinary
-application forms for supported financial corrections. The compatibility
-models keep Django's user-deletion collector aware of these dependent records;
-removing the feature itself does not delete users or their data.
+`ProviderConnection`, `AuthorizationAttempt` and `ActionProposal` keep the
+version 1 schema and stay unused (A16). Their presence does not enable OAuth or
+prove that an external grant was revoked; the version 1 vault stays outside the
+database and untouched. Earlier confirmed financial changes remain ordinary
+records in their owning apps.
 
 ## Dashboard formulas
 

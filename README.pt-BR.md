@@ -40,10 +40,12 @@ a release **v1.0.0**.
 | **Planejar** | Definir limites mensais por categoria, reservar saldos existentes para metas, comparar cenários de salário/rendimento e conferir alertas locais. |
 | **Análises** | Explorar gráficos financeiros e de investimentos, despesas por categoria, atividade por conta/cartão e projeções de fluxo. |
 
-O assistente do produto e sua conexão com o ChatGPT foram removidos do código
-atual. Os registros locais e arquivos de credenciais existentes são preservados;
-a remoção não revoga permissões externas. Consulte o
-[limite de preservação dos dados](docs/operations.md#assistant-data-and-integrations).
+O código atual traz de volta o assistente **Tuxedo** (previsto para a 2.0.0):
+ele responde a perguntas sobre os seus próprios registros com ferramentas
+somente leitura, e cada usuário configura o próprio provedor (API da OpenAI,
+API da Anthropic ou um endpoint que o operador permite), a chave de API e o
+modelo. A conexão com o ChatGPT da versão 1 continua removida. Consulte
+[dados do assistente e arquivo de chave](docs/operations.md#assistant-data-and-integrations).
 O Open Finance permanece no [roadmap](docs/roadmap.md#personal-open-finance-study).
 
 <a id="-instalação-inicial"></a>

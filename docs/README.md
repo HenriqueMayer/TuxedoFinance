@@ -23,7 +23,7 @@ releases, persistent volumes and isolated restore rehearsals.
 | [Development agents](development-agents.md) | Fifteen portable development roles, shared-file coordination and project-scoped Codex adapters. |
 | [branch-testing.md](branch-testing.md) | Owner walkthrough using an isolated disposable copy; computer/phone acceptance and native fallbacks. |
 | [roadmap.md](roadmap.md) | Paused interfaces and future studies; no implied availability or scheduled release. |
-| [2.0.0 plan](v2/README.md) | Planned major release: new Plan area, architecture changes and a returning assistant. Owner decisions, assumptions, phases and checkpoints; no code yet. |
+| [2.0.0 plan](v2/README.md) | Major release in progress: new Plan area, architecture changes and the returning assistant. Owner decisions, assumptions, phases, checkpoints and phase reviews. |
 | [Personal Open Finance study](reviews/open-finance-personal-study-2026-10-18.md) | Dated PF coverage, eligibility, cadence/cost limitations and reconciliation design for Nubank, Inter and Mercado Pago; no enabled bank connection. |
 | [Intraday Open Finance alternatives](reviews/open-finance-intraday-study-2026-10-19.md) | Follow-up retaining the 6–8-hour requirement, personal REST/MCP candidates and outstanding provider/resource/local-delivery evidence. |
 | [Meu Pluggy bill pilot](open-finance-pilot.md) | Operator-only free personal Inter bill probe, offline preparation, hidden credential setup, daily observation reuse and preserved ledger/import gates. |
@@ -52,7 +52,7 @@ the [interface map](interface-map.md), with shared title/summary geometry in the
 |---|---|
 | Local financial workspaces | Owning app guides and [operation catalogue](operation-catalog.md); source behavior, exact-revision validation and published distribution are separate states. |
 | Paused statement operations and net-worth interface | [Roadmap](roadmap.md) and [code-level review gates](../core/features.py); retained calculations and owned posted-import provenance do not reopen these screens. |
-| Removed product assistant | [Historical guide](apps/assistant.md) and [retained-data boundary](operations.md#assistant-data-and-integrations); chat, OAuth and subscription inference are unavailable. |
+| Assistant (2.0.0, phase 5) | [Design](v2/assistant.md) and [assistant data and key file](operations.md#assistant-data-and-integrations). Per-user provider keys, read-only tools and the chat at `/assistant/`; the version 1 OAuth and subscription inference stay removed. The [version 1 guide](apps/assistant.md) is historical. |
 | Paused real Open Finance pilot | [Operator guide](open-finance-pilot.md) and [roadmap decision](roadmap.md#personal-open-finance-study); read-only command preparation does not connect the application or write its ledger. |
 
 ## Per-app reference
@@ -87,11 +87,12 @@ the [interface map](interface-map.md), with shared title/summary geometry in the
   retained underlying services and available owned read-only posted history.
 - [apps/sandbox.md](apps/sandbox.md) — private planning drafts, salary/budget
   scenarios, commitment snapshots and contribution/yield simulations.
-- [apps/assistant.md](apps/assistant.md) — retired product reference. The
-  remaining Django compatibility app retains six models and historical
-  migrations only; it exposes no routes, tools, provider or token access.
-  Historical records and vault files remain private installation data.
-  The [development profiles](development-agents.md) remain separate.
+- [apps/assistant.md](apps/assistant.md) — version 1 reference, historical.
+  The 2.0.0 assistant is specified in [v2/assistant.md](v2/assistant.md): key
+  storage, settings page, provider gateway, read-only tools, write guard, reply
+  runner and chat interface. Version 1 vault files remain private installation
+  data that v2 never opens. The [development profiles](development-agents.md)
+  remain separate.
 
 ## Repository layout
 

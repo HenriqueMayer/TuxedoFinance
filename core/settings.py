@@ -32,6 +32,10 @@ load_dotenv(dotenv_path=ENV_FILE, override=False)
 
 
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+# The default filter hides sensitive POST fields and frame variables only while
+# DEBUG is False. This filter stays active with DEBUG=True too, so a debug page
+# never shows an assistant API key (SECURITY.md).
+DEFAULT_EXCEPTION_REPORTER_FILTER = 'assistant.debug.InstallationExceptionReporterFilter'
 ALLOW_SIGNUPS = os.environ.get('ALLOW_SIGNUPS', 'True').strip().lower() in {
     '1', 'true', 'yes', 'on'
 }
@@ -39,6 +43,53 @@ ALLOW_SIGNUPS = os.environ.get('ALLOW_SIGNUPS', 'True').strip().lower() in {
 # These interfaces are paused during the usability review. Domain calculations
 # and recorded provenance remain available to their other consumers.
 REVIEWED_FEATURES = frozenset()
+
+# The assistant (docs/v2/assistant.md). These operator values limit what each
+# user can configure on the Assistant settings page. The old ASSISTANT_*
+# variables of version 1 have no effect.
+ASSISTANT_ENABLED = os.environ.get('TUXEDO_ASSISTANT_ENABLED', 'True').strip().lower() in {
+    '1', 'true', 'yes', 'on'
+}
+ASSISTANT_KNOWN_PROVIDERS = ('openai', 'anthropic', 'compatible')
+ASSISTANT_PROVIDERS = tuple(
+    name for name in dict.fromkeys(
+        value.strip().lower()
+        for value in os.environ.get(
+            'TUXEDO_ASSISTANT_PROVIDERS', ','.join(ASSISTANT_KNOWN_PROVIDERS)
+        ).split(',')
+        if value.strip()
+    )
+    if name in ASSISTANT_KNOWN_PROVIDERS
+)
+# A compatible endpoint is available only when the operator lists its base URL.
+# The empty default prevents requests to an address that a user chooses.
+ASSISTANT_COMPATIBLE_ENDPOINTS = tuple(
+    value.strip().rstrip('/')
+    for value in os.environ.get('TUXEDO_ASSISTANT_COMPATIBLE_ENDPOINTS', '').split(',')
+    if value.strip()
+)
+# This file encrypts the stored API keys. A copy of the database alone cannot
+# decrypt them; a backup of the whole data directory can.
+ASSISTANT_KEY_FILE = Path(
+    os.environ.get('TUXEDO_ASSISTANT_KEY_FILE', '').strip()
+    or Path(os.environ.get('TUXEDO_DATA_DIR', BASE_DIR)) / 'assistant.key'
+)
+
+
+def _assistant_token_limit(name, default):
+    raw = os.environ.get(name, '').strip() or str(default)
+    try:
+        value = int(raw)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise ImproperlyConfigured(f'{name} must be a positive whole number of tokens.')
+    return value
+
+
+# Upper limits for the user values. A user value above the limit is refused.
+ASSISTANT_MAX_OUTPUT_TOKENS = _assistant_token_limit('TUXEDO_ASSISTANT_MAX_OUTPUT_TOKENS', 4096)
+ASSISTANT_MONTHLY_TOKENS = _assistant_token_limit('TUXEDO_ASSISTANT_MONTHLY_TOKENS', 1_000_000)
 
 SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
 if not SECRET_KEY:
@@ -73,8 +124,9 @@ INSTALLED_APPS = [
     'queries',
     # Fictional demonstration profiles for insert_demo (docs/apps/demo.md); no models.
     'demo',
-    # Historical schemas and user-deletion relations only; no product runtime.
-    'assistant.apps.RetiredAssistantConfig',
+    # The assistant (docs/v2/assistant.md). The app label stays 'assistant',
+    # so migrations 0001-0006 keep the historical tables.
+    'assistant.apps.AssistantConfig',
 ]
 
 MIDDLEWARE = [

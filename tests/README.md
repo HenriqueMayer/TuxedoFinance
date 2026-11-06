@@ -8,7 +8,11 @@ find a case.
 |---|---|
 | `<app>/tests/test_*.py` | Django domain, ownership, model, service and rendered-response checks grouped by responsibility inside the owning app. |
 | `<app>/tests/fixtures.py`, `factories.py`, `samples.py`, `snapshots.py`, `queries.py` | Reusable test setup and evidence helpers; only the files needed by each app exist. These modules are not test-discovery entry points. |
-| [core/tests/test_retired_assistant.py](../core/tests/test_retired_assistant.py) | Historical schema and user-deletion compatibility; absent product routes/configuration; unchanged synthetic vault and environment material. |
+| [core/tests/test_retired_assistant.py](../core/tests/test_retired_assistant.py) | Assistant gate: routes exist only while `TUXEDO_ASSISTANT_ENABLED` is on; version 1 routes and modules stay absent; historical schema and user-deletion compatibility; inert version 1 variables and unchanged synthetic vault material. |
+| `assistant/tests/test_provider_*.py` | Provider gateway: transport limits and endpoint allowlist, registry, and a conformance table of 20 scenarios for each adapter through an injected transport. |
+| `assistant/tests/test_keys.py`, `test_credentials.py`, `test_assistant_models.py`, `test_settings_page.py` | Key file, encryption binding and rotation; models and limits; the Assistant settings page and its POST actions. |
+| `assistant/tests/test_tools.py`, `test_tool_ownership.py`, `test_guard.py`, `test_runner.py`, `test_instructions.py` | Read-only tools and foreign ids, the write guard, the reply runner and its budgets, persona version 7. |
+| `assistant/tests/test_chat_views.py`, `test_export.py`, `test_markdown.py`; `tests/e2e/assistant/` | Chat routes, streaming and no-JavaScript paths, export, safe Markdown; browser specs against the loopback fake provider. |
 | [core/tests/test_get_writes.py](../core/tests/test_get_writes.py) | GET-write audit for the 2.0.0 plan (R3): requests every named route after an input change with GET (`WRITING_ROUTES`) and HEAD (`HEAD_WRITING_ROUTES`), twice on a later day in a later month (`LATER_DAY_FIRST_GET`, `LATER_DAY_SECOND_GET`) and with an outdated rules version (`OUTDATED_RULES_ROUTES`). Since package 4.5 every allowlist is empty: no GET or HEAD may write or synchronize. A writing POST (goal archive) checks that the query log shows writes. |
 | [transactions/tests/test_ledger_sync_state.py](../transactions/tests/test_ledger_sync_state.py), [transactions/tests/test_ledger_triggers.py](../transactions/tests/test_ledger_triggers.py) | The synchronization state, the horizon, read-only page loads and the repair command; the synchronization triggers after a commit, at sign-in and after `migrate`. Both use `transactions/tests/ledger_fixtures.py`. |
 | [banking/tests/test_invoice_state.py](../banking/tests/test_invoice_state.py), [tooling/test_invoice_status_reads.py](tooling/test_invoice_status_reads.py) | Invoice state calculated on read on each invoice page, the status filter and the admin; the static guard against product reads of the stored status cache. |
@@ -62,10 +66,10 @@ npm run test:e2e -- tests/e2e/catalogue
 npm run test:preview
 ```
 
-The product assistant and guarded provider-fixture mode have been removed.
-Compatibility tests retain its historical schema without restoring chat, OAuth
-or model requests. Browser regressions check that former routes and floating
-controls are absent. Development-agent profiles are separate repository tooling.
+Assistant browser specs use the loopback fake provider that `scripts/run_e2e.py`
+starts; no test contacts a real provider. Browser regressions check that the
+version 1 routes and floating controls stay absent. Development-agent profiles
+are separate repository tooling.
 
 For Django tests, use the isolated environment in the contributor guide. Within
 that environment, `uv run python manage.py test banking` selects an app, and

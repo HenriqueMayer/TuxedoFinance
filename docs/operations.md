@@ -21,6 +21,11 @@ file. Process environment variables always take priority.
 | `TUXEDO_ENV_FILE` | Environment file path, selected through the process environment | Project-root `.env` |
 | `TUXEDO_TIME_ZONE` | IANA time zone name of the [financial calendar](#financial-calendar); an unknown name stops startup | `America/Sao_Paulo` |
 | `LOG_LEVEL` | Application log level | `INFO` |
+| `TUXEDO_ASSISTANT_ENABLED` | Installation gate of the [assistant](#assistant-data-and-integrations); `false` removes its routes and links for all users | `true` |
+| `TUXEDO_ASSISTANT_PROVIDERS` | Comma-separated providers that users can select: `openai`, `anthropic`, `compatible` | All three |
+| `TUXEDO_ASSISTANT_COMPATIBLE_ENDPOINTS` | Comma-separated base URLs of OpenAI-compatible endpoints that users can select; HTTPS, or HTTP on a loopback address | Empty (none) |
+| `TUXEDO_ASSISTANT_KEY_FILE` | Key file that encrypts the stored API keys | `<data directory>/assistant.key` |
+| `TUXEDO_ASSISTANT_MAX_OUTPUT_TOKENS`, `TUXEDO_ASSISTANT_MONTHLY_TOKENS` | Upper limits for the token values of each user; a value that is not a positive whole number stops startup | `4096`, `1000000` |
 
 `DEBUG` and `HTTPS` are enabled only by the exact value `True`.
 `ALLOW_SIGNUPS` accepts `1`, `true`, `yes`, or `on`, ignoring case and
@@ -45,48 +50,56 @@ signing key across container recreation.
 
 <a id="assistant-data-and-integrations"></a>
 
-## Retained assistant data
+## Assistant data and key file
 
-The product assistant was removed on 2026-11-01: chat, the floating control,
-conversation/export pages, financial tools, OAuth and subscription inference
-are unavailable. Former `ASSISTANT_*` activation variables are no longer read
-by the product; leaving them in an existing private `.env` does not enable it.
-No product code opens the old vault or uses its tokens. The
-[former assistant guide](apps/assistant.md) is historical reference only.
+The 2.0.0 assistant ([design](v2/assistant.md)) is an active Django app again.
+Each user configures a provider, an API key and a model on the Assistant
+settings page. The operator limits these choices with the
+[configuration variables](#configuration) above. The former `ASSISTANT_*`
+variables of version 1 have no effect; leaving them in an existing private
+`.env` does not enable anything.
 
-A minimal `RetiredAssistantConfig` retains the `assistant` Django app label,
-six declarative models and the six historical migrations. The retained models
-are `Conversation`, `Message`, `ProviderConnection`, `AuthorizationAttempt`,
-`GenerationRun` and `ActionProposal`. This keeps migration history, tables and
-Django's user-deletion collector compatible with existing installations. It is
-not an active product app. A fresh database creates these six empty tables;
-an existing database retains its rows. No table-drop, data-reset or vault-removal
-step is part of this update. Previously confirmed financial operations remain
-ordinary records in their owning financial apps.
+**Key file.** The application encrypts each stored API key with AES-GCM and a
+separate key file (`TUXEDO_ASSISTANT_KEY_FILE`, by default `assistant.key` in
+the data directory). The file is created on the first save, with owner-only
+permissions, and it is never overwritten. Each encrypted value is bound to its
+owner and its credential record. Thus:
 
-The [retirement regressions](../core/tests/test_retired_assistant.py) exercise
-the historical schema, user-deletion relationships, unavailable routes and
-preservation of synthetic vault/environment files without an external account.
+- A copy of the database alone cannot decrypt the API keys.
+- A backup of the complete data directory contains both the database and the
+  key file. Protect it as a secret, or move the key file outside the data
+  directory and back it up separately.
+- If the key file is missing or wrong, the application fails closed: the
+  assistant shows that the key must be saved again. It never creates a new key
+  over existing ciphertext.
+- An operator with access to the file system can decrypt the keys. This is an
+  accepted limit of a local installation.
 
-Existing databases, encrypted vaults, environment files and backups remain
-private installation data. The old default vault is `assistant-private` beside
-the configured database; a previous installation may have selected another
-path. Removal does not relocate that material, create a replacement vault or
-revoke permissions at an external provider. External account permissions require
-the owner's separate action at that provider if revocation is desired.
+`uv run python manage.py rotate_assistant_key [--dry-run]` adds a new key to
+the key file and encrypts every stored API key again. Earlier key ids stay in
+the file. The command prints counts only. Run it while nobody uses the
+assistant.
 
-Retain the matching vault key, encrypted records and host identity with a
-corresponding database recovery point if preserving that historical material.
-The SQLite-only backup below does not copy the vault. Protect complete backups
-with owner-only access and encryption; a copy containing both ciphertext and its
-key is sensitive. Do not regenerate keys over old ciphertext, publish retained
-records or use an upgrade as an implicit cleanup command. Existing backup
-retention and deletion remain the installation owner's decisions. Restoring
-these files does not restore the removed product interface.
+**Stored records.** Migration `assistant.0007` adds `AssistantSettings`,
+`ProviderCredential` and `ToolInvocation`, and adds nullable fields to
+`GenerationRun`. The tables of version 1 stay: `Conversation`, `Message` and
+`GenerationRun` are used again, and earlier conversations are visible as
+read-only history. `ProviderConnection`, `AuthorizationAttempt` and
+`ActionProposal` stay unused; a later major release can remove them after an
+owner decision. Deleting a user deletes that user's assistant records.
 
-Future provider or bank integration requires a separately agreed scope under
-the [roadmap](roadmap.md). The fifteen [development-agent roles](development-agents.md)
-are repository tooling and remain available independently of the product removal.
+**Old vault.** No product code opens the version 1 credential vault
+(`assistant-private` beside the database, or the path that a previous
+installation selected) or uses its tokens. Removal of the version 1 assistant
+did not revoke permissions at an external provider; that is the owner's
+separate action. Keep the matching vault key, encrypted records and host
+identity with a corresponding database recovery point if you preserve that
+historical material. The SQLite-only backup below does not copy the vault or the
+assistant key file. Do not regenerate keys over old ciphertext, publish retained
+records or use an upgrade as an implicit cleanup command.
+
+The fifteen [development-agent roles](development-agents.md) are repository
+tooling, separate from the product assistant.
 
 ## Read-only Open Finance pilot
 

@@ -74,7 +74,9 @@ class SalarySandboxForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
-        if self.require_salary and not cleaned.get('gross_salary'):
+        # A value that failed field validation (for example -1) already has its
+        # own error; the 'enter a salary' error is only for an empty field.
+        if self.require_salary and not cleaned.get('gross_salary') and 'gross_salary' not in self.errors:
             self.add_error('gross_salary', _('Enter the gross monthly salary.'))
         try:
             cleaned['planning_month'] = parse_month(cleaned.get('planning_month') or clock.today().strftime('%Y-%m'))

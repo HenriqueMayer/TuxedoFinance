@@ -4,7 +4,9 @@
 const { test, expect } = require('@playwright/test');
 
 const RENT = 'Apartment rent with a deliberately long descriptive title for the monthly schedule';
-const PASSWORD = 'Commitments-E2E-2026!';
+// Django's similarity validator compares the password with the generated username and email;
+// these words share no stem with them, so signup cannot fail by chance on the timestamp digits.
+const PASSWORD = 'Quartz-Violin-Harbor-58!';
 
 async function post(page, path, fields) {
     const response = await page.request.get(path);

@@ -73,6 +73,12 @@ class SalaryCalculatorTests(PlanSetMixin, TestCase):
         invalid = self.client.post(SALARY, {'action': 'calculate', 'gross_salary': ''})
         self.assertIsNone(invalid.context['result'])
         self.assertContains(invalid, 'Enter the gross monthly salary.')
+        # A negative salary shows only its range error, not also "enter a salary".
+        negative = self.client.post(SALARY, {'action': 'calculate', 'gross_salary': '-1'})
+        self.assertIsNone(negative.context['result'])
+        self.assertEqual(negative.context['form'].errors['gross_salary'],
+                         ['Ensure this value is greater than or equal to 0.01.'])
+        self.assertNotContains(negative, 'Enter the gross monthly salary.')
 
     def test_enter_calculates_and_the_result_is_an_unsaved_preview(self):
         # Implicit submission (Enter in a field) uses the first submit button
@@ -85,6 +91,9 @@ class SalaryCalculatorTests(PlanSetMixin, TestCase):
         # A visible result asks before departure (AGENTS.md, navigation and departure).
         result = self.client.post(SALARY, {'action': 'calculate', 'gross_salary': '8000.00'})
         self.assertContains(result, 'data-salary-result data-unsaved-preview')
+        # The tax brackets help names the action that exists on this page.
+        self.assertContains(result, 'use Calculate again')
+        self.assertNotContains(result, 'Consult INSS and IRRF brackets')
 
 
 class YieldCalculatorTests(PlanSetMixin, TestCase):

@@ -307,6 +307,12 @@ records the load average. A phase is accepted when:
 - the medians of Home, Analytics and the Plan page are not worse than the
   archive run of the same session, or the review explains the difference.
 
+Ledger synchronization has its own budget: 10% of the phase 0 base (package
+1.1b). Since phase 3 the cost is at that limit, and the phase 4 benchmark
+measured +11.5% and +9.0% at 10,000 sources. At checkpoint C1 on 2026-11-05
+the owner kept this cost and asked to record the deviation; an optimization
+is a 2.x item. A later phase must not add to this cost.
+
 ## Sufficiency
 
 R1–R10 give one set of numbers for the same month, faster pages, realistic

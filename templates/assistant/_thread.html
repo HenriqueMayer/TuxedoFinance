@@ -1,0 +1,21 @@
+{% load i18n %}
+{% comment %}
+Messages of one conversation. Question text is escaped and keeps its line
+breaks. Reply HTML comes from assistant.markdown.render, which escapes every
+source character and keeps links and images inert. Each reply shows the
+"Consulted" summary, the tokens of its run and a short note for a stop reason
+or an error.
+{% endcomment %}
+{% for item in items %}
+<li class="assistant-message assistant-message-{{ item.kind }}"{% if forloop.last %} id="assistant-latest"{% endif %} data-message-id="{{ item.id }}">
+    <p class="assistant-role">{% if item.kind == 'question' %}{% translate "You" %}{% else %}Tuxedo{% endif %}</p>
+    {% if item.kind == 'question' %}
+        <div class="assistant-text">{{ item.text|linebreaksbr }}</div>
+    {% elif item.kind == 'reply' %}
+        <div class="assistant-markdown">{{ item.html }}</div>
+    {% endif %}
+    {% if item.consulted %}<p class="assistant-meta" data-assistant-consulted>{% blocktranslate with tools=item.consulted|join:", " %}Consulted: {{ tools }}{% endblocktranslate %}</p>{% endif %}
+    {% if item.tokens %}<p class="assistant-meta" data-assistant-tokens>{% blocktranslate with input=item.tokens.input output=item.tokens.output %}Tokens: {{ input }} in, {{ output }} out{% endblocktranslate %}</p>{% endif %}
+    {% if item.note %}<p class="assistant-note assistant-note-{{ item.note_kind }}" data-assistant-note="{{ item.note_kind }}">{{ item.note }}</p>{% endif %}
+</li>
+{% endfor %}

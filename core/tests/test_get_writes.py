@@ -79,6 +79,7 @@ from django.test import TestCase, override_settings
 from django.urls import URLResolver, get_resolver, reverse
 
 from accounts.models import UserPreference
+from assistant.models import Conversation
 from banking.credits import save_invoice_credit
 from banking.reconciliation import difference, record_adjustment, save_checkpoint
 from core import clock
@@ -251,6 +252,7 @@ class GetWriteAuditTests(TestCase):
         cls.user = get_user_model().objects.create_user('get-write-audit-owner')
         # Signup creates the preference; without it, the first GET would insert it.
         UserPreference.objects.create(user=cls.user, base_currency='BRL', date_format='DMY')
+        cls.conversation = Conversation.objects.create(user=cls.user, title='Audit conversation')
         cls.expense = Category.objects.create(user=cls.user, name='Audit expenses', transaction_type='EXPENSE')
         cls.income = Category.objects.create(user=cls.user, name='Audit income', transaction_type='INCOME')
         cls.bank = Bank.objects.create(user=cls.user, name='Audit bank')
@@ -434,6 +436,15 @@ class GetWriteAuditTests(TestCase):
         position = (self.product.pk, self.asset.pk)
         return [
             route('accounts:settings'),
+            route('assistant:settings'),
+            route('assistant:conversations'),
+            route('assistant:conversation', self.conversation.pk),
+            route('assistant:new', status=POST_ONLY),
+            route('assistant:send', self.conversation.pk, status=POST_ONLY),
+            route('assistant:stop', self.conversation.pk, status=POST_ONLY),
+            route('assistant:rename', self.conversation.pk, status=POST_ONLY),
+            route('assistant:delete', self.conversation.pk, status=POST_ONLY),
+            route('assistant:export', self.conversation.pk, status=POST_ONLY),
             # Home and Analytics, including the HTMX islands of Analytics.
             route('dashboard:index'),
             route('dashboard:reports', status=REDIRECT),

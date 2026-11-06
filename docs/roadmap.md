@@ -71,7 +71,8 @@ Reintroducing an assistant or another provider connection would require a new
 agreed product scope. On 2026-11-01 the owner agreed that scope for 2.0.0: a
 read-only assistant with per-user API keys for the OpenAI API, the Anthropic
 API and compatible endpoints. The [2.0.0 plan](v2/assistant.md) records the
-design. It is planned, not implemented. The fifteen
+design. Phase 5 implements it in the source checkout; the live provider probes
+wait for checkpoint C2, and no release includes it yet. The fifteen
 [development roles](development-agents.md) remain available for maintaining the
 repository.
 

@@ -42,18 +42,29 @@ application forms for financial operations.
 | `/` | Public product cover: identity, factual description, Paper Layers illustration/workspace map, feature rows and login/signup. | Authenticated GET/HEAD redirects to `/dashboard/`; POST logout returns anonymous visitors to this cover. No financial queries on the public page. Signup links follow `ALLOW_SIGNUPS`. Illustration supports pointer, keyboard and touch, with reduced motion. |
 | `/accounts/login/` | Username/password, Sign in, conditional signup link, credential and field errors, explicit local destination. | Native authentication autocomplete and no-JavaScript POST remain available. |
 | `/accounts/signup/` | Username/email/password confirmation, registration errors, Sign up or closed-registration state, login link. | Signup policy and server validation; no demo financial records are inserted by registration. |
-| `/accounts/settings/` | Consolidation currency and complete-date order, contextual help, Save/Cancel. | Preferences change presentation; native record currencies and calendar dates retain their meaning. |
+| `/accounts/settings/` | Consolidation currency and complete-date order, contextual help, Save/Cancel; an Assistant section links to the assistant settings while the installation gate is on. | Preferences change presentation; native record currencies and calendar dates retain their meaning. |
+| `/assistant/settings/` | Assistant provider, API key (replace only; never shown again), model, effort or temperature, token limits, notes and excluded data areas, versioned privacy notice; Save, Remove key, Test connection, Load models, Delete all assistant data. | Every action is a POST with CSRF; a GET contacts no provider and writes nothing. The compatible-endpoint choice lists only operator-allowed URLs. Absent when `TUXEDO_ASSISTANT_ENABLED` is off. See [assistant design](v2/assistant.md#settings-page). |
 | `/accounts/logout/`, `/i18n/setlang/` | Explicit logout and locale submissions. | POST actions, existing session/security behavior and validated destinations. |
 
 <a id="assistant-utility"></a>
 
-### Removed assistant utility
+### Assistant
 
-Removed from the product on 2026-11-01. `/assistant/` and its conversation,
-message, context, model, export, proposal and connection subroutes are unavailable.
-There is no floating chat control, native chat page or subscription/OAuth
-settings surface. The [retired guide](apps/assistant.md) preserves historical
-route definitions. [Local data remains preserved](operations.md#assistant-data-and-integrations).
+The assistant "Tuxedo" ([design](v2/assistant.md)) opens from an Ask Tuxedo
+action in the top bar (`#app-toolbar-assistant`, icon only on phones) and from
+the Settings page. It is not a seventh primary destination; the six primary
+destinations and the mobile bottom navigation do not change (A13). The routes
+and the top-bar action exist only while `TUXEDO_ASSISTANT_ENABLED` is on.
+
+| Routes | Interface and actions | Preserved boundaries |
+|---|---|---|
+| `/assistant/` | Ask Tuxedo composer (POST `new`), or a short explanation with a link to the Assistant settings when the assistant is not ready; conversation list, 20 per page, with a Read-only mark for version 1 conversations. | GET only, private `no-store` cache; another owner's records are never listed. |
+| `/assistant/c/<uuid>/` | Title, Export Markdown, New conversation, Rename and Delete disclosures, the thread (safe Markdown with inert links and images, Consulted summary, tokens, stop or error note) and the composer with Send and Stop. | Every action is a POST with CSRF (`send`, `stop`, `rename`, `delete`, `export`); another owner gets 404. With JavaScript the reply streams (`text/event-stream`); without it the server waits and answers 303. |
+| `/assistant/settings/` | See [Public pages and authentication](#public-pages-and-authentication). | |
+
+The version 1 subroutes (`connections`, `context`, `models`, `preferences`,
+`messages`, proposals) stay unavailable. The [version 1 guide](apps/assistant.md)
+is historical.
 
 ### Home and reporting
 

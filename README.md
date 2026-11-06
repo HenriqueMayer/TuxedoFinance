@@ -40,10 +40,12 @@ targets the **v1.0.0** release.
 | **Plan** | Set monthly category limits, back goals with existing balances, compare salary/yield scenarios and review local alerts. |
 | **Analytics** | Explore financial and investment charts, category expenses, account/card activity and cash-flow projections. |
 
-The product assistant and its ChatGPT connection have been removed from the
-current source checkout. Existing local records and credential files are
-preserved; removal does not revoke external permissions. See the
-[retained-data boundary](docs/operations.md#assistant-data-and-integrations).
+The current source checkout brings back the assistant **Tuxedo** (planned for
+2.0.0): it answers questions about your own records with read-only tools, and
+each user configures their own provider (OpenAI API, Anthropic API or an
+endpoint that the operator allows), API key and model. The ChatGPT connection of
+version 1 stays removed. See the
+[assistant data and key file](docs/operations.md#assistant-data-and-integrations).
 Open Finance remains on the [roadmap](docs/roadmap.md#personal-open-finance-study).
 
 <a id="-quick-start"></a>

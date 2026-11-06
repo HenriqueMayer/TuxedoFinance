@@ -6,7 +6,6 @@ Package 4.3a owns this module, ``this_month``, ``edit``, ``goals`` and
 ``calculators``. This module re-exports the views that ``planning.urls``
 routes and the redirects of the old route names (decision D4-13).
 """
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import RedirectView
 
 from planning.views.attention import review as attention_review, settings as attention_settings
@@ -20,12 +19,16 @@ __all__ = ['LegacyRedirect', 'allocation_delete', 'allocation_form', 'attention_
            'this_month']
 
 
-class LegacyRedirect(LoginRequiredMixin, RedirectView):
+class LegacyRedirect(RedirectView):
     """A 302 from an old route name to its new route, with the query (decision D4-13).
 
     It answers every method, so an old POST-only route also redirects; the
     browser then sends a GET, which never writes. ``sandbox.views`` uses
     it for the old Simulations routes.
+
+    It needs no sign-in: it reads no record and only maps one address to
+    another. The new route asks an anonymous visitor to sign in, so the login
+    page returns to the new address, not to the old one.
     """
 
     permanent = False

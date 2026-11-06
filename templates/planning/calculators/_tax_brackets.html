@@ -1,7 +1,7 @@
 {% load i18n l10n %}
 <details id="clt-tax-brackets" data-state-field="tax_bands_open" class="mt-6 border-t border-forest/10 pt-5 dark:border-cream/10" {% if tax_bands_open %}open{% endif %}>
     <summary class="cursor-pointer font-medium">{% blocktranslate with year=result.tax_rule_year|unlocalize %}Tax brackets — {{ year }}{% endblocktranslate %}</summary>
-    <p class="subtle-copy mt-3">{% translate "Highlighted rows use the calculated salary and payroll parameters. Use Consult INSS and IRRF brackets again after editing inputs to refresh the calculation." %}</p>
+    <p class="subtle-copy mt-3">{% translate "Highlighted rows use the calculated salary and payroll parameters. After you change an input, use Calculate again to update them." %}</p>
     <h3 class="mt-5 font-semibold">{% translate "INSS" %}</h3>
     <p class="subtle-copy mt-2">{% translate "Gross salary" %}: R$ {{ result.gross|floatformat:2 }}. {% translate "INSS is progressive: each rate applies only to the portion in that band, up to the contribution ceiling." %}</p>
     {% if result.tax_bands.above_ceiling %}<p class="subtle-copy mt-2">{% translate "Salary above the INSS ceiling" %}: R$ {{ result.tax_bands.inss_ceiling|floatformat:2 }}.</p>{% endif %}

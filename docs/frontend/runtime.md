@@ -11,8 +11,12 @@ controls and server-rendered responses remain the source of truth.
 User-submitted mutations use CSRF-protected POSTs, and filters have
 plain GET fallbacks. Page reads never synchronize derived ledger records; see
 [request-time synchronization](../architecture.md#request-time-synchronization).
-The former assistant context endpoint, native chat and utility panel are
-removed. The runtime does not load their scripts or make model-provider requests.
+`static/js/assistant-chat.js` enhances the assistant composer: it posts the
+question with `fetch` and `Accept: text/event-stream`, shows the streamed text
+as plain text nodes, and then replaces the assistant region with the result of
+an authorized GET. A refused send answers HTML with the form error. Without
+JavaScript the server waits for the reply and redirects. The browser never
+contacts a model provider; the server does, only from a POST.
 
 Use the [interface map](../interface-map.md) for routes and component ownership.
 This guide owns interaction protocols; app guides describe their financial

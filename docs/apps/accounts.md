@@ -50,6 +50,11 @@ English or Portuguese interface language.
 | `/accounts/settings/` | `accounts:settings` | `SettingsView`, `accounts/settings.html` |
 | `/accounts/logout/` | `accounts:logout` | Native `LogoutView`; redirects to the landing page |
 
+The Settings page also shows an Assistant section that links to
+`/assistant/settings/` (`assistant:settings`). The section is rendered only while
+that route exists, that is while the installation gate `TUXEDO_ASSISTANT_ENABLED`
+is on. `BaseCurrencyForm` does not change.
+
 Templates use the shared field partial, error messages, and the normal
 server-rendered form path. The login template retains `next` after a validation
 failure. Public signup links reflect the server's registration policy.

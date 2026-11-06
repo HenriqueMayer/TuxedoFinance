@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 04:20-0300\n"
+"POT-Creation-Date: 2026-11-05 23:25-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -74,6 +74,582 @@ msgstr "Bem-vindo ao Tuxedo Finance, %(username)s. Sua conta está pronta."
 #: accounts/views.py:67
 msgid "Your settings were updated."
 msgstr "Suas configurações foram atualizadas."
+
+#: assistant/export.py:40 templates/assistant/_thread.html:17
+#, python-format
+msgid "Consulted: %(tools)s"
+msgstr "Consultado: %(tools)s"
+
+#: assistant/export.py:42 templates/assistant/_thread.html:18
+#, python-format
+msgid "Tokens: %(input)s in, %(output)s out"
+msgstr "Tokens: %(input)s de entrada, %(output)s de saída"
+
+#: assistant/export.py:49
+msgid "This reply was still in progress at the time of the export."
+msgstr "Esta resposta ainda estava em andamento no momento da exportação."
+
+#: assistant/export.py:84 templates/assistant/conversation.html:11
+#: templates/assistant/conversation.html:14
+#: templates/assistant/conversations.html:13
+msgid "Untitled conversation"
+msgstr "Conversa sem título"
+
+#: assistant/export.py:86 templates/assistant/_composer.html:38
+#: templates/assistant/_thread.html:11
+msgid "You"
+msgstr "Você"
+
+#: assistant/export.py:86 templates/partials/footer.html:5
+msgid "Tuxedo"
+msgstr "Tuxedo"
+
+#: assistant/forms.py:18
+msgid "OpenAI API"
+msgstr "API da OpenAI"
+
+#: assistant/forms.py:19
+msgid "Anthropic API"
+msgstr "API da Anthropic"
+
+#: assistant/forms.py:20
+msgid "Compatible endpoint"
+msgstr "Endpoint compatível"
+
+#: assistant/forms.py:24 planning/views/scenarios.py:298
+#: templates/planning/_months_table.html:32
+msgid "None"
+msgstr "Nenhum"
+
+#: assistant/forms.py:24
+msgid "Minimal"
+msgstr "Mínimo"
+
+#: assistant/forms.py:24
+msgid "Low"
+msgstr "Baixo"
+
+#: assistant/forms.py:24
+msgid "Medium"
+msgstr "Médio"
+
+#: assistant/forms.py:25
+msgid "High"
+msgstr "Alto"
+
+#: assistant/forms.py:25
+msgid "Extra high"
+msgstr "Muito alto"
+
+#: assistant/forms.py:25
+msgid "Maximum"
+msgstr "Máximo"
+
+#: assistant/forms.py:33
+msgid "Choose a provider"
+msgstr "Escolha um provedor"
+
+#: assistant/forms.py:39
+msgid "Choose an allowed endpoint"
+msgstr "Escolha um endpoint permitido"
+
+#: assistant/forms.py:45
+msgid "Model default"
+msgstr "Padrão do modelo"
+
+#: assistant/forms.py:75
+msgid "Provider"
+msgstr "Provedor"
+
+#: assistant/forms.py:77
+msgid "Endpoint"
+msgstr "Endpoint"
+
+#: assistant/forms.py:78
+msgid "Only an endpoint that the operator allows can be used."
+msgstr "Só é possível usar um endpoint que o operador permite."
+
+#: assistant/forms.py:81
+msgid "Model"
+msgstr "Modelo"
+
+#: assistant/forms.py:82
+msgid "Load the models of your account, or enter the name of one model."
+msgstr "Carregue os modelos da sua conta ou informe o nome de um modelo."
+
+#: assistant/forms.py:84
+msgid "Reasoning effort"
+msgstr "Esforço de raciocínio"
+
+#: assistant/forms.py:86
+msgid "Temperature"
+msgstr "Temperatura"
+
+#: assistant/forms.py:87
+msgid "Leave empty for the model default."
+msgstr "Deixe vazio para usar o padrão do modelo."
+
+#: assistant/forms.py:91
+msgid "Output tokens of one reply"
+msgstr "Tokens de saída por resposta"
+
+#: assistant/forms.py:93
+msgid "Tokens of one month"
+msgstr "Tokens por mês"
+
+#: assistant/forms.py:95
+msgid "Excluded data areas"
+msgstr "Áreas de dados excluídas"
+
+#: assistant/forms.py:97
+msgid "The assistant does not read an excluded area."
+msgstr "O assistente não lê uma área excluída."
+
+#: assistant/forms.py:100
+msgid "API key"
+msgstr "Chave de API"
+
+#: assistant/forms.py:107
+msgid "A saved key is never shown again. A new value replaces it."
+msgstr "Uma chave salva nunca é mostrada de novo. Um novo valor a substitui."
+
+#: assistant/forms.py:110
+msgid "I read the privacy notice and accept what is sent."
+msgstr "Li o aviso de privacidade e aceito o que é enviado."
+
+#: assistant/forms.py:125
+msgid "Use the assistant"
+msgstr "Usar o assistente"
+
+#: assistant/forms.py:126
+msgid "Send transaction notes"
+msgstr "Enviar observações das transações"
+
+#: assistant/forms.py:129
+msgid "Notes stay private unless you turn this on."
+msgstr "As observações ficam privadas, a menos que você ative esta opção."
+
+#: assistant/forms.py:142 assistant/forms.py:145
+#, python-format
+msgid "At most %(limit)s. Leave empty for the installation value."
+msgstr "No máximo %(limit)s. Deixe vazio para usar o valor da instalação."
+
+#: assistant/forms.py:178
+msgid "Enter the key of your provider account, without spaces."
+msgstr "Informe a chave da sua conta no provedor, sem espaços."
+
+#: assistant/forms.py:183 assistant/models.py:338
+#: assistant/settings_views.py:220
+msgid "Enter a model name of the provider."
+msgstr "Informe o nome de um modelo do provedor."
+
+#: assistant/forms.py:192
+msgid "Choose a provider before you turn the assistant on."
+msgstr "Escolha um provedor antes de ativar o assistente."
+
+#: assistant/forms.py:194
+msgid "Choose a model before you turn the assistant on."
+msgstr "Escolha um modelo antes de ativar o assistente."
+
+#: assistant/forms.py:198
+msgid "Acknowledge the privacy notice before the first use."
+msgstr "Confirme o aviso de privacidade antes do primeiro uso."
+
+#: assistant/forms.py:207 assistant/settings_views.py:293
+msgid "Save the API key of this provider first."
+msgstr "Salve primeiro a chave de API deste provedor."
+
+#: assistant/models.py:206 assistant/views/notes.py:62
+#: core/workspace_navigation.py:11 core/workspace_navigation.py:49
+#: planning/attention.py:148 templates/categories/_hierarchy.html:4
+#: templates/pages/landing.html:56 templates/transactions/list.html:7
+#: templates/transactions/list.html:17 templates/transactions/list.html:18
+#: transactions/apps.py:7
+msgid "Transactions"
+msgstr "Transações"
+
+#: assistant/models.py:207
+msgid "Accounts and balances"
+msgstr "Contas e saldos"
+
+#: assistant/models.py:208 assistant/views/notes.py:64
+msgid "Card invoices"
+msgstr "Faturas de cartão"
+
+#: assistant/models.py:209 templates/planning/goal_detail.html:10
+#: templates/planning/this_month.html:2 templates/planning/this_month.html:7
+msgid "Monthly plan"
+msgstr "Plano mensal"
+
+#: assistant/models.py:210 assistant/views/notes.py:66
+#: templates/planning/_navigation.html:6 templates/planning/goals.html:2
+#: templates/planning/goals.html:4
+msgid "Goals"
+msgstr "Metas"
+
+#: assistant/models.py:211 core/workspace_navigation.py:13
+#: dashboard/views.py:304 dashboard/views.py:373 investments/apps.py:7
+#: templates/analytics/_outlook.html:18 templates/analytics/_sections.html:4
+#: templates/analytics/investments.html:3
+#: templates/analytics/investments.html:7 templates/dashboard/index.html:80
+#: templates/investments/charts.html:7 templates/investments/list.html:26
+#: templates/pages/landing.html:58 templates/pages/landing.html:86
+msgid "Investments"
+msgstr "Investimentos"
+
+#: assistant/models.py:212 assistant/views/notes.py:70
+#: core/workspace_navigation.py:63 templates/banking/exchange_rates.html:4
+#: templates/banking/exchange_rates.html:8
+msgid "Exchange rates"
+msgstr "Taxas de câmbio"
+
+#: assistant/models.py:328 assistant/settings_views.py:298
+msgid "This provider is not available in this installation."
+msgstr "Este provedor não está disponível nesta instalação."
+
+#: assistant/models.py:332
+msgid "A compatible endpoint needs its base URL."
+msgstr "Um endpoint compatível precisa da sua URL base."
+
+#: assistant/models.py:334
+msgid "This base URL is not on the operator allowlist."
+msgstr "Esta URL base não está na lista de permissões do operador."
+
+#: assistant/models.py:336
+msgid "A base URL belongs only to a compatible endpoint."
+msgstr "Uma URL base só se aplica a um endpoint compatível."
+
+#: assistant/models.py:340
+msgid "Choose one of the listed efforts."
+msgstr "Escolha um dos esforços da lista."
+
+#: assistant/models.py:342
+msgid "Enter a temperature between 0 and 2."
+msgstr "Informe uma temperatura entre 0 e 2."
+
+#: assistant/models.py:356
+msgid "Enter a whole number of tokens above zero."
+msgstr "Informe um número inteiro de tokens maior que zero."
+
+#: assistant/models.py:358
+#, python-format
+msgid "This installation allows at most %(limit)s tokens."
+msgstr "Esta instalação permite no máximo %(limit)s tokens."
+
+#: assistant/models.py:365 assistant/models.py:368
+msgid "Choose the areas to exclude."
+msgstr "Escolha as áreas a excluir."
+
+#: assistant/models.py:418
+msgid "Answered"
+msgstr "Respondida"
+
+#: assistant/models.py:419
+msgid "Failed"
+msgstr "Falhou"
+
+#: assistant/models.py:420
+msgid "Refused"
+msgstr "Recusada"
+
+#: assistant/models.py:421
+msgid "Timed out"
+msgstr "Tempo esgotado"
+
+#: assistant/settings_views.py:55
+msgid "The provider refused this key."
+msgstr "O provedor recusou esta chave."
+
+#: assistant/settings_views.py:56
+msgid "This account may not use the assistant API."
+msgstr "Esta conta não pode usar a API do assistente."
+
+#: assistant/settings_views.py:57
+msgid "The provider does not offer this model."
+msgstr "O provedor não oferece este modelo."
+
+#: assistant/settings_views.py:58
+msgid "This effort is not available for the selected model."
+msgstr "Este esforço não está disponível para o modelo selecionado."
+
+#: assistant/settings_views.py:59 assistant/settings_views.py:280
+#: assistant/views/notes.py:49
+msgid "This endpoint is not allowed."
+msgstr "Este endpoint não é permitido."
+
+#: assistant/settings_views.py:60 assistant/views/notes.py:39
+msgid "The provider refused the request for now. Try again later."
+msgstr "O provedor recusou a solicitação por enquanto. Tente de novo mais tarde."
+
+#: assistant/settings_views.py:61 assistant/views/notes.py:44
+msgid "The provider did not answer in time."
+msgstr "O provedor não respondeu a tempo."
+
+#: assistant/settings_views.py:62 assistant/views/notes.py:38
+msgid "The provider could not be reached."
+msgstr "Não foi possível acessar o provedor."
+
+#: assistant/settings_views.py:63 assistant/views/notes.py:50
+msgid "This endpoint does not support tools."
+msgstr "Este endpoint não aceita ferramentas."
+
+#: assistant/settings_views.py:64
+msgid "The test stopped before an answer."
+msgstr "O teste parou antes de uma resposta."
+
+#: assistant/settings_views.py:65
+msgid "The answer was longer than the test allows."
+msgstr "A resposta foi mais longa do que o teste permite."
+
+#: assistant/settings_views.py:72
+msgid "A connection test or a reply of your account is still running. Try again when it ends. Nothing was sent."
+msgstr "Um teste de conexão ou uma resposta da sua conta ainda está em andamento. Tente de novo quando terminar. Nada foi enviado."
+
+#: assistant/settings_views.py:74 assistant/views/notes.py:28
+msgid "This installation is answering many questions now. Try again in a moment. Nothing was sent."
+msgstr "Esta instalação está respondendo a muitas perguntas agora. Tente de novo em instantes. Nada foi enviado."
+
+#: assistant/settings_views.py:76 assistant/views/notes.py:25
+msgid "You used the tokens of this month. Nothing was sent."
+msgstr "Você usou os tokens deste mês. Nada foi enviado."
+
+#: assistant/settings_views.py:82 assistant/views/notes.py:37
+msgid "The provider did not answer correctly."
+msgstr "O provedor não respondeu corretamente."
+
+#: assistant/settings_views.py:144
+msgid "The key could not be stored. Ask the operator to check the assistant key file."
+msgstr "Não foi possível guardar a chave. Peça ao operador para verificar o arquivo de chave do assistente."
+
+#: assistant/settings_views.py:148
+msgid "Your assistant settings were updated."
+msgstr "As configurações do assistente foram atualizadas."
+
+#: assistant/settings_views.py:161
+msgid "The stored API key was removed."
+msgstr "A chave de API guardada foi removida."
+
+#: assistant/settings_views.py:163
+msgid "There was no stored API key for this provider."
+msgstr "Não havia chave de API guardada para este provedor."
+
+#: assistant/settings_views.py:177
+msgid "Your assistant data was deleted."
+msgstr "Os dados do assistente foram excluídos."
+
+#: assistant/settings_views.py:274
+msgid "Choose a provider first."
+msgstr "Escolha um provedor primeiro."
+
+#: assistant/settings_views.py:277
+msgid "Choose a model first."
+msgstr "Escolha um modelo primeiro."
+
+#: assistant/settings_views.py:290
+msgid "The stored key could not be read. Save it again."
+msgstr "Não foi possível ler a chave guardada. Salve-a de novo."
+
+#: assistant/settings_views.py:302
+msgid "The provider gateway is not available in this build."
+msgstr "O gateway de provedores não está disponível nesta versão."
+
+#: assistant/views/chat.py:118
+msgid "Tuxedo is answering this question. Reload the page to see the reply."
+msgstr "O Tuxedo está respondendo a esta pergunta. Recarregue a página para ver a resposta."
+
+#: assistant/views/chat.py:317
+msgid "This conversation comes from an earlier version and is read-only. Nothing was sent."
+msgstr "Esta conversa vem de uma versão anterior e é somente leitura. Nada foi enviado."
+
+#: assistant/views/chat.py:347
+msgid "The reply was stopped."
+msgstr "A resposta foi interrompida por você."
+
+#: assistant/views/chat.py:362
+msgid "The conversation was renamed."
+msgstr "A conversa foi renomeada."
+
+#: assistant/views/chat.py:376
+msgid "The conversation was deleted."
+msgstr "A conversa foi excluída."
+
+#: assistant/views/forms.py:18
+msgid "Your question"
+msgstr "Sua pergunta"
+
+#: assistant/views/forms.py:19 assistant/views/forms.py:28
+#: assistant/views/notes.py:30
+msgid "Enter a question."
+msgstr "Digite uma pergunta."
+
+#: assistant/views/forms.py:22
+msgid "Tuxedo reads your records and never changes them. Press Ctrl+Enter to send."
+msgstr "O Tuxedo lê seus registros e nunca os altera. Pressione Ctrl+Enter para enviar."
+
+#: assistant/views/forms.py:36
+msgid "Conversation title"
+msgstr "Título da conversa"
+
+#: assistant/views/forms.py:37 assistant/views/forms.py:44
+msgid "Enter a title."
+msgstr "Digite um título."
+
+#: assistant/views/notes.py:11
+msgid "The operator turned the assistant off in this installation."
+msgstr "O operador desativou o assistente nesta instalação."
+
+#: assistant/views/notes.py:12
+msgid "The assistant is off. Turn it on in the Assistant settings."
+msgstr "O assistente está desativado. Ative-o nas configurações do assistente."
+
+#: assistant/views/notes.py:13
+msgid "Choose a provider in the Assistant settings."
+msgstr "Escolha um provedor nas configurações do assistente."
+
+#: assistant/views/notes.py:14
+msgid "This installation no longer allows your provider. Choose another one in the Assistant settings."
+msgstr "Esta instalação não permite mais o seu provedor. Escolha outro nas configurações do assistente."
+
+#: assistant/views/notes.py:16
+msgid "Choose a model in the Assistant settings."
+msgstr "Escolha um modelo nas configurações do assistente."
+
+#: assistant/views/notes.py:17
+msgid "Save the API key of your provider in the Assistant settings."
+msgstr "Salve a chave de API do seu provedor nas configurações do assistente."
+
+#: assistant/views/notes.py:18
+msgid "Read and acknowledge the privacy notice in the Assistant settings."
+msgstr "Leia e confirme o aviso de privacidade nas configurações do assistente."
+
+#: assistant/views/notes.py:22
+msgid "The assistant is off. Nothing was sent."
+msgstr "O assistente está desativado. Nada foi enviado."
+
+#: assistant/views/notes.py:23
+msgid "The assistant settings are not complete. Nothing was sent."
+msgstr "As configurações do assistente não estão completas. Nada foi enviado."
+
+#: assistant/views/notes.py:24
+msgid "Acknowledge the privacy notice first. Nothing was sent."
+msgstr "Confirme primeiro o aviso de privacidade. Nada foi enviado."
+
+#: assistant/views/notes.py:26
+msgid "Tuxedo is still answering another question. Wait for that reply or stop it. Nothing was sent."
+msgstr "O Tuxedo ainda está respondendo a outra pergunta. Aguarde essa resposta ou interrompa-a. Nada foi enviado."
+
+#: assistant/views/notes.py:34
+msgid "You stopped this reply."
+msgstr "Você interrompeu esta resposta."
+
+#: assistant/views/notes.py:35
+msgid "The reply was interrupted."
+msgstr "A resposta foi interrompida."
+
+#: assistant/views/notes.py:36
+msgid "The provider is not available."
+msgstr "O provedor não está disponível."
+
+#: assistant/views/notes.py:40
+msgid "The provider refused your API key."
+msgstr "O provedor recusou a sua chave de API."
+
+#: assistant/views/notes.py:41
+msgid "Your provider account may not use this API."
+msgstr "A sua conta no provedor não pode usar esta API."
+
+#: assistant/views/notes.py:42
+msgid "The reply reached a limit of this installation."
+msgstr "A resposta atingiu um limite desta instalação."
+
+#: assistant/views/notes.py:43
+msgid "The provider ended the reply before it was complete."
+msgstr "O provedor encerrou a resposta antes de completá-la."
+
+#: assistant/views/notes.py:45
+msgid "The provider does not offer the selected model."
+msgstr "O provedor não oferece o modelo selecionado."
+
+#: assistant/views/notes.py:46
+msgid "The provider refused the request."
+msgstr "O provedor recusou a solicitação."
+
+#: assistant/views/notes.py:47
+msgid "The provider sent an answer that Tuxedo cannot read."
+msgstr "O provedor enviou uma resposta que o Tuxedo não consegue ler."
+
+#: assistant/views/notes.py:48
+msgid "The selected reasoning effort is not available for this model."
+msgstr "O esforço de raciocínio selecionado não está disponível para este modelo."
+
+#: assistant/views/notes.py:54
+msgid "The reply reached the output token limit."
+msgstr "A resposta atingiu o limite de tokens de saída."
+
+#: assistant/views/notes.py:55
+msgid "The model refused to answer."
+msgstr "O modelo se recusou a responder."
+
+#: assistant/views/notes.py:56
+msgid "The reply reached the limit of data requests."
+msgstr "A resposta atingiu o limite de consultas aos dados."
+
+#: assistant/views/notes.py:60
+msgid "Overview"
+msgstr "Visão geral"
+
+#: assistant/views/notes.py:61 core/workspace_navigation.py:12
+#: core/workspace_navigation.py:60 templates/banking/_bank_positions.html:6
+#: templates/banking/_bank_positions.html:12
+#: templates/banking/_workspace.html:4 templates/banking/list.html:3
+#: templates/pages/landing.html:57
+msgid "Accounts"
+msgstr "Contas"
+
+#: assistant/views/notes.py:63
+msgid "One transaction"
+msgstr "Uma transação"
+
+#: assistant/views/notes.py:65
+msgid "Month plan"
+msgstr "Plano do mês"
+
+#: assistant/views/notes.py:67
+msgid "Forecast"
+msgstr "Previsão"
+
+#: assistant/views/notes.py:68 investments/forms/filters.py:15
+#: templates/investments/_investment_movements.html:20
+msgid "Portfolio"
+msgstr "Carteira"
+
+#: assistant/views/notes.py:69
+msgid "Category report"
+msgstr "Relatório por categoria"
+
+#: assistant/views/notes.py:71
+msgid "Month simulation"
+msgstr "Simulação do mês"
+
+#: assistant/views/notes.py:75
+msgid "failed"
+msgstr "falhou"
+
+#: assistant/views/notes.py:76
+msgid "refused"
+msgstr "recusada"
+
+#: assistant/views/notes.py:77
+msgid "timed out"
+msgstr "tempo esgotado"
+
+#: assistant/views/notes.py:82
+msgid "The question could not be sent. Nothing was sent."
+msgstr "Não foi possível enviar a pergunta. Nada foi enviado."
+
+#: assistant/views/notes.py:86
+msgid "The reply did not complete."
+msgstr "A resposta não foi concluída."
 
 #: banking/admin.py:76 banking/forms/invoices.py:84
 #: templates/banking/_invoice_results.html:8
@@ -143,7 +719,7 @@ msgstr "Banco"
 #: banking/forms/accounts.py:55 investments/forms/filters.py:21
 #: investments/forms/setup.py:36 investments/forms/setup.py:166
 #: investments/models.py:99 planning/forms.py:98 planning/forms.py:324
-#: planning/models.py:144 planning/views/scenarios.py:284 sandbox/forms.py:144
+#: planning/models.py:144 planning/views/scenarios.py:284 sandbox/forms.py:146
 msgid "Currency"
 msgstr "Moeda"
 
@@ -1315,11 +1891,11 @@ msgstr "Adicionar conta bancária"
 msgid "Add a category"
 msgstr "Adicionar categoria"
 
-#: core/settings.py:167
+#: core/settings.py:219
 msgid "English"
 msgstr "Inglês"
 
-#: core/settings.py:168
+#: core/settings.py:220
 msgid "Brazilian Portuguese"
 msgstr "Português brasileiro"
 
@@ -1350,32 +1926,6 @@ msgstr "Dourado"
 #: core/workspace_navigation.py:10 templates/pages/landing.html:55
 msgid "Home"
 msgstr "Início"
-
-#: core/workspace_navigation.py:11 core/workspace_navigation.py:49
-#: planning/attention.py:148 templates/categories/_hierarchy.html:4
-#: templates/pages/landing.html:56 templates/transactions/list.html:7
-#: templates/transactions/list.html:17 templates/transactions/list.html:18
-#: transactions/apps.py:7
-msgid "Transactions"
-msgstr "Transações"
-
-#: core/workspace_navigation.py:12 core/workspace_navigation.py:60
-#: templates/banking/_bank_positions.html:6
-#: templates/banking/_bank_positions.html:12
-#: templates/banking/_workspace.html:4 templates/banking/list.html:3
-#: templates/pages/landing.html:57
-msgid "Accounts"
-msgstr "Contas"
-
-#: core/workspace_navigation.py:13 dashboard/views.py:304
-#: dashboard/views.py:373 investments/apps.py:7
-#: templates/analytics/_outlook.html:18 templates/analytics/_sections.html:4
-#: templates/analytics/investments.html:3
-#: templates/analytics/investments.html:7 templates/dashboard/index.html:80
-#: templates/investments/charts.html:7 templates/investments/list.html:26
-#: templates/pages/landing.html:58 templates/pages/landing.html:86
-msgid "Investments"
-msgstr "Investimentos"
 
 #: core/workspace_navigation.py:14 templates/pages/landing.html:59
 #: templates/planning/months.html:7
@@ -1445,16 +1995,11 @@ msgstr "Faturas"
 msgid "Loyalty"
 msgstr "Fidelidade"
 
-#: core/workspace_navigation.py:63 templates/banking/exchange_rates.html:4
-#: templates/banking/exchange_rates.html:8
-msgid "Exchange rates"
-msgstr "Taxas de câmbio"
-
 #: core/workspace_navigation.py:67 templates/accounts/settings.html:4
 #: templates/accounts/settings.html:9 templates/accounts/settings.html:10
 #: templates/investments/_fx_issues.html:19
-#: templates/partials/navbar_app.html:14 templates/partials/navbar_app.html:30
-#: templates/partials/navbar_app.html:42
+#: templates/partials/navbar_app.html:20 templates/partials/navbar_app.html:37
+#: templates/partials/navbar_app.html:49
 msgid "Settings"
 msgstr "Configurações"
 
@@ -2039,11 +2584,6 @@ msgstr "Mostrar posições"
 #: investments/forms/filters.py:15
 msgid "Overall"
 msgstr "Geral"
-
-#: investments/forms/filters.py:15
-#: templates/investments/_investment_movements.html:20
-msgid "Portfolio"
-msgstr "Carteira"
 
 #: investments/forms/filters.py:15 investments/forms/setup.py:31
 #: investments/models.py:37 templates/investments/_investment_movements.html:20
@@ -3188,7 +3728,7 @@ msgid "The opening includes movements through this date. Only later movements en
 msgstr "O saldo inicial inclui movimentações até esta data. Somente movimentações posteriores entram na projeção."
 
 #: planning/cash_forms.py:31 planning/cash_forms.py:209
-#: planning/views/scenarios.py:286 sandbox/forms.py:146
+#: planning/views/scenarios.py:286 sandbox/forms.py:148
 #: templates/transactions/schedule.html:52
 msgid "Months"
 msgstr "Meses"
@@ -3494,7 +4034,7 @@ msgstr "Já existe um orçamento para esta categoria, uma categoria superior ou 
 msgid "Target date"
 msgstr "Data da meta"
 
-#: planning/models.py:114 sandbox/forms.py:150
+#: planning/models.py:114 sandbox/forms.py:152
 msgid "Monthly contribution"
 msgstr "Aporte mensal"
 
@@ -3823,10 +4363,6 @@ msgstr "Dívida de faturas no fim do plano"
 msgid "First planned month"
 msgstr "Primeiro mês planejado"
 
-#: planning/views/scenarios.py:298 templates/planning/_months_table.html:32
-msgid "None"
-msgstr "Nenhum"
-
 #: planning/views/scenarios.py:311
 msgid "Scenario deleted. No financial records were changed."
 msgstr "Cenário excluído. Nenhum registro financeiro foi alterado."
@@ -3876,68 +4412,68 @@ msgstr "Desconto de plano de saúde do empregado (R$)"
 msgid "Other monthly payroll deductions (BRL)"
 msgstr "Outros descontos mensais em folha (R$)"
 
-#: sandbox/forms.py:78
+#: sandbox/forms.py:80
 msgid "Enter the gross monthly salary."
 msgstr "Informe o salário bruto mensal."
 
-#: sandbox/forms.py:101
+#: sandbox/forms.py:103
 msgid "Enter at most 20 complete rows in each list."
 msgstr "Informe no máximo 20 linhas completas em cada lista."
 
-#: sandbox/forms.py:108
+#: sandbox/forms.py:110
 #, python-format
 msgid "Row %(row)s: enter a description and a valid nonnegative amount."
 msgstr "Linha %(row)s: informe uma descrição e um valor não negativo válido."
 
-#: sandbox/forms.py:110
+#: sandbox/forms.py:112
 #, python-format
 msgid "Row %(row)s: enter a description and a valid nonnegative amount or percentage (0–100)."
 msgstr "Linha %(row)s: informe uma descrição e um valor não negativo ou percentual válido (0–100)."
 
-#: sandbox/forms.py:142
+#: sandbox/forms.py:144
 msgid "Effective monthly rate (%)"
 msgstr "Taxa mensal efetiva (%)"
 
-#: sandbox/forms.py:143
+#: sandbox/forms.py:145
 msgid "Effective annual rate (%)"
 msgstr "Taxa anual efetiva (%)"
 
-#: sandbox/forms.py:145
+#: sandbox/forms.py:147
 msgid "Starting month"
 msgstr "Mês inicial"
 
-#: sandbox/forms.py:147
+#: sandbox/forms.py:149
 #: templates/planning/calculators/_simulation_result.html:12
 #: templates/planning/scenario_archive.html:83
 msgid "Initial balance"
 msgstr "Saldo inicial"
 
-#: sandbox/forms.py:148
+#: sandbox/forms.py:150
 msgid "Effective rate (%)"
 msgstr "Taxa efetiva (%)"
 
-#: sandbox/forms.py:149
+#: sandbox/forms.py:151
 msgid "Rate period"
 msgstr "Período da taxa"
 
-#: sandbox/forms.py:149
+#: sandbox/forms.py:151
 msgid "Monthly"
 msgstr "Mensal"
 
-#: sandbox/forms.py:149
+#: sandbox/forms.py:151
 msgid "Annual"
 msgstr "Anual"
 
-#: sandbox/forms.py:151
+#: sandbox/forms.py:153
 msgid "Monthly withdrawal"
 msgstr "Resgate mensal"
 
-#: sandbox/forms.py:184
+#: sandbox/forms.py:186
 #, python-format
 msgid "Month %(month)s: enter a valid nonnegative amount with at most two decimal places."
 msgstr "Mês %(month)s: informe um valor não negativo válido, com no máximo duas casas decimais."
 
-#: sandbox/forms.py:193
+#: sandbox/forms.py:195
 msgid "Draft name"
 msgstr "Nome do rascunho"
 
@@ -4020,11 +4556,12 @@ msgstr "Escolha como o Tuxedo Finance apresenta os totais consolidados da sua co
 msgid "Choose how complete dates are displayed throughout the application."
 msgstr "Escolha como as datas completas são exibidas em todo o aplicativo."
 
-#: templates/accounts/settings.html:25
+#: templates/accounts/settings.html:25 templates/assistant/settings.html:125
 msgid "Save settings"
 msgstr "Salvar configurações"
 
-#: templates/accounts/settings.html:29 templates/banking/_detail_panel.html:67
+#: templates/accounts/settings.html:29 templates/assistant/settings.html:133
+#: templates/banking/_detail_panel.html:67
 #: templates/banking/checkpoint_adjustment_confirm.html:35
 #: templates/banking/checkpoint_adjustment_remove.html:20
 #: templates/banking/confirm_delete.html:20
@@ -4058,6 +4595,19 @@ msgstr "Salvar configurações"
 #: templates/transactions/split.html:28
 msgid "Cancel"
 msgstr "Cancelar"
+
+#: templates/accounts/settings.html:40 templates/assistant/settings.html:13
+#: templates/assistant/settings.html:18 templates/assistant/settings.html:19
+msgid "Assistant"
+msgstr "Assistente"
+
+#: templates/accounts/settings.html:41
+msgid "Configure the provider, the API key, the model and the data scope of Tuxedo, your financial assistant."
+msgstr "Configure o provedor, a chave de API, o modelo e o escopo de dados do Tuxedo, o seu assistente financeiro."
+
+#: templates/accounts/settings.html:42 templates/assistant/_composer.html:31
+msgid "Open Assistant settings"
+msgstr "Abrir configurações do assistente"
 
 #: templates/accounts/signup.html:11
 msgid "Registration closed"
@@ -4239,6 +4789,325 @@ msgstr "Finanças"
 msgid "Month-end positions use dated local prices when available and remaining acquisition cost otherwise. Recorded cash flows stay separate."
 msgstr "As posições no fim do mês usam cotações locais por data quando disponíveis e o custo de aquisição remanescente nos demais casos. Os fluxos de caixa registrados permanecem separados."
 
+#: templates/assistant/_composer.html:18
+msgid "Read-only conversation"
+msgstr "Conversa somente leitura"
+
+#: templates/assistant/_composer.html:20
+msgid "This conversation comes from an earlier version of Tuxedo. You can read and export it, but you cannot continue it."
+msgstr "Esta conversa vem de uma versão anterior do Tuxedo. Você pode lê-la e exportá-la, mas não pode continuá-la."
+
+#: templates/assistant/_composer.html:23
+msgid "Start a new conversation"
+msgstr "Iniciar uma nova conversa"
+
+#: templates/assistant/_composer.html:28
+msgid "The assistant is not ready"
+msgstr "O assistente não está pronto"
+
+#: templates/assistant/_composer.html:39
+msgid "Consulting:"
+msgstr "Consultando:"
+
+#: templates/assistant/_composer.html:40
+#, python-brace-format
+msgid "Tokens: {input} in, {output} out"
+msgstr "Tokens: {input} de entrada, {output} de saída"
+
+#: templates/assistant/_composer.html:41
+msgid "Tuxedo is answering."
+msgstr "O Tuxedo está respondendo."
+
+#: templates/assistant/_composer.html:42
+msgid "Stopping the reply."
+msgstr "Interrompendo a resposta."
+
+#: templates/assistant/_composer.html:43
+msgid "The reply is complete."
+msgstr "A resposta está completa."
+
+#: templates/assistant/_composer.html:44
+msgid "The connection to the server stopped. Reload the page to see what was stored."
+msgstr "A conexão com o servidor foi interrompida. Recarregue a página para ver o que foi guardado."
+
+#: templates/assistant/_composer.html:49
+msgid "Send"
+msgstr "Enviar"
+
+#: templates/assistant/_composer.html:50
+msgid "Stop the reply"
+msgstr "Interromper a resposta"
+
+#: templates/assistant/conversation.html:21
+msgid "Export Markdown"
+msgstr "Exportar Markdown"
+
+#: templates/assistant/conversation.html:25
+#: templates/assistant/conversations.html:23
+msgid "New conversation"
+msgstr "Nova conversa"
+
+#: templates/assistant/conversation.html:32
+msgid "Rename"
+msgstr "Renomear"
+
+#: templates/assistant/conversation.html:37
+msgid "Save title"
+msgstr "Salvar título"
+
+#: templates/assistant/conversation.html:41
+#: templates/banking/_account_row.html:31
+#: templates/banking/_credit_cards.html:11
+#: templates/banking/_detail_panel.html:12
+#: templates/banking/_detail_panel.html:23
+#: templates/banking/_detail_panel.html:98
+#: templates/banking/_loyalty_entries.html:8
+#: templates/banking/_loyalty_results.html:11
+#: templates/banking/_rate_results.html:8
+#: templates/banking/confirm_delete.html:18
+#: templates/banking/credit_delete.html:12
+#: templates/banking/invoice_detail.html:48
+#: templates/banking/invoice_detail.html:60
+#: templates/banking/payment_delete.html:13
+#: templates/banking/reconciliation.html:36
+#: templates/categories/_category_actions.html:8
+#: templates/categories/confirm_delete.html:25
+#: templates/investments/_investment_movements.html:82
+#: templates/investments/_price_results.html:4
+#: templates/investments/confirm_delete.html:29
+#: templates/investments/price_confirm_delete.html:10
+#: templates/investments/settings/_asset_row.html:25
+#: templates/investments/settings/confirm_delete_entity.html:17
+#: templates/investments/settings/index.html:42
+#: templates/planning/months.html:76
+#: templates/planning/scenario_archive.html:14
+#: templates/planning/scenarios.html:31
+#: templates/transactions/confirm_delete.html:25
+#: templates/transactions/list.html:208
+msgid "Delete"
+msgstr "Excluir"
+
+#: templates/assistant/conversation.html:43
+msgid "This deletes the conversation with its messages, runs and tool records. Your financial records stay."
+msgstr "Isto exclui a conversa com as mensagens, execuções e registros de ferramentas. Seus registros financeiros permanecem."
+
+#: templates/assistant/conversation.html:46
+msgid "Delete conversation"
+msgstr "Excluir conversa"
+
+#: templates/assistant/conversation.html:52
+msgid "Only the latest 200 messages are shown. The Markdown export holds the complete conversation."
+msgstr "Só as 200 mensagens mais recentes são mostradas. A exportação em Markdown contém a conversa completa."
+
+#: templates/assistant/conversation.html:55
+msgid "Messages"
+msgstr "Mensagens"
+
+#: templates/assistant/conversation.html:57
+msgid "Ask your first question below."
+msgstr "Faça sua primeira pergunta abaixo."
+
+#: templates/assistant/conversations.html:10
+#: templates/assistant/conversations.html:17
+#: templates/assistant/conversations.html:18
+#: templates/partials/navbar_app.html:15 templates/partials/navbar_app.html:29
+msgid "Ask Tuxedo"
+msgstr "Pergunte ao Tuxedo"
+
+#: templates/assistant/conversations.html:18
+msgid "Tuxedo answers questions about your records with read-only tools. It never changes a record. Each question uses tokens of your provider account."
+msgstr "O Tuxedo responde a perguntas sobre seus registros com ferramentas somente leitura. Ele nunca altera um registro. Cada pergunta usa tokens da sua conta no provedor."
+
+#: templates/assistant/conversations.html:20
+msgid "Assistant settings"
+msgstr "Configurações do assistente"
+
+#: templates/assistant/conversations.html:27
+msgid "Conversations"
+msgstr "Conversas"
+
+#: templates/assistant/conversations.html:33
+msgid "Read-only"
+msgstr "Somente leitura"
+
+#: templates/assistant/conversations.html:38
+#: templates/banking/_invoice_cards.html:14
+#: templates/banking/_invoice_results.html:21
+#: templates/banking/_loyalty_results.html:26
+#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
+#: templates/investments/_investment_movements.html:96
+#: templates/investments/_price_results.html:6
+#: templates/transactions/list.html:219
+msgid "Pagination"
+msgstr "Paginação"
+
+#: templates/assistant/conversations.html:39
+#: templates/banking/_invoice_cards.html:14
+#: templates/banking/_invoice_results.html:21
+#: templates/banking/_loyalty_results.html:26
+#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
+#: templates/ingestion/index.html:15 templates/ingestion/review.html:42
+#: templates/investments/_investment_movements.html:103
+#: templates/investments/_price_results.html:6
+#: templates/transactions/list.html:223
+msgid "Previous"
+msgstr "Anterior"
+
+#: templates/assistant/conversations.html:40 templates/ingestion/review.html:42
+#: templates/investments/_investment_movements.html:110
+#, python-format
+msgid "Page %(number)s of %(total)s"
+msgstr "Página %(number)s de %(total)s"
+
+#: templates/assistant/conversations.html:41
+#: templates/banking/_invoice_cards.html:14
+#: templates/banking/_invoice_results.html:21
+#: templates/banking/_loyalty_results.html:26
+#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
+#: templates/ingestion/index.html:15 templates/ingestion/review.html:42
+#: templates/investments/_investment_movements.html:119
+#: templates/investments/_price_results.html:6
+#: templates/transactions/list.html:236
+msgid "Next"
+msgstr "Próxima"
+
+#: templates/assistant/conversations.html:45
+msgid "No conversations yet"
+msgstr "Nenhuma conversa ainda"
+
+#: templates/assistant/conversations.html:45
+msgid "Ask a question above. Your conversations stay here until you delete them."
+msgstr "Faça uma pergunta acima. Suas conversas ficam aqui até você excluí-las."
+
+#: templates/assistant/settings.html:19
+msgid "Tuxedo reads your financial data and calculates simulations. It never changes a record. Each user configures their own provider, API key and model."
+msgstr "O Tuxedo lê seus dados financeiros e calcula simulações. Ele nunca altera um registro. Cada usuário configura o próprio provedor, a chave de API e o modelo."
+
+#: templates/assistant/settings.html:23
+msgid "State"
+msgstr "Estado"
+
+#: templates/assistant/settings.html:25
+msgid "Ready: you can ask Tuxedo."
+msgstr "Pronto: você pode perguntar ao Tuxedo."
+
+#: templates/assistant/settings.html:26
+msgid "Off: turn the assistant on below."
+msgstr "Desativado: ative o assistente abaixo."
+
+#: templates/assistant/settings.html:27
+msgid "Choose a provider."
+msgstr "Escolha um provedor."
+
+#: templates/assistant/settings.html:28
+msgid "This installation no longer allows the saved provider. Choose another one."
+msgstr "Esta instalação não permite mais o provedor salvo. Escolha outro."
+
+#: templates/assistant/settings.html:29
+msgid "Choose a model."
+msgstr "Escolha um modelo."
+
+#: templates/assistant/settings.html:30
+msgid "Save the API key of your provider."
+msgstr "Salve a chave de API do seu provedor."
+
+#: templates/assistant/settings.html:31
+msgid "Acknowledge the privacy notice."
+msgstr "Confirme o aviso de privacidade."
+
+#: templates/assistant/settings.html:32
+msgid "The assistant is not available."
+msgstr "O assistente não está disponível."
+
+#: templates/assistant/settings.html:36
+#, python-format
+msgid "Saved key for %(provider)s, ending in %(last_four)s, stored on %(saved)s."
+msgstr "Chave salva para %(provider)s, terminada em %(last_four)s, guardada em %(saved)s."
+
+#: templates/assistant/settings.html:39
+msgid "No API key is stored for the selected provider."
+msgstr "Nenhuma chave de API está guardada para o provedor selecionado."
+
+#: templates/assistant/settings.html:46
+#, python-format
+msgid "Privacy notice (version %(version)s)"
+msgstr "Aviso de privacidade (versão %(version)s)"
+
+#: templates/assistant/settings.html:49
+msgid "Your question, up to 19 earlier turns of the conversation and the tool results go to the provider that you select. Tool results hold names, amounts, dates and categories."
+msgstr "Sua pergunta, até 19 turnos anteriores da conversa e os resultados das ferramentas vão para o provedor que você seleciona. Os resultados das ferramentas contêm nomes, valores, datas e categorias."
+
+#: templates/assistant/settings.html:50
+msgid "Transaction notes go only when you turn them on."
+msgstr "As observações das transações só vão quando você as ativa."
+
+#: templates/assistant/settings.html:51
+msgid "The request goes to the host of the selected provider. What that provider keeps follows the terms of your own provider account."
+msgstr "A solicitação vai para o servidor do provedor selecionado. O que esse provedor guarda segue os termos da sua própria conta no provedor."
+
+#: templates/assistant/settings.html:53
+#, python-format
+msgid "The selected provider receives the requests at %(host)s."
+msgstr "O provedor selecionado recebe as solicitações em %(host)s."
+
+#: templates/assistant/settings.html:56
+msgid "Hosts of the providers that this installation allows:"
+msgstr "Servidores dos provedores que esta instalação permite:"
+
+#: templates/assistant/settings.html:62
+msgid "Conversations, runs and tool records stay in this installation until you delete them, and they are part of your backups."
+msgstr "Conversas, execuções e registros de ferramentas ficam nesta instalação até você excluí-los e fazem parte dos seus backups."
+
+#: templates/assistant/settings.html:63
+msgid "Each reply uses tokens of your provider account, so it has a cost."
+msgstr "Cada resposta usa tokens da sua conta no provedor, portanto tem um custo."
+
+#: templates/assistant/settings.html:66
+#, python-format
+msgid "You acknowledged this notice on %(acknowledged)s."
+msgstr "Você confirmou este aviso em %(acknowledged)s."
+
+#: templates/assistant/settings.html:72
+msgid "Connection test"
+msgstr "Teste de conexão"
+
+#: templates/assistant/settings.html:73
+msgid "The provider answered the test prompt."
+msgstr "O provedor respondeu ao prompt de teste."
+
+#: templates/assistant/settings.html:74
+#, python-format
+msgid "Tokens used: %(input_tokens)s in, %(output_tokens)s out."
+msgstr "Tokens usados: %(input_tokens)s de entrada, %(output_tokens)s de saída."
+
+#: templates/assistant/settings.html:106
+msgid "Data scope"
+msgstr "Escopo de dados"
+
+#: templates/assistant/settings.html:128
+msgid "Load models"
+msgstr "Carregar modelos"
+
+#: templates/assistant/settings.html:131
+msgid "Test connection"
+msgstr "Testar conexão"
+
+#: templates/assistant/settings.html:138
+msgid "Stored data"
+msgstr "Dados guardados"
+
+#: templates/assistant/settings.html:143
+msgid "Remove key"
+msgstr "Remover chave"
+
+#: templates/assistant/settings.html:146 templates/assistant/settings.html:152
+msgid "Delete all assistant data"
+msgstr "Excluir todos os dados do assistente"
+
+#: templates/assistant/settings.html:148
+msgid "This deletes your conversations, runs, tool records, assistant settings and stored key. Your financial records stay."
+msgstr "Isto exclui suas conversas, execuções, registros de ferramentas, configurações do assistente e a chave guardada. Seus registros financeiros permanecem."
+
 #: templates/banking/_account_list.html:2
 #, python-format
 msgid "Accounts at %(bank)s"
@@ -4322,37 +5191,6 @@ msgstr "Saldo inicial: %(currency)s %(balance)s"
 #: templates/banking/_account_row.html:31
 msgid "Debit cards"
 msgstr "Cartões de débito"
-
-#: templates/banking/_account_row.html:31
-#: templates/banking/_credit_cards.html:11
-#: templates/banking/_detail_panel.html:12
-#: templates/banking/_detail_panel.html:23
-#: templates/banking/_detail_panel.html:98
-#: templates/banking/_loyalty_entries.html:8
-#: templates/banking/_loyalty_results.html:11
-#: templates/banking/_rate_results.html:8
-#: templates/banking/confirm_delete.html:18
-#: templates/banking/credit_delete.html:12
-#: templates/banking/invoice_detail.html:48
-#: templates/banking/invoice_detail.html:60
-#: templates/banking/payment_delete.html:13
-#: templates/banking/reconciliation.html:36
-#: templates/categories/_category_actions.html:8
-#: templates/categories/confirm_delete.html:25
-#: templates/investments/_investment_movements.html:82
-#: templates/investments/_price_results.html:4
-#: templates/investments/confirm_delete.html:29
-#: templates/investments/price_confirm_delete.html:10
-#: templates/investments/settings/_asset_row.html:25
-#: templates/investments/settings/confirm_delete_entity.html:17
-#: templates/investments/settings/index.html:42
-#: templates/planning/months.html:76
-#: templates/planning/scenario_archive.html:14
-#: templates/planning/scenarios.html:31
-#: templates/transactions/confirm_delete.html:25
-#: templates/transactions/list.html:208
-msgid "Delete"
-msgstr "Excluir"
 
 #: templates/banking/_account_row.html:37
 #, python-format
@@ -4639,38 +5477,6 @@ msgstr "Nenhum cartão encontrado."
 #: templates/banking/_invoice_cards.html:12
 msgid "No credit cards yet."
 msgstr "Nenhum cartão de crédito cadastrado."
-
-#: templates/banking/_invoice_cards.html:14
-#: templates/banking/_invoice_results.html:21
-#: templates/banking/_loyalty_results.html:26
-#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
-#: templates/investments/_investment_movements.html:96
-#: templates/investments/_price_results.html:6
-#: templates/transactions/list.html:219
-msgid "Pagination"
-msgstr "Paginação"
-
-#: templates/banking/_invoice_cards.html:14
-#: templates/banking/_invoice_results.html:21
-#: templates/banking/_loyalty_results.html:26
-#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
-#: templates/ingestion/index.html:15 templates/ingestion/review.html:42
-#: templates/investments/_investment_movements.html:103
-#: templates/investments/_price_results.html:6
-#: templates/transactions/list.html:223
-msgid "Previous"
-msgstr "Anterior"
-
-#: templates/banking/_invoice_cards.html:14
-#: templates/banking/_invoice_results.html:21
-#: templates/banking/_loyalty_results.html:26
-#: templates/banking/_rate_results.html:13 templates/ingestion/history.html:13
-#: templates/ingestion/index.html:15 templates/ingestion/review.html:42
-#: templates/investments/_investment_movements.html:119
-#: templates/investments/_price_results.html:6
-#: templates/transactions/list.html:236
-msgid "Next"
-msgstr "Próxima"
 
 #: templates/banking/_invoice_results.html:8
 #: templates/banking/_invoice_results.html:14
@@ -6203,12 +7009,6 @@ msgstr "Salvar revisão e conferir confirmação"
 msgid "Statement review pages"
 msgstr "Páginas da revisão do extrato"
 
-#: templates/ingestion/review.html:42
-#: templates/investments/_investment_movements.html:110
-#, python-format
-msgid "Page %(number)s of %(total)s"
-msgstr "Página %(number)s de %(total)s"
-
 #: templates/ingestion/undo.html:2 templates/ingestion/undo.html:4
 msgid "Undo statement import"
 msgstr "Desfazer importação de extrato"
@@ -7349,10 +8149,6 @@ msgid "Leave page"
 msgstr "Sair da página"
 
 #: templates/partials/footer.html:5
-msgid "Tuxedo"
-msgstr "Tuxedo"
-
-#: templates/partials/footer.html:5
 msgid "Finance"
 msgstr "Finance"
 
@@ -7438,28 +8234,28 @@ msgstr "Todos os meses"
 msgid "Choose a valid year."
 msgstr "Escolha um ano válido."
 
-#: templates/partials/navbar_app.html:12 templates/partials/navbar_app.html:29
+#: templates/partials/navbar_app.html:18 templates/partials/navbar_app.html:36
 msgid "Account options"
 msgstr "Opções da conta"
 
-#: templates/partials/navbar_app.html:16 templates/partials/navbar_app.html:44
+#: templates/partials/navbar_app.html:22 templates/partials/navbar_app.html:51
 msgid "Project documentation"
 msgstr "Documentação do projeto"
 
-#: templates/partials/navbar_app.html:17 templates/partials/navbar_app.html:32
-#: templates/partials/navbar_app.html:45
+#: templates/partials/navbar_app.html:23 templates/partials/navbar_app.html:39
+#: templates/partials/navbar_app.html:52
 msgid "Log out"
 msgstr "Sair"
 
-#: templates/partials/navbar_app.html:25
+#: templates/partials/navbar_app.html:32
 msgid "Toggle menu"
 msgstr "Alternar menu"
 
-#: templates/partials/navbar_app.html:37
+#: templates/partials/navbar_app.html:44
 msgid "Navigation menu"
 msgstr "Menu de navegação"
 
-#: templates/partials/navbar_app.html:38
+#: templates/partials/navbar_app.html:45
 msgid "Close menu"
 msgstr "Fechar menu"
 
@@ -8092,11 +8888,6 @@ msgstr "Este mês"
 msgid "Next months"
 msgstr "Meses seguintes"
 
-#: templates/planning/_navigation.html:6 templates/planning/goals.html:2
-#: templates/planning/goals.html:4
-msgid "Goals"
-msgstr "Metas"
-
 #: templates/planning/_still_due.html:4
 #, python-format
 msgid "Still due in %(month)s"
@@ -8343,8 +9134,8 @@ msgid "Tax brackets — %(year)s"
 msgstr "Faixas de tributação — %(year)s"
 
 #: templates/planning/calculators/_tax_brackets.html:4
-msgid "Highlighted rows use the calculated salary and payroll parameters. Use Consult INSS and IRRF brackets again after editing inputs to refresh the calculation."
-msgstr "As linhas destacadas usam o salário e os parâmetros calculados. Após editar os valores, clique novamente em Consultar faixas de INSS e IRRF para atualizar o cálculo."
+msgid "Highlighted rows use the calculated salary and payroll parameters. After you change an input, use Calculate again to update them."
+msgstr "As linhas destacadas usam o salário e os parâmetros de folha calculados. Depois de alterar uma entrada, use Calcular de novo para atualizá-las."
 
 #: templates/planning/calculators/_tax_brackets.html:5
 #: templates/planning/calculators/salary.html:62
@@ -8659,11 +9450,6 @@ msgstr "Reserve o aporte deste mês para %(month)s: %(currency)s %(planned)s pla
 #: templates/planning/form.html:33
 msgid "The amount below is the complete reservation from this source. Save names part of the existing balance; it does not move money."
 msgstr "O valor abaixo é a reserva completa desta origem. Salvar identifica parte do saldo existente; não movimenta dinheiro."
-
-#: templates/planning/goal_detail.html:10 templates/planning/this_month.html:2
-#: templates/planning/this_month.html:7
-msgid "Monthly plan"
-msgstr "Plano mensal"
 
 #: templates/planning/goal_detail.html:13
 msgid "Needed per month for the target date"
@@ -10662,9 +11448,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Resume or remove a saved scenario."
 #~ msgstr "Retome ou remova um cenário salvo."
 
-#~ msgid "Your balance at the close of each month. Everything after"
-#~ msgstr "Seu saldo no fechamento de cada mês. Tudo após"
-
 #~ msgid "Reserved"
 #~ msgstr "Reservado"
 
@@ -10814,9 +11597,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Reviewed statements"
 #~ msgstr "Extratos revisados"
 
-#~ msgid "This assistant context is no longer available."
-#~ msgstr "Este contexto do assistente não está mais disponível."
-
 #~ msgid "Assistant context is unavailable on this page."
 #~ msgstr "O contexto do assistente está indisponível nesta página."
 
@@ -10913,59 +11693,11 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "The record changed, but financial projections need review."
 #~ msgstr "O registro foi alterado, mas as projeções financeiras precisam de revisão."
 
-#~ msgid "New conversation"
-#~ msgstr "Nova conversa"
-
-#~ msgid "You"
-#~ msgstr "Você"
-
-#~ msgid "Tuxedo assistant"
-#~ msgstr "Assistente Tuxedo"
-
-#~ msgid "Conversation title"
-#~ msgstr "Título da conversa"
-
-#~ msgid "Model"
-#~ msgstr "Modelo"
-
-#~ msgid "Reasoning effort"
-#~ msgstr "Esforço de raciocínio"
-
-#~ msgid "Choose a model"
-#~ msgstr "Escolha um modelo"
-
-#~ msgid "Minimal"
-#~ msgstr "Mínimo"
-
-#~ msgid "Low"
-#~ msgstr "Baixo"
-
-#~ msgid "Medium"
-#~ msgstr "Médio"
-
-#~ msgid "High"
-#~ msgstr "Alto"
-
-#~ msgid "Extra high"
-#~ msgstr "Muito alto"
-
-#~ msgid "Maximum"
-#~ msgstr "Máximo"
-
-#~ msgid "Model default"
-#~ msgstr "Padrão do modelo"
-
-#~ msgid "This effort is not available for the selected model."
-#~ msgstr "Este esforço não está disponível para o modelo selecionado."
-
 #~ msgid "Message"
 #~ msgstr "Mensagem"
 
 #~ msgid "Write a message…"
 #~ msgstr "Escreva uma mensagem…"
-
-#~ msgid "Monthly salary simulation"
-#~ msgstr "Simulação mensal de salário"
 
 #, python-format
 #~ msgid "Monthly planning — %(month)s"
@@ -10982,9 +11714,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "No AI provider is connected. No message was sent or saved."
 #~ msgstr "Nenhum provedor de IA está conectado. Nenhuma mensagem foi enviada ou salva."
-
-#~ msgid "The message could not be sent. Review the form and try again."
-#~ msgstr "Não foi possível enviar a mensagem. Revise o formulário e tente novamente."
 
 #~ msgid "Manage the ChatGPT account linked to your local Tuxedo Finance user."
 #~ msgstr "Gerencie a conta ChatGPT vinculada ao seu usuário local do Tuxedo Finance."
@@ -11003,9 +11732,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Writing a response…"
 #~ msgstr "Escrevendo uma resposta…"
-
-#~ msgid "Response complete."
-#~ msgstr "Resposta concluída."
 
 #~ msgid "Response stopped. Partial text is kept locally."
 #~ msgstr "Resposta interrompida. O texto parcial fica salvo localmente."
@@ -11034,9 +11760,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Available effort levels depend on the model. Default keeps the model’s own setting."
 #~ msgstr "Os níveis de esforço dependem do modelo. O padrão mantém a configuração do próprio modelo."
 
-#~ msgid "Effort reset to the model default."
-#~ msgstr "Esforço redefinido para o padrão do modelo."
-
 #~ msgid "Try again"
 #~ msgstr "Tentar novamente"
 
@@ -11049,9 +11772,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Enter to send · Shift+Enter for a new line"
 #~ msgstr "Enter envia · Shift+Enter quebra linha"
 
-#~ msgid "Chat is disabled on this installation."
-#~ msgstr "O chat está desativado nesta instalação."
-
 #~ msgid "Review assistant settings to send messages."
 #~ msgstr "Confira as configurações do assistente para enviar mensagens."
 
@@ -11060,9 +11780,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Sending is unavailable."
 #~ msgstr "O envio está indisponível."
-
-#~ msgid "Copy as Markdown"
-#~ msgstr "Copiar em Markdown"
 
 #~ msgid "Download Markdown"
 #~ msgstr "Baixar Markdown"
@@ -11079,9 +11796,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Conversation history"
 #~ msgstr "Histórico de conversas"
 
-#~ msgid "No conversations yet."
-#~ msgstr "Nenhuma conversa ainda."
-
 #~ msgid "Conversation history pages"
 #~ msgstr "Páginas do histórico de conversas"
 
@@ -11091,20 +11805,11 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Context"
 #~ msgstr "Contexto"
 
-#~ msgid "Conversation options"
-#~ msgstr "Opções da conversa"
-
 #~ msgid "Copy conversation as Markdown"
 #~ msgstr "Copiar conversa em Markdown"
 
-#~ msgid "Delete this conversation and its messages? Financial records will be kept."
-#~ msgstr "Excluir esta conversa e suas mensagens? Os registros financeiros serão mantidos."
-
 #~ msgid "Confirm deletion"
 #~ msgstr "Confirmar exclusão"
-
-#~ msgid "Messages"
-#~ msgstr "Mensagens"
 
 #~ msgid "How can I help?"
 #~ msgstr "Como posso ajudar?"
@@ -11117,9 +11822,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Sign in again"
 #~ msgstr "Entrar novamente"
-
-#~ msgid "Renew the selected account connection in assistant settings."
-#~ msgstr "Renove a conexão da conta selecionada nas configurações do assistente."
 
 #~ msgid "Models unavailable"
 #~ msgstr "Modelos indisponíveis"
@@ -11148,14 +11850,8 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Open Tuxedo assistant"
 #~ msgstr "Abrir assistente Tuxedo"
 
-#~ msgid "Restore assistant"
-#~ msgstr "Restaurar assistente"
-
 #~ msgid "Restore chat"
 #~ msgstr "Restaurar chat"
-
-#~ msgid "Close assistant"
-#~ msgstr "Fechar assistente"
 
 #~ msgid "Local history"
 #~ msgstr "Histórico local"
@@ -11262,9 +11958,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "No ChatGPT account is linked."
 #~ msgstr "Nenhuma conta ChatGPT está vinculada."
 
-#~ msgid "Conversations stored on this installation."
-#~ msgstr "Conversas armazenadas nesta instalação."
-
 #~ msgid "A personal Tuxedo assistant to ask questions, review your finances, and plan."
 #~ msgstr "Um assistente pessoal Tuxedo para tirar dúvidas, revisar suas finanças e planejar."
 
@@ -11304,9 +11997,6 @@ msgstr "Transação \"%(title)s\" excluída."
 #~ msgid "Copper"
 #~ msgstr "Cobre"
 
-#~ msgid "Forest"
-#~ msgstr "Floresta"
-
 #~ msgid "Only this conversation and the context selected for this message are sent. History stays on this installation."
 #~ msgstr "Apenas esta conversa e o contexto selecionado para a mensagem são enviados. O histórico fica nesta instalação."
 
@@ -11315,12 +12005,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Your chat is ready for a future AI connection. No financial data is being sent to a provider."
 #~ msgstr "O chat está preparado para uma futura conexão com IA. Nenhum dado financeiro está sendo enviado a um provedor."
-
-#~ msgid "ChatGPT connection"
-#~ msgstr "Conexão com ChatGPT"
-
-#~ msgid "Connection preparation"
-#~ msgstr "Preparação da conexão"
 
 #~ msgid "Your database and conversation history stay on this installation. Future responses will send only your question and the context needed to answer it."
 #~ msgstr "Seu banco de dados e histórico de conversas ficam nesta instalação. As respostas futuras enviarão apenas sua pergunta e o contexto necessário para respondê-la."
@@ -11416,9 +12100,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Select category"
 #~ msgstr "Selecionar categoria"
-
-#~ msgid "Category graph"
-#~ msgstr "Grafo de categorias"
 
 #~ msgid "Zoom out"
 #~ msgstr "Reduzir"
@@ -11838,9 +12519,6 @@ msgstr "Transação \"%(title)s\" excluída."
 
 #~ msgid "Sum of fixed and percentage deductions entered for one month."
 #~ msgstr "Soma dos descontos fixos e percentuais informados para um mês."
-
-#~ msgid "Entered"
-#~ msgstr "Informado"
 
 #~ msgid "No manual deductions entered."
 #~ msgstr "Nenhum desconto manual informado."

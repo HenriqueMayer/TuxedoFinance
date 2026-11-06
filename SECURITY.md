@@ -46,19 +46,28 @@ Protect the host/browser profile as part of the installation's local data.
 
 <a id="optional-assistant-connection"></a>
 
-## Retired assistant data
+## Assistant API keys and data
 
-The product assistant and all chat, account-authorization and inference routes
-have been removed. There is no application setting that re-enables the former
-connection. Historical assistant database records, encrypted vault material,
-`.env` files and backups are preserved; this change neither deletes them nor
-revokes permissions at an external provider. They remain private installation
-data and must not enter Git, diagnostics or public artifacts. See
-[retained data and recovery](docs/operations.md#assistant-data-and-integrations).
+Each user saves their own API key for the assistant. The application encrypts
+it with a separate key file and binds each value to its owner and credential
+record. A key never appears in HTML, JSON, the session, the cache, a message, a
+log or a debug page, and the settings field is never prefilled. The
+installation exception reporter filter stays active with `DEBUG=True`, and the
+key is carried in a masked wrapper until the request header is built. An operator
+with access to the file system can decrypt the keys; this is an accepted limit
+of a local installation. The operator can turn the assistant off for all users
+with `TUXEDO_ASSISTANT_ENABLED=false`, and can allow OpenAI-compatible endpoints
+only through `TUXEDO_ASSISTANT_COMPATIBLE_ENDPOINTS` (empty by default).
+
+The assistant reads and simulates only; it never writes financial records. It
+sends the question, recent turns and tool results to the provider that the user
+selected, after the user acknowledges the privacy notice. See
+[assistant data and key file](docs/operations.md#assistant-data-and-integrations)
+for backup and recovery. Historical version 1 records and the old encrypted
+vault stay private installation data; v2 never opens the vault.
 
 The fifteen development-agent profiles are repository tooling, separate from the
-financial application. They do not grant the product a provider connection,
-financial-read endpoint or execution capability.
+financial application.
 
 ## CSV exports
 

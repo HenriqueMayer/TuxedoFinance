@@ -14,6 +14,7 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
@@ -32,3 +33,10 @@ urlpatterns = [
     path('planning/', include('planning.urls')),
     path('imports/', include('ingestion.urls')),
 ]
+
+# The installation gate removes the assistant routes and its entry points for
+# all users (docs/v2/assistant.md, assumption A19). Without this include,
+# reverse('assistant:...') raises NoReverseMatch, so no template can link the
+# page and no view of the app can be reached.
+if settings.ASSISTANT_ENABLED:
+    urlpatterns.append(path('assistant/', include('assistant.urls')))

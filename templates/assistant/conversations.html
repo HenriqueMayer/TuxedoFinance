@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% comment %}
+Conversation list of the assistant (docs/v2/assistant.md, "Interface").
+
+The page asks a first question through the composer, which posts to
+assistant:new, and lists the conversations of the signed-in user with
+pagination. A GET never contacts a provider and never writes.
+{% endcomment %}
+{% block title %}{% translate "Ask Tuxedo" %} - Tuxedo Finance{% endblock %}
+
+{% block content %}
+{% translate "Untitled conversation" as untitled %}
+<div class="assistant-page mx-auto max-w-3xl space-y-6" data-assistant-root>
+    <div class="assistant-heading">
+        <div class="label-with-help">
+            <h1 class="page-title">{% translate "Ask Tuxedo" %}</h1>
+            {% translate 'Ask Tuxedo' as assistant_label %}{% translate 'Tuxedo answers questions about your records with read-only tools. It never changes a record. Each question uses tokens of your provider account.' as assistant_help %}{% include 'partials/help_popover.html' with help_id='assistant-chat-help' help_label=assistant_label help_text=assistant_help only %}
+        </div>
+        <a href="{% url 'assistant:settings' %}" class="quiet-action">{% translate "Assistant settings" %}</a>
+    </div>
+
+    <ol class="assistant-thread" data-assistant-thread hidden aria-label="{% translate 'New conversation' %}"></ol>
+    {% include 'assistant/_composer.html' %}
+
+    <section class="surface-panel space-y-4" aria-labelledby="assistant-history-title">
+        <h2 id="assistant-history-title" class="section-title">{% translate "Conversations" %}</h2>
+        {% if conversations %}
+        <ul class="assistant-history">
+            {% for item in conversations %}
+            <li>
+                <a href="{% url 'assistant:conversation' item.pk %}" class="assistant-history-link">{{ item.title|default:untitled }}</a>
+                <span class="subtle-copy"><time datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:USER_DATE_FORMAT }} {{ item.updated_at|time:'H:i' }}</time>{% if item.has_messages and not item.has_v2 %} · {% translate "Read-only" %}{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="assistant-pagination" aria-label="{% translate 'Pagination' %}">
+            {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}" class="quiet-action">{% translate "Previous" %}</a>{% endif %}
+            <span>{% blocktranslate with number=page_obj.number total=page_obj.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+            {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}" class="quiet-action">{% translate "Next" %}</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% else %}
+            {% translate 'No conversations yet' as empty_title %}{% translate 'Ask a question above. Your conversations stay here until you delete them.' as empty_message %}
+            {% include 'partials/empty_state.html' with title=empty_title message=empty_message %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}{% include 'assistant/_script.html' %}{% endblock %}

@@ -101,6 +101,8 @@ class PlanningNavigationTests(PlanningFixture):
         self.assertEqual(self.client.get(reverse('sandbox:draft_detail', args=[self.draft.pk]),
                                          follow=True).status_code, 404)
         self.client.logout()
+        # Old route names redirect without sign-in; the new pages ask for it.
         for route in ('planning:tools', 'planning:salary', 'sandbox:index', 'sandbox:drafts'):
-            self.assertEqual(self.client.get(reverse(route)).status_code, 302)
-            self.assertIn(reverse('accounts:login'), self.client.get(reverse(route)).url)
+            response = self.client.get(reverse(route), follow=True)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.redirect_chain[-1][0].split('?')[0], reverse('accounts:login'))

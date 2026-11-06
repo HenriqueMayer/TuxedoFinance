@@ -25,7 +25,11 @@ class LanguageSelectionTests(TestCase):
         self.assertContains(response, 'Problems / Suggestions')
         self.assertContains(response, 'Roadmap')
         self.assertContains(response, asset_url('js/project-menu.js'))
+        # The public page advertises no assistant feature and links no
+        # assistant route: a visitor configures the assistant in Settings after
+        # signing in (docs/v2/assistant.md, assumption A13).
         self.assertNotIn('assistant', response.content.decode().lower())
+        self.assertNotIn('/assistant/', response.content.decode())
         self.assertNotContains(response, 'ChatGPT')
         self.assertContains(response, 'Market quotes and historical prices with source and valuation date.')
 

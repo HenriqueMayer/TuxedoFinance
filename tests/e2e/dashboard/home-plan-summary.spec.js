@@ -5,7 +5,9 @@
 // (dashboard/tests/test_home_plan_summary.py); this spec checks the presentation.
 const { test, expect } = require('@playwright/test');
 
-const PASSWORD = 'Home-Plan-E2E-2026!';
+// Django's similarity validator compares the password with the generated username and email;
+// these words share no stem with them, so signup cannot fail by chance on the timestamp digits.
+const PASSWORD = 'Quartz-Violin-Harbor-58!';
 const LONG = 'Household account with a deliberately long name for the plan summary';
 
 async function post(page, path, fields) {

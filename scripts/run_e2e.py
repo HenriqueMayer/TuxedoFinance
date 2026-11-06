@@ -59,13 +59,13 @@ def stop(process):
     process.wait()
 
 
-def wait_for_server(server, url, timeout=30):
+def wait_for_server(server, url, timeout=30, name='The isolated Django server'):
     # Ignore proxy settings: this request must reach our loopback server.
     opener = build_opener(ProxyHandler({}))
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if server.poll() is not None:
-            raise RuntimeError('The isolated Django server exited during startup.')
+            raise RuntimeError(f'{name} exited during startup.')
         try:
             with opener.open(url, timeout=1) as response:
                 ready = response.status == 200
@@ -74,10 +74,16 @@ def wait_for_server(server, url, timeout=30):
         # Also detect a bind failure if another process acquired this port.
         time.sleep(0.1)
         if server.poll() is not None:
-            raise RuntimeError('The isolated Django server exited during startup.')
+            raise RuntimeError(f'{name} exited during startup.')
         if ready:
             return
-    raise RuntimeError('The isolated Django server did not become ready within 30 seconds.')
+    raise RuntimeError(f'{name} did not become ready within {timeout} seconds.')
+
+
+def free_port():
+    with socket.socket() as address:
+        address.bind(('127.0.0.1', 0))
+        return address.getsockname()[1]
 
 
 def run_docker(image, command):
@@ -128,10 +134,13 @@ def run(args):
         data_dir = Path(directory)
         env_file = data_dir / '.env'
         env_file.touch()
-        with socket.socket() as address:
-            address.bind(('127.0.0.1', 0))
-            port = address.getsockname()[1]
+        port = free_port()
         url = f'http://127.0.0.1:{port}'
+        # The assistant specs use a fake OpenAI-compatible provider on
+        # loopback. Its base URL is the only compatible endpoint that the
+        # isolated server allows, so no request can reach a real provider.
+        provider_port = free_port()
+        provider_url = f'http://127.0.0.1:{provider_port}/v1'
         env = dict(
             isolated_environment(),
             DJANGO_SETTINGS_MODULE='core.settings',
@@ -146,6 +155,7 @@ def run(args):
             LOG_LEVEL='WARNING',
             E2E_BASE_URL=url,
             PYTHONUNBUFFERED='1',
+            TUXEDO_ASSISTANT_COMPATIBLE_ENDPOINTS=provider_url,
         )
         processes = []
         log_path = data_dir / 'server.log'
@@ -166,6 +176,12 @@ def run(args):
                 result = migration.wait()
                 if result:
                     raise RuntimeError(f'Isolated database migration failed (exit {result}).')
+                provider = start(
+                    [sys.executable, str(ROOT / 'tests/e2e/support/fake_compatible_provider.py'),
+                     '--port', str(provider_port)],
+                    stdout=log, stderr=subprocess.STDOUT,
+                )
+                wait_for_server(provider, f'{provider_url}/models', name='The fake assistant provider')
                 server = start(
                     [sys.executable, 'manage.py', 'runserver', f'127.0.0.1:{port}', '--noreload'],
                     stdout=log, stderr=subprocess.STDOUT,

@@ -1,0 +1,58 @@
+{% load i18n %}
+{% comment %}
+Composer of the assistant chat (docs/v2/assistant.md, "Interface").
+
+The composer is a native POST form. Without JavaScript the server waits for the
+complete reply and redirects to the conversation. assistant-chat.js streams the
+reply into the page instead. The form uses autocomplete="off" (private-history
+contract), so a browser never restores an unsent question onto fresh HTML.
+
+When the assistant cannot send, a short explanation and a link to the Assistant
+settings replace the form. A conversation of version 1 is read-only.
+
+The Stop button belongs to the separate stop form through its form attribute,
+so it sits beside Send and still posts natively without JavaScript.
+{% endcomment %}
+{% if legacy %}
+<section class="surface-panel assistant-blocked space-y-3" id="assistant-composer" aria-labelledby="assistant-composer-title">
+    <h2 id="assistant-composer-title" class="section-title">{% translate "Read-only conversation" %}</h2>
+    {% for error in form.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+    <p class="text-sm">{% translate "This conversation comes from an earlier version of Tuxedo. You can read and export it, but you cannot continue it." %}</p>
+    <form method="post" action="{% url 'assistant:new' %}" hx-boost="false" class="form-actions" novalidate>
+        {% csrf_token %}
+        <button type="submit" class="action-primary">{% translate "Start a new conversation" %}</button>
+    </form>
+</section>
+{% elif blocking_reason %}
+<section class="surface-panel assistant-blocked space-y-3" id="assistant-composer" aria-labelledby="assistant-composer-title" data-assistant-blocked="{{ blocking_reason }}">
+    <h2 id="assistant-composer-title" class="section-title">{% translate "The assistant is not ready" %}</h2>
+    <p class="text-sm">{{ blocking_message }}</p>
+    {% if blocking_reason != 'installation_off' %}
+    <div class="form-actions"><a href="{% url 'assistant:settings' %}" class="action-primary">{% translate "Open Assistant settings" %}</a></div>
+    {% endif %}
+</section>
+{% else %}
+<form method="post" action="{{ composer_action }}" id="assistant-composer"
+      class="surface-panel workspace-form assistant-composer space-y-4"
+      autocomplete="off" novalidate hx-boost="false" data-assistant-composer
+      data-label-question="{% translate 'You' %}" data-label-reply="Tuxedo"
+      data-label-consulting="{% translate 'Consulting:' %}"
+      data-label-tokens="{% translate 'Tokens: {input} in, {output} out' %}"
+      data-status-answering="{% translate 'Tuxedo is answering.' %}"
+      data-status-stopping="{% translate 'Stopping the reply.' %}"
+      data-status-done="{% translate 'The reply is complete.' %}"
+      data-status-failed="{% translate 'The connection to the server stopped. Reload the page to see what was stored.' %}">
+    {% csrf_token %}
+    {% include 'partials/form_error_summary.html' with form=form %}
+    {% include 'partials/form_field.html' with field=form.text %}
+    <div class="form-actions assistant-composer-actions">
+        <button type="submit" class="action-primary" data-assistant-send>{% translate "Send" %}</button>
+        <button type="submit" form="assistant-stop-form" class="action-link" data-assistant-stop-button{% if not active_here %} hidden{% endif %}>{% translate "Stop the reply" %}</button>
+    </div>
+    <p class="subtle-copy assistant-status" role="status" aria-live="polite" data-assistant-status></p>
+</form>
+{% endif %}
+<form method="post" id="assistant-stop-form" hx-boost="false" novalidate data-assistant-stop
+      action="{% if conversation %}{% url 'assistant:stop' conversation.pk %}{% endif %}">
+    {% csrf_token %}
+</form>

@@ -1,4 +1,8 @@
 {% load i18n static %}
+{% comment %}The assistant entry (A13) is a toolbar action, not a seventh primary
+destination. It appears only while the assistant routes exist, so an operator
+who turns the installation gate off removes it with the routes.{% endcomment %}
+{% url 'assistant:conversations' as assistant_url %}
 <header class="app-toolbar">
     <div class="app-toolbar-inner">
         <a href="{% url 'dashboard:index' %}" class="app-mobile-brand lg:hidden" aria-label="Tuxedo Finance">
@@ -7,6 +11,7 @@
         </a>
         <span class="app-current-workspace hidden lg:block">{{ APP_AREA_LABEL }}</span>
         <div class="app-toolbar-options hidden items-center gap-2 lg:flex">
+            {% if assistant_url %}<a href="{{ assistant_url }}" id="app-toolbar-assistant" class="app-toolbar-assistant action-link"{% if request.resolver_match.namespace == 'assistant' and request.resolver_match.url_name != 'settings' %} aria-current="page"{% endif %}>{% include 'assistant/_entry_icon.html' %}<span>{% translate 'Ask Tuxedo' %}</span></a>{% endif %}
             {% include 'partials/theme_toggle.html' with legacy_theme_id=True %}
             <details class="secondary-actions">
                 <summary aria-label="{% translate 'Account options' %}"><span class="max-w-28 truncate">{{ request.user.username }}</span>{% include 'partials/chevron_down.html' %}</summary>
@@ -20,6 +25,7 @@
             {% include 'partials/project_menu.html' %}
         </div>
         <div class="app-toolbar-options flex items-center gap-2 lg:hidden">
+            {% if assistant_url %}<a href="{{ assistant_url }}" id="app-toolbar-assistant-mobile" class="app-toolbar-assistant icon-action" aria-label="{% translate 'Ask Tuxedo' %}"{% if request.resolver_match.namespace == 'assistant' and request.resolver_match.url_name != 'settings' %} aria-current="page"{% endif %}>{% include 'assistant/_entry_icon.html' %}</a>{% endif %}
             {% include 'partials/project_menu.html' %}
             <button type="button" id="menu-btn" aria-controls="mobile-menu" aria-expanded="false" class="action-link">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" /></svg><span class="sr-only">{% translate 'Toggle menu' %}</span>

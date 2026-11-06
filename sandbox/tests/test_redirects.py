@@ -68,8 +68,11 @@ class SandboxRedirectTests(TestCase):
         response = self.client.get(reverse('sandbox:index'))
         self.assertEqual(response['Location'], reverse('planning:salary'))
 
-    def test_anonymous_visitors_sign_in_first(self):
+    def test_anonymous_visitors_go_to_the_new_route_which_asks_them_to_sign_in(self):
         self.client.logout()
-        response = self.client.get(reverse('sandbox:simulation'))
+        response = self.client.get(reverse('sandbox:simulation') + '?month=2026-11')
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(response['Location'].startswith(reverse('accounts:login')))
+        self.assertEqual(response['Location'], reverse('planning:yield') + '?month=2026-11')
+        target = self.client.get(response['Location'])
+        self.assertEqual(target.status_code, 302)
+        self.assertTrue(target['Location'].startswith(reverse('accounts:login')))

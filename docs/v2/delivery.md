@@ -4,8 +4,10 @@
 Phase 1 complete on 2026-11-02 ([review](../reviews/v2-phase1-2026-11-02.md)).
 Phase 2 complete on 2026-11-02 ([review](../reviews/v2-phase2-2026-11-02.md)).
 Phase 3 complete on 2026-11-03 ([review](../reviews/v2-phase3-2026-11-03.md)).
-Phase 4 complete on 2026-11-04 ([review](../reviews/v2-phase4-2026-11-04.md)); checkpoint C1
-waits for the owner. Phase 5 needs checkpoint C2. This plan orders the work of the
+Phase 4 complete on 2026-11-04 ([review](../reviews/v2-phase4-2026-11-04.md)); the owner
+accepted checkpoint C1 on 2026-11-05. Phase 5 packages 5.1–5.5 complete on
+2026-11-05 ([review](../reviews/v2-phase5-2026-11-05.md)); package 5.6 waits for
+checkpoint C2. This plan orders the work of the
 [2.0.0 plan](README.md). It authorizes no commit, push, merge, release or
 publication. Effort classes
 are estimates from the architecture audit: S is up to one week, M is one to
@@ -34,6 +36,14 @@ interface work. There are no dates.
 - After implementation, separate agents verify the package: QA always, Finance
   for financial meaning, Security for authentication, ownership, keys and
   external calls. The implementation agent does not verify its own work.
+- Phase 5 changes this cadence at the owner's request on 2026-11-05, because one
+  package took about 50 minutes of chained agents. An agent now verifies a
+  package only when its risk needs an independent reader: keys, external calls
+  and financial meaning. For the other packages the implementer delivers the
+  tests that fail before its change, and the orchestrator runs the automated
+  checks between packages. One consolidated security and QA pass runs at the end
+  of the phase. The complete browser catalogue and the benchmark run at the
+  phase gate, not per package.
 - At the end of each phase, the orchestrator runs the complete Django suite and
   the affected browser specs, repeats the benchmark when performance can
   change, writes a dated review and reports to the owner.
@@ -43,7 +53,7 @@ interface work. There are no dates.
 | Checkpoint | When | Owner action |
 |---|---|---|
 | C0 | Before phase 0 | Commit the current working tree and start the v2 branch from the updated `main`. Change or accept assumptions A1–A20. |
-| C1 | End of phase 4 | Review the new Plan area: screenshots in both themes, desktop and phone, and the acceptance journeys. Accept or request changes. |
+| C1 | End of phase 4 | Review the new Plan area: screenshots in both themes, desktop and phone, and the acceptance journeys. Accept or request changes. Accepted on 2026-11-05. |
 | C2 | Phase 5, before live probes | Provide API keys in a local settings page and authorize one synthetic probe for each provider. |
 | C3 | End of phase 6 | Decide about release and publication. |
 
@@ -134,6 +144,11 @@ committed the phase locally at the owner's request; nothing was pushed.
 
 Gate: Django suite; journeys J1–J8; complete Plan and Home browser specs;
 checkpoint C1.
+
+Result on 2026-11-04: gate passed ([review](../reviews/v2-phase4-2026-11-04.md)).
+All five packages are integrated. On 2026-11-05 the owner accepted checkpoint C1
+with the defaults D4-01 to D4-26 and kept the current synchronization cost as a
+recorded deviation from the 10% budget of package 1.1b.
 
 ### Phase 5: assistant (L)
 
