@@ -1,6 +1,0 @@
-{% load i18n %}
-<div class="cash-target-grid">
-    {% for month, field in form.target_fields %}
-    <div data-cash-target="{{ month }}">{% include 'partials/form_field.html' %}</div>
-    {% endfor %}
-</div>

@@ -44,7 +44,8 @@ class TransactionLiveFilterTests(TransactionFixture):
             'category': str(self.category.pk), 'q': 'Heating', 'sort': 'oldest',
         })
         self.assertContains(response, f'type="hidden" id="filter-category" name="category" value="{self.category.pk}"')
-        self.assertNotContains(response, 'data-search-select')
+        filters = response.content.decode().split('id="transaction-filters"', 1)[1]
+        self.assertNotIn('data-search-select', filters)
         self.assertContains(response, 'id="transaction-clear-category"')
         self.assertContains(response, 'Category:')
         self.assertContains(response, self.category.name)

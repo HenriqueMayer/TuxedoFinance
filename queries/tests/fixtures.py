@@ -200,10 +200,7 @@ def _select_only(execute, sql, params, many, context):
 
 @contextmanager
 def read_only():
-    """Fail on any SQL statement other than SELECT inside the block.
-
-    This is the runtime guard planned for the assistant tools (docs/v2/assistant.md).
-    """
+    """Fail on any SQL statement other than SELECT inside the block."""
     with connection.execute_wrapper(_select_only):
         yield
 

@@ -117,19 +117,17 @@ test('authenticated navigation remains usable at tablet widths', async ({ page }
 test('dashboard keeps current, past, and future month states clear and responsive', async ({ page }, testInfo) => {
     await createAccount(page, testInfo);
 
-    await expect(page.getByText('Available cash today')).toHaveCount(0);
+    await page.goto('/analytics/');
     await expect(page.getByText('Income through today')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Expenses by category' })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Six-month outlook' })).toHaveCount(0);
-    await expect(page.locator('main header a[href^="/analytics/?month="]')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Previous month' }).click();
+    const period = page.locator('#finance-monthly-analysis [data-period-navigation]');
+    await period.getByRole('link', { name: 'Previous month' }).click();
     await expect(page.getByText('Completed month', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Back to this month' })).toBeVisible();
+    await expect(period.getByRole('link', { name: 'Back to this month' })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Next month' }).click();
+    await period.getByRole('link', { name: 'Next month' }).click();
     await expect(page.getByText('Progress through', { exact: false })).toBeVisible();
-    await page.getByRole('link', { name: 'Next month' }).click();
+    await period.getByRole('link', { name: 'Next month' }).click();
     await expect(page.getByText('Planned month', { exact: true })).toBeVisible();
     await expect(page.getByText('Planned income')).toBeVisible();
 
@@ -288,39 +286,6 @@ test('monetary yield keeps server errors visible and clears stale inactive value
     await expect(endingBalance).toBeHidden();
 });
 
-test('salary calculator keeps the simplified calculation responsive and accessible', async ({ page }, testInfo) => {
-    await createAccount(page, testInfo);
-    await page.goto('/planning/calculators/salary/');
-
-    await expect(page.getByRole('heading', { name: 'Salary calculator' })).toBeVisible();
-    await expect(page.getByLabel('Gross monthly salary', { exact: true })).toBeVisible();
-    await page.getByLabel('Gross monthly salary', { exact: true }).fill('6000');
-    const expense = page.locator('[data-variable-row]').first();
-    await expense.getByLabel('Deduction description').fill('Rent');
-    await expense.getByLabel('Deduction monthly amount').fill('1500');
-
-    const grossHelp = page.getByRole('button', { name: 'Explain Gross monthly salary' });
-    await grossHelp.hover();
-    const grossTooltip = page.getByRole('tooltip').filter({ hasText: 'INSS and IRRF are calculated automatically' });
-    await expect(grossTooltip).toBeVisible();
-    await grossHelp.click();
-    await page.keyboard.press('Escape');
-    await expect(grossTooltip).toBeHidden();
-    await expect(grossHelp).toBeFocused();
-
-    await page.getByRole('button', { name: 'Calculate', exact: true }).click();
-    await expect(page.locator('#sandbox-workspace')).toHaveCount(1);
-    await expect(page.locator('[data-salary-result]')).toBeVisible();
-    await expect(page.locator('[data-salary-net]')).toHaveText('R$ 3.473,39');
-    await expect(page.locator('#id_draft_name')).toHaveCount(0);
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('button', { name: 'Toggle menu' }).click();
-    await page.getByRole('dialog', { name: 'Navigation menu' })
-        .getByRole('button', { name: 'Toggle color theme' }).click();
-    await expect(page.locator('html')).toHaveClass(/dark/);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
 
 test('reports keep the next-window control stable when returning to today becomes available', async ({ page }, testInfo) => {
     await createAccount(page, testInfo);
@@ -532,7 +497,7 @@ test('dark forms, menus and charts retain contrast and keyboard interaction', as
     await page.goto('/analytics/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.goto('/planning/calculators/salary/');
+    await page.goto('/planning/calculators/yield/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

@@ -50,19 +50,6 @@ for (const theme of ['light', 'dark']) {
             expect(operation.x - add.x - add.width).toBeLessThanOrEqual(16);
             await noOverflow(page);
 
-            // The salary calculator has no month field since package 4.5 (D4-11).
-            await page.goto('/planning/calculators/salary/');
-            const salary = page.locator('#id_gross_salary');
-            await salary.press('Tab');
-            await page.keyboard.press('Shift+Tab');
-            await expect(salary).toBeFocused();
-            expect(await salary.evaluate(element => element.matches(':focus-visible'))).toBe(true);
-            await salary.fill('-1');
-            await page.locator('#salary-calculate').press('Enter');
-            await expect(page.locator('#sandbox-workspace [data-field-error]').first()).toBeVisible();
-            await expect(page.locator('#id_gross_salary')).toHaveValue('-1');
-            await noOverflow(page);
-
             const origin = '/planning/goals/?q=Workspace';
             await page.goto(`/planning/goals/create/?next=${encodeURIComponent(origin)}`);
             const cancel = page.locator('main form .form-actions').getByRole('link', {name: 'Cancel', exact: true});

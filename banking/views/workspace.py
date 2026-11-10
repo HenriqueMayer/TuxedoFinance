@@ -30,6 +30,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import DetailView, ListView
 from core.navigation import return_url
+from core import clock
 from banking.forms import RewardRedemptionForm
 from banking.models import (
     BalanceCheckpoint,
@@ -237,6 +238,7 @@ class BankListView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context['availability'] = get_planning_availability(self.request.user)
         _decorate_banks(context['banks'], context['availability'])
+        context['today'] = clock.today()
         return context
 
 

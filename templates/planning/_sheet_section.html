@@ -1,0 +1,48 @@
+{% load i18n l10n %}{% translate 'New item' as new_item_label %}<tbody data-sheet-section="{{ name }}">
+    <tr class="sheet-section-row">
+        <th scope="rowgroup" colspan="{{ column_count|unlocalize }}">
+            <span class="sheet-section-heading"><span>{{ title }}</span>
+                <span class="sheet-section-actions">
+                    <button class="quiet-action" type="submit" name="action" value="{{ add_action }}">{% translate 'Add row' %}</button>
+                    {% if name == 'income' %}<button class="quiet-action" type="submit" name="action" value="add_clt" data-sheet-add-clt>{% translate 'Add CLT salary' %}</button>{% endif %}
+                </span>
+            </span>
+        </th>
+    </tr>
+    {% for row in rows %}
+    <tr data-sheet-row="{{ row.key }}">
+        <th scope="row" class="sheet-label">
+            {% if row.manual %}
+            <input type="hidden" name="manual" value="{{ row.manual_id }}">
+            <input type="hidden" name="manual_section|{{ row.manual_id }}" value="{{ row.section }}">
+            <label class="sr-only" for="label-{{ row.manual_id }}">{% translate 'Item name' %}</label>
+            <input id="label-{{ row.manual_id }}" class="sheet-label-input" name="manual_label|{{ row.manual_id }}" value="{{ row.label }}" maxlength="120" placeholder="{% translate 'Name' %}">
+            {% elif row.source_url %}<a class="sheet-source" href="{{ row.source_url }}">{{ row.label }}</a>
+            {% else %}<span class="sheet-source">{{ row.label }}</span>{% endif %}
+            <span class="sheet-row-actions">
+                {% if row.section == 'income' and row.clt_config is None %}<button type="submit" name="action" value="clt_on|{{ row.key }}">{% translate 'Calculate CLT' %}</button>{% endif %}
+                {% if row.manual %}<button type="submit" name="action" value="remove|{{ row.key }}" aria-label="{% blocktranslate with label=row.label %}Remove row {{ label }}{% endblocktranslate %}">{% translate 'Remove' %}</button>{% endif %}
+            </span>
+        </th>
+        {% for cell in row.cells %}{% if cell.locked %}<td class="number sheet-locked" title="{% translate 'Already paid or without a rate. It cannot change here.' %}">{% if cell.value is None %}—{% else %}{{ cell.value|floatformat:"2g" }}{% endif %}</td>
+        {% else %}<td class="sheet-cell{% if cell.changed %} is-changed{% endif %}{% if cell.invalid %} is-invalid{% endif %}"><input class="sheet-input" name="{{ cell.field_name }}" value="{{ cell.text }}" size="9" inputmode="decimal" aria-label="{% firstof row.label new_item_label %}, {{ cell.label }}" data-sheet-cell data-base="{{ cell.base_text }}"{% if cell.invalid %} aria-invalid="true"{% endif %}></td>
+        {% endif %}{% endfor %}
+    </tr>
+    {% if row.clt_config is not None %}
+    <tr class="sheet-clt-row" data-sheet-clt="{{ row.key }}">
+        <td colspan="{{ column_count|unlocalize }}">
+            <input type="hidden" name="clt_keys" value="{{ row.key }}">
+            <details class="sheet-clt"{% if open_clt == row.key or not row.clt %} open{% endif %}>
+                <summary><span>{% translate 'CLT salary' %}</span>
+                    <span class="sheet-clt-result" data-sheet-clt-result>{% if row.clt %}{% translate 'Net' %} {{ row.clt.net|floatformat:"2g" }} · INSS {{ row.clt.inss|floatformat:"2g" }} · IRRF {{ row.clt.irrf|floatformat:"2g" }}{% endif %}</span>
+                </summary>
+                <div class="sheet-clt-fields">
+                    {% for item in row.clt_fields %}<div><label class="field-label" for="{{ item.name }}">{{ item.label }}</label><input class="form-input" id="{{ item.name }}" name="{{ item.name }}" value="{{ item.value }}" inputmode="{{ item.mode }}"></div>{% endfor %}
+                </div>
+                <button class="quiet-action" type="submit" name="action" value="clt_off|{{ row.key }}">{% translate 'Stop calculating CLT' %}</button>
+            </details>
+        </td>
+    </tr>
+    {% endif %}
+    {% endfor %}
+</tbody>

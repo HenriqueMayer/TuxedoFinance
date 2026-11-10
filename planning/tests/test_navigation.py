@@ -32,7 +32,7 @@ class NavigationParser(HTMLParser):
 
 
 # The Plan section tabs (decision D4-22).
-PLAN_TABS = ('planning:index', 'planning:months', 'planning:goals')
+PLAN_TABS = ('planning:index', 'planning:sheet', 'planning:goals')
 
 
 class PlanningNavigationTests(PlanningFixture):
@@ -67,30 +67,29 @@ class PlanningNavigationTests(PlanningFixture):
                                   if link.get('aria-current') == 'page'], [reverse(active)])
                 self.assertNotIn('data-simulation-navigation', groups)
 
-    def test_calculator_and_scenario_pages_belong_to_next_months(self):
+    def test_earlier_scenarios_belong_to_the_sheet_and_the_yield_calculator_to_goals(self):
         # The old Simulations pages and their secondary navigation were removed in package 4.5.
-        for route, args in [
-            ('planning:salary', None),
-            ('planning:yield', None),
-            ('planning:scenarios', None),
-            ('planning:scenario_detail', [self.draft.pk]),
-            ('planning:scenario_delete', [self.draft.pk]),
+        for route, args, active in [
+            ('planning:yield', None, 'planning:goals'),
+            ('planning:sheet', None, 'planning:sheet'),
+            ('planning:scenario_detail', [self.draft.pk], 'planning:sheet'),
+            ('planning:scenario_delete', [self.draft.pk], 'planning:sheet'),
         ]:
             with self.subTest(route=route):
                 groups = self.navigation(route, args)
                 self.assertEqual([link['href'] for link in groups['data-planning-navigation'][0]
-                                  if link.get('aria-current') == 'page'], [reverse('planning:months')])
+                                  if link.get('aria-current') == 'page'], [reverse(active)])
                 self.assertNotIn('data-simulation-navigation', groups)
         self.assertEqual(ScenarioDraft.objects.filter(user=self.user).count(), 1)
         self.assertFalse(BankMovement.objects.exists())
 
     def test_legacy_tools_redirect_is_local_and_preserves_encoded_query_values(self):
         path = reverse('planning:tools')
-        salary = reverse('planning:salary')
-        self.assertRedirects(self.client.get(path), salary, fetch_redirect_response=False)
+        sheet = reverse('planning:sheet')
+        self.assertRedirects(self.client.get(path), sheet, fetch_redirect_response=False)
         query = urlencode([('month', '2030-03'), ('q', 'A & B'), ('draft', '11'), ('draft', '12')])
         response = self.client.get(f'{path}?{query}')
-        self.assertRedirects(response, salary + '?' + query, fetch_redirect_response=False)
+        self.assertRedirects(response, sheet + '?' + query, fetch_redirect_response=False)
         self.assertEqual(ScenarioDraft.objects.filter(user=self.user).count(), 1)
         self.assertFalse(BankMovement.objects.exists())
 

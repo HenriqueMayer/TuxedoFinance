@@ -8,6 +8,7 @@
 from sandbox.scenarios.base import Kind, ScenarioResult, unsupported
 from sandbox.scenarios.cash_flow import CashFlowKind
 from sandbox.scenarios.salary import SalaryKind
+from sandbox.scenarios.sheet import SheetKind
 from sandbox.scenarios.yield_ import YieldKind
 
 
@@ -15,6 +16,7 @@ REGISTRY: dict[str, Kind] = {
     'budget': SalaryKind(),
     'yield': YieldKind(),
     'cash_flow': CashFlowKind(),
+    'sheet': SheetKind(),
 }
 
 

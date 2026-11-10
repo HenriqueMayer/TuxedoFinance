@@ -742,3 +742,11 @@ currency is worth the entered value in the target currency. A visible example
 (`1 USD = 5.12 BRL`) explains the list and editor without requiring a help
 popover. Rates retain eight decimal places; transaction cents formatting never
 applies to reference prices.
+
+## Accounts in the bank list
+
+The bank list shows each account with its balance and a Check field. The field
+posts today and the typed balance to `banking:checkpoint_create` and opens the
+reconciliation with the difference. It changes no balance: an adjustment keeps
+its own confirmation page. An invalid value or a second check on the same day
+opens the full form with its error.

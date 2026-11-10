@@ -8,11 +8,11 @@ from core.features import feature_available
 
 AREAS = (
     ('home', _('Home'), 'dashboard:index', ('dashboard',)),
+    ('analytics', _('Analytics'), 'analytics:index', ('analytics',)),
     ('transactions', _('Transactions'), 'transactions:list', ('transactions', 'categories', 'ingestion')),
     ('accounts', _('Accounts'), 'banking:list', ('banking',)),
     ('investments', _('Investments'), 'investments:list', ('investments',)),
     ('plan', _('Plan'), 'planning:index', ('planning',)),
-    ('analytics', _('Analytics'), 'analytics:index', ('analytics',)),
 )
 
 # Compact visible labels keep all six direct destinations readable on phones;

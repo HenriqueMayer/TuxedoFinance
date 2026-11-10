@@ -21,7 +21,6 @@ from planning.services import goal_progress
 from queries.availability import get_planning_availability, reserved_by_source
 from queries.reader import FinanceReader
 from sandbox.models import ScenarioDraft
-from planning.cash_engine import calculate_cash_flow
 from transactions.models import Transaction
 
 
@@ -121,7 +120,7 @@ class DemoProfileContentTests(TestCase):
                 )
                 self.assertEqual(
                     set(user.scenario_drafts.values_list('kind', flat=True)),
-                    set(ScenarioDraft.Kind.values),
+                    set(ScenarioDraft.Kind.values) - {ScenarioDraft.Kind.CASH_FLOW},
                 )
                 for redemption in user.reward_redemptions.all():
                     self.assertIsNotNone(redemption.loyalty_entry_id)
@@ -136,32 +135,21 @@ class DemoProfileContentTests(TestCase):
                         self.assertEqual(invoice.settlement_movement.amount, invoice.amount)
                         self.assertEqual(invoice.settlement_movement.account_id, invoice.card.account_id)
 
-    def test_cash_plan_uses_owned_sources_and_reopens_its_frozen_assumptions(self):
+    def test_saved_sheet_opens_on_the_live_records_and_writes_nothing(self):
         for user in self.profiles.values():
             with self.subTest(user=user.username):
-                draft = user.scenario_drafts.get(kind=ScenarioDraft.Kind.CASH_FLOW)
-                frozen = deepcopy(draft.payload)
-                self.assertEqual(frozen['snapshot']['user_id'], user.pk)
-                self.assertEqual(frozen['snapshot']['cutoff'], AS_OF.isoformat())
-                self.assertEqual(frozen['snapshot']['months'], 6)
-                self.assertEqual(frozen['adjustments']['incomes'], [])
-                self.assertEqual(frozen['adjustments']['expenses'][0]['amount'], '550.00')
-                self.assertEqual(frozen['adjustments']['reserves'][0]['recurrence'], 'monthly')
-                expected = calculate_cash_flow(frozen['snapshot'], frozen['adjustments'])
-                self.assertTrue(expected['complete'])
-                account = user.bank_accounts.order_by('pk').first()
-                BankAccount.objects.filter(pk=account.pk).update(opening_balance=account.opening_balance + Decimal('500'))
-                # Sign-in synchronizes the ledger; count the records after it.
+                draft = user.scenario_drafts.get(kind=ScenarioDraft.Kind.SHEET)
+                saved = deepcopy(draft.payload)
+                self.assertEqual(saved['changes']['manual'][0]['section'], 'expense')
                 self.client.force_login(user)
                 counts = {model: model.objects.filter(user=user).count() for model in OWNED_MODELS}
-                # The saved scenario opens the frozen plan (package 4.3b).
-                response = self.client.get(reverse('planning:scenario_detail', args=[draft.pk]))
+                response = self.client.get(reverse('planning:sheet'), {'draft': draft.pk})
                 self.assertEqual(response.status_code, 200)
-                self.assertTrue(response.context['valid'], response.context['errors'])
-                self.assertEqual(response.context['result']['closing'], expected['closing'])
-                self.assertEqual(response.context['snapshot'], frozen['snapshot'])
+                self.assertEqual(response.context['draft'], draft)
+                row = next(item for item in response.context['sheet'].rows if item.manual)
+                self.assertEqual(row.section, 'expense')
                 draft.refresh_from_db()
-                self.assertEqual(draft.payload, frozen)
+                self.assertEqual(draft.payload, saved)
                 self.assertEqual({model: model.objects.filter(user=user).count() for model in OWNED_MODELS}, counts)
 
     def test_manual_demo_invoices_post_only_the_confirmed_partial_payment(self):
@@ -296,8 +284,8 @@ class DemoProfileContentTests(TestCase):
             'dashboard:index', 'analytics:index', 'transactions:list', 'transactions:review',
             'categories:list', 'banking:list', 'banking:exchange_rates',
             'investments:list', 'analytics:investments', 'investments:operations',
-            'investments:settings', 'planning:salary', 'planning:yield', 'planning:months',
-            'planning:scenarios', 'accounts:settings', 'planning:index', 'planning:tools',
+            'investments:settings', 'planning:yield', 'planning:sheet',
+            'accounts:settings', 'planning:index', 'planning:tools',
             'planning:goals', 'planning:signals', 'banking:invoices', 'investments:prices',
         )
         for language, user in self.profiles.items():
@@ -306,9 +294,9 @@ class DemoProfileContentTests(TestCase):
             self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = locale
             pages = [reverse(route) for route in routes]
             pages.extend(reverse('banking:detail', args=[bank.pk]) for bank in user.banks.all())
-            pages.extend(reverse('planning:scenario_detail', args=[draft.pk]) for draft in user.scenario_drafts.all())
+            pages.extend(reverse('planning:scenario_detail', args=[draft.pk]) for draft in user.scenario_drafts.exclude(kind=ScenarioDraft.Kind.SHEET))
             # Month bookmarks of tools and the former Alerts page redirect.
-            redirects = {reverse('planning:tools'): reverse('planning:salary'),
+            redirects = {reverse('planning:tools'): reverse('planning:sheet'),
                          reverse('planning:signals'): reverse('planning:index')}
             for url in pages:
                 with self.subTest(language=locale, url=url):
@@ -321,7 +309,7 @@ class DemoProfileContentTests(TestCase):
             self.assertEqual(plan.status_code, 200)
             self.assertIsNotNone(plan.context['plan'].left_to_spend)
             # Draft compare was removed (D4-12); the archive shows each saved result.
-            for draft in user.scenario_drafts.exclude(kind=ScenarioDraft.Kind.CASH_FLOW):
+            for draft in user.scenario_drafts.exclude(kind=ScenarioDraft.Kind.SHEET):
                 with self.subTest(language=locale, draft=draft.name):
                     response = self.client.get(reverse('planning:scenario_detail', args=[draft.pk]))
                     self.assertEqual(response.status_code, 200)

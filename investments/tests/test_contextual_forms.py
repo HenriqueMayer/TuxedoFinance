@@ -39,7 +39,7 @@ class ContextualInvestmentTests(TestCase):
             self.assertEqual(query['next'], [f'/investments/#position-{self.product.pk}-{self.asset.pk}'])
         query = parse_qs(urlsplit(row['mobile_action_urls']['yield']).query)
         self.assertTrue(query['next'][0].endswith('-mobile'))
-        self.assertContains(response, row['update_url'].replace('&', '&amp;'))
+        self.assertContains(response, row['action_urls']['deposit'].replace('&', '&amp;'))
         chooser = self.client.get(reverse('investments:position_update', args=[self.product.pk, self.share.pk]))
         self.assertContains(chooser, 'Contribute')
         self.assertContains(chooser, 'Redeem')

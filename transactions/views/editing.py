@@ -2,6 +2,7 @@
 """Owned transaction editing and atomic category-allocation submissions."""
 
 from datetime import date
+from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -10,6 +11,8 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction as db_transaction
 from django.forms import inlineformset_factory
+from django.forms.models import model_to_dict
+from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.formats import date_format
@@ -28,7 +31,9 @@ from transactions.forms import (
     BaseTransactionSplitFormSet, TransactionForm, TransactionSplitForm,
 )
 from transactions.models import Transaction, TransactionSplit
+from transactions.quick import QuickTransactionForm, full_form_values, quick_initial
 from transactions.services import sync_user_ledger
+from transactions.views.consultation import TransactionListView
 from transactions.projection import ProjectionLimitExceeded, validate_occurrences
 
 
@@ -451,3 +456,144 @@ class TransactionDeleteView(ReturnContextMixin, LoginRequiredMixin, DeleteView):
             _('Transaction "%(title)s" deleted.') % {'title': title},
         )
         return response
+
+
+class QuickTransactionView(TransactionCreateView):
+    """Record a transaction from the short form of the list (docs/apps/transactions.md#quick-add)."""
+
+    http_method_names = ['post', 'options']
+
+    @property
+    def scripted(self):
+        return self.request.headers.get('X-Quick-Add') == '1'
+
+    @property
+    def wants_full_form(self):
+        return 'quick_more' in self.request.POST
+
+    def get_form_class(self):
+        return TransactionForm if self.wants_full_form else QuickTransactionForm
+
+    def get_initial(self):
+        if self.wants_full_form:
+            return full_form_values(self.request.POST)
+        return super().get_initial()
+
+    def post(self, request, *args, **kwargs):
+        if self.wants_full_form:
+            # "More options" only carries the typed values. The full form opens
+            # unbound, with no errors, and nothing is saved until its own Save.
+            self.object = None
+            request.method = 'GET'
+            return self.render_to_response(self.get_context_data())
+        return super().post(request, *args, **kwargs)
+
+    def render_quick(self, form, saved=None):
+        return render(self.request, 'transactions/_quick_add.html', {'form': form, 'saved': saved})
+
+    def form_invalid(self, form):
+        return self.render_quick(form) if self.scripted else super().form_invalid(form)
+
+    def form_valid(self, form):
+        if not self.scripted:
+            return super().form_valid(form)
+        instrument = self.request.POST.get('instrument', '')
+        try:
+            response = self.save_with_ledger(form, [])
+        except ProjectionLimitExceeded as error:
+            form.instance.pk = None
+            form.instance._state.adding = True
+            form.add_error(None, error)
+            return self.render_quick(form)
+        if response.status_code < 300:
+            return response
+        fresh = QuickTransactionForm(user=self.request.user, initial=quick_initial(self.request.user, instrument))
+        return self.render_quick(fresh, saved=self.object)
+
+
+class TransactionRowEditView(TransactionFormMixin, UpdateView):
+    """Edit the title, date, amount and category of one row (docs/apps/transactions.md#row-edit).
+
+    The form is ``TransactionForm`` with the stored values of every other
+    field, so the row follows the rules of the full form. The amount of a
+    recurring source with past months needs a scope, and a split must keep its
+    sum: those fields stay locked here and open in the full form.
+    """
+
+    http_method_names = ['get', 'post', 'options']
+    EDITABLE = ('title', 'amount', 'date', 'category')
+
+    def get_queryset(self):
+        return super().get_queryset().filter(reward_redemption__isnull=True)
+
+    def stored_values(self, item):
+        values = model_to_dict(item, fields=TransactionForm.Meta.fields)
+        for name in ('date', 'fixed_until'):
+            values[name] = values[name].isoformat() if values[name] else ''
+        return {name: '' if value is None else ('on' if value is True else value)
+                for name, value in values.items() if value is not False}
+
+    def row_form(self, item, data=None):
+        form_data = None
+        if data is not None:
+            form_data = QueryDict(mutable=True)
+            form_data.update(self.stored_values(item))
+            probe = TransactionForm(user=self.request.user, instance=item)
+            for name in self.editable(item, probe):
+                form_data[name] = data.get(name, '')
+        form = TransactionForm(form_data, user=self.request.user, instance=item, auto_id=f'row{item.pk}_%s')
+        form.fields['title'].widget.attrs['autofocus'] = True
+        form.row_fields = [form[name] for name in self.editable(item, form)]
+        form.amount_locked = 'amount' not in self.editable(item, form)
+        form.category_locked = 'category' not in self.editable(item, form)
+        return form
+
+    def editable(self, item, form):
+        split = item.splits.exists()
+        locked = {'amount'} if split or form.amount_scope_available else set()
+        if split:
+            locked.add('category')
+        return [name for name in self.EDITABLE if name not in locked]
+
+    def row_origin(self):
+        """Return the local list address that the row belongs to, with its filters."""
+        current = urlsplit(self.request.headers.get('HX-Current-URL', ''))
+        if current.path == reverse('transactions:list'):
+            return current.path + (f'?{current.query}' if current.query else '')
+        return reverse('transactions:list')
+
+    def render_row(self, item_pk, *, focus=False):
+        item = Transaction.objects.filter(user=self.request.user).select_related(
+            'category', 'bank_account__bank', 'debit_card__account__bank', 'credit_card__account__bank',
+            'reward_redemption__target_account',
+        ).prefetch_related('splits__category').with_schedule_flags().get(pk=item_pk)
+        lister = TransactionListView()
+        lister.request = self.request
+        lister._current_amounts([item])
+        return render(self.request, 'transactions/_row.html',
+                      {'transaction': item, 'row_origin': self.row_origin(), 'focus_edit': focus})
+
+    def render_editor(self, item, form):
+        return render(self.request, 'transactions/_row_edit.html',
+                      {'transaction': item, 'form': form, 'row_origin': self.row_origin()})
+
+    def get(self, request, *args, **kwargs):
+        item = self.get_object()
+        if request.GET.get('cancel') == '1':
+            return self.render_row(item.pk, focus=True)
+        return self.render_editor(item, self.row_form(item))
+
+    def post(self, request, *args, **kwargs):
+        item = self.get_object()
+        self.object = item
+        form = self.row_form(item, request.POST)
+        if not form.is_valid():
+            return self.render_editor(self.get_object(), form)
+        try:
+            response = self.save_with_ledger(form, [])
+        except ProjectionLimitExceeded as error:
+            form.add_error(None, error)
+            return self.render_editor(self.get_object(), form)
+        if response.status_code < 300:
+            return self.render_editor(self.get_object(), form)
+        return self.render_row(item.pk, focus=True)

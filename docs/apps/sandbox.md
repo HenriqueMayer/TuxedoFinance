@@ -5,9 +5,9 @@ The `sandbox` app holds the calculation rules of the Plan calculators
 the private draft model (`ScenarioDraft`) and the [scenario
 registry](#scenario-registry). Package 4.5 removed the old Simulations pages
 of `/sandbox/`. Their route names stay as 302 redirects with the query, for
-GET, HEAD and POST (decision D4-13): `/sandbox/` opens the salary calculator,
+GET, HEAD and POST (decision D4-13): `/sandbox/` opens the Sheet,
 `/sandbox/simulation/` the yield calculator, `/sandbox/drafts/` and
-`drafts/compare/` the saved scenarios, and each old draft route the scenario
+`drafts/compare/` the Sheet, and each old draft route the scenario
 with the same identifier ([old routes](planning.md#old-routes)).
 Calculations read financial sources without synchronizing or posting ledger
 entries. Only an explicit save or delete changes the user's `ScenarioDraft`
@@ -15,18 +15,10 @@ records.
 
 ## Salary calculator
 
-`/planning/calculators/salary/` gives the CLT net of an ordinary month minus
-the owner's own deductions (decision D4-11). It has no expense forecast and no
-Save; package 4.5 removed the month field, the month arrows and the default
-rows of the old salary workspace.
-
-Enter in a field calculates: a hidden first submit button with the Calculate
-action receives implicit submission, so Enter does not add a deduction row.
-A visible result is an unsaved simulation result (`data-unsaved-preview`).
-Leaving the page opens the shared departure dialog
-([navigation guide](../frontend/navigation.md#previous-screen-continuity-and-balance-ranges)).
-"Use this amount in Next months" carries the net amount in its URL
-(`data-carries-result`), so it opens no dialog.
+The CLT rules of `sandbox.services.calculate_clt` feed the CLT row of the
+[Sheet](planning.md#sheet). The old page `/planning/calculators/salary/`
+redirects there. The row gives the net of an ordinary month minus the owner's
+own deductions.
 
 `commitment_snapshot` (`sandbox/planning.py`) stays as the reference of the
 queries equality tests (decision D4-26) and as the stored forecast of archived
@@ -75,9 +67,8 @@ verified on 2026-09-27.
 
 Budget drafts saved with calculation version 1 retain their gross-based result
 in the read-only archive; version 2 drafts use CLT. Percentage expenses use
-gross salary in both versions. "Use this amount in Next months" fills one
-what-if income; the calculator does not add the hypothetical salary to real
-bank balances. Tests: `planning/tests/test_calculators.py` and
+gross salary in both versions. The CLT row does not add the hypothetical salary
+to real bank balances. Tests: `planning/tests/test_calculators.py` and
 `sandbox/tests/test_salary_rules.py`.
 
 ## Drafts and privacy
@@ -89,9 +80,8 @@ completion state and an optional dated expense snapshot. Valid values have a
 canonical representation; invalid input remains recoverable. Incomplete drafts
 are allowed but never display a projected total as if calculation succeeded.
 
-Saved scenarios are listed at `/planning/months/scenarios/`. Only Next months
-saves a new draft (kind `cash_flow`); salary and yield drafts of earlier
-versions open as read-only archives with Delete only (decision D4-12). Draft
+Saved sheets are listed on the Sheet tab. Only the Sheet saves a new draft (kind
+`sheet`); drafts of earlier versions open as read-only archives with Delete only (decision D4-12). Draft
 duplicate and compare were removed. All lookups are owner-scoped. There is no
 autosave: a calculation never saves. As elsewhere in the app,
 shared presentation context may initialize missing user preferences; it does not
@@ -143,8 +133,8 @@ this hypothetical scenario. External feeds remain outside the approved scope.
 
 ## Interaction contracts
 
-The calculators show the Plan section tabs with Next months as their owning
-section. Departing a calculator with a result still uses the shared
+The yield calculator shows the Plan section tabs with Sheet as its owning
+section. Departing it with a result still uses the shared
 unsaved-work confirmation; changing pages never saves a scenario.
 
 Forms reuse shared fields, native short choices and help popovers. Dates follow
@@ -274,32 +264,21 @@ payload or `updated_at`; its reverse operation does nothing.
 The Plan area reads saved drafts only through the registry
 ([Planning guide](planning.md)):
 
-- `/planning/months/scenarios/` lists the drafts of every kind.
-- A `cash_flow` draft opens as a what-if scenario on its frozen snapshot.
-  Its months and accounts always come from the saved inputs; a posted scope
-  does not change them. "Compare with current data" (`planning:scenario_compare`) captures the
-  current records in memory and shows `compare_snapshots` and the available
-  money of both; it writes nothing. "Use current data" captures again for
-  the scenario; only Save stores it.
+- The Sheet tab lists the drafts. A `sheet` draft stores only its changes and
+  opens on live data. A change whose source no longer exists is dropped with a
+  notice.
+- A `cash_flow` draft from an earlier version opens read-only on its frozen
+  snapshot, with Delete.
 - A `budget` or `yield` draft opens as a read-only archive with its
   `legacy_result`. It has Delete only (D4-12). A draft that `load` refuses
   shows as unsupported, with Delete. The archive does not include the
   calculator result partial (`planning/calculators/_simulation_result.html`),
   because its identifiers make `previous-workspace.js` ask before departure;
   an archive has nothing to save.
-- A new what-if scenario stores the existing payload shape. Its
-  `adjustments['reserves']` start with the baseline earmarks of the planned
-  goal contributions, whose identifiers start with `plan-goals-`; the
-  scenario keeps them frozen. The fingerprint that Save compares covers the
-  capture and these earmarks, so a goal change after the page was shown
-  also gets the review with HTTP 409.
-- The calculators (`/planning/calculators/salary/` and `/yield/`) are
-  stateless and save no draft.
+- The yield calculator (`/planning/calculators/yield/`) is stateless and saves
+  no draft.
 
 The old `/sandbox/` routes redirect to these pages (package 4.5).
 
-The product assistant and its consultation/simulation tools have been removed.
 Saved drafts and calculations remain available through their ordinary
-application workspaces. The former
-[assistant integration boundary](../assistant/consultation.md#saved-cash-plan-boundary)
-is retained as historical reference.
+application workspaces.

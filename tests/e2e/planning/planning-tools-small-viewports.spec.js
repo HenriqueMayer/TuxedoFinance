@@ -46,28 +46,6 @@ test(`calculators expose usable actions in short viewports (${width}, ${theme})`
     await signup(page, info);
     const portuguese = width < 640;
     await page.context().addCookies([{name: 'django_language', value: portuguese ? 'pt-br' : 'en', url: info.project.use.baseURL}]);
-    await page.goto('/planning/calculators/salary/');
-    await page.locator('#id_gross_salary').fill('7000');
-    await page.locator('#clt-settings > summary').press('Enter');
-    await page.locator('#id_clt_other').focus();
-    await expect(page.locator('#id_clt_other')).toBeFocused();
-    await page.keyboard.press('ControlOrMeta+A');
-    await page.keyboard.type('12.34');
-    await expect(page.locator('#id_clt_other')).toHaveValue('12.34');
-    await capture(page, info, '01-clt-last-field', page.locator('#id_clt_other'));
-    await aboveNavigation(page, page.locator('#id_clt_other'), 'The last CLT field stays above fixed navigation');
-    await page.locator('#salary-calculate').press('Enter');
-    await page.locator('#clt-tax-brackets > summary').press('Enter');
-    await expect(page.locator('#irrf-brackets')).toBeVisible();
-    await capture(page, info, '02-tax-brackets', page.locator('#clt-tax-brackets'));
-    await page.locator('#salary-add-deduction').press('Enter');
-    await page.keyboard.type('Another complete deduction');
-    await expect(page.locator('[data-variable-row]')).toHaveCount(2);
-    await page.getByRole('button', {name: portuguese ? 'Remover desconto' : 'Remove deduction', exact: true}).last().press('Enter');
-    await expect(page.locator('[data-variable-row]')).toHaveCount(1);
-    await capture(page, info, '03-deduction-row', page.locator('[data-variable-row]'));
-    await aboveNavigation(page, page.locator('#salary-calculate'), 'Calculate stays reachable above fixed navigation');
-
     await page.goto('/planning/calculators/yield/');
     await page.locator('#id_initial_balance').fill('1000');
     await page.locator('#id_start_month').fill('2026-10');
@@ -88,22 +66,3 @@ test(`calculators expose usable actions in short viewports (${width}, ${theme})`
 });
 }
 }
-
-test.describe('small calculators without JavaScript', () => {
-    test.use({javaScriptEnabled: false, viewport: {width: 360, height: 560}});
-    test('native rows, calculation and help remain usable in Portuguese', async ({page}, info) => {
-        await signup(page, info);
-        await page.context().addCookies([{name: 'django_language', value: 'pt-br', url: info.project.use.baseURL}]);
-        await page.goto('/planning/calculators/salary/');
-        await page.locator('#id_gross_salary').fill('7000');
-        await page.locator('#salary-add-deduction').press('Enter');
-        await expect(page.locator('[data-variable-row]')).toHaveCount(2);
-        await page.getByRole('button', {name: 'Remover desconto', exact: true}).last().press('Enter');
-        await expect(page.locator('[data-variable-row]')).toHaveCount(1);
-        await page.locator('#salary-calculate').press('Enter');
-        await expect(page.locator('[data-salary-result]')).toBeVisible();
-        await expect(page.locator('#id_gross_salary')).toHaveValue('7000');
-        await page.screenshot({path: info.outputPath('native-salary-mobile.png')});
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    });
-});

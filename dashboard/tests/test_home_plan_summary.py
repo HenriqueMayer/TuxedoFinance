@@ -31,11 +31,12 @@ from planning.tests.plan_fixtures import NOVEMBER, PlanSetMixin, record_counts
 from transactions.tests.queries import writes
 
 D = Decimal
-HOME_QUERIES = 33
+HOME_QUERIES = 32
 # Home on S at 26979e1 with package 4.1, before the summary and the setup-step reuse.
 HOME_QUERIES_BEFORE = 28
 # The reads of the summary alone (see the module docstring).
-SUMMARY_QUERIES = 8
+# Home no longer loads the month performance, so the summary pays for records it used to share.
+SUMMARY_QUERIES = 13
 
 
 class HomePlanSummaryTests(PlanSetMixin, TestCase):
@@ -69,10 +70,10 @@ class HomePlanSummaryTests(PlanSetMixin, TestCase):
         self.assertContains(response, f'href="{reverse("planning:index")}" class="quiet-action shrink-0"')
         self.assertContains(response, 'aria-label="Open Plan for this month"')
 
-    def test_the_card_is_above_the_availability_panel(self):
+    def test_the_card_replaces_the_availability_panel(self):
         html = self.home().content.decode()
         self.assertIn('data-plan-summary', html)
-        self.assertLess(html.index('data-plan-summary'), html.index('id="planning-availability"'))
+        self.assertNotIn('id="planning-availability"', html)
         self.assertNotIn(reverse('sandbox:index'), html)
 
     def test_the_first_three_open_items_and_their_count(self):
@@ -105,7 +106,7 @@ class HomePlanSummaryTests(PlanSetMixin, TestCase):
         with self.assertNumQueries(HOME_QUERIES):
             self.client.get(reverse('dashboard:index'))
 
-    def test_the_summary_alone_reads_at_most_eight_statements(self):
+    def test_the_summary_alone_reads_at_most_thirteen_statements(self):
         # Measured in this run: Home with the summary minus Home with a summary that reads nothing.
         self.home()
         with CaptureQueriesContext(connection) as with_summary:

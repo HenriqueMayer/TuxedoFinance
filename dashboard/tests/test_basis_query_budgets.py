@@ -55,7 +55,7 @@ MONTHLY = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'finance-monthly-analysi
 REPORTS = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'reports-charts'}
 # Each page, its query and headers, and its SQL budget.
 PAGES = {
-    'home': ('dashboard:index', {}, {}, 32),
+    'home': ('dashboard:index', {}, {}, 31),
     'analytics': ('analytics:index', {}, {}, 19),
     'analytics statement': ('analytics:index', {'basis': 'statement'}, {}, 19),
     'monthly part': ('analytics:index', {}, MONTHLY, 19),

@@ -195,3 +195,6 @@ body.tuxedo-ui :is(.workspace-form, .consultation-bar) :is(input, select, textar
 @media (prefers-reduced-motion: reduce) {
     body.tuxedo-ui :is(.action-primary, .action-link, .action-danger, .entry-button, .quiet-action, .icon-action, .entry-input) { transition: none; }
 }
+
+/* A searchable choice has its own clear button; hide the browser's second one. */
+input[role="combobox"][type="search"]::-webkit-search-cancel-button { display:none; }

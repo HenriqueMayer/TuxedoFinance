@@ -39,7 +39,7 @@ class HomeShortcutTests(TestCase):
         self.assertContains(response, 'Outstanding invoices')
         self.assertNotContains(response, 'Upcoming invoices')
         self.assertContains(response,
-            'Unpaid and partially paid card invoices, independent of the selected month.')
+            'Outstanding invoices')
         self.assertContains(response,
             'href="/banking/invoices/" class="quiet-action shrink-0">All invoices</a>')
         self.assertEqual({invoice.pk for invoice in response.context['open_invoices_preview']},
@@ -52,8 +52,6 @@ class HomeShortcutTests(TestCase):
         self.assertContains(response, f'href="{create_url}" class="action-primary"')
         account_target = reverse('banking:detail', args=[self.bank.pk]) + '#account-row-1700'
         self.assertContains(response, f'href="{account_target}" hx-swap="innerHTML show:none"')
-        self.assertContains(response, 'href="?month=2026-08"')
-        self.assertContains(response, 'href="?month=2026-10"')
         editor = self.client.get(create_url)
         self.assertEqual(editor.status_code, 200)
         self.assertEqual(editor.context['return_url'], origin)

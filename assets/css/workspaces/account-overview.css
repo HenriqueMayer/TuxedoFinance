@@ -30,3 +30,10 @@
 .dark .account-balance-grid,.dark .account-credit-cards,.dark .credit-card-row + .credit-card-row,.dark .bank-activity,.dark .bank-balance-breakdown { border-color:rgb(250 248 243 / .12); }
 .dark .account-balance-grid dt,.dark .bank-balance-breakdown dt { color:rgb(250 248 243 / .65); }
 @media (min-width:768px) { .bank-overview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* Accounts in the bank list: read the balance and check it without opening the bank. */
+.bank-overview-entry { min-width:0; }
+.bank-accounts-preview { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; padding:.625rem .25rem .875rem; }
+.bank-account-line { display:flex; justify-content:space-between; gap:.75rem; overflow-wrap:anywhere; }
+.bank-account-check { display:flex; align-items:center; justify-content:flex-end; gap:.5rem; margin-top:.25rem; }
+.bank-account-check .form-input { flex:0 1 9.5rem; min-width:0; min-height:2.75rem; text-align:right; }

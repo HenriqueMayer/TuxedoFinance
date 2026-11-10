@@ -20,9 +20,9 @@ async function signup(page, info) {
 async function ownedNavigation(page, primary) {
     const main = page.locator('[data-planning-navigation]');
     await expect(main).toHaveCount(1);
-    // This month, Next months and Goals (decision D4-22).
+    // This month, Sheet and Goals.
     const hrefs = await main.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href')));
-    expect(hrefs).toEqual(['/planning/', '/planning/months/', '/planning/goals/']);
+    expect(hrefs).toEqual(['/planning/', '/planning/sheet/', '/planning/goals/']);
     await expect(main.locator('[aria-current="page"]')).toHaveAttribute('href', primary);
     // Package 4.5 removed the secondary navigation of the old Simulations pages.
     await expect(page.locator('[data-simulation-navigation]')).toHaveCount(0);
@@ -51,20 +51,17 @@ for (const width of [1440, 320]) {
         await goals.focus(); await goals.press('Enter');
         await expect(page).toHaveURL(/\/planning\/goals\/$/);
         await ownedNavigation(page, '/planning/goals/');
-        // The calculators and the saved scenarios belong to Next months.
-        await page.goto('/planning/calculators/salary/');
-        await ownedNavigation(page, '/planning/months/');
-        await page.locator('.workspace-header a[href="/planning/calculators/yield/"]').press('Enter');
-        await expect(page).toHaveURL(/\/planning\/calculators\/yield\/$/);
-        await ownedNavigation(page, '/planning/months/');
-        await page.goto('/planning/months/scenarios/');
-        await ownedNavigation(page, '/planning/months/');
+        // The yield calculator belongs to Goals.
+        await page.goto('/planning/calculators/yield/');
+        await ownedNavigation(page, '/planning/goals/');
+        await page.goto('/planning/sheet/');
+        await ownedNavigation(page, '/planning/sheet/');
         await page.locator('[data-planning-navigation] a[href="/planning/"]').press('Enter');
         await expect(page).toHaveURL(/\/planning\/$/);
         await ownedNavigation(page, '/planning/');
         await page.goBack();
-        await expect(page).toHaveURL(/\/planning\/months\/scenarios\/$/);
-        await ownedNavigation(page, '/planning/months/');
+        await expect(page).toHaveURL(/\/planning\/sheet\/$/);
+        await ownedNavigation(page, '/planning/sheet/');
         await page.goForward();
         await expect(page).toHaveURL(/\/planning\/$/);
         await ownedNavigation(page, '/planning/');
@@ -75,12 +72,12 @@ for (const width of [1440, 320]) {
 
 test('old Simulations bookmarks open the calculators and the saved scenarios', async ({page}, info) => {
     await signup(page, info);
-    for (const [old, target] of [['/sandbox/', '/planning/calculators/salary/'],
-                                 ['/sandbox/simulation/', '/planning/calculators/yield/'],
-                                 ['/sandbox/drafts/', '/planning/months/scenarios/']]) {
+    for (const [old, target, owner] of [['/sandbox/', '/planning/sheet/', '/planning/sheet/'],
+                                        ['/sandbox/simulation/', '/planning/calculators/yield/', '/planning/goals/'],
+                                        ['/sandbox/drafts/', '/planning/sheet/', '/planning/sheet/']]) {
         await page.goto(`${old}?month=2030-03`);
         await expect(page).toHaveURL(url => url.pathname === target && url.search === '?month=2030-03');
-        await ownedNavigation(page, '/planning/months/');
+        await ownedNavigation(page, owner);
     }
 });
 
@@ -89,12 +86,9 @@ test.describe('native planning navigation', () => {
     test('legacy tools and explicit planning destinations remain usable without JavaScript', async ({page}, info) => {
         await signup(page, info);
         await page.goto('/planning/tools/?month=2030-03');
-        // The old tools route opens the salary calculator.
-        await expect(page).toHaveURL(/\/planning\/calculators\/salary\/\?month=2030-03$/);
-        await ownedNavigation(page, '/planning/months/');
-        await page.locator('.workspace-header a[href="/planning/calculators/yield/"]').press('Enter');
-        await expect(page).toHaveURL(/\/planning\/calculators\/yield\/$/);
-        await ownedNavigation(page, '/planning/months/');
+        // The old tools route opens the Sheet tab.
+        await expect(page).toHaveURL(/\/planning\/sheet\/\?month=2030-03$/);
+        await ownedNavigation(page, '/planning/sheet/');
         await page.locator('[data-planning-navigation] a[href="/planning/"]').press('Enter');
         await expect(page).toHaveURL(/\/planning\/$/);
         await ownedNavigation(page, '/planning/');

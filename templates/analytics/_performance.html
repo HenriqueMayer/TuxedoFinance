@@ -1,0 +1,39 @@
+{% load i18n %}
+{% comment %}Income, expenses, investments and withdrawals of the selected month. The current month separates activity through today from the remaining plan.{% endcomment %}
+    <section aria-labelledby="performance-heading" class="space-y-3">
+        <div class="panel-heading">
+            <div class="label-with-help">
+                {% translate "Month performance" as performance_label %}
+                <h2 id="performance-heading" class="section-title">{{ performance_label }}</h2>
+                {% include 'partials/help_popover.html' with help_id='dashboard-performance-help' help_label=performance_label help_template='dashboard/_performance_help.html' %}
+            </div>
+        </div>
+        {% if is_current_month %}
+            {% translate "Income through today" as income_label %}
+            {% translate "Expenses through today" as expense_label %}
+            {% translate "Invested through today" as investment_label %}
+            {% translate "Withdrawn through today" as withdrawal_label %}
+            {% translate "remaining planned" as remaining_label %}
+            {% if spending_basis == 'statement' %}{% translate "By statement month" as expense_caption %}{% else %}{% translate "By payment month" as expense_caption %}{% endif %}
+            {% with flow=performance.through_cutoff remaining=performance.remaining %}
+                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {% include 'partials/stat_card.html' with label=income_label amount=flow.income detail_value=remaining.income detail_label=remaining_label value_class='text-income dark:text-income-light' %}
+                    {% include 'partials/stat_card.html' with label=expense_label amount=flow.expenses caption=expense_caption detail_value=remaining.expenses detail_label=remaining_label value_class='text-expense dark:text-expense-light' %}
+                    {% include 'partials/stat_card.html' with label=investment_label amount=flow.investments detail_value=remaining.investments detail_label=remaining_label value_class='text-investment dark:text-investment-light' %}
+                    {% include 'partials/stat_card.html' with label=withdrawal_label amount=flow.withdrawals detail_value=remaining.withdrawals detail_label=remaining_label %}
+                </div>
+            {% endwith %}
+        {% else %}
+            {% if spending_basis == 'statement' %}{% translate "By statement month" as expense_caption %}{% else %}{% translate "By payment month" as expense_caption %}{% endif %}
+            {% with flow=performance.full_month %}
+                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {% if is_future_month %}{% translate "Planned income" as income_label %}{% translate "Planned expenses" as expense_label %}{% translate "Planned investments" as investment_label %}{% translate "Planned withdrawals" as withdrawal_label %}
+                    {% else %}{% translate "Income" as income_label %}{% translate "Expenses" as expense_label %}{% translate "Investments" as investment_label %}{% translate "Withdrawals" as withdrawal_label %}{% endif %}
+                    {% include 'partials/stat_card.html' with label=income_label amount=flow.income value_class='text-income dark:text-income-light' %}
+                    {% include 'partials/stat_card.html' with label=expense_label amount=flow.expenses caption=expense_caption value_class='text-expense dark:text-expense-light' %}
+                    {% include 'partials/stat_card.html' with label=investment_label amount=flow.investments value_class='text-investment dark:text-investment-light' %}
+                    {% include 'partials/stat_card.html' with label=withdrawal_label amount=flow.withdrawals %}
+                </div>
+            {% endwith %}
+        {% endif %}
+    </section>

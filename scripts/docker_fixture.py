@@ -119,15 +119,12 @@ for model in (CreditCard, DebitCard):
         assert not model.objects.exclude(color='#253330', gradient_end='', gradient_angle=135).exists()
 if any(field.name == 'installment_start' for field in Transaction._meta.fields):
     assert not Transaction.objects.exclude(installment_start=1).exists()
-# Migrations must not invent a credit, assign a purpose or populate retained
-# assistant tables. No image in the supported baseline seeded these rows.
-for label in ('banking.CardInvoiceCredit', 'investments.PositionAppearance',
-              'assistant.Conversation', 'assistant.Message', 'assistant.ProviderConnection',
-              'assistant.AuthorizationAttempt', 'assistant.GenerationRun', 'assistant.ActionProposal'):
+# Migrations must not invent a credit or assign a purpose. No image in the
+# supported baseline seeded these rows.
+for label in ('banking.CardInvoiceCredit', 'investments.PositionAppearance'):
     try:
         model = apps.get_model(label)
     except LookupError:
         continue
     assert not model.objects.exists(), f'Upgrade created unexpected {label} records'
-assert not any(name.startswith('ASSISTANT_') for name in dir(settings))
 '''

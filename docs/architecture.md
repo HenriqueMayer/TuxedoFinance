@@ -46,7 +46,7 @@ ingestion/     # explicitly reviewed local statements and guarded import undo
 queries/       # typed owner-scoped reads (R2); no models, no writes
 sandbox/       # private planning drafts and isolated simulations
 demo/          # fictional demonstration profiles (insert_demo); no models
-assistant/     # retired schema compatibility only: six models and historical migrations
+assistant/     # migrations only: the chain that creates and then drops the removed tables
 ```
 
 `banking/` owns every settlement instrument and the account ledger. `Bank` is
@@ -55,8 +55,7 @@ shared with `investments`.
 ## Python module ownership
 
 The [operation catalogue](operation-catalog.md) maps user workflows to these
-owners. The [development role catalogue](development-agents.md) defines task
-delegation and review responsibilities without adding application services.
+owners.
 
 App packages, model labels and migration paths are stable. Split a Python
 module when it contains distinct workflows; cohesive modules do not need a
@@ -86,10 +85,8 @@ package solely to reduce line counts.
   planning and simulation forms.
 - `demo` owns the `insert_demo` command and its fictional-profile generator
   ([apps/demo.md](apps/demo.md)).
-- `assistant.apps.RetiredAssistantConfig` retains the historical `assistant`
-  label, six declarative models and six migrations. It has no routes, provider,
-  context collector, financial tools or token access. This compatibility bridge
-  preserves existing tables and Django user-deletion relationships.
+- `assistant.apps.RetiredAssistantConfig` has no models, routes or runtime code.
+  It keeps the migration chain; `0008` drops the tables of the removed assistant.
 
 - Each app owns `tests/test_*.py` and the support modules it needs. Test package
   initializers do not reexport test classes. The [test index](../tests/README.md)
@@ -127,8 +124,6 @@ Arrows mean "calls or imports", not ownership.
 - `ingestion` owns statement evidence and import decisions. Only explicit
   confirmation calls canonical transaction, payment or transfer services;
   matching an existing movement does not create a second source.
-- The retired `assistant` compatibility app declares historical user-related
-  records only. It does not read financial workspaces or call domain services.
 - `demo` creates fictional owners through the models and services of the other
   apps. No app imports it.
 
@@ -193,7 +188,6 @@ first-party package into the Docker build context.
 | What is a position worth at a date? | Remaining quantity × latest local `PriceObservation` by that date, or disclosed remaining-cost fallback; monetary positions use their balance. |
 | What is reserved for a goal? | `GoalAllocation` backed by existing positive account/cash-pot balances; no new financial asset is created. |
 | What did an imported statement establish? | Owned `ImportBatch`/`ImportedRow` evidence and explicit source links, not a replacement bank ledger. |
-| What do retained assistant rows establish? | Historical local records only. The product assistant is removed; old text is not a current financial source or execution instruction. |
 | How many loyalty points exist? | Signed `LoyaltyEntry` rows. |
 | What was a transfer or investment worth historically? | Its persisted FX snapshot, including source/target currencies, rate, effective date, and status. |
 | What is another amount worth now? | User's `UserPreference.base_currency` plus a current `ExchangeRate`, shown as a labeled current valuation. |
@@ -304,22 +298,15 @@ Package 2.2 deleted the dashboard copy, `dashboard.ledger_read.LedgerReadContext
 
 ## Removed assistant and integration boundary
 
-The product assistant is removed, including chat UI/routes, provider transport,
-OAuth, subscription inference, consultations and financial proposals. The
-minimal compatibility app preserves its label, models and migration history;
-it exposes no product workflow or activation setting. Existing rows and private
-vault files remain untouched, and no external permission is revoked by this
-code change. See [retained data](operations.md#assistant-data-and-integrations).
+The product assistant was abandoned on 2026-11-08. See [removed assistant data](operations.md#assistant-data-and-integrations).
 
 The explicit [Inter bill pilot](open-finance-pilot.md) remains an operator-only
 ingestion command outside web routes. Its fixed-origin client and private
-artifact store perform no database queries or ledger writes. One-shot hidden
-credentials are separate from retained assistant-vault material. The personal
+artifact store perform no database queries or ledger writes. The personal
 proxy's original bank remains operator-attested. The
 [personal Open Finance study](reviews/open-finance-personal-study-2026-10-18.md)
 records an unresolved PF/cadence feasibility gate; research does not enable the
-paused ingestion interface. The fifteen development-agent profiles are
-repository tools, not components of this application runtime.
+paused ingestion interface.
 
 ## Posting workflows
 

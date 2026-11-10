@@ -85,13 +85,12 @@ for (const legacy of [false, true]) {
 
 test('a stale tab submits an invalid HTMX form once and retains errors and entered values', async ({ page }, testInfo) => {
     await signup(page, testInfo);
-    // Package 4.5 removed the HTMX salary workspace of /sandbox/. The salary
-    // calculator posts natively, so this case gives its form the HTMX
-    // attributes of that workspace and submits it from the stale document.
-    const path = '/planning/calculators/salary/';
+    // The yield calculator posts natively, so this case gives its form HTMX
+    // attributes and submits it from the stale document.
+    const path = '/planning/calculators/yield/';
     await openOldDocument(page, path);
-    await page.getByLabel('Gross monthly salary', { exact: true }).fill('-10');
-    await page.getByLabel('Deduction description', { exact: true }).first().fill('Keep this unfinished row');
+    await page.locator('#id_initial_balance').fill('-10');
+    await page.locator('#id_contribution').fill('77');
     const posts = [];
     const navigations = [];
     page.on('request', request => {
@@ -101,21 +100,22 @@ test('a stale tab submits an invalid HTMX form once and retains errors and enter
     const responsePromise = page.waitForResponse(response => response.request().method() === 'POST'
         && new URL(response.url()).pathname === path);
     await page.evaluate(() => {
-        const form = document.querySelector('#sandbox-workspace form');
+        const form = document.querySelector('[data-yield-simulation]');
+        form.closest('div').id = 'stale-workspace';
         form.setAttribute('hx-post', form.getAttribute('action'));
-        form.setAttribute('hx-target', '#sandbox-workspace');
-        form.setAttribute('hx-select', '#sandbox-workspace');
+        form.setAttribute('hx-target', '#stale-workspace');
+        form.setAttribute('hx-select', '[data-yield-simulation]');
         form.setAttribute('hx-swap', 'outerHTML show:none');
         form.setAttribute('hx-request', '{"noHeaders":false}');
         window.htmx.process(form);
     });
-    await page.locator('#salary-calculate').click();
+    await page.locator('[data-yield-simulation] button[value="calculate"]').click();
     const response = await responsePromise;
     expect(response.request().headers()['x-tuxedo-assets']).toBe('previous-release');
     expect(response.headers()['hx-redirect']).toBeUndefined();
-    await expect(page.locator('#id_gross_salary')).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#id_gross_salary')).toHaveValue('-10');
-    await expect(page.getByLabel('Deduction description', { exact: true }).first()).toHaveValue('Keep this unfinished row');
+    await expect(page.locator('#id_initial_balance')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#id_initial_balance')).toHaveValue('-10');
+    await expect(page.locator('#id_contribution')).toHaveValue('77');
     expect(posts).toHaveLength(1);
     expect(navigations).toEqual([]);
     expect(await page.evaluate(() => window.assetDocumentMarker)).toBe('old document');

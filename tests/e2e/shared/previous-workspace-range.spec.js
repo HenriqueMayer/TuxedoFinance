@@ -77,9 +77,9 @@ test('browser history restores repeated simulation rows and warns on leaving a r
     await page.locator('#id_initial_balance').fill('1000');
     await page.locator('#id_rate').fill('1');
     await expect(page.locator('#simulation-result .panel-heading')).toBeVisible();
-    await page.locator('.workspace-header').getByRole('link', {name: 'Salary calculator', exact: true}).click();
+    await page.locator('[data-planning-navigation]').getByRole('link', {name: 'Sheet', exact: true}).click();
     await page.getByRole('button', {name: 'Leave page', exact: true}).press('Enter');
-    await expect(page).toHaveURL(/\/planning\/calculators\/salary\/$/);
+    await expect(page).toHaveURL(/\/planning\/sheet\/$/);
     const snapshot = await page.evaluate(() => JSON.parse(sessionStorage.getItem('tuxedo.history-workspace.v2')));
     expect(snapshot.entries['/planning/calculators/yield/'].forms.some(form => form.fields.some(field =>
         field.name === 'contribution_23' && field.value === '456.78'))).toBe(true);

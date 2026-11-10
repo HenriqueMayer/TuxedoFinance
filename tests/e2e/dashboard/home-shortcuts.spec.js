@@ -74,14 +74,9 @@ for (const theme of ['light', 'dark']) for (const width of [1280, 390]) {
         await expect(page).toHaveURL(url => url.pathname + url.search === origin);
         await expect(page.locator('#departure-confirm')).toBeHidden();
 
-        const navigation = page.locator('[aria-labelledby="performance-heading"] [data-period-navigation]');
-        await navigation.getByRole('link', {name: 'Previous month', exact: true}).press('Enter');
-        await expect(page).toHaveURL(/month=2026-08$/);
-        await navigation.getByRole('link', {name: 'Next month', exact: true}).press('Enter');
-        await expect(page).toHaveURL(/month=2026-09$/);
         await expect(page.locator('#departure-confirm')).toBeHidden();
 
-        await main.getByRole('link', {name: 'View Banking', exact: true}).press('Enter');
+        await main.getByRole('link', {name: 'View accounts', exact: true}).press('Enter');
         await expect(page).toHaveURL(/\/banking\/$/);
         await expect(page.locator(`#bank-${bank}`)).toBeVisible();
         await page.goBack();
@@ -113,8 +108,6 @@ for (const theme of ['light', 'dark']) for (const width of [1280, 390]) {
         await expect(page.locator('#invoice-payment')).toBeInViewport();
         await page.getByRole('link', {name: 'Cancel', exact: true}).press('Enter');
         await expect(page).toHaveURL(url => url.pathname + url.search === origin);
-        await navigation.getByRole('link', {name: 'Back to this month', exact: true}).press('Enter');
-        await expect(page).toHaveURL(/\/dashboard\/$/);
         expect(errors).toEqual([]);
     });
 }

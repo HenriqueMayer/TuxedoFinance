@@ -419,16 +419,15 @@ test('A basis change leaves Analytics without a departure warning', async ({page
 });
 
 for (const theme of ['light', 'dark']) for (const width of [1440, 360]) {
-    test(`Home labels payment-basis expenses and explains them (${theme}, ${width})`, async ({page}, info) => {
+    test(`Analytics labels payment-basis expenses and explains them (${theme}, ${width})`, async ({page}, info) => {
         await page.setViewportSize({width, height: width < 640 ? 740 : 900});
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
         await seed(page, info);
-        await page.goto('/dashboard/?basis=statement');
+        await page.goto('/analytics/');
         const card = page.locator('[aria-labelledby="performance-heading"] .metric-panel')
             .filter({hasText: 'Expenses through today'});
         await expect(card).toContainText('By payment month');
         await expect(page.locator('[aria-labelledby="performance-heading"]')).not.toContainText('By statement month');
-        await expect(page.locator('#analytics-basis')).toHaveCount(0);
         await card.scrollIntoViewIfNeeded();
         await noHorizontalOverflow(page);
         await shot(page, info, `home-en-${theme}-${width}-performance-caption`);

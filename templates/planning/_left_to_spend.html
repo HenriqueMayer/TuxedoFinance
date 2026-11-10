@@ -29,12 +29,11 @@
     {% if month_state != 'past' %}
     <dl class="plan-metrics">
         {% if month_state == 'current' %}<div><dt>{% translate 'Available now' %}</dt><dd class="tabular-nums" data-plan-available-now>{{ plan.available_now.currency }} {{ plan.available_now.amount|floatformat:2 }}</dd></div>{% endif %}
-        {% if plan.unreserved_contributions is not None %}<div><dt>{% translate 'Planned contributions not reserved' %}</dt><dd class="tabular-nums" data-plan-unreserved>{{ plan.unreserved_contributions.currency }} {{ plan.unreserved_contributions.amount|floatformat:2 }}</dd></div>{% endif %}
-        {% if plan.redeemable_pots.amount %}<div><dt>{% translate 'Cash pots (redeemable)' %}</dt><dd class="tabular-nums">{{ plan.redeemable_pots.currency }} {{ plan.redeemable_pots.amount|floatformat:2 }}</dd></div>{% endif %}
     </dl>
     {% endif %}
+    {% if plan.target %}<p class="subtle-copy" data-plan-target>{% blocktranslate with currency=plan.target.currency amount=plan.target.amount|floatformat:2 %}Spending target: {{ currency }} {{ amount }}{% endblocktranslate %}</p>{% endif %}
     <div class="plan-block-actions">
         <a id="plan-edit" class="action-primary" href="{% contextual_url edit_url %}">{% translate 'Edit plan' %}</a>
-        {% if not plan.target and month_state != 'past' %}<a class="quiet-action" href="{% contextual_url edit_url %}">{% translate 'Set a spending target' %}</a>{% endif %}
+        {% if not plan.target and month_state != 'past' %}<a class="quiet-action" href="{% contextual_url edit_url %}" data-plan-no-target>{% translate 'Set a spending target' %}</a>{% endif %}
     </div>
 </section>

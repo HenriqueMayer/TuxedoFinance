@@ -8,15 +8,17 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Max
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_http_methods
+from django.utils.html import format_html
+from django.views.decorators.http import require_http_methods, require_POST
 from django.views.generic import TemplateView
 from banking.services import MissingExchangeRate, latest_exchange_rate
 from dashboard.selection import selection_data, attach_details
 from dashboard.charts import build_bar_chart, build_line_chart
+from investments.direct_value import RefusedValue, record_current_value
 from investments.forms import InvestmentChartFilterForm, PositionAppearanceForm
 from investments.appearance import DEFAULT_ICON, position_appearance_map, save_position_appearance
 from investments.models import Asset, Investment, InvestmentProduct, PositionPlanningSetting
@@ -108,6 +110,7 @@ def position_detail(request, product_pk, asset_pk):
         'configuration_url': _asset_configuration_url(request, asset),
         'recent_operations': operations, 'detail_url': detail_url,
         'appearance_form': appearance_form, 'appearance_return_url': appearance_destination,
+        'appearance_open': 'appearance' in request.GET or appearance_form.is_bound,
         'planning_enabled': planning_enabled is not False})
 
 
@@ -124,6 +127,36 @@ def position_update(request, product_pk, asset_pk):
     return render(request, 'investments/position_update.html', {'position': row, 'product': product,
         'selected_section': 'positions', 'actions': actions, 'return_url': destination,
         'configuration_url': _asset_configuration_url(request, asset)})
+
+
+@login_required
+@require_POST
+def position_value(request, product_pk, asset_pk):
+    """Record the value typed in a position row (docs/apps/investments.md#direct-value)."""
+    product = get_object_or_404(InvestmentProduct.objects.select_related('bank'), user=request.user,
+                                bank__user=request.user, pk=product_pk)
+    asset = get_object_or_404(Asset, user=request.user, pk=asset_pk)
+    row = _position_row(request.user, product, asset)
+    anchor = f'position-{product.pk}-{asset.pk}'
+    device = '-mobile' if request.POST.get('device') == '-mobile' else ''
+    raw = request.POST.get('value', '')
+    scripted = request.headers.get('HX-Request') == 'true'
+    list_url = reverse('investments:list') + f'#{anchor}{device}'
+    try:
+        record_current_value(request.user, product, asset, raw, row['valuation'])
+    except RefusedValue as error:
+        if scripted:
+            return render(request, 'investments/_position_value.html', {
+                'value_url': request.path, 'anchor': anchor, 'device': device, 'name': asset.name,
+                'currency': asset.currency, 'unit_mode': asset.valuation_mode == Asset.ValuationMode.UNITS,
+                'value': raw, 'error': str(error)})
+        messages.error(request, format_html('{}: {}', asset.name, error))
+        return redirect(list_url)
+    if scripted:
+        # The list refreshes itself with its own filters, keeping the field's id and focus.
+        return HttpResponse(status=200, headers={'HX-Trigger': 'position-value-saved', 'HX-Reswap': 'none'})
+    messages.success(request, format_html(_('{}: value updated.'), asset.name))
+    return redirect(list_url)
 
 
 def _add_months(year, month, offset):
@@ -243,14 +276,18 @@ class InvestmentListView(LoginRequiredMixin, TemplateView):
                     asset['planning_enabled'] = planning_flags.get((product['id'], asset['id']), True)
                     asset['detail_url'] = reverse('investments:position_detail', args=[product['id'], asset['id']])
                     asset['appearance_url'] = with_return_url(asset['detail_url'], self.request.get_full_path(),
-                        fragment=asset['anchor']) + '#position-personalization'
+                        fragment=asset['anchor']) + '&appearance=1#position-personalization'
                     asset['mobile_appearance_url'] = with_return_url(asset['detail_url'], self.request.get_full_path(),
-                        fragment=asset['anchor'] + '-mobile') + '#position-personalization'
+                        fragment=asset['anchor'] + '-mobile') + '&appearance=1#position-personalization'
                     asset['history_url'] = reverse('investments:operations') + '?' + urlencode({'product': product['id'], 'asset': asset['id']})
                     asset['update_url'] = with_return_url(reverse('investments:position_update', args=[product['id'], asset['id']]),
                         self.request.get_full_path(), fragment=asset['anchor'])
                     asset['mobile_update_url'] = with_return_url(reverse('investments:position_update', args=[product['id'], asset['id']]),
                         self.request.get_full_path(), fragment=asset['anchor'] + '-mobile')
+                    asset['value_url'] = reverse('investments:position_value', args=[product['id'], asset['id']])
+                    asset['unit_mode'] = asset['valuation_mode'] == 'UNITS'
+                    observation = asset['price_observation']
+                    asset['value_input'] = (format(observation.unit_price.normalize(), 'f') if observation else None) if asset['unit_mode'] else asset['valuation'].quantize(Decimal('0.01'))
                     opening_date = asset['asset'].opening_date
                     asset['evidence_date'] = last_dates.get((product['id'], asset['id']), opening_date)
                     if asset['price_observation']:

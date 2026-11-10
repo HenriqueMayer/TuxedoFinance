@@ -1,0 +1,16 @@
+{% load i18n navigation %}{% url 'transactions:row_edit' transaction.pk as row_edit_url %}{% url 'transactions:update' transaction.pk as update_url %}
+<li id="transaction-row-{{ transaction.pk|stringformat:'d' }}" class="transaction-row-edit py-4">
+    <form method="post" action="{{ row_edit_url }}" hx-post="{{ row_edit_url }}" hx-target="closest li" hx-swap="outerHTML show:none" hx-push-url="false" hx-request='{"noHeaders":false}' hx-boost="false" autocomplete="off" novalidate data-inline-edit aria-label="{% blocktranslate with title=transaction.display_title %}Edit {{ title }}{% endblocktranslate %}" data-row-edit>
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+        <div class="transaction-row-fields">
+            {% for field in form.row_fields %}{% include 'partials/form_field.html' with field=field %}{% endfor %}
+            {% if form.amount_locked %}<p class="subtle-copy" data-row-amount-locked>{% blocktranslate with currency=transaction.native_currency amount=transaction.amount|floatformat:2 %}{{ currency }} {{ amount }}. Change the amount in the full form.{% endblocktranslate %}</p>{% endif %}
+        </div>
+        <div class="form-actions">
+            <button class="action-primary" type="submit">{% translate 'Save' %}</button>
+            <a class="quiet-action" href="{{ row_origin }}" hx-get="{{ row_edit_url }}?cancel=1" hx-target="closest li" hx-swap="outerHTML show:none" hx-push-url="false" hx-request='{"noHeaders":false}' data-row-cancel>{% translate 'Cancel' %}</a>
+            <a class="quiet-action" href="{% contextual_url update_url origin=row_origin %}">{% translate 'More options' %}</a>
+        </div>
+    </form>
+</li>

@@ -100,29 +100,6 @@ network filesystems. Failed migrations or an unwritable volume stop startup
 instead of resetting data. Django does not reject every schema from a newer
 version; follow the backup and restore procedure before changing image versions.
 
-<a id="assistant-authorization-preparation"></a>
-
-## Retired assistant compatibility
-
-The current source no longer includes a product assistant, chat/OAuth routes or
-subscription inference. This preserved heading is for older links; it is not an
-activation guide. An older released image can have different behavior, so verify
-the selected image rather than treating checkout documentation as a new release.
-
-The minimal compatibility app retains the historical `assistant` label, six
-models and six migrations. Upgrades preserve existing tables and rows; fresh
-databases create empty compatibility tables. Former activation environment
-variables do not re-enable the removed feature.
-
-An existing `/data/assistant-private` directory in the persistent volume, or a
-previous custom vault path, remains untouched. Preserve its key, encrypted
-records, host identity, ownership and modes with the corresponding recovery
-point if retaining those records. SQLite-only backups do not include the vault.
-This update neither deletes vault/environment files nor revokes external
-permissions. No current product code reads its tokens. Follow the
-[retained-data and recovery boundary](operations.md#assistant-data-and-integrations);
-do not delete volumes or regenerate keys as part of this upgrade.
-
 ## Routine commands
 
 ```bash
@@ -285,10 +262,8 @@ different currencies, preferences, dated transactions, installments, fixed
 commitments, invoices, transfers, FX evidence, loyalty balances and monetary/unit
 opening positions. It compares every existing field before and after the upgrade
 and restore, and verifies conservative defaults for planning settings, card
-appearance and installment numbering. New invoice-credit, position-emoji and
-assistant compatibility tables remain empty when absent from the starting
-fixture. Existing assistant rows are preserved by the retained schema; the
-removed product creates no private vault or authorization/inference request.
+appearance and installment numbering. New invoice-credit and position-emoji
+tables remain empty when absent from the starting fixture.
 
 See [versioning.md](versioning.md#container-releases) for release publication
 and first-publication access verification.

@@ -165,6 +165,7 @@ for (const width of [390, 1440]) {
         await page.locator('#id_title').press('Enter');
         await expect(page.getByText('Transaction "Shared purchase" created.')).toBeVisible();
         await page.locator('main').getByRole('link', {name: 'Edit', exact: true}).press('Enter');
+        await page.locator('.transaction-row-edit').getByRole('link', {name: 'More options', exact: true}).press('Enter');
         await amounts(page, ['25.01', '32.50', '32.50']);
         await page.goto((await page.url()).replace('/edit/', '/split/'));
         await amounts(page, ['25.01', '32.50', '32.50']);

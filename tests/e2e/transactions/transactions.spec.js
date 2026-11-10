@@ -334,7 +334,7 @@ async function scrollbarLayout(page) {
 }
 
 for (const theme of ['light', 'dark']) {
-    for (const [width, height, language] of [[1536, 900, 'en'], [1440, 900, 'pt-br'], [1100, 900, 'pt-br'], [390, 1200, 'pt-br'], [320, 1200, 'en']]) {
+    for (const [width, height, language] of [[1536, 1250, 'en'], [1440, 1250, 'pt-br'], [1100, 1250, 'pt-br'], [390, 1200, 'pt-br'], [320, 1200, 'en']]) {
         test(`transaction toolbar geometry stays stable across live states (${width}, ${language}, ${theme})`, async ({page}, info) => {
             await page.addInitScript(value => localStorage.setItem('theme', value), theme);
             await page.setViewportSize({width, height});
@@ -462,7 +462,7 @@ for (const theme of ['light', 'dark']) {
             args: ['--disable-features=OverlayScrollbar,FluentOverlayScrollbar'],
         });
         try {
-            const context = await classicBrowser.newContext({baseURL, viewport: {width: 1440, height: 900}});
+            const context = await classicBrowser.newContext({baseURL, viewport: {width: 1440, height: 1250}});
             const measurements = [];
             try {
                 const page = await context.newPage();

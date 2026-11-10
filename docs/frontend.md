@@ -16,7 +16,6 @@ provides the visual reference.
 | Fields, choices, conditional recovery, dates, amounts and card appearance | [Forms](frontend/forms.md) |
 | Synthetic visual specimens and their local interactions | [Catalogue](frontend/catalogue.md) |
 | Navigation, viewport, menus, help, return context and departure | [Navigation](frontend/navigation.md) |
-| Assistant chat (2.0.0) | Streaming composer in the [runtime guide](frontend/runtime.md); routes in the [interface map](interface-map.md#assistant-utility); [design](v2/assistant.md#interface). The version 1 [navigation anchor](frontend/navigation.md#assistant-panel) stays for old links. |
 | Dashboard/report chart scopes, SVG layers, selections and source composition | [Charts](frontend/charts.md) |
 | Dynamic GET filters, consultation bars and named months | [Consultation](frontend/consultation.md) |
 | Banking, investment and planning screen compositions | [Workspaces](frontend/workspaces.md) |

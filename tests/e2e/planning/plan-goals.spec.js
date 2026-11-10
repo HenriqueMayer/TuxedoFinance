@@ -39,22 +39,26 @@ for (const theme of ['light', 'dark']) {
 test('J5: Reserve now opens Checking with 800, keeps Left to spend and refuses more than the balance', async ({page}, info) => {
     await page.setViewportSize({width: 1440, height: 900});
     const set = await buildPlanSet(page, info, {prefix: 'plan-reserve'});
+    const goal = `/planning/goals/${set.goal}/`;
     await page.goto('/planning/');
     await expect(page.locator('[data-plan-left-value]')).toHaveText(/BRL\s+200,00/);
-    await page.locator('[data-plan-goals] [data-plan-reserve-now]').press('Enter');
+    await page.goto(goal);
+    await page.locator('[data-plan-reserve-now]').press('Enter');
     await expect(page).toHaveURL(/\/planning\/goals\/\d+\/reserves\/\d+\/edit\/\?reserve_month=/);
     await expect(page.locator('[data-reserve-now-note]')).toContainText('BRL 500,00 planned, 0,00 reserved so far');
     await expect(page.locator('#id_source')).toHaveValue(`account:${set.account}`);
     await expect(page.locator('#id_amount')).toHaveValue('800.00');
     await shot(page, 'reserve-now-1440-light');
 
-    // Cancel changes nothing and returns to This month.
+    // Cancel changes nothing and returns to the goal.
     await page.getByRole('link', {name: 'Cancel'}).press('Enter');
-    await expect(page).toHaveURL(/\/planning\/$/);
+    await expect(page).toHaveURL(new RegExp(`${goal}$`));
+    await page.goto('/planning/');
     await expect(page.locator('[data-plan-available-now]')).toHaveText('BRL 3.700,00');
+    await page.goto(goal);
 
     // An amount above the balance is refused and stays in the form.
-    await page.locator('[data-plan-goals] [data-plan-reserve-now]').press('Enter');
+    await page.locator('[data-plan-reserve-now]').press('Enter');
     const amount = page.locator('#id_amount');
     await amount.fill('4000.01');
     await amount.press('Enter');
@@ -64,9 +68,9 @@ test('J5: Reserve now opens Checking with 800, keeps Left to spend and refuses m
 
     await amount.fill('800.00');
     await amount.press('Enter');
-    await expect(page).toHaveURL(/\/planning\/$/);
+    await expect(page).toHaveURL(new RegExp(`${goal}$`));
+    await expect(page.locator('[data-plan-reserve-now]')).toHaveCount(0);
+    await page.goto('/planning/');
     await expect(page.locator('[data-plan-available-now]')).toHaveText('BRL 3.200,00');
     await expect(page.locator('[data-plan-left-value]')).toHaveText(/BRL\s+200,00/);
-    await expect(page.locator('[data-plan-goals] [data-plan-reserve-now]')).toHaveCount(0);
-    await expect(page.locator('[data-plan-goals]')).toContainText('500,00 planned, 500,00 reserved');
 });

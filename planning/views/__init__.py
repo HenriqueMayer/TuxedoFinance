@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Views of the Plan area (docs/apps/planning.md#plan-area-interface).
 
-Package 4.3a owns this module, ``this_month``, ``edit``, ``goals`` and
-``attention``; package 4.3b owns ``months``, ``scenarios`` and
-``calculators``. This module re-exports the views that ``planning.urls``
+This module re-exports the views that ``planning.urls``
 routes and the redirects of the old route names (decision D4-13).
 """
 from django.views.generic import RedirectView
@@ -12,10 +10,10 @@ from planning.views.attention import review as attention_review, settings as att
 from planning.views.edit import edit_plan
 from planning.views.goals import allocation_delete, allocation_form, goal_archive, goal_detail, goal_form, \
     goal_reserve_now, goals
-from planning.views.this_month import this_month
+from planning.views.this_month import limit_update, this_month
 
 __all__ = ['LegacyRedirect', 'allocation_delete', 'allocation_form', 'attention_review', 'attention_settings',
-           'edit_plan', 'goal_archive', 'goal_detail', 'goal_form', 'goal_reserve_now', 'goals', 'legacy',
+           'edit_plan', 'goal_archive', 'goal_detail', 'goal_form', 'goal_reserve_now', 'goals', 'legacy', 'limit_update',
            'this_month']
 
 

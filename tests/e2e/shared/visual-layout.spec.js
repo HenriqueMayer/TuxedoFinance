@@ -26,8 +26,8 @@ for (const language of ['en', 'pt-br']) {
             await expect(page.locator('html')).toHaveAttribute('lang', language);
             const navigation = page.getByRole('navigation', { name: language === 'en' ? 'Main navigation' : 'Navegação principal', exact: true });
             const labels = language === 'en'
-                ? {desktop: ['Home', 'Transactions', 'Accounts', 'Investments', 'Plan', 'Analytics'], mobile: ['Home', 'Entries', 'Accounts', 'Invest', 'Plan', 'Analytics']}
-                : {desktop: ['Início', 'Transações', 'Contas', 'Investimentos', 'Planejar', 'Análises'], mobile: ['Início', 'Transações', 'Contas', 'Investir', 'Planejar', 'Análises']};
+                ? {desktop: ['Home', 'Analytics', 'Transactions', 'Accounts', 'Investments', 'Plan'], mobile: ['Home', 'Analytics', 'Entries', 'Accounts', 'Invest', 'Plan']}
+                : {desktop: ['Início', 'Análises', 'Transações', 'Contas', 'Investimentos', 'Planejar'], mobile: ['Início', 'Análises', 'Transações', 'Contas', 'Investir', 'Planejar']};
             for (const width of [320, 390, 768, 1023, 1024, 1280, 1440, 1920]) {
                 await page.setViewportSize({ width, height: 900 });
                 await expect(navigation).toHaveCount(1);

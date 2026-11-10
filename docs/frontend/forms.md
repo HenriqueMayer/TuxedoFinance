@@ -320,8 +320,8 @@ the native selected record.
 
 ## Captured cash-plan preview
 
-The Next months page ([planning guide](../apps/planning.md#next-months-saved-scenarios-and-calculators))
-allows automatic read-only POST calculations of its what-if changes after editing. Persistence and
+The Sheet ([planning guide](../apps/planning.md#sheet))
+allows automatic read-only POST calculations of its totals after editing. Persistence and
 real operations remain explicitly submitted. Abort superseded requests and
 apply only the newest response; mark stale results immediately when inputs
 change. Preserve native Recalculate, shared dates/choices, error links, focused

@@ -1,0 +1,11 @@
+{% load i18n %}{% if bank.planning_rows %}<ul class="bank-accounts-preview" aria-label="{% blocktranslate with bank=bank.name %}Accounts of {{ bank }}{% endblocktranslate %}">
+    {% for row in bank.planning_rows %}{% url 'banking:checkpoint_create' row.account.pk as check_url %}<li data-bank-account>
+        <div class="bank-account-line"><span class="min-w-0 text-sm">{{ row.account.name }}</span><span class="text-sm font-semibold tabular-nums">{{ row.currency }} {{ row.balance|floatformat:2 }}</span></div>
+        <form class="bank-account-check" method="post" action="{{ check_url }}" hx-boost="false" autocomplete="off" novalidate data-inline-edit>
+            {% csrf_token %}<input type="hidden" name="date" value="{{ today|date:'Y-m-d' }}">
+            <label class="sr-only" for="check-{{ row.account.pk|stringformat:'d' }}">{% blocktranslate with account=row.account.name %}Balance in the bank for {{ account }}{% endblocktranslate %}</label>
+            <input id="check-{{ row.account.pk|stringformat:'d' }}" class="form-input" name="statement_balance" type="number" step="0.01" inputmode="decimal" placeholder="{% translate 'Bank balance' %}">
+            <button type="submit" class="quiet-action">{% translate 'Check' %}</button>
+        </form>
+    </li>{% endfor %}
+</ul>{% endif %}

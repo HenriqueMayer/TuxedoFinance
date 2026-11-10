@@ -65,7 +65,7 @@ families, and the [shared interaction contracts](frontend.md) for keyboard,
 filters, help and departure behavior. In both themes on computer and phone:
 
 1. Follow the same six direct destinations on desktop and phone: Home,
-   Transactions, Accounts, Investments, Plan and Analytics. Home keeps operational
+   Analytics, Transactions, Accounts, Investments and Plan. Home keeps operational
    indicators; Analytics has Finances and Investments with independent chart
    periods. Check their section tabs and source links, including the selected
    month when opening Analytics from Home. Back/Forward and form Save/Cancel
@@ -165,23 +165,13 @@ created in the disposable preview without affecting the installation.
 Core financial workflows remain local. Financial records, price observations,
 private drafts and signal reviews stay in the installation database. No bank
 connection, external quote feed, AI service or presentation CDN is required.
-The product assistant/provider connection is removed. Inter's font and license
+Inter's font and license
 are included in `static/fonts/`.
 
 - [ ] Owner completes the manual checks for the exact checkout and records any
       remaining issues. The separate merge/publication authorization on
       2026-10-21 concerned that earlier release; this item records only the
       walkthrough and does not authorize publication of later changes.
-
-<a id="assistant-review"></a>
-
-## Assistant-removal verification
-
-The product assistant has been removed. On an isolated installation, verify
-that the floating control and account connection links are absent, and former
-`/assistant/` routes are unavailable. Do not authorize an external account or
-run former provider fixtures as part of this walkthrough. Existing installation
-data is preserved according to [Operations](operations.md#assistant-data-and-integrations).
 
 ## Automated validation
 

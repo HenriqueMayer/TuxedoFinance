@@ -19,18 +19,17 @@ screens belong to their workspace; an editor retains its workspace context.
 
 | Destination | Entry route | Secondary destinations |
 |---|---|---|
-| Home | `/dashboard/` | Operational dashboard, selected-month indicators, live cash and outstanding invoices. Net worth remains under review. |
+| Home | `/dashboard/` | Operational dashboard: plan summary, cash positions and outstanding invoices. Net worth remains under review. |
+| Analytics | `/analytics/` | Finances and Investments; existing charts and the six-month outlook retain their financial scopes. |
 | Transactions | `/transactions/` | Transactions and Categories; existing import provenance remains readable. New statement imports remain under review. |
 | Accounts | `/banking/` | Accounts, Invoices, Loyalty and Exchange rates. Banks, cards and cash positions keep their existing institution context. |
 | Investments | `/investments/` | My investments, History, Prices and Setup. Appearance belongs to each product/asset position. |
-| Plan | `/planning/` | This month, Next months and Goals (decision D4-22). The calculators have no Plan tab; they and the saved scenarios belong to Next months. The old `/sandbox/` routes redirect. |
-| Analytics | `/analytics/` | Finances and Investments; existing charts and the six-month outlook retain their financial scopes. |
+| Plan | `/planning/` | This month, Sheet and Goals. The yield calculator has no tab and opens from Goals. |
 
 Settings, language, theme, project links and POST logout remain in account or
 utility controls. Primary navigation has no hover submenus. Option menus open
 deliberately; question-mark help keeps its separate hover/focus behavior.
-The former product assistant and its OAuth/subscription settings have been
-removed. The six workspaces use native Django authentication and ordinary
+The six workspaces use native Django authentication and ordinary
 application forms for financial operations.
 
 ## Screens and route families
@@ -42,29 +41,8 @@ application forms for financial operations.
 | `/` | Public product cover: identity, factual description, Paper Layers illustration/workspace map, feature rows and login/signup. | Authenticated GET/HEAD redirects to `/dashboard/`; POST logout returns anonymous visitors to this cover. No financial queries on the public page. Signup links follow `ALLOW_SIGNUPS`. Illustration supports pointer, keyboard and touch, with reduced motion. |
 | `/accounts/login/` | Username/password, Sign in, conditional signup link, credential and field errors, explicit local destination. | Native authentication autocomplete and no-JavaScript POST remain available. |
 | `/accounts/signup/` | Username/email/password confirmation, registration errors, Sign up or closed-registration state, login link. | Signup policy and server validation; no demo financial records are inserted by registration. |
-| `/accounts/settings/` | Consolidation currency and complete-date order, contextual help, Save/Cancel; an Assistant section links to the assistant settings while the installation gate is on. | Preferences change presentation; native record currencies and calendar dates retain their meaning. |
-| `/assistant/settings/` | Assistant provider, API key (replace only; never shown again), model, effort or temperature, token limits, notes and excluded data areas, versioned privacy notice; Save, Remove key, Test connection, Load models, Delete all assistant data. | Every action is a POST with CSRF; a GET contacts no provider and writes nothing. The compatible-endpoint choice lists only operator-allowed URLs. Absent when `TUXEDO_ASSISTANT_ENABLED` is off. See [assistant design](v2/assistant.md#settings-page). |
+| `/accounts/settings/` | Consolidation currency and complete-date order, contextual help, Save/Cancel. | Preferences change presentation; native record currencies and calendar dates retain their meaning. |
 | `/accounts/logout/`, `/i18n/setlang/` | Explicit logout and locale submissions. | POST actions, existing session/security behavior and validated destinations. |
-
-<a id="assistant-utility"></a>
-
-### Assistant
-
-The assistant "Tuxedo" ([design](v2/assistant.md)) opens from an Ask Tuxedo
-action in the top bar (`#app-toolbar-assistant`, icon only on phones) and from
-the Settings page. It is not a seventh primary destination; the six primary
-destinations and the mobile bottom navigation do not change (A13). The routes
-and the top-bar action exist only while `TUXEDO_ASSISTANT_ENABLED` is on.
-
-| Routes | Interface and actions | Preserved boundaries |
-|---|---|---|
-| `/assistant/` | Ask Tuxedo composer (POST `new`), or a short explanation with a link to the Assistant settings when the assistant is not ready; conversation list, 20 per page, with a Read-only mark for version 1 conversations. | GET only, private `no-store` cache; another owner's records are never listed. |
-| `/assistant/c/<uuid>/` | Title, Export Markdown, New conversation, Rename and Delete disclosures, the thread (safe Markdown with inert links and images, Consulted summary, tokens, stop or error note) and the composer with Send and Stop. | Every action is a POST with CSRF (`send`, `stop`, `rename`, `delete`, `export`); another owner gets 404. With JavaScript the reply streams (`text/event-stream`); without it the server waits and answers 303. |
-| `/assistant/settings/` | See [Public pages and authentication](#public-pages-and-authentication). | |
-
-The version 1 subroutes (`connections`, `context`, `models`, `preferences`,
-`messages`, proposals) stay unavailable. The [version 1 guide](apps/assistant.md)
-is historical.
 
 ### Home and reporting
 
@@ -134,16 +112,16 @@ is historical.
 
 | Routes | Interface and actions | Filters and conditional controls |
 |---|---|---|
-| `/planning/` (`?month=YYYY-MM`) | This month: period navigation; Left to spend with its limiting value, lowest point, help and Edit plan; Attention with source links, Acknowledge/Dismiss, reviewed disclosure and the one-time notice; Still due (three rows plus a disclosure) and planned contributions; Monthly spending with the next card invoice; category limits as cards; Goals this month with Reserve now; How this is calculated. Empty states: no bank account (one setup step), no target, no limits. | Month links are plain GETs (`plan-month.js` keeps focus); past months show paid against the plan, future months a projection; forward navigation stops at the stored coverage. Review actions are explicit POSTs. The page never writes. |
+| `/planning/` (`?month=YYYY-MM`) | This month: period navigation; Left to spend with its limiting value, lowest point, help and Edit plan; Attention with source links, Acknowledge/Dismiss, reviewed disclosure and the one-time notice; Still due (three rows plus a disclosure) and planned contributions; category limits with a change in the row. Empty states: no bank account (one setup step), no target, no limits. | Month links are plain GETs (`plan-month.js` keeps focus); past months show paid against the plan, future months a projection; forward navigation stops at the stored coverage. Review actions are explicit POSTs. The page never writes. |
 | `/planning/edit/?month=YYYY-MM` | Edit plan: spending target, currency and scope; category limit rows (saved rows keep category/currency, Remove), Add another limit; limit scope; goal contributions; Save plan/Cancel. | Native POST; scope radios are native segmented groups; new rows use the shared searchable category choice. Only changed values are written in one transaction; errors keep every posted value. |
 | `/planning/attention/settings/`, `attention/review/` | Attention settings (category limits, cash shortage with horizon, goals behind plan); review POST for items and the notice. | Disabled rules keep thresholds; a review changes only the decision; Save/Cancel and review keep a validated origin. |
-| `/planning/budgets/…`, `/planning/signals/…`, `/planning/tools/`, `/planning/cash/<id>/` | Old routes. | 302 with the query for every method to This month, Edit plan, Attention settings, the salary calculator or the saved scenario (decision D4-13). |
+| `/planning/budgets/…`, `/planning/signals/…`, `/planning/tools/`, `/planning/cash/<id>/` | Old routes. | 302 with the query for every method to This month, Edit plan, Attention settings, the Sheet calculator or the saved scenario (decision D4-13). |
 | `/planning/goals/`, `goals/<id>/`, `goals/<id>/reserve-now/` | Goal list with backed/target and progress, Per month (and the amount needed), Projected and Status; detail with backed progress, monthly plan (planned, needed, projected, reserved this month), Reserve now, reserved-source rows with bank identity and shortfall/FX notices; New/Details/Edit, Add/Edit/Release reservation and Archive/Restore. | Preferred dates match the list. Source links open the exact account or cash-pot position. Search, Include archived disclosure and Clear use live GET results. Reserve now redirects to the reservation editor with the default source and amount (decision D4-25) and writes nothing; the editor POST saves the reservation and the month memo. |
-| `/planning/months/` | Next months: Months and accounts, month table (Money in, Money out, Earmarks, closing and available money, What-if change, Check) and phone month cards at 640 px and narrower; What if panel with net income, extra expense, monthly spending, earmark additions, Use spending target and Save scenario; Explain each month. | Live baseline captured in memory on every request; no `CashCapture` row. The 350 ms preview (`X-Cash-Preview`) and native Recalculate are read-only; Save checks the fingerprint of the captured sources and the goal earmarks (HTTP 409 with the current projection when they changed). |
-| `/planning/months/scenarios/`, `scenarios/<id>/`, `<id>/compare/`, `<id>/delete/` | Saved scenarios list; what-if editor on the saved sources with Use current data; Compare with current data; delete confirmation; salary and yield drafts of earlier versions as read-only archives. | A stale save (revision changed in another tab) gets HTTP 409 and keeps the posted inputs. Compare and Use current data capture again and write nothing. Archives have no departure warning; a POST to them gets 405. |
-| `/planning/calculators/salary/`, `calculators/yield/` (`?goal=<id>`) | Salary (CLT net of an ordinary month with your own deductions) and yield calculators. | Stateless: no Save. "Use this amount in Next months" is a GET link that fills one what-if income. A goal of another user gives 404. |
+| `/planning/sheet/` | Sheet: one row per source and one column per month; Opening balance, Income, Expenses and Final balance footer; manual rows; CLT panel on a row; saved sheets. | Live preview of totals; native Recalculate; explicit Save. It writes only a `ScenarioDraft`, never a financial record. |
+| `/planning/months/scenarios/<id>/`, `<id>/delete/` | Read-only archive of earlier drafts, with Delete. | Old list and comparison routes redirect to the Sheet. |
+| `/planning/calculators/yield/` (`?goal=<id>`) | Yield calculator. | Stateless: no Save. The old salary route redirects to the Sheet. |
 | Goal create/edit/archive and reservation create/edit/delete routes | Compact grouped goal fields; optional reserve-now, then source and amount; Save/Cancel. | Shared source search and remaining-capacity labels, excluding the current reservation on edit; nested errors, deliberate incompatible-value clearing, explicit POST and original target/source currencies. |
-| `/sandbox/`, `/sandbox/simulation/` | Old routes of the removed Simulations pages (package 4.5). | 302 with the query for GET, HEAD and POST to the salary and yield calculators (decision D4-13). |
+| `/sandbox/`, `/sandbox/simulation/` | Old routes of the removed Simulations pages (package 4.5). | 302 with the query for GET, HEAD and POST to the Sheet and the yield calculator (decision D4-13). |
 | `/sandbox/drafts/`, `drafts/compare/`, `drafts/<id>/`, `drafts/<id>/duplicate/`, `drafts/<id>/delete/` | Old routes of the removed draft pages (package 4.5). | 302 with the query for GET, HEAD and POST: the list and compare go to the saved scenarios, each draft route to the scenario with the same identifier (decisions D4-12 and D4-13). The scenario page checks the owner. |
 
 ## Canonical component checklist
@@ -205,11 +183,8 @@ protects both GET and POST entry into paused features:
   catalogue rollout; mapping it does not enable staff access or restyle it.
 - The static preview and Design Lab are reference surfaces, not alternate
   financial applications or runtime data sources.
-- The product assistant is removed, including its provider transport and
-  financial tools. Historical documentation and preserved installation data do
-  not make those interfaces available.
 - The [Inter bill pilot](open-finance-pilot.md) is an operator-only management
-  command, not a web route, navigation item, form or assistant tool. It does not
+  command, not a web route, navigation item or form. It does not
   enable the paused statement UI or post financial records.
 
 ## Adoption and verification

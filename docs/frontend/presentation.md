@@ -51,8 +51,8 @@ operations show money, unit operations retain their quantity precision, and
 loyalty entries use translated directions with their program's unit name.
 
 The application shell uses the same six direct destinations on its desktop
-sidebar and mobile bottom navigation: Home, Transactions, Accounts, Investments,
-Plan and Analytics. Icons, labels, quieter surfaces and restrained active/hover feedback
+sidebar and mobile bottom navigation: Home, Analytics, Transactions, Accounts,
+Investments and Plan. Icons, labels, quieter surfaces and restrained active/hover feedback
 follow the Workspace specimen; decorative destination numbers are omitted.
 Section tabs retain each workspace's
 secondary destinations. Deliberate user menus, native links, shared Back/Forward,

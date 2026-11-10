@@ -79,7 +79,6 @@ from django.test import TestCase, override_settings
 from django.urls import URLResolver, get_resolver, reverse
 
 from accounts.models import UserPreference
-from assistant.models import Conversation
 from banking.credits import save_invoice_credit
 from banking.reconciliation import difference, record_adjustment, save_checkpoint
 from core import clock
@@ -252,7 +251,6 @@ class GetWriteAuditTests(TestCase):
         cls.user = get_user_model().objects.create_user('get-write-audit-owner')
         # Signup creates the preference; without it, the first GET would insert it.
         UserPreference.objects.create(user=cls.user, base_currency='BRL', date_format='DMY')
-        cls.conversation = Conversation.objects.create(user=cls.user, title='Audit conversation')
         cls.expense = Category.objects.create(user=cls.user, name='Audit expenses', transaction_type='EXPENSE')
         cls.income = Category.objects.create(user=cls.user, name='Audit income', transaction_type='INCOME')
         cls.bank = Bank.objects.create(user=cls.user, name='Audit bank')
@@ -436,15 +434,6 @@ class GetWriteAuditTests(TestCase):
         position = (self.product.pk, self.asset.pk)
         return [
             route('accounts:settings'),
-            route('assistant:settings'),
-            route('assistant:conversations'),
-            route('assistant:conversation', self.conversation.pk),
-            route('assistant:new', status=POST_ONLY),
-            route('assistant:send', self.conversation.pk, status=POST_ONLY),
-            route('assistant:stop', self.conversation.pk, status=POST_ONLY),
-            route('assistant:rename', self.conversation.pk, status=POST_ONLY),
-            route('assistant:delete', self.conversation.pk, status=POST_ONLY),
-            route('assistant:export', self.conversation.pk, status=POST_ONLY),
             # Home and Analytics, including the HTMX islands of Analytics.
             route('dashboard:index'),
             route('dashboard:reports', status=REDIRECT),
@@ -471,6 +460,8 @@ class GetWriteAuditTests(TestCase):
             route('transactions:review_decision', status=POST_ONLY),
             route('transactions:review_settings'),
             route('transactions:create'),
+            route('transactions:quick_create', status=POST_ONLY),
+            route('transactions:row_edit', self.purchase.pk),
             route('transactions:update', self.purchase.pk),
             route('transactions:duplicate', self.purchase.pk),
             route('transactions:effect', self.installment.pk),
@@ -549,6 +540,7 @@ class GetWriteAuditTests(TestCase):
             route('investments:guided_create'),
             route('investments:position_detail', *position),
             route('investments:position_update', *position),
+            route('investments:position_value', *position, status=POST_ONLY),
             route('investments:charts', status=REDIRECT),
             route('investments:operations'),
             route('investments:operations', variant='HTMX investment-movements', headers=htmx('investment-movements')),
@@ -584,6 +576,7 @@ class GetWriteAuditTests(TestCase):
             route('planning:index', variant='future month', query={'month': '2026-12'}),
             route('planning:edit'),
             route('planning:attention_settings'),
+            route('planning:limit_update', status=POST_ONLY),
             route('planning:attention_review', status=POST_ONLY),
             route('planning:cash_draft', self.cash_draft.pk, status=REDIRECT),
             route('planning:tools', status=REDIRECT),
@@ -606,16 +599,15 @@ class GetWriteAuditTests(TestCase):
             route('planning:signals', status=REDIRECT),
             route('planning:signals_settings', status=REDIRECT),
             route('planning:signal_decision', status=REDIRECT),
-            route('planning:months'),
-            route('planning:months', variant='calculator link',
-                  query={'income_amount': '6500.00', 'income_date': '2026-12-01'}),
-            route('planning:scenarios'),
+            route('planning:sheet'),
+            route('planning:months', status=REDIRECT),
+            route('planning:scenarios', status=REDIRECT),
             route('planning:scenario_detail', self.cash_draft.pk, variant='what-if scenario'),
             route('planning:scenario_detail', self.budget_draft.pk, variant='salary archive'),
             route('planning:scenario_detail', self.yield_draft.pk, variant='yield archive'),
-            route('planning:scenario_compare', self.cash_draft.pk),
+            route('planning:scenario_compare', self.cash_draft.pk, status=REDIRECT),
             route('planning:scenario_delete', self.cash_draft.pk),
-            route('planning:salary'),
+            route('planning:salary', status=REDIRECT),
             route('planning:yield'),
             route('planning:yield', variant='goal', query={'goal': self.goal.pk}),
             # Statement imports. Gated routes redirect while the review gate is closed.

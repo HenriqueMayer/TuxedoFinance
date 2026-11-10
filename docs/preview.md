@@ -41,10 +41,6 @@ Without JavaScript, all eight illustrative workspaces remain readable.
 Enhancement-only search and theme controls stay hidden when their behavior is
 unavailable. Links and the native language editions remain usable.
 
-The product assistant and its scripted chat/confirmation examples are removed.
-The preview must not advertise OAuth, subscription inference or assistant tools
-as available capabilities. Financial ownership, confirmation and calculations
-remain with the application services.
 
 The fixture distinguishes monthly income/expenses, current cash, existing
 reserves and dated investment values. Preserve those meanings: a category

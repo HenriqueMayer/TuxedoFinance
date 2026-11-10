@@ -14,8 +14,8 @@ async function createAccount(page, testInfo) {
     await page.goto('/banking/');
 }
 
-const destinations = ['Home', 'Transactions', 'Accounts', 'Investments', 'Plan', 'Analytics'];
-const mobileDestinations = ['Home', 'Entries', 'Accounts', 'Invest', 'Plan', 'Analytics'];
+const destinations = ['Home', 'Analytics', 'Transactions', 'Accounts', 'Investments', 'Plan'];
+const mobileDestinations = ['Home', 'Analytics', 'Entries', 'Accounts', 'Invest', 'Plan'];
 
 for (const dark of [false, true]) {
     test(`six direct workspaces retain keyboard order and secondary discovery (${dark ? 'dark' : 'light'})`, async ({ page }, testInfo) => {
@@ -39,8 +39,9 @@ for (const dark of [false, true]) {
             const link = navigation.getByRole('link', { name, exact: true });
             await expect(link).toBeFocused();
             expect(await link.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
-            if (name !== 'Analytics') await page.keyboard.press('Tab');
+            if (name !== destinations.at(-1)) await page.keyboard.press('Tab');
         }
+        await navigation.getByRole('link', { name: 'Analytics', exact: true }).focus();
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(/\/analytics\/$/);
         await expect(navigation.getByRole('link', { name: 'Analytics', exact: true })).toHaveAttribute('aria-current', 'page');

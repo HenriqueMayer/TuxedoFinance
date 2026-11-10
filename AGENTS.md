@@ -15,9 +15,8 @@ One session writes. Since 2026-11-06 the main session is the only writer of
 code, tests and documentation; do not split implementation among agents. A
 helper agent may only consult: search, read documentation or review a diff, and
 report back without editing files, running full suites or starting servers.
-Apply the [development role catalogue](docs/development-agents.md) as review
-checklists for the affected areas. The local Codex profiles reference that
-catalogue; they do not enable agents in the product.
+Review the affected areas for financial meaning, ownership, security, browser
+behavior and native fallbacks before a gate.
 
 Read the guide that owns the change instead of treating a dated review as the
 current specification:
@@ -131,6 +130,21 @@ restore another user's unsent fields onto fresh HTML, including without JavaScri
 Reset history forms to authorized defaults before applying a matching snapshot;
 preserve explicit authentication autocomplete on login/signup.
 
+## Quick entry and editing in place
+
+Lists let the owner add and correct common records without leaving them. Quick
+add reuses the rules of the full form and offers "More options" with the typed
+values. A row edit changes title, amount, date and category through the same
+form. The amount of a recurring source with past months and the amount and
+category of a split stay in the full form. Reward IOF rows stay locked. Every
+in-place form works without JavaScript, keeps server errors at its field and
+marks itself `data-inline-edit`, so it counts as unsaved work only after an edit.
+A typed investment value reuses the existing operation for its valuation mode;
+a lower monetary balance stays a withdrawal. A balance check records evidence
+only; an adjustment still needs its own confirmation. See the
+[transaction](docs/apps/transactions.md#quick-add) and
+[investment](docs/apps/investments.md#direct-value) guides.
+
 ## Deliberate menus and chart inspection
 
 Option menus (including Export CSV, project links and account actions) open
@@ -164,10 +178,10 @@ committed dates and ordering immediately, and show Clear near active controls.
 Preserve stable controls, caret, keyboard focus, scroll, owned disclosures and
 browser Back/Forward. Retain an ordinary GET submit fallback without JavaScript
 or after request failure. Keep POST writes and simulations explicitly submitted.
-The monthly cash planner may automatically recalculate its read-only preview
-from real data and hypothetical adjustments. This narrow exception never saves
-a plan, creates a reservation or posts financial records; retain an explicit
-native Calculate action, explicit persistence actions and server validation.
+The Plan Sheet may automatically recalculate its read-only totals from real data
+and hypothetical values. This narrow exception never changes a financial record;
+saving stores only a named simulation. Retain the native Recalculate action,
+explicit Save and server validation.
 Follow the [live consultation contract](docs/frontend/consultation.md#live-consultation-filters)
 and test real keyboard interactions, both themes, mobile, and native fallback.
 

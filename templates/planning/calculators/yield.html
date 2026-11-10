@@ -8,7 +8,6 @@
             <p class="eyebrow">{% translate 'Calculators' %}</p>
             <div class="cash-heading-with-help"><h1 class="page-title">{% translate "Yield calculator" %}</h1>{% include 'partials/help_popover.html' with help_id='yield-simulation-help' help_label=_('Yield calculator') help_template='planning/calculators/_yield_help.html' %}</div>
         </div>
-        <div class="form-actions"><a class="quiet-action" href="{% url 'planning:salary' %}">{% translate 'Salary calculator' %}</a></div>
     </header>
     {% if goal_plan %}
     <section class="surface-panel space-y-1" data-yield-goal>

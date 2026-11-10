@@ -13,12 +13,11 @@ from queries.types import Basis
 
 @patch('django.utils.timezone.localdate', return_value=date(2026, 9, 20))
 class AnalyticsWorkspaceTests(DashboardFixture):
-    def test_home_has_operational_information_and_month_scoped_analytics_shortcut(self, localdate):
+    def test_home_has_operational_information_only(self, localdate):
         response = self.client.get(reverse('dashboard:index'), {'month': '2026-08'})
         self.assertContains(response, 'Bank accounts today')
         self.assertContains(response, 'Outstanding invoices')
-        self.assertContains(response, 'Month performance')
-        self.assertContains(response, 'href="/analytics/?month=2026-08"')
+        self.assertNotContains(response, 'Month performance')
         self.assertNotContains(response, 'id="category-heading"')
         self.assertNotContains(response, 'id="outlook-heading"')
 

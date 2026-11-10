@@ -15,7 +15,6 @@ env/
 # Each installation owns its local database. Keep the root database and its
 # transient journal/WAL files out of version control.
 /db.sqlite3
-/assistant-private/
 db.sqlite3-journal
 db.sqlite3-shm
 db.sqlite3-wal
@@ -31,8 +30,7 @@ coverage.xml
 htmlcov/
 
 # Frontend development and browser-test artifacts
-# Keep new local tool outputs together; retain legacy ignores without moving
-# any existing artifacts, databases, environments, or backups.
+# Tool outputs go to .local/. The other two names are Playwright defaults.
 /.local/
 node_modules/
 playwright-report/
@@ -50,19 +48,17 @@ docs/media/*.mp4
 
 # Environment variables
 .env
+.env.*
+!.env.example
+!.env.docker.example
 
-# Other (development-only documents, intentionally kept out of the public repo)
-/.agents/*
-!/.agents/agents/
-/.agents/agents/*
-!/.agents/agents/tuxedo_*.toml
+# Private local notes and agent tool state
+/.agents/
+/.claude/
 .opencode
-project_review.md
-RELEASE_PLAN.md
-roadmap_brand.md
-ROADMAP.md
-SPRINT_BRAND.md
 
-# Collected static files and Docker installation configuration
+# Collected static files
 /staticfiles/
-.env.docker
+
+# Private process record of the restructuring (method, diagnosis, decisions)
+/how-fable-solve-problems/

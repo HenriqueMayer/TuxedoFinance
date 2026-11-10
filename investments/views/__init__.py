@@ -4,6 +4,7 @@
 from .portfolio import (
     position_detail,
     position_update,
+    position_value,
     InvestmentListView,
     InvestmentChartsView,
 )
@@ -42,6 +43,7 @@ from .prices import (
 __all__ = [
     'position_detail',
     'position_update',
+    'position_value',
     'guided_investment',
     'InvestmentListView',
     'InvestmentChartsView',

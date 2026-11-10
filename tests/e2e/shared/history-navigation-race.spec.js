@@ -131,10 +131,10 @@ for (const theme of ['light', 'dark']) {
             await held.seen;
             await mainLink(page, 'Home').press('Enter');
             await expect(page).toHaveURL(/\/dashboard\/$/);
-            await expect(page.getByRole('heading', {name: 'Dashboard', exact: true, level: 1})).toBeVisible();
+            await expect(page.getByRole('heading', {name: 'Home', exact: true, level: 1})).toBeVisible();
             await held.complete();
             await expect(page).toHaveURL(/\/dashboard\/$/);
-            await expect(page.getByRole('heading', {name: 'Dashboard', exact: true, level: 1})).toBeVisible();
+            await expect(page.getByRole('heading', {name: 'Home', exact: true, level: 1})).toBeVisible();
             expect(held.wasAborted()).toBe(true);
             await expectFreshHistory(page, requests);
         } finally { await held.dispose(); }

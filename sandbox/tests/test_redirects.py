@@ -13,10 +13,10 @@ from sandbox.models import ScenarioDraft
 
 # Old route name, its arguments and its new route (with the same arguments when it keeps them).
 OLD_ROUTES = [
-    ('sandbox:index', (), 'planning:salary', ()),
+    ('sandbox:index', (), 'planning:sheet', ()),
     ('sandbox:simulation', (), 'planning:yield', ()),
-    ('sandbox:drafts', (), 'planning:scenarios', ()),
-    ('sandbox:compare', (), 'planning:scenarios', ()),
+    ('sandbox:drafts', (), 'planning:sheet', ()),
+    ('sandbox:compare', (), 'planning:sheet', ()),
     ('sandbox:draft_detail', (41,), 'planning:scenario_detail', (41,)),
     ('sandbox:draft_duplicate', (41,), 'planning:scenario_detail', (41,)),
     ('sandbox:draft_delete', (41,), 'planning:scenario_detail', (41,)),
@@ -66,7 +66,7 @@ class SandboxRedirectTests(TestCase):
 
     def test_a_redirect_without_a_query_has_no_question_mark(self):
         response = self.client.get(reverse('sandbox:index'))
-        self.assertEqual(response['Location'], reverse('planning:salary'))
+        self.assertEqual(response['Location'], reverse('planning:sheet'))
 
     def test_anonymous_visitors_go_to_the_new_route_which_asks_them_to_sign_in(self):
         self.client.logout()

@@ -5,8 +5,7 @@ Financial definitions remain in the [data model](data-model.md) and app guides;
 screen composition remains in the [interface map](interface-map.md). The
 [PRD status table](product-requirements.md#current-delivery-status) and
 [review gates](../core/features.py) distinguish retained code from available
-product workflows. [Development roles](development-agents.md) describe who
-implements and reviews changes, not agents running inside the product.
+product workflows.
 
 ## Status and effects
 
@@ -69,12 +68,12 @@ category budget or earmark is not a bank transfer or payment.
 | Reserve/release existing money for a goal | Active; backed earmark, no new asset or transfer | [Planning](apps/planning.md#financial-goals-and-existing-cash); [tests](../planning/tests/) |
 | Adjust account/cash-pot planning participation | Active; available-money policy, preserving actual balances | [Banking](apps/banking.md#monthly-planning-availability); [tests](../banking/tests/) |
 | Review/configure/acknowledge review checks and attention items | Active; heuristic evidence and review state, no automatic correction | [Planning](apps/planning.md#transaction-review-checks), [attention items](apps/planning.md#attention-items); [tests](../planning/tests/) |
-| Calculate a CLT salary or a contribution/yield | Active; stateless calculator without financial posting or save | [Planning](apps/planning.md#next-months-saved-scenarios-and-calculators), [Sandbox](apps/sandbox.md); [tests](../planning/tests/test_calculators.py), [CLT rules](../sandbox/tests/test_salary_rules.py) |
+| Calculate a CLT salary or a contribution/yield | Active; the CLT row of the Sheet and the stateless yield calculator, with no financial posting | [Planning](apps/planning.md#sheet), [Sandbox](apps/sandbox.md); [tests](../planning/tests/test_sheet.py) and [calculators](../planning/tests/test_calculators.py) |
 | Open/delete saved salary and yield drafts | Active; read-only archive of earlier drafts, explicit delete; no new saves, duplicate or compare (D4-12) | [Sandbox](apps/sandbox.md#drafts-and-privacy); [tests](../planning/tests/test_scenarios_view.py) |
-| Calculate Next months from real data and hypothetical adjustments | Active; owner-bound evidence captured in memory on each request, monthly/daily calculation with no financial writes | [Planning](apps/planning.md), `planning.views.months`, `planning.cash_engine`; [calculation tests](../sandbox/tests/test_cash_flow.py), [Next months tests](../planning/tests/test_months_view.py) |
-| Save/reopen a Next months scenario, compare it or use current data | Active; explicit `ScenarioDraft.Kind.CASH_FLOW` persistence and reviewed source comparison; automatic recalculation never saves | [Planning](apps/planning.md) and [Sandbox](apps/sandbox.md); [scenario tests](../planning/tests/test_scenarios_view.py) |
+| Calculate the Sheet from real data and hypothetical changes | Active; owner-bound evidence captured in memory on each request, monthly calculation with no financial writes | [Planning](apps/planning.md#sheet), `planning.views.sheet`, `planning.cash_engine`; [tests](../planning/tests/test_sheet.py) |
+| Save/reopen a sheet | Active; explicit `ScenarioDraft` of kind `sheet` that stores changes only; automatic recalculation never saves | [Planning](apps/planning.md#sheet) and [Sandbox](apps/sandbox.md#saved-scenarios-in-the-plan-area); [tests](../planning/tests/test_sheet.py) |
 
-## Consultation, assistant and unavailable workflows
+## Consultation and unavailable workflows
 
 | Operation | Status and effect | Owner and verification family |
 |---|---|---|
@@ -83,13 +82,8 @@ category budget or earmark is not a bank transfer or payment.
 | Consult dated net-worth screen | Paused; calculations retained, old screen redirects to Home | [Dashboard](apps/dashboard.md), `core.features`; [gate tests](../pages/tests/test_roadmap.py) |
 | Upload/map/review/confirm/undo financial CSV/OFX statements | Paused on GET/POST; retained services are not an available import journey | [Ingestion](apps/ingestion.md); [gate tests](../pages/tests/test_roadmap.py), [service tests](../ingestion/tests/) |
 | Read owned posted/undone import provenance | Active and read-only; does not reopen import/undo actions | [Ingestion](apps/ingestion.md); [gate tests](../pages/tests/test_roadmap.py) |
-| Product assistant: chat, history/exports, consultations, proposals, OAuth and inference | Removed; no product route, tool or activation setting. Existing local data remains preserved. | [Retired guide](apps/assistant.md), [compatibility and recovery](operations.md#assistant-data-and-integrations), [retirement regressions](../core/tests/test_retired_assistant.py) |
 | Inspect financial records through Django Admin | Active for authorized staff; protected financial models deny add/change/delete and bulk mutations; invoice credits retain service-backed correction | `core.admin.FinancialInspectionAdmin`; [admin boundaries](../banking/tests/test_admin_boundaries.py) |
 | Open Finance synchronization, external price/news feeds, unattended execution | Study/preparation; no enabled product workflow | [Roadmap](roadmap.md), [operator-only pilot](open-finance-pilot.md) |
-
-Financial operations formerly offered through assistant proposals remain
-available through their owning application forms; the assistant is no longer
-an entry point.
 
 ## Write owners, derived effects and correction paths
 
@@ -136,7 +130,7 @@ Focused changes are covered by [recording tests](../transactions/tests/test_reco
 [atomic goals](../planning/tests/test_goals.py),
 [Admin boundaries](../banking/tests/test_admin_boundaries.py),
 [cash calculations](../sandbox/tests/test_cash_flow.py),
-[Next months](../planning/tests/test_months_view.py) and
+[Sheet](../planning/tests/test_sheet.py) and
 [chart evidence](../dashboard/tests/test_chart_evidence.py).
 These are test responsibilities, not a claim that every check passed in the
 reader's current working tree; dated reviews retain execution evidence.

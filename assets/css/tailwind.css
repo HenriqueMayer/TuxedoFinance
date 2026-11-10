@@ -18,7 +18,6 @@
 @import "./entry-review.css";
 @import "./report-evidence.css";
 @import "./plan-summary.css";
-@import "./assistant.css";
 
 /* Vendored Inter: English and Portuguese require no external font request. */
 @font-face {
@@ -59,4 +58,6 @@
 @import "./workspaces/invoice-presentation.css";
 
 /* Shared density follows local workspaces so one scale owns the overview. */
+@import "./plan-sheet.css";
+
 @import "./shared/workspace-density.css";

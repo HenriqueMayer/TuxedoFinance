@@ -27,7 +27,6 @@ from dashboard.services import (
     get_instrument_activity,
     live_panels,
     month_analysis,
-    month_performance,
 )
 from planning import attention
 from queries.reader import FinanceReader
@@ -137,24 +136,20 @@ def _cursor_fields(request):
     return [{'name': name, 'value': request.GET.get(name)} for name in CURSOR_PARAMETERS]
 
 
-def monthly_context(request, reader, *, basis, analysis=False, covered_through=None):
-    """Return the keys of the selected month: Home performance, or the Analytics island with ``analysis``.
+def monthly_context(request, reader, *, basis, covered_through=None):
+    """Return the keys of the Analytics month island, with the dated month semantics of ``_selected_month``.
 
-    Both keep the dated month semantics of the dashboard (``_selected_month``).
     ``covered_through`` limits the forward months (``_is_projectable``).
     """
     in_range = functools.partial(_is_projectable, covered_through=covered_through)
     year, month = _selected_month(request, in_range)
-    if analysis:
-        context = month_analysis(reader, year, month, basis=basis)
-        context['category_selection'] = selection_data(
-            context['expense_categories'], [('total', _('Expenses'))], label='name')
-        cutoff = context['period_cutoff']
-        attach_details(context['category_selection'], request.user, 'categories',
-                       context['expense_categories'], ['expenses'], period=f'{year:04d}-{month:02d}',
-                       cutoff=cutoff.isoformat() if cutoff else None, basis=basis.value)
-    else:
-        context = month_performance(reader, year, month, basis=basis)
+    context = month_analysis(reader, year, month, basis=basis)
+    context['category_selection'] = selection_data(
+        context['expense_categories'], [('total', _('Expenses'))], label='name')
+    cutoff = context['period_cutoff']
+    attach_details(context['category_selection'], request.user, 'categories',
+                   context['expense_categories'], ['expenses'], period=f'{year:04d}-{month:02d}',
+                   cutoff=cutoff.isoformat() if cutoff else None, basis=basis.value)
     context['selected_month_param'] = f'{year:04d}-{month:02d}'
     for direction, step in (('previous', -1), ('next', 1)):
         adjacent_year, adjacent_month = add_months(year, month, step)
@@ -182,12 +177,9 @@ class DashboardIndexView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         # TemplateView calls this only for GET and HEAD. A page load only
         # reads the ledger state and never synchronizes (R3 step B).
-        ledger = read_ledger_state(self.request.user)
+        read_ledger_state(self.request.user)
         # One reader for the request, created after the ledger check.
         reader = FinanceReader(self.request.user)
-        # R9: Home counts spending on the payment basis; a basis query is ignored.
-        context.update(monthly_context(self.request, reader, basis=Basis.PAYMENT,
-                                       covered_through=ledger.covered_through))
         # A synchronization stores the card statements through the month of
         # its horizon, one month after the forecast window of its day. The
         # open-invoice list ends at the window of today, so it does not change
@@ -196,7 +188,6 @@ class DashboardIndexView(LoginRequiredMixin, TemplateView):
         # The plan summary of the current month (decision D4-18) uses the
         # same reader, so it reuses the records that the panels loaded.
         context['plan_summary'] = attention.home_summary(self.request.user, reader)
-        context['spending_basis'] = Basis.PAYMENT.value
         context['setup_steps'] = _setup_steps(self.request, reader)
         from ingestion.models import ImportBatch
         # Staged statements are decisions awaiting review, never posted cash.
@@ -246,8 +237,7 @@ class DashboardReportsView(LoginRequiredMixin, TemplateView):
         if not monthly_only:
             context.update(self._reports_context(reader, basis, ledger.covered_through))
         if not partial or monthly_only:
-            monthly = monthly_context(self.request, reader, basis=basis, analysis=True,
-                                      covered_through=ledger.covered_through)
+            monthly = monthly_context(self.request, reader, basis=basis, covered_through=ledger.covered_through)
             # Missing evidence belongs to the island displaying those amounts;
             # a different cursor must not replace another island's warning.
             monthly['monthly_missing_currencies'] = monthly.pop('missing_currencies')

@@ -1,0 +1,86 @@
+{% extends 'base.html' %}{% load i18n assets l10n %}
+{% block title %}{% if draft %}{{ draft.name }}{% else %}{% translate 'Sheet' %}{% endif %} — Tuxedo Finance{% endblock %}
+{% block content %}
+<div class="planning-workspace plan-sheet space-y-5">
+    <header class="workspace-header">
+        <div>
+            <h1 class="page-title plan-sheet-title">{% if draft %}{{ draft.name }}{% else %}{% translate 'Sheet' %}{% endif %}</h1>
+            <p class="subtle-copy mt-2">{% translate 'Change any value to see the balance of the following months. Your records do not change.' %}</p>
+        </div>
+    </header>
+    {% if not sheet %}
+    <section class="surface-panel space-y-3" data-sheet-empty>
+        {% for error in errors %}<p role="alert">{{ error }}</p>{% empty %}<p>{% translate 'Add a bank account in planning to use the sheet.' %}</p>{% endfor %}
+        <a class="action-primary" href="{% url 'banking:list' %}">{% translate 'Review bank accounts' %}</a>
+    </section>
+    {% else %}
+    <form id="sheet" method="post" action="{{ request.path }}" autocomplete="off" hx-boost="false" novalidate data-sheet
+          data-loading-label="{% translate 'Recalculating…' %}"
+          data-error-label="{% translate 'Could not update. Use Recalculate.' %}" data-net-label="{% translate 'Net' %}" class="space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="months" value="{{ months_count|unlocalize }}">
+        <input type="hidden" name="bases" value="{{ bases_json }}" data-sheet-bases>
+        <input type="hidden" name="draft" value="{% if draft %}{{ draft.pk|unlocalize }}{% endif %}">
+        <input type="hidden" name="revision" value="{{ revision }}">
+
+        <div class="sheet-toolbar">
+            {# First submit button of the form: the native Enter key recalculates. #}
+            <button class="action-primary" type="submit" name="action" value="calculate" data-sheet-recalculate>{% translate 'Recalculate' %}</button>
+            <nav class="sheet-periods" aria-label="{% translate 'Months shown' %}">
+                {% for choice in month_choices %}<a href="?months={{ choice|unlocalize }}{% if draft %}&amp;draft={{ draft.pk|unlocalize }}{% endif %}"{% if choice == months_count %} aria-current="true"{% endif %}>{% blocktranslate with count=choice %}{{ count }} months{% endblocktranslate %}</a>{% endfor %}
+            </nav>
+            <button class="quiet-action" type="button" data-sheet-repeat hidden>{% translate 'Repeat in following months' %}</button>
+            <span class="sheet-month-buttons" data-sheet-month-buttons hidden>
+                <button class="quiet-action" type="button" data-sheet-scroll="-1" aria-label="{% translate 'Previous month' %}">‹</button>
+                <button class="quiet-action" type="button" data-sheet-scroll="1" aria-label="{% translate 'Next month' %}">›</button>
+            </span>
+            <span class="sheet-status subtle-copy" role="status" data-sheet-status></span>
+        </div>
+
+        <div data-sheet-messages>
+            {% if errors %}<section class="surface-panel space-y-1" role="alert" data-sheet-errors>{% for error in errors %}<p class="text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}</section>{% endif %}
+            {% for notice in notices %}<p class="surface-panel subtle-copy" role="status">{{ notice }}</p>{% endfor %}
+            <div data-sheet-warnings>{% for warning in sheet.warnings %}<p class="sheet-warning" data-sheet-warning>{{ warning }}</p>{% endfor %}</div>
+        </div>
+
+        <div class="sheet-scroll" tabindex="-1" data-sheet-scroller>
+            <table class="sheet-table">
+                <caption class="sr-only">{% translate 'Income, expenses and final balance by month' %}</caption>
+                <thead>
+                    <tr><th scope="col" class="sheet-label">{% translate 'Item' %}</th>{% for month in sheet.months %}<th scope="col" class="number">{{ month|date:"M Y" }}</th>{% endfor %}</tr>
+                </thead>
+                {% include 'planning/_sheet_section.html' with name='income' title=income_title rows=income_rows add_action='add_income' %}
+                {% include 'planning/_sheet_section.html' with name='expense' title=expense_title rows=expense_rows add_action='add_expense' %}
+                <tfoot>
+                    <tr><th scope="row" class="sheet-label">{% translate 'Opening balance' %}</th>{% for total in sheet.totals %}<td class="number" data-total="opening" data-month="{{ total.month }}">{{ total.opening|floatformat:"2g" }}</td>{% endfor %}</tr>
+                    <tr><th scope="row" class="sheet-label">{% translate 'Income' %}</th>{% for total in sheet.totals %}<td class="number" data-total="income" data-month="{{ total.month }}">{{ total.income|floatformat:"2g" }}</td>{% endfor %}</tr>
+                    <tr><th scope="row" class="sheet-label">{% translate 'Expenses' %}</th>{% for total in sheet.totals %}<td class="number" data-total="expense" data-month="{{ total.month }}">{{ total.expense|floatformat:"2g" }}</td>{% endfor %}</tr>
+                    <tr class="sheet-closing"><th scope="row" class="sheet-label">{% translate 'Final balance' %}</th>{% for total in sheet.totals %}<td class="number{% if total.closing < 0 %} is-negative{% endif %}" data-total="closing" data-month="{{ total.month }}">{{ total.closing|floatformat:"2g" }}</td>{% endfor %}</tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="sheet-save">
+            <div>
+                <label class="field-label" for="sheet-name">{% translate 'Simulation name' %}</label>
+                <input id="sheet-name" class="form-input" name="name" value="{{ name }}" maxlength="120">
+            </div>
+            <button class="action-primary" type="submit" name="action" value="save">{% if draft %}{% translate 'Save changes' %}{% else %}{% translate 'Save simulation' %}{% endif %}</button>
+            <a class="quiet-action" href="{{ request.path }}{% if draft %}?draft={{ draft.pk|unlocalize }}&amp;months={{ months_count|unlocalize }}{% else %}?months={{ months_count|unlocalize }}{% endif %}">{% translate 'Discard changes' %}</a>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if saved_sheets or archived %}
+    <section class="surface-panel space-y-3" aria-labelledby="sheet-saved-title" data-sheet-saved>
+        <h2 class="section-title" id="sheet-saved-title">{% translate 'Saved simulations' %}</h2>
+        {% if draft %}<a class="quiet-action" href="{% url 'planning:sheet' %}">{% translate 'New simulation' %}</a>{% endif %}
+        <ul class="sheet-saved-list">
+            {% for item in saved_sheets %}<li><a href="{% url 'planning:sheet' %}?draft={{ item.pk|unlocalize }}">{{ item.name }}</a><span class="subtle-copy">{{ item.updated_at|date:"SHORT_DATE_FORMAT" }}</span><a class="quiet-action" href="{% url 'planning:scenario_delete' item.pk %}">{% translate 'Delete' %}</a></li>{% endfor %}
+            {% for item in archived %}<li><a href="{% url 'planning:scenario_detail' item.pk %}">{{ item.name }}</a><span class="subtle-copy">{% translate 'Earlier scenario, read only' %}</span><a class="quiet-action" href="{% url 'planning:scenario_delete' item.pk %}">{% translate 'Delete' %}</a></li>{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% asset 'js/sheet.js' %}" defer></script>{% endblock %}

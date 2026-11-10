@@ -106,7 +106,7 @@ Source composition continues through the signed, user-owned
 `/dashboard/chart-details/` endpoint. Source editor Save/Cancel retains the
 originating analytical filters and chart anchor.
 
-The former assistant integration has been removed. Private history, authorized
+Private history, authorized
 Back/Forward GETs,
 native filtering and unsaved financial-form protection follow the shared
 [frontend navigation contract](../frontend/navigation.md).

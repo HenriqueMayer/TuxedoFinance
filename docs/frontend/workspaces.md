@@ -72,19 +72,20 @@ are not part of the current product.
 
 ## Planning workspaces and shared presentation
 
-The primary navigation is **Home / Transactions / Accounts / Investments / Plan / Analytics**.
+The primary navigation is **Home / Analytics / Transactions / Accounts / Investments / Plan**.
 Home contains operational indicators; Analytics contains Finances and Investments
 analysis. Transactions contains the ledger and
 Categories. Planned Net worth and Imports have no tabs, review badges or account
 menu entries; their roadmap lives in documentation. Old operation URLs still
 stop at server gates; owned confirmed import provenance remains read-only.
 Accounts includes Invoices and Exchange rates. Investments opens a simple list
-of holdings with Update beside each row; History, Prices and Setup have explicit
+of holdings with a current-value field beside each row and a menu for the other
+operations; History, Prices and Setup have explicit
 section links, while charts belong to Analytics. Plan opens This month (left to
 spend, category limits, still due and attention items), with three sections:
-This month, Next months and Goals. Next months owns the what-if changes and
-the saved scenarios; the salary and yield calculators have no tab and are
-reached from Next months, goals and archived scenarios. Transaction review
+This month, Sheet and Goals. The Sheet owns the month-by-month simulation, the
+CLT row and the saved sheets; the yield calculator has no tab and is reached
+from goals and archived scenarios. Transaction review
 lives in Transactions › Review.
 The shared section navigation retains its 24px space before the page header;
 workspace density overrides must not compress that separation.
@@ -101,10 +102,10 @@ touch or keyboard activation. Hovering them never reveals their options.
 The investment entry screen is My investments. Add investment is a guided,
 atomic institution/product/asset registration with explicit purpose and valuation
 mode. It accepts a zero opening without creating cash or financial evidence;
-nonzero openings require a date. Update opens a contextual choice of contribution,
-withdrawal, yield or local price, retaining server financial validation. My investments, History, Prices and Setup are explicit section tabs; analyses
+nonzero openings require a date. The row menu offers contribution,
+withdrawal, yield and, for unit positions, local price, retaining server financial validation. My investments, History, Prices and Setup are explicit section tabs; analyses
 live in the primary Analytics workspace. The yield calculator is reachable from Plan
-(Next months and goal details). See the investment guide for the zero-position
+(goal details). See the investment guide for the zero-position
 configuration rule and the distinction between acquisition cost and market price.
 Asset configuration separates active assets from a native Archived assets
 disclosure. Archive/Restore use deliberate, CSRF-protected POSTs. Same-page
@@ -137,10 +138,10 @@ they do not relax user ownership.
 ## Planning parameter controls
 
 The Plan section rail retains native links, full accessible labels, 44px targets
-and horizontal overflow at narrow widths. The calculators, scenario details,
-comparisons and deletions keep Next months as their active tab. The primary
+and horizontal overflow at narrow widths. The yield calculator, scenario details
+and deletions keep Sheet as their active tab. The primary
 rail stays outside the compact form sheet. Old Tools and Simulations bookmarks
-redirect to the calculators and saved scenarios; budget bookmarks retain their
+redirect to the Sheet and the yield calculator; budget bookmarks retain their
 selected month and anchor.
 
 Planning month fields retain native keyboard entry and open the native picker

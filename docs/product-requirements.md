@@ -1,6 +1,6 @@
 # PRD — Tuxedo Finance
 
-**Status:** Approved local-finance scope; product assistant removed on 2026-11-01
+**Status:** Approved local-finance scope; product assistant abandoned on 2026-11-08
 
 **Source version:** Canonical value in [`pyproject.toml`](../pyproject.toml), following the [version contract](versioning.md#source-of-truth)
 **Historical release evidence:** The 2026-10-21 release decision and exact-revision checks remain in [release PR #36](https://github.com/HenriqueMayer/TuxedoFinance/pull/36). Historical authorization does not authorize later commits/publication, complete unperformed manual acceptance or reopen gated interfaces.
@@ -31,14 +31,8 @@ remain paused. The implementation preserves the local installation and default
 automatic settlement.
 No external bank/broker integration is enabled by this release scope.
 
-The product assistant, floating chat control, history/export pages, OAuth
-connection, subscription inference and assistant financial tools have been
-removed. Six declarative models and their historical migrations remain only
-for compatibility with existing installations. Database rows, vault material,
-environment files and backups are preserved; removal does not revoke external
-permissions. The [former guide](apps/assistant.md) and dated reviews are
-historical references, not an activation path. The fifteen
-[development roles](development-agents.md) remain repository tooling.
+The product assistant was abandoned on 2026-11-08. Its code is removed and migration `assistant.0008`
+drops its tables ([removed assistant data](operations.md#assistant-data-and-integrations)).
 
 The broader personal Open Finance study remains research. The
 [Inter bill pilot](open-finance-pilot.md) provides an explicit operator-only read
@@ -66,15 +60,13 @@ implementation; they are not all navigation destinations or published features.
 | Analytics | Finances and Investments gather the existing charts and six-month financial outlook, preserving independent filters and calculations. |
 | Local statement operations (FR34) | Paused: upload, mapping, review, confirmation and undo are gated on GET/POST. Owned confirmed/undone provenance remains read-only. |
 | Dated net-worth interface (FR38) | Paused: old screen requests return to Home; calculations and source data remain available to their existing consumers. |
-| Assistant foundation (FR39) | Removed; former chat, consultations, simulations and proposal tools are unavailable. Historical schema is retained only for compatibility. |
-| OpenAI authorization preparation (FR40) | Removed; no connection settings, OAuth callback or token access. Existing local vault files are preserved without external revocation. |
-| Streaming chat (FR41) | Removed; no subscription inference, model selection, streaming or provider transport. |
+| Assistant foundation (FR39) | Removed; abandoned on 2026-11-08. |
+| OpenAI authorization preparation (FR40) | Removed. |
+| Streaming chat (FR41) | Removed. |
 | Personal Open Finance | Broader PF 6–8-hour aggregation remains research. The daily Inter bill probe is an operator-only command whose real setup is paused; live personal-proxy bill coverage remains unverified. It makes no application database queries or ledger writes. No payment initiation, automatic import or unattended synchronization. |
 
 The [operation catalogue](operation-catalog.md) maps user actions to their
-financial effects, implementation owners and test families. The
-[development role catalogue](development-agents.md) coordinates work on those
-capabilities without enabling runtime agents in the application.
+financial effects, implementation owners and test families.
 The [roadmap](roadmap.md) records paused/future work, the
 [interface map](interface-map.md) records current screens, and the
 [owning app guides](README.md#per-app-reference) define current service behavior.
@@ -153,8 +145,7 @@ equal heights or change financial calculations, fields or 44px actions.
   issuer APIs and broader cloud financial processing. The explicit read-only
   Inter bill pilot is the scoped exception; research does not enable other integrations.
 - Reintroducing a product assistant, provider inference, OAuth, real payments or
-  unattended financial automation. Retained historical schema does not enable
-  these workflows.
+  unattended financial automation.
 - Market-price, FX or loyalty-provider feeds; local prices and rates are manual.
 - Tax-lot/tax reporting, automatic investment accrual and annualized,
   time-weighted or money-weighted return inference from incomplete evidence.
@@ -206,7 +197,7 @@ equal heights or change financial calculations, fields or 44px actions.
 | FR36 | Dated openings | Require dates for new nonzero account/asset openings, include known openings only from their date and disclose migrated unknown baselines without inventing history. |
 | FR37 | Investment results | Replay weighted cost per product/asset after valid edits/deletion, preserve yield entry values and actual cash, and apply only explicitly declared asset-currency fees. Local quotes expose valuation and missing-price cost fallbacks. |
 | FR38 | Dated wealth | Retain read models composing dated cash/positions, incurred card debt including future installments, and card credits; exclude future recurring occurrences, duplicated settlements and goal earmarks. The dedicated interface is paused and old routes return to Home. |
-| FR39 | Retired assistant foundation | Removed from the product. Preserve historical schema and data without exposing chat, financial consultations or proposal execution. |
+| FR39 | Retired assistant foundation | Removed from the product on 2026-11-08; migration `assistant.0008` drops its tables. |
 | FR40 | Retired provider authorization | Removed from the product. Preserve existing vault/environment files without using credentials or implying external revocation. |
 | FR41 | Retired streaming inference | Removed from the product. No model catalogue, subscription transport, streaming or activation setting remains. |
 | FR42 | Captured monthly cash planning | Calculate bounded monthly bank-cash and available-money scenarios from owner-bound captured sources, net income, expenses, monthly spending (card invoices plus spending without a card) and reserve additions. Preserve dated versus undated evidence, explicit source acceptance, missing FX and stale-draft conflicts; only explicit Save persists a private draft. |
@@ -371,12 +362,8 @@ These retained service rules do not reopen the paused operation interface.
 
 ### 5.10 Assistant and external-integration boundaries
 
-- The product assistant is removed. Historical guides and retained database
-  models are not active chat, OAuth, inference or financial-tool capabilities.
-- The compatibility app preserves six models, six historical migrations and
-  the `assistant` label for existing data and user-deletion relationships.
-  It does not read vault tokens. Existing databases, vault/environment files
-  and backups remain intact; removal does not revoke external permissions.
+- The product assistant was abandoned on 2026-11-08. No chat, OAuth, inference or financial-tool
+  capability exists. Only the migration chain and the `assistant` label stay.
 - Django authentication, source ownership, server validation and explicit
   application forms continue to govern financial changes.
 - The [Open Finance study](reviews/open-finance-personal-study-2026-10-18.md)
@@ -409,7 +396,7 @@ investments/   # products, assets, position operations and valuation
 planning/      # operational budgets, cash-backed goals and local review signals
 ingestion/     # retained local statement services; operation interface paused
 sandbox/       # private planning drafts and isolated simulations
-assistant/     # retired schema compatibility: six models and historical migrations
+assistant/     # migrations only: the chain that creates and then drops the removed tables
 ```
 
 Navigation and financial relationships use the current banking concepts.
@@ -548,8 +535,7 @@ financial history, not an immutable bank statement or return percentage.
 | NFR05 | Precision | Decimal arithmetic only; explicit currency and rounding policy. |
 | NFR06 | Performance | Use scoped related-object loading, bounded folds and owned request-scoped FX reuse; compare projections before writing and retain unchanged IDs/timestamps. SQLite atomic writes remain serialized. |
 | NFR07 | Accessibility | Responsive keyboard-usable server-rendered UI and text status labels. |
-| NFR08 | Simplicity | Native Django patterns; no SPA or external general-purpose API. Removed assistant endpoints remain unavailable. |
-| NFR09 | Retired-data boundary | Preserve historical assistant tables, vault/environment files and backups without restoring product access, using tokens or implying external revocation. |
+| NFR08 | Simplicity | Native Django patterns; no SPA or external general-purpose API.  |
 
 ## 12. Acceptance Criteria
 
@@ -610,8 +596,8 @@ below retain their own evidence and completion status.
 - [x] Unchanged ledger synchronization avoids repeated unchanged writes;
       request-scoped FX reuse preserves missing/captured evidence boundaries.
 - [x] Historical v0.11.0 assistant account/authorization preparation was
-      implemented at that time. The product feature was removed on 2026-11-01;
-      only its schema/migration compatibility and existing private data remain.
+      implemented at that time. The product feature was abandoned on 2026-11-08;
+      only its migration chain remains.
 - [x] The current interface separates Analytics from the operational Home and
       exposes the Accounts, Investments and Plan sections. Position emoji
       and shared compact summaries are presentation features, not new

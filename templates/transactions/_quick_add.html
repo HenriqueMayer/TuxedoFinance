@@ -1,0 +1,25 @@
+{% load i18n %}{% url 'transactions:quick_create' as quick_url %}{% url 'transactions:create' as create_url %}
+<details id="transaction-quick-add" class="quick-add surface-panel" open data-quick-add>
+    <summary>{% translate 'Add transaction' %}</summary>
+    <form method="post" action="{{ quick_url }}" hx-boost="false" autocomplete="off" novalidate data-inline-edit data-quick-form>
+        {% csrf_token %}
+        {% if saved %}<p class="quick-add-saved" role="status" data-quick-saved>{% blocktranslate with title=saved.title %}Saved: {{ title }}{% endblocktranslate %}</p>{% endif %}
+        {% for error in form.other_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light">{{ error }}</p>{% endfor %}
+        {% include 'partials/form_field.html' with field=form.transaction_type %}
+        <div class="quick-add-fields">
+            <div class="quick-add-title">{% include 'partials/form_field.html' with field=form.title %}</div>
+            {% include 'partials/form_field.html' with field=form.amount %}
+            {% include 'partials/form_field.html' with field=form.date %}
+            {% include 'partials/form_field.html' with field=form.category %}
+            <div class="space-y-2">
+                <label class="field-label" for="quick_instrument">{{ form.instrument.label }}</label>
+                {{ form.instrument }}
+                {% for error in form.instrument_errors %}<p role="alert" class="text-sm text-expense dark:text-expense-light" data-quick-instrument-error>{{ error }}</p>{% endfor %}
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="action-primary" type="submit">{% translate 'Save' %}</button>
+            <button class="quiet-action" type="submit" name="quick_more" value="1" data-quick-more>{% translate 'More options' %}</button>
+        </div>
+    </form>
+</details>

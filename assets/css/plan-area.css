@@ -8,15 +8,13 @@
 @media (min-width: 1024px) {
     .plan-month-grid {
         grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-        grid-template-areas: "left attention" "due spending" "limits goals" "help help";
+        grid-template-areas: "left limits" "due limits" "attention limits";
     }
+    .plan-month-grid > .plan-limits { align-self: start; }
     .plan-left { grid-area: left; }
     .plan-attention { grid-area: attention; }
     .plan-due { grid-area: due; }
-    .plan-spending { grid-area: spending; }
     .plan-limits { grid-area: limits; }
-    .plan-goals { grid-area: goals; }
-    .plan-help { grid-area: help; }
 }
 .plan-block { display: grid; gap: .75rem; align-content: start; }
 .plan-block-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-width: 0; }
@@ -54,6 +52,11 @@
 .plan-limit-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .plan-limit-values { grid-column: 1; font-size: .875rem; white-space: nowrap; }
 .plan-limit-state { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 600; white-space: nowrap; }
+.plan-limit-edit { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.plan-limit-edit > p { flex: 1 0 100%; }
+.plan-limit-input { width: 7.5rem; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--ui-control); border-radius: .5rem; background: transparent; text-align: right; font-variant-numeric: tabular-nums; }
+.plan-limit-input:focus { outline: 2px solid var(--ui-accent); outline-offset: 0; }
+.plan-limit-input[aria-invalid="true"] { border-color: var(--ui-danger); }
 .plan-limit-over { border-color: rgb(180 35 24 / .45); }
 .plan-limit-forecast { border-color: rgb(184 141 87 / .6); }
 
@@ -96,7 +99,12 @@
 .dark .plan-metrics, .dark .plan-due-row, .dark .plan-attention-item, .dark .plan-limit-card, .dark .plan-goal-row, .dark .plan-edit-limit { border-color: rgb(250 248 243 / .12); }
 .dark .plan-metrics dt, .dark .plan-due-date { color: #b8b8b8; }
 .dark .plan-notice { background: rgb(184 141 87 / .16); }
-.dark .plan-limit-over { border-color: rgb(255 138 128 / .55); }
+.dark .plan-limit-edit { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.plan-limit-edit > p { flex: 1 0 100%; }
+.plan-limit-input { width: 7.5rem; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--ui-control); border-radius: .5rem; background: transparent; text-align: right; font-variant-numeric: tabular-nums; }
+.plan-limit-input:focus { outline: 2px solid var(--ui-accent); outline-offset: 0; }
+.plan-limit-input[aria-invalid="true"] { border-color: var(--ui-danger); }
+.plan-limit-over { border-color: rgb(255 138 128 / .55); }
 .dark .plan-goal-status { background: rgb(250 248 243 / .1); }
 .dark .plan-goal-status-on_time, .dark .plan-goal-status-reached { background: rgb(164 207 141 / .16); color: #c5e4b4; }
 .dark .plan-goal-status-late { background: rgb(255 138 128 / .16); color: #ffb4ab; }

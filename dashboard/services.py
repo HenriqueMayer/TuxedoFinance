@@ -410,7 +410,10 @@ def month_analysis(reader, year, month, *, basis):
     period = _period(reader.today, year, month)
     categories, missing = _month_categories(reader, period, basis)
     outlook, outlook_missing = _outlook(reader, period, basis)
-    return {**period, **categories, 'outlook': outlook, 'missing_currencies': sorted(missing | outlook_missing)}
+    performance = _performance(reader, period, basis)
+    performance_missing = {*performance['full_month']['missing_currencies'], *performance['through_cutoff']['missing_currencies']}
+    return {**period, **categories, 'outlook': outlook, 'performance': performance,
+            'missing_currencies': sorted(missing | outlook_missing | performance_missing)}
 
 
 def get_dashboard_summary(user, year=None, month=None, *, conversion=None, basis=Basis.STATEMENT, reader=None):

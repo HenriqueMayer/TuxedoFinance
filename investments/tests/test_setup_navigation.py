@@ -64,14 +64,13 @@ class InvestmentSetupNavigationTests(TestCase):
             self.assertContains(response, reverse('investments:settings'))
             self.assertNotContains(response, 'data-workspace-shortcut')
             self.assertContains(response, reverse('planning:index'))
-        # The Plan tabs are This month, Next months and Goals (decision
-        # D4-22); the calculators have no tab. The old tools and Simulations
-        # routes redirect to the calculators (package 4.5).
+        # The Plan tabs are This month, Sheet and Goals. The old tools and
+        # Simulations routes redirect to the Sheet tab.
         planning = self.client.get(reverse('planning:index'))
         self.assertNotContains(planning, '/sandbox/')
-        salary = reverse('planning:salary')
-        self.assertRedirects(self.client.get(reverse('planning:tools')), salary, fetch_redirect_response=False)
-        self.assertRedirects(self.client.get(reverse('sandbox:index')), salary, fetch_redirect_response=False)
+        sheet = reverse('planning:sheet')
+        self.assertRedirects(self.client.get(reverse('planning:tools')), sheet, fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse('sandbox:index')), sheet, fetch_redirect_response=False)
         yield_page = self.client.get(reverse('planning:yield'))
         self.assertEqual(yield_page.status_code, 200)
         self.assertNotContains(yield_page, '/sandbox/')

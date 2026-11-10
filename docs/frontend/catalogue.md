@@ -218,11 +218,6 @@ The application adopts the common presentation through shared components;
 catalogue examples remain synthetic and never write application data. See the
 interface map for the retained framework and paused-feature boundaries.
 
-The former assistant specimen and its scripts have been removed with the
-product feature. The catalogue does not demonstrate chat, provider settings or
-assistant confirmations. Historical reviews remain evidence of the earlier
-design, not active component requirements.
-
 The investment specimen exposes My investments, History, Prices and Setup as
 explicit local tabs. Its Personalization disclosure uses twelve labelled native
 radio choices and an explicit Save icon action; only the current synthetic

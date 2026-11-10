@@ -2,15 +2,13 @@
 from django.apps import AppConfig
 
 
-class AssistantConfig(AppConfig):
-    """The active assistant app (docs/v2/assistant.md).
+class RetiredAssistantConfig(AppConfig):
+    """Keep the migration chain that creates and then drops the assistant tables.
 
-    The app label stays ``assistant``, so migrations 0001-0006 and the
-    historical tables keep their identity. This config has no ``ready`` hook:
-    startup must not read the database or the key file, because an installation
-    without a key file and without a saved credential is valid.
+    The product assistant is removed. Published releases created these tables,
+    so the app label and its migrations stay until no supported upgrade needs them.
     """
 
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'assistant'
-    verbose_name = 'Assistant'
+    verbose_name = 'Removed assistant'

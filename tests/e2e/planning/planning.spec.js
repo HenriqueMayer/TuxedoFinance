@@ -5,7 +5,6 @@
 // keyboard, live-calculation and no-JavaScript coverage on the calculators.
 const { test, expect } = require('@playwright/test');
 
-const SALARY = '/planning/calculators/salary/';
 const YIELD = '/planning/calculators/yield/';
 
 async function post(page, path, fields) {
@@ -91,55 +90,6 @@ for (const theme of ['light', 'dark']) {
         await page.screenshot({ path: testInfo.outputPath(`planning-yield-${theme}.png`), fullPage: true });
     });
 
-    test(`salary deductions, percent units and help use the keyboard (${theme})`, async ({ page }, info) => {
-        await page.addInitScript(value => localStorage.setItem('theme', value), theme);
-        await signup(page, info);
-        await page.goto(SALARY);
-        // A new calculation starts with one empty deduction row and no month field (D4-11).
-        await expect(page.locator('[data-variable-row]')).toHaveCount(1);
-        await expect(page.locator('#id_planning_month')).toHaveCount(0);
-        await page.locator('#salary-add-deduction').press('Enter');
-        await expect(page.locator('[data-variable-row]')).toHaveCount(2);
-        await expect(page.getByLabel('Deduction description', { exact: true }).last()).toBeFocused();
-        await page.getByRole('button', { name: 'Remove deduction', exact: true }).last().press('Enter');
-        await expect(page.locator('[data-variable-row]')).toHaveCount(1);
-        await page.locator('#id_gross_salary').fill('5000');
-        await page.getByLabel('Deduction description', { exact: true }).first().fill('Reserve');
-        const unit = page.getByLabel('Deduction unit', { exact: true }).first();
-        await unit.focus();
-        await page.keyboard.press('End');
-        await page.keyboard.press('Tab');
-        await expect(page.getByLabel('Deduction monthly amount', { exact: true }).first()).toBeFocused();
-        await page.keyboard.press('ControlOrMeta+A');
-        await page.keyboard.type('10');
-        await page.locator('#salary-calculate').press('Enter');
-        await expect(page.locator('[data-salary-net]')).toHaveText('R$ 3.998,49');
-        await expect(page.getByText('R$ 4.498,49', { exact: true })).toBeVisible();
-        await expect(page.getByText('− R$ 501,51', { exact: true })).toBeVisible();
-        await expect(page.getByLabel('Deduction unit', { exact: true }).first()).toHaveValue('percent');
-        const salaryHelp = page.getByRole('button', { name: 'Explain Gross monthly salary', exact: true });
-        await salaryHelp.hover();
-        await expect(page.locator('#id_gross_salary-help')).toBeVisible();
-        await page.mouse.move(2, 2);
-        await expect(page.locator('#id_gross_salary-help')).toBeHidden();
-        await salaryHelp.focus();
-        await expect(page.locator('#id_gross_salary-help')).toContainText('INSS and IRRF');
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#id_gross_salary-help')).toBeHidden();
-        await page.getByLabel('Deduction monthly amount', { exact: true }).first().fill('101');
-        await page.locator('#salary-calculate').press('Enter');
-        await expect(page.locator('[role="alert"]').first()).toContainText('0–100');
-        await expect(page.getByLabel('Deduction unit', { exact: true }).first()).toHaveValue('percent');
-        await expect(page.getByLabel('Deduction monthly amount', { exact: true }).first()).toHaveValue('101');
-        await expect(page.locator('[data-salary-result]')).toHaveCount(0);
-        await page.getByLabel('Deduction monthly amount', { exact: true }).first().fill('10');
-        await page.locator('#salary-calculate').press('Enter');
-        await expect(page.locator('[data-salary-net]')).toHaveText('R$ 3.998,49');
-        await page.setViewportSize({ width: 390, height: 740 });
-        await noOverflow(page);
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.screenshot({ path: info.outputPath(`salary-controls-${theme}.png`), fullPage: true });
-    });
 
     test(`yield rate period, duration shortcuts and currency labels (${theme})`, async ({ page }, info) => {
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
@@ -166,50 +116,6 @@ for (const theme of ['light', 'dark']) {
         await page.screenshot({ path: info.outputPath(`simulation-controls-${theme}.png`), fullPage: true });
     });
 
-    test(`tax brackets and optional CLT parameters use current inputs (${theme})`, async ({ page }, info) => {
-        await page.addInitScript(value => localStorage.setItem('theme', value), theme);
-        await signup(page, info);
-        await page.goto(SALARY);
-        await expect(page.locator('#id_clt_dependents')).toBeHidden();
-        await page.locator('#id_gross_salary').fill('6000');
-        await page.locator('#salary-calculate').press('Enter');
-        await page.locator('#clt-tax-brackets > summary').press('Enter');
-        await expect(page.locator('#irrf-brackets [aria-current="true"]')).toContainText('27,50%');
-        await expect(page.locator('#irrf-reduction [aria-current="true"]')).toContainText('Partial');
-        await page.locator('#clt-settings > summary').press('Space');
-        await page.locator('#id_clt_dependents').focus();
-        await page.keyboard.press('ControlOrMeta+A');
-        await page.keyboard.type('2');
-        await page.keyboard.press('Tab');
-        await expect(page.locator('#id_clt_pension')).toBeFocused();
-        await page.locator('#id_clt_pension').fill('500');
-        await page.locator('#id_clt_transport').fill('100');
-        await page.locator('#id_clt_food').fill('50');
-        await page.locator('#id_clt_health').fill('100');
-        await page.locator('#id_clt_other').fill('25');
-        await page.locator('#salary-calculate').press('Enter');
-        // Both disclosures keep their state through the native POST.
-        await expect(page.locator('#clt-settings')).toHaveAttribute('open', '');
-        await expect(page.locator('#clt-tax-brackets')).toHaveAttribute('open', '');
-        await expect(page.locator('#irrf-brackets [aria-current="true"]')).toContainText('22,50%');
-        await expect(page.locator('#clt-tax-brackets')).toContainText('4.479,31');
-        await expect(page.getByText('R$ 4.430,89', { exact: true }).first()).toBeVisible();
-        await page.locator('#id_clt_dependents').fill('2.5');
-        await page.locator('#salary-calculate').press('Enter');
-        await expect(page.locator('#clt-settings [role="alert"]')).toBeVisible();
-        await expect(page.locator('#id_clt_dependents')).toHaveValue('2.5');
-        await page.locator('#id_clt_dependents').fill('2');
-        await page.locator('#salary-calculate').press('Enter');
-        await page.setViewportSize({ width: 390, height: 740 });
-        await noOverflow(page);
-        await page.screenshot({ path: info.outputPath(`clt-brackets-${theme}.png`), fullPage: true });
-        await page.locator('#clt-settings > summary').press('Enter');
-        await expect(page.locator('#id_clt_dependents')).toBeHidden();
-        await page.locator('#id_gross_salary').fill('5000');
-        await page.locator('#salary-calculate').press('Enter');
-        await expect(page.locator('#id_clt_dependents')).toBeHidden();
-        await expect(page.locator('#irrf-reduction [aria-current="true"]')).toContainText('reduced to zero');
-    });
 }
 
 test.describe('calculators without JavaScript', () => {
@@ -234,28 +140,4 @@ test.describe('calculators without JavaScript', () => {
         await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
     });
 
-    test('salary rows, percent deductions and CLT parameters use native posts', async ({ page }, info) => {
-        await signup(page, info);
-        await page.goto(SALARY);
-        await page.locator('#id_gross_salary').fill('1000');
-        await page.locator('#salary-add-deduction').press('Enter');
-        await expect(page.locator('[data-variable-row]')).toHaveCount(2);
-        await page.getByRole('button', { name: 'Remove deduction', exact: true }).last().press('Enter');
-        await expect(page.locator('[data-variable-row]')).toHaveCount(1);
-        await page.getByLabel('Deduction description', { exact: true }).first().fill('Reserve');
-        await page.getByLabel('Deduction unit', { exact: true }).first().selectOption('percent');
-        await page.getByLabel('Deduction monthly amount', { exact: true }).first().fill('10');
-        await page.locator('#salary-calculate').press('Enter');
-        await expect(page.locator('[data-salary-net]')).toHaveText('R$ 825,00');
-        await expect(page.getByLabel('Deduction unit', { exact: true }).first()).toHaveValue('percent');
-        await page.locator('#id_gross_salary').fill('6000');
-        await page.locator('#clt-settings > summary').press('Enter');
-        await page.locator('#id_clt_dependents').fill('2');
-        await page.locator('#id_clt_pension').fill('500');
-        await page.locator('#salary-calculate').press('Enter');
-        await page.locator('#clt-tax-brackets > summary').press('Enter');
-        await expect(page.locator('#irrf-brackets [aria-current="true"]')).toContainText('22,50%');
-        await expect(page.locator('#id_clt_dependents')).toHaveValue('2');
-        await expect(page.locator('#id_clt_pension')).toHaveValue('500');
-    });
 });

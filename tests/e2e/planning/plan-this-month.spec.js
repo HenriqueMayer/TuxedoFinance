@@ -3,7 +3,7 @@
 // month links by keyboard, question-mark help and a GET that writes nothing.
 // Exact J1/J2 amounts on the fixed date are in planning/tests/test_this_month_view.py.
 const {test, expect} = require('@playwright/test');
-const {buildPlanSet, expectNoHorizontalScroll, planSkipReason, recordExpense, shot} = require('../helpers/plan');
+const {buildPlanSet, editPlanForm, expectNoHorizontalScroll, planSkipReason, post, recordExpense, shot} = require('../helpers/plan');
 
 test.beforeEach(() => {
     test.skip(Boolean(planSkipReason()), planSkipReason());
@@ -25,8 +25,7 @@ for (const theme of ['light', 'dark']) {
         await expect(due).toContainText('Card A invoice');
         await expect(due).toContainText('Rent');
         await expect(page.locator('[data-plan-due-contributions]')).toContainText('Emergency fund');
-        await expect(page.locator('[data-plan-next-invoices]')).toContainText('BRL 650,00');
-        await expect(page.locator('[data-plan-attention-empty]')).toBeVisible();
+        await expect(page.locator('[data-plan-block="attention"]')).toHaveCount(0);
         await expect(page.locator('[data-planning-navigation] [aria-current="page"]')).toHaveText('This month');
         await expectNoHorizontalScroll(page);
         await shot(page, `this-month-1440-${theme}`);
@@ -38,8 +37,6 @@ for (const theme of ['light', 'dark']) {
         await recordExpense(page, set, '100.00', {card: true});
         await page.goto('/planning/');
         await expect(left.locator('[data-plan-left-value]')).toHaveText(/BRL\s+100,00/);
-        await expect(page.locator('[data-plan-next-invoices]')).toContainText('BRL 750,00');
-        await expect(page.locator('[data-plan-next-invoices]')).toContainText(/counts in \w+ \d{4}/);
     });
 }
 
@@ -92,28 +89,48 @@ test('Left to spend help opens on hover and focus and closes on leave and Escape
     await expect(trigger).toBeFocused();
 });
 
-test('from 1024px the Tab order follows the grid row by row, left then right', async ({page}, info) => {
+test('from 1024px the blocks form two columns and Tab follows the reading order', async ({page}, info) => {
     await page.setViewportSize({width: 1440, height: 900});
     await buildPlanSet(page, info, {prefix: 'plan-month-order'});
     await page.goto('/planning/');
-    const blocks = ['left-to-spend', 'attention', 'still-due', 'monthly-spending', 'limits', 'goals'];
+    const blocks = ['left-to-spend', 'still-due', 'limits'];
     const boxes = {};
     for (const name of blocks) boxes[name] = await page.locator(`[data-plan-block="${name}"]`).boundingBox();
-    // Each pair of DOM-adjacent blocks shares a row: the first is on the left.
-    for (const [left, right] of [['left-to-spend', 'attention'], ['still-due', 'monthly-spending'], ['limits', 'goals']]) {
-        expect(boxes[left].x).toBeLessThan(boxes[right].x);
-        expect(Math.abs(boxes[left].y - boxes[right].y)).toBeLessThan(2);
-    }
-    // Real Tab presses visit the blocks in the same order: left then right, row by row.
+    // Left to spend and Still due form the left column; the limits stay on the right.
+    expect(boxes['left-to-spend'].x).toBeLessThan(boxes.limits.x);
+    expect(Math.abs(boxes['left-to-spend'].x - boxes['still-due'].x)).toBeLessThan(2);
+    expect(boxes['left-to-spend'].y).toBeLessThan(boxes['still-due'].y);
+    // Real Tab presses visit the blocks in the reading order.
     const order = [];
     await page.locator('#plan-month-next').focus();
     for (let index = 0; index < 60; index++) {
         await page.keyboard.press('Tab');
         const block = await page.evaluate(() => document.activeElement?.closest('[data-plan-block]')?.dataset.planBlock || '');
         if (block && order[order.length - 1] !== block) order.push(block);
-        if (block === 'goals') break;
+        if (block === 'limits') break;
     }
-    expect(order.length).toBeGreaterThan(2);
+    expect(order.length).toBeGreaterThanOrEqual(2);
     expect(order).toEqual(blocks.filter(name => order.includes(name)));
     await shot(page, 'this-month-grid-order-1440-light');
+});
+
+test('a category limit changes on its row with the keyboard and in place', async ({page}, info) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    const set = await buildPlanSet(page, info, {prefix: 'plan-limit-inline'});
+    await post(page, `/planning/edit/?month=${set.month}`, editPlanForm(set.month, {target: '5000',
+        limits: {[set.categories.other]: '500'}, goals: {[set.goal]: '500'}}));
+    await page.goto('/planning/');
+    const row = page.locator('[data-plan-limit]').first();
+    const field = row.locator('input[name="amount"]');
+    const id = await field.getAttribute('id');
+    await field.fill('abc');
+    await field.press('Enter');
+    await expect(page.locator(`#${id}`)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(`#${id}`)).toHaveValue('abc');
+    await page.locator(`#${id}`).fill('987,65');
+    await page.locator(`#${id}`).press('Enter');
+    await expect(page.locator(`#${id}`)).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(`#${id}`)).toHaveValue('987,65');
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    await expect(page.locator('[data-plan-limit]').first()).toContainText('987,65');
 });

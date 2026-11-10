@@ -30,17 +30,15 @@ async function readableHelp(page, selector) {
 for (const theme of ['light', 'dark']) {
     test(`planning panels and contextual help preserve pointer, keyboard and refreshed behavior in ${theme}`, async ({ page }, testInfo) => {
         await signup(page, testInfo);
-        await page.goto('/planning/calculators/salary/');
+        await page.goto('/planning/calculators/yield/');
         await page.evaluate(theme => {
             localStorage.setItem('theme', theme);
             document.documentElement.classList.toggle('dark', theme === 'dark');
         }, theme);
-        await expect(page.locator('[aria-labelledby="salary-input-title"]')).toHaveClass(/surface-panel/);
-        await expect(page.locator('#salary-calculator-help')).toBeHidden();
-        await expect(page.locator('#id_gross_salary-help')).toBeHidden();
-        const headingHelp = page.getByRole('button', { name: 'Explain Salary calculator', exact: true });
+        await expect(page.locator('#yield-simulation-help')).toBeHidden();
+        const headingHelp = page.getByRole('button', { name: 'Explain Yield calculator', exact: true });
         await headingHelp.hover();
-        const tooltip = await readableHelp(page, '#salary-calculator-help');
+        const tooltip = await readableHelp(page, '#yield-simulation-help');
         const textBounds = await tooltip.boundingBox();
         await page.mouse.move(textBounds.x + 20, textBounds.y + 20);
         await expect(tooltip).toBeHidden();
@@ -64,17 +62,6 @@ for (const theme of ['light', 'dark']) {
         await page.mouse.click(2, 2);
         await expect(tooltip).toBeHidden();
 
-        await page.locator('#id_gross_salary').fill('5000');
-        await page.getByRole('button', { name: 'Explain Gross monthly salary', exact: true }).hover();
-        await readableHelp(page, '#id_gross_salary-help');
-        await page.locator('#salary-calculate').click();
-        await expect(page.locator('[data-salary-result]')).toBeVisible();
-        await expect(page.locator('#id_gross_salary-help')).toHaveCount(1);
-        await expect(page.locator('#sandbox-workspace noscript')).toHaveCount(0);
-        const refreshedHelp = page.getByRole('button', { name: 'Explain Gross monthly salary', exact: true });
-        await refreshedHelp.hover();
-        await readableHelp(page, '#id_gross_salary-help');
-        await expect(page.locator('[data-salary-result]')).toHaveClass(/surface-panel/);
         await page.screenshot({ path: testInfo.outputPath(`planning-panel-help-${theme}.png`), fullPage: true });
 
         await page.goto('/planning/calculators/yield/');

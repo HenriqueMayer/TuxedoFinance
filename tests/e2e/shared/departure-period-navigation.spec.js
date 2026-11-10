@@ -122,8 +122,8 @@ for (const theme of ['light', 'dark']) for (const width of [390, 1440]) {
         await signup(page, info);
         await page.setViewportSize({width, height: 844});
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
-        await page.goto('/dashboard/');
-        let navigation = page.locator('[aria-labelledby="performance-heading"] [data-period-navigation]');
+        await page.goto('/analytics/');
+        let navigation = page.locator('#finance-monthly-analysis [data-period-navigation]');
         await navigation.scrollIntoViewIfNeeded();
         let before = await railPositions(navigation);
         await navigation.getByRole('link', {name: 'Next month', exact: true}).press('Enter');
@@ -183,8 +183,8 @@ test('period arrows retain native GET links without JavaScript', async ({browser
     const page = await context.newPage();
     try {
         await signup(page, info);
-        await page.goto('/dashboard/');
-        const navigation = page.locator('[aria-labelledby="performance-heading"] [data-period-navigation]');
+        await page.goto('/analytics/');
+        const navigation = page.locator('#finance-monthly-analysis [data-period-navigation]');
         await navigation.scrollIntoViewIfNeeded();
         const before = await railPositions(navigation);
         await navigation.getByRole('link', {name: 'Next month', exact: true}).press('Enter');
@@ -192,7 +192,7 @@ test('period arrows retain native GET links without JavaScript', async ({browser
         await navigation.scrollIntoViewIfNeeded();
         sameArrows(before, await railPositions(navigation));
         await navigation.getByRole('link', {name: 'Back to this month', exact: true}).press('Enter');
-        await expect(page).toHaveURL(/\/dashboard\/$/);
+        await expect(page).toHaveURL(/\/analytics\/\??$/);
         await expect(page.locator('#departure-confirm')).toBeHidden();
         for (const [path, owner] of [['/analytics/', '#balance-evolution'],
             ['/analytics/investments/', '#investment-evolution']]) {

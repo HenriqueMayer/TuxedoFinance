@@ -32,12 +32,9 @@
     {% if missing_currencies %}<p role="status" class="text-sm text-expense dark:text-expense-light" data-plan-partial>{% translate 'Partial totals: missing reference exchange rates for' %} {{ missing_currencies|join:', ' }}. <a class="underline" href="{% url 'banking:exchange_rates' %}">{% translate 'Review exchange rates' %}</a></p>{% endif %}
     <div class="plan-month-grid">
         {% include 'planning/_left_to_spend.html' %}
-        {% include 'planning/_attention.html' %}
+        {% if open_items or attention.notices %}{% include 'planning/_attention.html' %}{% endif %}
         {% include 'planning/_still_due.html' %}
-        {% include 'planning/_monthly_spending.html' %}
         {% include 'planning/_limits.html' %}
-        {% include 'planning/_goals_month.html' %}
-        {% include 'planning/_calculation_help.html' %}
     </div>
     {% endif %}
 </div>

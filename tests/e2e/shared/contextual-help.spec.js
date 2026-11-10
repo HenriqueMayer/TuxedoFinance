@@ -85,9 +85,8 @@ for (const dark of [false, true]) {
         page.on('pageerror', error => errors.push(error.message));
         await page.addInitScript(value => localStorage.setItem('theme', value), dark ? 'dark' : 'light');
         await seed(page, testInfo);
-        await page.goto('/dashboard/');
+        await page.goto('/analytics/');
         await checkHelp(page, 'Month performance', 'dashboard-performance-help');
-        await expect(page.locator('[aria-labelledby="category-heading"]')).toHaveCount(0);
         await expect(page.locator('[aria-labelledby="performance-heading"] .metric-panel')).toHaveCount(4);
 
         await page.goto('/analytics/');
@@ -123,7 +122,7 @@ for (const dark of [false, true]) {
         await expect(mobilePosition.getByRole('link', { name: 'Saved balance', exact: true })).toBeVisible();
         await expect(mobilePosition).toContainText('Recorded balance');
         await expect(mobilePosition).toContainText('BRL 1.010,00');
-        await expect(mobilePosition.getByRole('link', { name: 'Update', exact: true })).toBeVisible();
+        await expect(mobilePosition.locator('summary')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
         await openAnalyses(page);
         const flow = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Monthly flow', exact: true }) });
@@ -149,7 +148,7 @@ test('contextual help remains available without JavaScript and on touch', async 
     try {
         const offline = await native.newPage();
         for (const [path, label, text] of [
-            ['/dashboard/', 'Month performance', 'a card purchase counts in the month its invoice is due'],
+            ['/analytics/', 'Month performance', 'a card purchase counts in the month its invoice is due'],
             ['/analytics/', 'Balance evolution', 'close of each month'],
             ['/analytics/', 'Income and expenses by account or card', 'release Ctrl to scroll the panel'],
             ['/analytics/investments/', 'Investment evolution', 'latest price observed by that date'],

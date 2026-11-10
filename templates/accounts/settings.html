@@ -31,16 +31,5 @@
         </div>
     </form>
 
-    {% comment %}The assistant route exists only while the installation gate is
-    on, so `url ... as` leaves the variable empty and no link appears.{% endcomment %}
-    {% url 'assistant:settings' as assistant_settings_url %}
-    {% if assistant_settings_url %}
-    <section class="surface-panel space-y-2" aria-labelledby="assistant-entry-title">
-        <h2 id="assistant-entry-title" class="section-title">{% translate "Assistant" %}</h2>
-        <p class="text-sm">{% translate "Configure the provider, the API key, the model and the data scope of Tuxedo, your financial assistant." %}</p>
-        <a href="{{ assistant_settings_url }}" class="action-link">{% translate "Open Assistant settings" %}</a>
-    </section>
-    {% endif %}
-
 </div>
 {% endblock %}

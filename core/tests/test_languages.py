@@ -25,11 +25,7 @@ class LanguageSelectionTests(TestCase):
         self.assertContains(response, 'Problems / Suggestions')
         self.assertContains(response, 'Roadmap')
         self.assertContains(response, asset_url('js/project-menu.js'))
-        # The public page advertises no assistant feature and links no
-        # assistant route: a visitor configures the assistant in Settings after
-        # signing in (docs/v2/assistant.md, assumption A13).
         self.assertNotIn('assistant', response.content.decode().lower())
-        self.assertNotIn('/assistant/', response.content.decode())
         self.assertNotContains(response, 'ChatGPT')
         self.assertContains(response, 'Market quotes and historical prices with source and valuation date.')
 
@@ -121,6 +117,10 @@ class LanguageSelectionTests(TestCase):
         self.assertContains(response, 'data-app-navigation="desktop"')
         self.assertContains(response, 'data-app-navigation="mobile"')
         self.assertNotContains(response, 'data-nav-menu')
+        content = response.content.decode()
+        order = ('home', 'analytics', 'transactions', 'accounts', 'investments', 'plan')
+        positions = [content.index(f'id="app-desktop-{area}-link"') for area in order]
+        self.assertEqual(positions, sorted(positions), 'Analytics follows Home in the primary navigation.')
         for area in ('home', 'transactions', 'accounts', 'investments', 'plan', 'analytics'):
             self.assertContains(response, f'id="app-desktop-{area}-link"')
             self.assertContains(response, f'id="app-mobile-{area}-link"')

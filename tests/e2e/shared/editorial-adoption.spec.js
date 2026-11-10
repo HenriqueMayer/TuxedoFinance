@@ -69,7 +69,7 @@ for (const theme of ['light', 'dark']) {
         const navigation = page.getByRole('navigation', {name: 'Main navigation', exact: true});
         await expect(page.locator('.app-sidebar')).toHaveCSS('background-color',
             theme === 'dark' ? 'rgb(38, 38, 38)' : 'rgb(235, 231, 222)');
-        await expect(navigation.locator('.app-navigation-label')).toHaveText(['Home', 'Transactions', 'Accounts', 'Investments', 'Plan', 'Analytics']);
+        await expect(navigation.locator('.app-navigation-label')).toHaveText(['Home', 'Analytics', 'Transactions', 'Accounts', 'Investments', 'Plan']);
         await expect(navigation.locator('.app-navigation-number')).toHaveCount(0);
         await expect(navigation.getByRole('link', {name: 'Transactions', exact: true})).toHaveAttribute('aria-current', 'page');
         await expect(navigation.locator('summary, details')).toHaveCount(0);
@@ -128,6 +128,7 @@ for (const theme of ['light', 'dark']) {
         await page.getByRole('button', {name: 'Save', exact: true}).press('Enter');
         await expect(page).toHaveURL(url => url.pathname + url.search === origin);
         await page.locator('main').getByRole('link', {name: 'Edit', exact: true}).press('Enter');
+        await page.locator('.transaction-row-edit').getByRole('link', {name: 'More options', exact: true}).press('Enter');
         await expect(type.locator('input[value="EXPENSE"]')).toBeChecked();
         await expect(payment.locator('input[value="ACCOUNT"]')).toBeChecked();
         await expect(page.locator('#id_bank_account')).toHaveValue(account);

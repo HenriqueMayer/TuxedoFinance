@@ -9,8 +9,7 @@
             <p class="subtle-copy mt-2">{% if kind == 'budget' %}{% blocktranslate with day=draft.updated_at|date:USER_DATE_FORMAT %}Saved on {{ day }}. This result keeps the rules and the expenses of its save; it does not read your current records.{% endblocktranslate %}{% else %}{% blocktranslate with day=draft.updated_at|date:USER_DATE_FORMAT %}Saved on {{ day }}. This result keeps the rules of its save; it does not read your current records.{% endblocktranslate %}{% endif %}</p>
         </div>
         <div class="form-actions">
-            {% if kind == 'budget' %}<a class="quiet-action" href="{% url 'planning:salary' %}">{% translate 'Salary calculator' %}</a>{% elif kind == 'yield' %}<a class="quiet-action" href="{% url 'planning:yield' %}">{% translate 'Yield calculator' %}</a>{% endif %}
-            <a class="quiet-action" href="{% url 'planning:scenarios' %}">{% translate 'Saved scenarios' %}</a>
+            {% if kind == 'yield' %}<a class="quiet-action" href="{% url 'planning:yield' %}">{% translate 'Yield calculator' %}</a>{% endif %}
             <a class="quiet-action" href="{% url 'planning:scenario_delete' draft.pk %}">{% translate 'Delete' %}</a>
         </div>
     </header>
@@ -19,6 +18,14 @@
         <h2 class="section-title">{% translate 'This scenario cannot be shown' %}</h2>
         {% for error in errors %}<p>{{ error }}</p>{% endfor %}
         <p class="subtle-copy">{% translate 'You can still delete it. Nothing else changes.' %}</p>
+    </section>
+    {% elif kind == 'cash_flow' %}
+    <section class="surface-panel" aria-labelledby="archive-result-title" data-archive-result>
+        <h2 id="archive-result-title" class="section-title">{% translate 'Projected balance' %}</h2>
+        <div class="cash-table-scroll mt-3"><table class="planning-sheet">
+            <thead><tr><th scope="col">{% translate 'Month' %}</th><th scope="col" class="number">{% translate 'Opening balance' %}</th><th scope="col" class="number">{% translate 'Income' %}</th><th scope="col" class="number">{% translate 'Expenses' %}</th><th scope="col" class="number">{% translate 'Final balance' %}</th></tr></thead>
+            <tbody>{% for row in result.months %}<tr><th scope="row">{{ row.month_start|date:'M Y' }}</th><td class="number">{{ row.opening|floatformat:"2g" }}</td><td class="number">{{ row.income|floatformat:"2g" }}</td><td class="number">{{ row.consumption|add:row.extra_expenses|floatformat:"2g" }}</td><td class="number">{{ row.closing|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+        </table></div>
     </section>
     {% elif kind == 'budget' %}
     {% comment %}

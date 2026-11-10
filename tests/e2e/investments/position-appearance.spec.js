@@ -74,7 +74,8 @@ for (const theme of ['light', 'dark']) {
         try {
             const page = await context.newPage();
             const {target} = await seed(page, info);
-            await page.goto(target);
+            // The list's icon link adds this flag; it opens Configuration without JavaScript.
+            await page.goto(`${target}${target.includes('?') ? '&' : '?'}appearance=1`);
             // Inspect both static palettes while the application's scripts remain disabled.
             await page.evaluate(value => document.documentElement.classList.toggle('dark', value === 'dark'), theme);
             // Native controls retain the same POST contract without enhancement.

@@ -1,7 +1,7 @@
 # `planning`
 
-This app owns the Plan area (This month, Next months, Goals and the
-calculators), category limits, financial goals, reservations, attention items
+This app owns the Plan area (This month, Sheet, Goals and the yield
+calculator), category limits, financial goals, reservations, attention items
 and the transaction review checks. The cash engine is `planning/cash_engine.py`
 (package 4.2, R7); `sandbox/cash_flow.py` re-exports it. The private draft
 model (`ScenarioDraft`) and the scenario registry live in `sandbox`;
@@ -11,20 +11,16 @@ product metadata is 1.0.0; this working-tree evolution is unreleased.
 ## Cash planning
 
 This section gives the rules of the cash engine (`planning/cash_engine.py`)
-that Next months uses ([Next months, saved scenarios and
-calculators](#next-months-saved-scenarios-and-calculators)). Package 4.5
-removed the old cash workspace (`planning/cash_views.py`); `/planning/cash/<id>/`
-and the old draft routes redirect to the saved scenario.
+that the [Sheet](#sheet) uses. Package 4.5 removed the old cash workspace
+(`planning/cash_views.py`); `/planning/cash/<id>/` and the old draft routes
+redirect to the saved scenario.
 
-`planning/cash_forms.py` validates a 1–12 month horizon (default six) and an
-explicit owned-account selection. In Next months the opening is always today
-(`MonthsForm`). The first planned month
+The Sheet shows 3, 6 or 12 months (default six) from live data, and the opening is
+always today. The first planned month
 is the first month containing a day after the cutoff: a month-end cutoff
 starts with the following month instead of an empty partial month. Snapshots
-without `start_month` keep their original cutoff-month layout. Month fields
-keep stable ISO names (`target_YYYY_MM`) and show localized month labels. The
-default accounts are the accounts in planning (decision D4-05); the owner can
-change the selection. Pots, investments and loyalty balances are not
+without `start_month` keep their original cutoff-month layout. The accounts
+are the accounts in planning (decision D4-05). Pots, investments and loyalty balances are not
 bank cash. Manual and named real reservations use the greater amount per
 account, so naming an existing reserve does not count it twice.
 
@@ -70,12 +66,12 @@ can be calculated, while daily balances are withheld for incomplete months.
 Dated cash rows show end-of-day balances, without inventing intraday order.
 Known invoice debt at the historical plan end stays visible when its later
 confirmed payment falls beyond the horizon; no payment is moved inside it.
-The month table of Next months is the primary result; at 640 px and narrower,
-each month is a labelled card without horizontal scrolling.
+The month table of the Sheet is the primary result; on a phone, its first
+column stays fixed and the months scroll horizontally.
 
 ### Calculation and persistence
 
-The Next months preview is an explicit exception to the default form contract:
+The Sheet preview is an explicit exception to the default form contract:
 an authenticated CSRF-protected POST recalculates after 350 ms of editing, with
 request cancellation and a response-generation guard. Only results and status
 change; inputs, caret, open controls and scroll stay mounted. Incomplete or
@@ -278,13 +274,13 @@ check alters a financial source or ledger.
 
 Package 4.3a of the 2.0.0 plan replaced the old Budgets, Alerts and cash-flow
 index pages with This month, Edit plan and the attention routes. The Plan
-section tabs are This month, Next months and Goals (decision D4-22). The
-calculators have no tab; the old `/sandbox/` routes redirect ([old
+section tabs are This month, Sheet and Goals. The yield calculator has no tab
+and opens from Goals; the old `/sandbox/` routes redirect ([old
 routes](#old-routes)).
 
 The views are in the package `planning/views/`: `this_month.py`, `edit.py`,
-`goals.py` and `attention.py` (package 4.3a), and `months.py`, `scenarios.py`
-and `calculators.py` (package 4.3b). The 4.3a read pages (This month, Edit
+`goals.py` and `attention.py`, and `sheet.py`, `scenarios.py` and
+`calculators.py`. The 4.3a read pages (This month, Edit
 plan, Goals, the goal detail and Reserve now) read the ledger state once with
 `read_ledger_state`, then use one `FinanceReader`. A GET never synchronizes,
 never saves settings or decisions and never stores a capture.
@@ -308,9 +304,9 @@ month (decision D4-21):
   at that last month, as on Home.
 
 The DOM order is the phone reading order: month, Left to spend (with Edit
-plan), Attention, Still due, Monthly spending (with the next card invoice),
-category limits, Goals this month and "How this is calculated". Each block
-has a `data-plan-block` attribute. From 1024px the grid shows the blocks in two
+plan), Attention, Still due and category limits. Attention appears only with
+open items. A limit can change in its own row (`planning:limit_update`) for the
+selected month onward; Edit plan keeps the other scope. Each block has a `data-plan-block` attribute. From 1024px the grid shows the blocks in two
 columns, one row of blocks at a time. Still due shows three items, and a native
 disclosure shows the rest. The planned contributions that are not reserved
 follow as their own list; they are not part of the still-due total.
@@ -401,25 +397,41 @@ disclosure with Reopen. The one-time notice has "Dismiss notice".
   `forecast_days`, and `goalbehind_enabled`. The duplicate and subscription
   settings belong to the Transactions review list and do not change here.
 
-### Next months, saved scenarios and calculators
+<a id="next-months-saved-scenarios-and-calculators"></a>
 
-Next months (`planning:months`) captures the sources again in memory on every
-request with `capture_snapshot`; it never stores a `CashCapture` row (decision
-D4-08). The baseline earmarks come from `planning.months.plan_reserves`: each
-goal earmarks its unreserved amount plus the planned contributions up to that
-month, limited to its remaining amount. Available money and the Check column
-come from `account_checks`, added up per account; the default accounts are the
-accounts in planning (D4-05, D4-06). The 350 ms preview and the native
-Recalculate write nothing. Save compares the posted fingerprint of the captured
-sources and the baseline earmarks with the current one; a difference gives
-HTTP 409 with the current projection and saves nothing.
+### Sheet
 
-Saved scenarios, the stale-save revision check, Compare with current data and
-the read-only archives are described in
-[saved scenarios in the Plan area](sandbox.md#saved-scenarios-in-the-plan-area).
-The salary and yield calculators (`planning:salary`, `planning:yield`) save
-nothing; "Use this amount in Next months" is a GET link that fills one what-if
-income.
+The Sheet tab (`planning:sheet`, `/planning/sheet/`) replaces Next months, the
+saved-scenario list and the salary calculator. It has one row for each income
+or expense source and one column for each month.
+
+- **Data.** `planning/sheet.py` groups the events of `capture_snapshot` by
+  source, one row for each recurring transaction and one for each card. Each
+  request captures the sources in memory. A GET or a preview stores nothing.
+- **Changes.** A changed cell, a manual row or a CLT salary exists only in the
+  simulation. They apply to a copy of the events before `calculate_cash_flow`,
+  so the engine does not change. An empty cell uses the live value. An explicit
+  0 replaces it. A confirmed payment stays locked.
+- **Totals.** The footer shows Opening balance, Income, Expenses and Final
+  balance for each month. The final balance carries to the next month.
+- **CLT row.** A row panel takes gross salary, dependents and deductions and
+  uses `sandbox.services.calculate_clt` for an ordinary month. Each month stays
+  adjustable. The 13th salary and vacation are manual rows. Months after the
+  last known tax table use that table and show a warning on the row.
+- **Saving.** Save writes one `ScenarioDraft` of kind `sheet` with the changes
+  only ([registry](sandbox.md#saved-scenarios-in-the-plan-area)). Opening it
+  applies them to live data. A change whose source no longer exists is dropped
+  with a notice. A stale revision gets HTTP 409 and saves nothing. No action
+  changes a financial record.
+- **Interaction.** `static/js/sheet.js` gives arrows, Enter and Tab between
+  cells, paste from a spreadsheet and "Repeat in following months". A 350 ms
+  preview updates only the totals and keeps focus. Without JavaScript, the
+  table is native fields with Recalculate. On a phone, the first column stays
+  fixed and month buttons scroll the table.
+
+Earlier `cash_flow`, `budget` and `yield` drafts stay readable at
+`planning:scenario_detail`, and they can be deleted. The yield calculator
+(`planning:yield`) saves nothing.
 
 ### Old routes
 
@@ -432,12 +444,13 @@ browser follows with a GET.
 | `budgets` | `/planning/budgets/` | `planning:index` |
 | `budget_create`, `budget_update`, `budget_delete`, `budget_copy` | `/planning/budgets/…` | `planning:edit` |
 | `cash_draft` | `/planning/cash/<id>/` | `planning:scenario_detail` (same id) |
-| `tools` | `/planning/tools/` | `planning:salary` |
+| `tools` | `/planning/tools/` | `planning:sheet` |
+| `months`, `scenarios`, `scenario_compare`, `salary` | `/planning/months/…`, `/planning/calculators/salary/` | `planning:sheet` |
 | `signals`, `signal_decision` | `/planning/signals/`, `/planning/signals/review/` | `planning:index` |
 | `signals_settings` | `/planning/signals/settings/` | `planning:attention_settings` |
-| `sandbox:index` | `/sandbox/` | `planning:salary` |
+| `sandbox:index` | `/sandbox/` | `planning:sheet` |
 | `sandbox:simulation` | `/sandbox/simulation/` | `planning:yield` |
-| `sandbox:drafts`, `sandbox:compare` | `/sandbox/drafts/`, `/sandbox/drafts/compare/` | `planning:scenarios` |
+| `sandbox:drafts`, `sandbox:compare` | `/sandbox/drafts/`, `/sandbox/drafts/compare/` | `planning:sheet` |
 | `sandbox:draft_detail`, `sandbox:draft_duplicate`, `sandbox:draft_delete` | `/sandbox/drafts/<id>/…` | `planning:scenario_detail` (same id) |
 
 `planning.views.LegacyRedirect` serves every old name, also the `sandbox`
@@ -476,7 +489,4 @@ and goal definitions are current settings, not an immutable history of past edit
 Budget spending follows invoice reference months while cash follows payments;
 these are separate comparisons and budgets are not deducted as reservations.
 
-The product assistant and its tools have been removed. Saved cash plans remain
-available as saved scenarios of Next months; the former
-[assistant integration boundary](../assistant/consultation.md#saved-cash-plan-boundary)
-is historical reference only.
+Saved cash plans of earlier versions remain available as read-only scenarios.

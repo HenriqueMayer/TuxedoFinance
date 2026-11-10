@@ -87,8 +87,8 @@ for (const theme of ['light', 'dark']) for (const width of [1280, 390]) {
         const origin = '/investments/?scope=cash&q=Cash';
         await page.goto(origin);
         let row = page.locator('#investment-position-list article:visible');
-        await row.getByRole('link', {name: 'Update', exact: true}).press('Enter');
-        await page.getByRole('link', {name: 'Record yield', exact: true}).press('Enter');
+        await row.locator('summary').press('Enter');
+        await row.getByRole('link', {name: 'Record yield', exact: true}).press('Enter');
         const rowOrigin = `${origin}#position-${data.cashProduct}-${data.cashAsset}${width < 640 ? '-mobile' : ''}`;
         await expect(page.locator('main input[name="next"]')).toHaveValue(rowOrigin);
         await expect(page.locator('#id_amount')).toBeHidden();

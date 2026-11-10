@@ -13,3 +13,7 @@
 .category-remainder-track { height:.5rem; border-radius:1rem; background:rgb(26 46 38 / .1); margin:.5rem 0 1rem; overflow:hidden; }
 .category-remainder-track span { display:block; height:100%; background:#b88a59; }
 .dark .category-remainder-track { background:rgb(245 240 230 / .1); }
+
+/* One instruction per page: the same sentence under every chart is noise. */
+section:has(.chart-composition-hint) ~ section .chart-composition-hint,
+section:has(.chart-composition-hint) ~ * section .chart-composition-hint { display:none; }

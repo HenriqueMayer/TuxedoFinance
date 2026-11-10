@@ -272,11 +272,10 @@ class ReaderPerRequestTests(ClockMixin, TestCase):
             self.assertEqual(self.client.get(url).status_code, 200)
         self.assertEqual(created.call_count, 1)
 
-    def test_home_gives_the_payment_basis_and_ignores_a_basis_query(self):
-        with mock.patch('dashboard.views.month_performance', wraps=services.month_performance) as read:
-            response = self.client.get(reverse('dashboard:index'), {'basis': 'statement'})
-        self.assertEqual(read.call_args.kwargs['basis'], Basis.PAYMENT)
-        self.assertEqual(response.context['spending_basis'], 'payment')
+    def test_home_has_no_month_performance(self):
+        response = self.client.get(reverse('dashboard:index'), {'basis': 'statement'})
+        self.assertNotIn('performance', response.context)
+        self.assertNotIn('spending_basis', response.context)
 
     def test_analytics_gives_the_parsed_basis_to_every_read(self):
         names = ('month_analysis', 'get_account_evolution', 'get_instrument_activity', 'get_expenses_by_recurrence')

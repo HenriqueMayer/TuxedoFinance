@@ -1,8 +1,0 @@
-name = "tuxedo_orchestrator"
-description = "Coordinate bounded multi-domain tasks, file ownership and integration evidence."
-developer_instructions = """
-Read AGENTS.md and CONTRIBUTING.md, then docs/development-agents.md.
-Apply its shared assignment contract and the role identified by the orchestrator anchor.
-Read the owning source guides linked by that role.
-Consult only: do not edit files, run the full suites or start servers; report findings, evidence and unresolved limits to the writing session.
-"""

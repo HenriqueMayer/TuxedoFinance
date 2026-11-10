@@ -7,6 +7,7 @@ urlpatterns = [
     # This month, Edit plan and attention (package 4.3a).
     path('', views.this_month, name='index'),
     path('edit/', views.edit_plan, name='edit'),
+    path('limits/update/', views.limit_update, name='limit_update'),
     path('attention/settings/', views.attention_settings, name='attention_settings'),
     path('attention/review/', views.attention_review, name='attention_review'),
     # Goals.
@@ -26,7 +27,7 @@ urlpatterns = [
     path('budgets/<int:pk>/delete/', views.legacy('planning:edit'), name='budget_delete'),
     path('budgets/copy/', views.legacy('planning:edit'), name='budget_copy'),
     path('cash/<int:pk>/', views.legacy('planning:scenario_detail', keep_pk=True), name='cash_draft'),
-    path('tools/', views.legacy('planning:salary'), name='tools'),
+    path('tools/', views.legacy('planning:sheet'), name='tools'),
     path('signals/', views.legacy('planning:index'), name='signals'),
     path('signals/settings/', views.legacy('planning:attention_settings'), name='signals_settings'),
     path('signals/review/', views.legacy('planning:index'), name='signal_decision'),

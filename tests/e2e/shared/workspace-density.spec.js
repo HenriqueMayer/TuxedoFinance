@@ -48,10 +48,13 @@ async function expectFits(page) {
 async function expectCompactOverview(page) {
     const main = page.locator('main.workspace-density');
     await expect(main).toBeVisible();
-    const heading = main.locator('h1.page-title');
-    await expect(heading).toHaveCount(1);
-    await expect(heading).toHaveCSS('font-size', '24px');
-    await expect(heading).toHaveCSS('line-height', '30px');
+    // Investments keeps its h1 for assistive technology only; the section tab names the page.
+    if (await main.locator('h1.sr-only').count() === 0) {
+        const heading = main.locator('h1.page-title');
+        await expect(heading).toHaveCount(1);
+        await expect(heading).toHaveCSS('font-size', '24px');
+        await expect(heading).toHaveCSS('line-height', '30px');
+    }
     for (const summary of await main.locator('.workspace-summary').all()) {
         await expect(summary).toHaveCSS('padding-top', '16px');
         await expect(summary).toHaveCSS('padding-right', '16px');
@@ -107,7 +110,6 @@ for (const language of ['en', 'pt-br']) for (const theme of ['light', 'dark']) {
         for (const width of [1440, 320]) {
             await page.setViewportSize({width, height: 900});
             await page.goto('/dashboard/');
-            let homeAmount;
             for (const [area, path, navItem = area] of destinations) {
                 if (area !== 'home') {
                     const navigation = page.locator(`[data-app-navigation="${width >= 1024 ? 'desktop' : 'mobile'}"]`);
@@ -117,11 +119,8 @@ for (const language of ['en', 'pt-br']) for (const theme of ['light', 'dark']) {
                 }
                 await page.evaluate(() => document.fonts.ready);
                 await expectCompactOverview(page);
-                if (area === 'home' || area === 'accounts') {
-                    const amount = page.locator('#planning-availability .workspace-summary-value');
-                    await expect(amount).toContainText(/1[.,\s]200[,.]50/);
-                    if (area === 'home') homeAmount = await amount.innerText();
-                    else expect(await amount.innerText()).toBe(homeAmount);
+                if (area === 'accounts') {
+                    await expect(page.locator('#planning-availability .workspace-summary-value')).toContainText(/1[.,\s]200[,.]50/);
                 }
                 if (area === 'investments') {
                     await expect(page.locator('#investment-total')).toContainText(/BRL 300[,.]25/);
@@ -129,10 +128,8 @@ for (const language of ['en', 'pt-br']) for (const theme of ['light', 'dark']) {
                         page.locator('#position-value-summary'));
                 }
                 if (area === 'planning') {
-                    // This month (package 4.3a) is the Plan destination; Left to spend uses
-                    // the shared opening summary and the calculation disclosure grows in place.
+                    // This month is the Plan destination; Left to spend uses the shared opening summary.
                     await expect(page.locator('[data-plan-left-to-spend] .workspace-summary-value')).toBeVisible();
-                    await expectDisclosureGrowth(page.locator('#plan-calculation > summary'), page.locator('#plan-calculation'));
                 }
                 await page.evaluate(() => window.scrollTo(0, 0));
                 await page.screenshot({path: info.outputPath(`compact-${area}-${language}-${theme}-${width}.png`)});
@@ -179,10 +176,8 @@ test('compact summaries keep complete native phone navigation and disclosures', 
                     page.locator('#position-value-summary'));
             }
             if (area === 'planning') {
-                // This month (package 4.3a) is the Plan destination; Left to spend uses
-                // the shared opening summary and the calculation disclosure grows in place.
+                // This month is the Plan destination; Left to spend uses the shared opening summary.
                 await expect(page.locator('[data-plan-left-to-spend] .workspace-summary-value')).toBeVisible();
-                await expectDisclosureGrowth(page.locator('#plan-calculation > summary'), page.locator('#plan-calculation'));
             }
         }
         await page.locator('main .section-nav').getByRole('link', {name: 'Investments', exact: true}).press('Enter');

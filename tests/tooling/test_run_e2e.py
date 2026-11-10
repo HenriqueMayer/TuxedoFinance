@@ -29,7 +29,6 @@ with (root / 'events.jsonl').open('a') as stream:
         'env_file': os.environ['TUXEDO_ENV_FILE'], 'signup': os.environ['ALLOW_SIGNUPS'],
         'https': os.environ['HTTPS'], 'settings': os.environ['DJANGO_SETTINGS_MODULE'],
         'time_zone': os.environ.get('TUXEDO_TIME_ZONE'),
-        'endpoints': os.environ.get('TUXEDO_ASSISTANT_COMPATIBLE_ENDPOINTS'),
         'retired_environment': [key for key in os.environ if key.startswith('ASSISTANT_')]}) + '\\n')
 assert Path(os.environ['TUXEDO_ENV_FILE']).read_text() == ''
 assert Path(os.environ['TUXEDO_DATA_DIR']) != root
@@ -51,25 +50,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.end_headers()
 HTTPServer((host, int(port)), Handler).serve_forever()
-'''
-PROVIDER = '''
-import json, os, sys
-from pathlib import Path
-from http.server import HTTPServer, BaseHTTPRequestHandler
-root = Path.cwd()
-port = int(sys.argv[sys.argv.index('--port') + 1])
-with (root / 'events.jsonl').open('a') as stream:
-    stream.write(json.dumps({'phase': 'provider', 'pid': os.getpid(), 'port': port,
-        'data': os.environ['TUXEDO_DATA_DIR'],
-        'retired_environment': [key for key in os.environ if key.startswith('ASSISTANT_')]}) + '\\n')
-if (root / 'mode').read_text() == 'provider_failure':
-    print('Provider failure fixture', flush=True)
-    sys.exit(6)
-class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200 if self.path == '/v1/models' else 404)
-        self.end_headers()
-HTTPServer(('127.0.0.1', port), Handler).serve_forever()
 '''
 BROWSER = '''
 import json, os, sys, time
@@ -101,8 +81,6 @@ class RunnerTests(unittest.TestCase):
         (self.root / 'node_modules/@playwright/test/cli.js').touch()
         (self.root / 'tests').mkdir()
         (self.root / 'tests/playwright.config.js').touch()
-        (self.root / 'tests/e2e/support').mkdir(parents=True)
-        (self.root / 'tests/e2e/support/fake_compatible_provider.py').write_text(PROVIDER)
         node = self.root / 'node'
         node.write_text(f'#!{sys.executable}\n' + BROWSER)
         node.chmod(0o755)
@@ -182,25 +160,6 @@ class RunnerTests(unittest.TestCase):
             '--grep', 'dashboard with spaces',
         ])
         self.assertTrue((self.root / '.local/test-results/browser/browser-artifact.txt').is_file())
-        self.verify_cleanup()
-
-    def test_fake_provider_is_the_only_compatible_endpoint(self):
-        process = self.start('success')
-        output, _ = process.communicate(timeout=15)
-        self.assertEqual(process.returncode, 0, output)
-        events = self.events()
-        self.assertEqual([event['phase'] for event in events], ['migrate', 'provider', 'runserver', 'browser'])
-        provider, server = events[1], events[2]
-        self.assertEqual(server['endpoints'], f"http://127.0.0.1:{provider['port']}/v1")
-        self.assertNotIn(provider['port'], {int(server['url'].rsplit(':', 1)[1])})
-        self.verify_cleanup()
-
-    def test_provider_failure_never_starts_server_or_browser(self):
-        process = self.start('provider_failure')
-        output, _ = process.communicate(timeout=15)
-        self.assertEqual(process.returncode, 1, output)
-        self.assertEqual([event['phase'] for event in self.events()], ['migrate', 'provider'])
-        self.assertIn('Provider failure fixture', (self.root / '.local/test-results/e2e-server.log').read_text())
         self.verify_cleanup()
 
     def test_suite_failure_preserves_exit_code(self):

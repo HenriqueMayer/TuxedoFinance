@@ -1,8 +1,13 @@
 # Plan area in 2.0.0
 
-**Status:** Planned. The concept is owner decision D2 in the [2.0.0 plan](README.md).
+**Status:** Design record. The concept is owner decision D2 in the [2.0.0 plan](README.md).
 Assumptions A1–A10 apply. The current behavior is in the
-[Planning guide](../apps/planning.md) until this design is implemented.
+[Planning guide](../apps/planning.md).
+
+**Change on 2026-11-09:** The owner asked for a simpler Plan. The Sheet tab
+replaced Next months, the saved-scenario list, Compare with current data and the
+salary calculator. This month no longer has the Monthly spending and Goals this
+month blocks. The sections below on those screens record the earlier design.
 
 ## Questions the area answers
 
@@ -47,14 +52,13 @@ Assumptions A1–A10 apply. The current behavior is in the
 |---|---|---|
 | `/planning/` with optional `?month=YYYY-MM` | This month | GET |
 | `/planning/edit/?month=YYYY-MM` | Edit plan: spending target, category limits, goal contributions | GET, POST |
-| `/planning/months/` | Next months: baseline and what-if changes | GET, POST (preview) |
-| `/planning/months/scenarios/` and `/planning/months/scenarios/<id>/` | Saved what-if scenarios and the read-only archive of older drafts | GET, POST |
+| `/planning/sheet/` | Sheet: month-by-month simulation on live data, saved sheets | GET, POST |
+| `/planning/months/scenarios/<id>/` | Read-only archive of earlier drafts | GET, POST (delete) |
 | `/planning/goals/` and the current goal routes | Goals | GET, POST |
-| `/planning/calculators/salary/` | CLT net salary calculator | GET, POST |
 | `/planning/calculators/yield/` | Yield calculator | GET, POST |
 | `/planning/attention/settings/` | Thresholds for attention items | GET, POST |
 
-Section tabs: This month, Next months, Goals. The calculators have no tab.
+Section tabs: This month, Sheet, Goals. The yield calculator has no tab.
 
 Old routes redirect and keep their query:
 
@@ -62,11 +66,12 @@ Old routes redirect and keep their query:
 |---|---|
 | `/planning/budgets/` | `/planning/` |
 | `/planning/cash/<id>/` | `/planning/months/scenarios/<id>/` |
-| `/sandbox/` | `/planning/calculators/salary/` |
+| `/sandbox/` | `/planning/sheet/` |
 | `/sandbox/simulation/` | `/planning/calculators/yield/` |
-| `/sandbox/drafts/` | `/planning/months/scenarios/` |
+| `/sandbox/drafts/` | `/planning/sheet/` |
 | `/planning/signals/` | `/planning/` |
-| `/planning/tools/` | `/planning/calculators/salary/` |
+| `/planning/tools/` | `/planning/sheet/` |
+| `/planning/months/`, `/planning/calculators/salary/` | `/planning/sheet/` |
 
 Duplicate and price-increase checks move to a review list in Transactions (A6).
 

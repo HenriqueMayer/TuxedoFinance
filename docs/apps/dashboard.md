@@ -34,8 +34,8 @@ or a Reports section tab. The chart services remain in their existing owners.
 Account shortcuts open the exact owned account row, including accounts outside
 planning availability. They retain the native fragment and bypass the shell's
 generic scroll-to-top behavior. The live **Outstanding invoices** preview includes
-scheduled, partially paid and overdue invoices, regardless of the selected
-performance month. **All invoices** opens the complete card overview without
+scheduled, partially paid and overdue invoices, regardless of the month that
+Analytics shows. **All invoices** opens the complete card overview without
 narrowing statuses; its scope is deliberately broader than the preview.
 The preview and its count of further invoices end at the last statement month
 of the forecast window: the current month plus eleven months
@@ -51,7 +51,9 @@ The category ledger keeps full labels and separate amount/share values, with
 long bank/card names wrap without widening the page. The six-month outlook
 retains every numeric column inside a named, keyboard-focusable scrolling region.
 
-For the current month, performance is split at the local current date. One-off
+Month performance is in [Analytics](analytics.md), as the first block of the
+monthly island. Home does not show it. For the current month, performance is
+split at the local current date. One-off
 transactions use their recorded date, fixed recurrences keep their configured
 day (clamped to the target month's last day), and installments remain known
 obligations from their original purchase. Investment and loyalty events use
@@ -71,10 +73,9 @@ Composition details use the same cutoff and the same basis as the mark they
 explain: each chart token carries the basis, and a token without a basis
 counts on the statement basis, as all tokens before 2.0.0 did.
 
-The Home exchange-rate warning covers only the performance amounts. The other
 Home panels show native amounts or their own warning. The warning of the
-monthly Analytics island covers its categories, its outlook flows and its
-projected balances.
+monthly Analytics island covers its performance, its categories, its outlook
+flows and its projected balances.
 
 Per-user base currency is implemented through `UserPreference`. Historical
 investment operations consume their persisted FX evidence; account balances,
@@ -82,9 +83,8 @@ transactions and movements still use explicitly current/read-time conversion.
 
 ## Plan summary
 
-Home shows a plan summary card above the **Available for planning** panel
-(package 4.4, decision D4-18). The availability panel stays. The card always
-shows the current month, whatever month the performance section shows.
+Home shows a plan summary card for the current month. The **Available for
+planning** panel is in Accounts and no longer repeats on Home.
 
 - **Content:** Left to spend, the value that limits it (cash on its lowest
   day, cash at the month end, or the spending target), the Projection label,

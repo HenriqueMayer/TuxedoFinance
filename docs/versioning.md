@@ -104,11 +104,9 @@ source-linked IOF expenses and their categories may be added by the migration.
 Existing assets gain `is_archived=False`; archiving is always an explicit user
 action after upgrading. Existing cards gain the default Graphite appearance and
 installment purchases start at installment 1. Invoice credits, custom position
-emojis remain empty until deliberately created. Those v1.0.0 rehearsals predate
-the product-assistant removal. The current checkout preserves existing assistant
-rows through six retained migrations and declarative models; fresh compatibility
-tables are empty, and no assistant runtime or vault initialization remains. See
-[the retained-data boundary](operations.md#assistant-data-and-integrations).
+emojis remain empty until deliberately created. Those v1.0.0 rehearsals predate the
+assistant removal. Migration `assistant.0008` drops the assistant tables; see
+[removed assistant data](operations.md#assistant-data-and-integrations).
 
 Supported image references are `ghcr.io/henriquemayer/tuxedofinance:vX.Y.Z` or a
 recorded digest. No moving `latest` tag is maintained, so publishing an older

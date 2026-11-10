@@ -1,0 +1,67 @@
+{% load i18n navigation %}<li id="transaction-row-{{ transaction.pk|stringformat:'d' }}" class="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="min-w-0 flex-1 space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+            <p class="min-w-0 break-words text-base font-medium">{{ transaction.display_title }}</p>
+            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold
+                {% if transaction.transaction_type == 'INCOME' %}bg-income/10 dark:bg-income-light/15 text-income dark:text-income-light
+                {% elif transaction.transaction_type == 'EXPENSE' %}bg-expense/10 dark:bg-expense/15 text-expense dark:text-expense-light
+                {% else %}bg-investment/10 dark:bg-investment-light/15 text-investment dark:text-investment-light
+                {% endif %}">
+                {{ transaction.get_transaction_type_display }}
+            </span>
+            {% if transaction.is_fixed %}
+                <span class="inline-flex items-center rounded-full border border-fixed/30 bg-fixed/10 px-2.5 py-0.5 text-xs font-medium text-fixed dark:border-fixed-light/30 dark:bg-fixed-light/10 dark:text-fixed-light">
+                    {% if transaction.fixed_until %}
+                        {% blocktranslate with end_date=transaction.fixed_until|date:'M Y' %}Fixed &middot; until {{ end_date }}{% endblocktranslate %}
+                    {% else %}
+                        {% translate "Fixed" %}
+                    {% endif %}
+                </span>
+            {% endif %}
+            {% if transaction.is_installment_plan %}
+                <span class="inline-flex items-center rounded-full border border-installment/30 bg-installment/10 px-2.5 py-0.5 text-xs font-medium text-installment dark:border-installment-light/30 dark:bg-installment-light/10 dark:text-installment-light">
+                    {{ transaction.installments }}x
+                </span>
+            {% endif %}
+        </div>
+        <p class="break-words text-sm text-forest/70 dark:text-night-muted">
+            {% if transaction.splits.all %}{% for split in transaction.splits.all %}{{ split.category.name }}{% if not forloop.last %} / {% endif %}{% endfor %}{% else %}{{ transaction.category.name }}{% endif %} &middot; {{ transaction.payment_label }}
+            &middot; {{ transaction.get_payment_channel_display }}
+            &middot; {{ transaction.date|date:USER_DATE_FORMAT }}
+        </p>
+    </div>
+    {% comment %}Keep the signed amount together; long instrument context wraps in the description instead of separating currency from value.{% endcomment %}
+    <div class="flex flex-col items-start gap-3 sm:shrink-0 sm:flex-row sm:items-center sm:gap-4">
+        <div class="sm:text-right">
+            <p class="whitespace-nowrap text-lg font-semibold tabular-nums
+                {% if transaction.transaction_type == 'INCOME' %}text-income dark:text-income-light
+                {% elif transaction.transaction_type == 'EXPENSE' %}text-expense dark:text-expense-light
+                {% else %}text-investment dark:text-investment-light
+                {% endif %}">
+                {% if transaction.transaction_type == 'INCOME' %}+{% else %}-{% endif %}{{ transaction.native_currency }} {% if transaction.current_amount %}{{ transaction.current_amount|floatformat:2 }}{% else %}{{ transaction.amount|floatformat:2 }}{% endif %}
+            </p>
+            {% if transaction.current_amount %}<p class="subtle-copy whitespace-nowrap" data-current-amount-from>{% blocktranslate with month=transaction.current_amount_from|date:'M Y' %}from {{ month }}{% endblocktranslate %}</p>{% endif %}
+            {% if transaction.is_installment_plan %}
+                <p class="text-sm tabular-nums text-forest/70 dark:text-night-muted">
+                    {% blocktranslate with installments=transaction.installments currency=transaction.native_currency installment_amount=transaction.installment_amount|floatformat:2 %}{{ installments }}x {{ currency }} {{ installment_amount }} / month{% endblocktranslate %}
+                </p>
+                {% if transaction.installment_start > 1 %}<p class="subtle-copy">{% blocktranslate with first=transaction.installment_start last=transaction.installments %}Tracking installments {{ first }}–{{ last }}{% endblocktranslate %}</p>{% endif %}
+            {% endif %}
+        </div>
+        <div class="flex items-center gap-3">
+            {% if transaction.reward_redemption_id %}
+                <span class="subtle-copy">{% translate 'Managed by reward redemption' %}</span>
+                <a href="{% url 'banking:detail' transaction.reward_redemption.target_account.bank_id %}#reward-redemption-{{ transaction.reward_redemption_id|stringformat:'d' }}" class="quiet-action">{% translate 'View redemption' %}</a>
+            {% else %}
+            {% url 'transactions:update' transaction.pk as update_url %}
+            {% url 'transactions:delete' transaction.pk as delete_url %}
+            {% url 'transactions:duplicate' transaction.pk as duplicate_url %}
+            {% url 'transactions:effect' transaction.pk as effect_url %}
+            {% url 'transactions:row_edit' transaction.pk as row_edit_url %}<a id="transaction-edit-{{ transaction.pk|stringformat:'d' }}" href="{% contextual_url update_url origin=row_origin %}" hx-get="{{ row_edit_url }}" hx-target="closest li" hx-swap="outerHTML show:none" hx-push-url="false" hx-request='{"noHeaders":false}' class="quiet-action"{% if focus_edit %} autofocus{% endif %}>
+                {% translate "Edit" %}
+            </a>
+            <details class="compact-menu" hx-boost="false"><summary aria-label="{% translate 'More transaction actions' %}">…</summary><div class="compact-menu-panel"><a href="{% contextual_url duplicate_url origin=row_origin %}" class="quiet-action">{% translate 'Duplicate' %}</a><a href="{% contextual_url effect_url origin=row_origin %}" class="quiet-action">{% translate 'Financial effect' %}</a>{% if transaction.is_commitment_source %}{% url 'transactions:schedule' transaction.pk as schedule_url %}<a href="{% contextual_url schedule_url %}" class="quiet-action">{% translate 'Monthly schedule' %}</a>{% endif %}{% with split_target=update_url|add:'?split=1' %}<a href="{% contextual_url split_target origin=row_origin %}#category-split-choice" class="quiet-action">{% translate 'Split' %}</a>{% endwith %}<a href="{% contextual_url delete_url origin=row_origin %}" class="quiet-action text-expense dark:text-expense-light"> {% translate "Delete" %} </a></div></details>
+            {% endif %}
+        </div>
+    </div>
+</li>

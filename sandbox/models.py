@@ -21,6 +21,7 @@ class ScenarioDraft(models.Model):
         BUDGET = 'budget', _('Salary calculation')
         YIELD = 'yield', _('Yield simulation')
         CASH_FLOW = 'cash_flow', _('Cash flow plan')
+        SHEET = 'sheet', _('Sheet')
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='scenario_drafts')
     name = models.CharField(max_length=120)

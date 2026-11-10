@@ -16,7 +16,7 @@ from that date.
 | Recurrence as flags | `is_fixed` and `fixed_until` on `Transaction`; every month uses the current `amount`. | An amount change also changes past months. No skip, adjustment or confirmation for one month. |
 | Several spending bases and forecasts | Home uses the statement month; Plan uses the payment basis. Home, Budgets, Plan and Signals each build a forecast. | The same month shows different totals on different screens. |
 | Stored state that depends on date and language | Invoice status is stored. Invoice movement descriptions are translated during synchronization. | Writes on the first page load of a day. A language change rewrites movements (not tested). |
-| Untyped reads | `get_dashboard_summary` returns a dictionary with 35 keys. The removed assistant re-implemented reads in about 966 lines. | Templates and tools have no contract. |
+| Untyped reads | `get_dashboard_summary` returns a dictionary with 35 keys. | Templates and tools have no contract. |
 | Untyped scenarios | `ScenarioDraft.payload` is JSON with ad hoc versions. Salary drafts are fixed to BRL. | No schema contract; wrong currency for other base currencies. |
 | Imports across layers | Private names imported across apps; lower apps import higher apps inside functions. | Hidden import cycles; risky refactoring. |
 | UTC financial calendar | `TIME_ZONE = 'UTC'`. | In Brazil, "today" changes at 21:00 local time. |
@@ -81,8 +81,7 @@ dated occurrences and card statements.
 
 ## R2. Typed read layer
 
-**Purpose:** one owner-scoped read API for Home, Analytics, Plan and the
-assistant tools.
+**Purpose:** one owner-scoped read API for Home, Analytics and Plan.
 
 - New Django app `queries` without models.
 - `queries/types.py`: `Money`, `Basis` (`PAYMENT`, `STATEMENT`) and
@@ -94,7 +93,7 @@ assistant tools.
   `invoices`, `card_debt`, `commitments`, `forecast(months, accounts, adjustments)`,
   `plan_month(month)`, `goals`, `portfolio`, `checkpoints`.
 - Results are frozen dataclasses with `to_json()`. Decimals become strings.
-  Text from records is marked as untrusted for the assistant.
+  Text from records is marked as untrusted.
 - The public functions in `dashboard.services` stay as adapters until their
   callers move.
 - Migration: none.
@@ -283,9 +282,8 @@ repairs a difference only by explicit confirmation (D7, A18).
 | `banking` | `BalanceCheckpoint` | None |
 | `planning` | `CategoryBudget.end_month`, `SpendingTarget`, `FinancialGoal.monthly_contribution` | `end_month = month` for existing budgets |
 | `sandbox` | `ScenarioDraft.schema_version`, `revision`, `base_month` | Copy versions from payloads |
-| `assistant` | New models from migration `0007` ([Assistant](assistant.md#data-compatibility)) | None |
 
-Rules: all changes are additive; no migration deletes data; the migration chain
+Rules: all changes are additive; no migration deletes financial data; the migration chain
 is not squashed; `makemigrations --check` stays in CI; the Docker upgrade test
 adds v1.0.0 as a baseline (A17).
 
@@ -316,8 +314,8 @@ is a 2.x item. A later phase must not add to this cost.
 ## Sufficiency
 
 R1–R10 give one set of numbers for the same month, faster pages, realistic
-recurring amounts and a way to repair balance drift. With the new Plan area and
-the assistant, they cover the four Plan questions.
+recurring amounts and a way to repair balance drift. With the new Plan area,
+they cover the four Plan questions.
 
 These gaps stay open after 2.0.0. Each is a 2.x candidate:
 

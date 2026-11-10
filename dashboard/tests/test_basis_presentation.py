@@ -132,12 +132,10 @@ class AnalyticsBasisControlTests(DashboardFixture):
                     with self.subTest(link=link.get('id'), attribute=attribute):
                         self.assertEqual(query(link[attribute]).get('basis'), ['statement'])
 
-    def test_payment_links_carry_no_basis_and_home_shortcut_has_none(self, localdate):
+    def test_payment_links_carry_no_basis(self, localdate):
         response = self.analytics({'month': '2026-08'})
         for link in elements(response.content.decode(), 'a', **{'data-analytics-param': True}):
             self.assertNotIn('basis', query(link['href']))
-        home = self.client.get(reverse('dashboard:index'), {'month': '2026-08', 'basis': 'statement'})
-        self.assertContains(home, 'href="/analytics/?month=2026-08"')
 
     def test_captions_and_help_follow_the_basis(self, localdate):
         self.transaction(date=date(2026, 9, 5), amount=Decimal('20.00'))
@@ -211,13 +209,12 @@ class HomeBasisPresentationTests(DashboardFixture):
         old_help = 'available cash changes when account movements and card invoices are settled'
         for month in ('2026-08', '2026-09', '2026-10'):
             with self.subTest(month=month):
-                response = self.client.get(reverse('dashboard:index'), {'month': month, 'basis': 'statement'})
-                self.assertContains(response, 'By payment month', count=1)
+                response = self.client.get(reverse('analytics:index'), {'month': month})
+                self.assertContains(response, 'By payment month')
                 self.assertNotContains(response, 'By statement month')
                 self.assertContains(response, 'Expenses count in the month they are paid: a card purchase counts in '
                                               'the month its invoice is due.')
                 self.assertNotContains(response, old_help)
-                self.assertNotContains(response, 'id="analytics-basis"')
 
 
 class FinancialCalendarMonthTests(DashboardFixture):
@@ -260,7 +257,5 @@ class BrazilianPortugueseBasisTests(DashboardFixture):
         statement = self.client.get(reverse('analytics:index'), {'basis': 'statement'}).content.decode()
         for text in ('Pelo mês da fatura', 'Compras no cartão contam no mês da fatura.'):
             self.assertIn(text, statement)
-        home = self.client.get(reverse('dashboard:index')).content.decode()
-        self.assertIn('Pelo mês do pagamento', home)
         self.assertIn('As despesas contam no mês em que são pagas: uma compra no cartão conta no mês de vencimento '
-                      'da fatura. Aportes e resgates de investimentos permanecem separados.', home)
+                      'da fatura. Aportes e resgates de investimentos permanecem separados.', payment)

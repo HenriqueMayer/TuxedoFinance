@@ -93,15 +93,12 @@ test(`simple finance workspaces keep data, keyboard, filters and context (${widt
         await page.locator('#position-filter-clear a').press('Enter');
         await expect(positions).toHaveCount(2);
         const row = positions.filter({ hasText: 'Travel reserve' });
-        await row.getByRole('link', { name: portuguese ? 'Atualizar' : 'Update', exact: true }).press('Enter');
-        await expect(page.locator('.position-update-choice')).toHaveCount(3);
+        await row.locator('summary').press('Enter');
+        await expect(row.locator('details.compact-menu a')).toHaveCount(4);
         await noOverflow(page);
+        await row.locator('a[href*="kind=YIELD"]').press('Enter');
         await page.getByRole('link', { name: portuguese ? 'Cancelar' : 'Cancel', exact: true }).press('Enter');
         await expect(page).toHaveURL(/#position-\d+-\d+(?:-mobile)?$/);
-        await expect(row).toBeInViewport();
-        await row.getByRole('link', { name: portuguese ? 'Atualizar' : 'Update', exact: true }).press('Enter');
-        await page.locator('a[href*="kind=YIELD"]').press('Enter');
-        await page.getByRole('link', { name: portuguese ? 'Cancelar' : 'Cancel', exact: true }).press('Enter');
         await expect(row).toBeInViewport();
         await page.screenshot({ path: info.outputPath(`investments-${width}-${theme}.png`), fullPage: true });
 
@@ -110,9 +107,6 @@ test(`simple finance workspaces keep data, keyboard, filters and context (${widt
         await expect(page.locator('[data-plan-available-now]')).toContainText(/BRL 750[,.]00/);
         await expect(page.locator('[data-plan-limit]')).toHaveCount(2);
         await expect(page.locator('[data-plan-limit]').filter({ hasText: 'Daily food' })).toContainText(/50[,.]00 \/ 250[,.]00/);
-        const calculation = page.locator('#plan-calculation');
-        await calculation.locator('summary').press('Enter');
-        await expect(calculation).toHaveAttribute('open', '');
         await page.locator('#plan-month-next').press('Enter');
         await expect(page).toHaveURL(url => url.searchParams.get('month') !== null && url.searchParams.get('month') > month);
         await expect(page.locator('[data-plan-limit]')).toHaveCount(2);
@@ -142,7 +136,7 @@ test(`simple finance workspaces keep data, keyboard, filters and context (${widt
         await page.getByRole('textbox', { name: portuguese ? 'Valor da meta *' : 'Goal amount *', exact: true }).focus();
         await expect(page.locator('#id_target_amount')).toBeFocused();
         await page.goto('/planning/tools/');
-        await expect(page).toHaveURL(/\/planning\/calculators\/salary\/$/);
+        await expect(page).toHaveURL(/\/planning\/sheet\/$/);
         await noOverflow(page);
         await page.screenshot({ path: info.outputPath(`planning-tools-${width}-${theme}.png`), fullPage: true });
         expect(dialogs).toEqual([]);

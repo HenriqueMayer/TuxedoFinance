@@ -1,7 +1,7 @@
-{% load i18n %}{% url 'planning:months' as months_url %}
-{# Section tabs of the Plan area (decision D4-22). The calculators have no tab. #}
+{% load i18n %}
+{# Section tabs of the Plan area (decision D4-22). Goals link to the yield calculator. #}
 <nav class="section-nav planning-sections mb-6" data-planning-navigation aria-label="{% translate 'Planning sections' %}">
     <a href="{% url 'planning:index' %}"{% if section == 'this_month' %} aria-current="page"{% endif %}>{% translate 'This month' %}</a>
-    {% if months_url %}<a href="{{ months_url }}"{% if section == 'months' %} aria-current="page"{% endif %}>{% translate 'Next months' %}</a>{% endif %}
+    <a href="{% url 'planning:sheet' %}"{% if section == 'sheet' %} aria-current="page"{% endif %}>{% translate 'Sheet' %}</a>
     <a href="{% url 'planning:goals' %}"{% if section == 'goals' %} aria-current="page"{% endif %}>{% translate 'Goals' %}</a>
 </nav>

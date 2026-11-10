@@ -27,7 +27,7 @@ workflow reference, not a tax-calculation source or imported financial record.
   Analytics partials calculate their own region. Ledger reads and asset hashes
   are request-owned; authenticated scripts are separated from public assets.
 - The [operation catalogue](../operation-catalog.md) and
-  [development-agent catalogue](../development-agents.md) define implementation,
+  development-agent catalogue define implementation,
   correction and ownership boundaries. Fifteen local adapters inherit model and
   permissions; fresh-session evidence distinguishes discovery from execution.
 
@@ -107,7 +107,7 @@ no exploratory number becomes an SLA.
 Application-only coverage is reported separately from the aggregate CI scope.
 
 Agent discovery is documented in the
-[fresh-session review](development-agents-2026-10-31.md): fifteen types were
+fresh-session review: fifteen types were
 discovered, and one QA profile was invoked successfully. The other fourteen
 were not each exercised through a complete assignment.
 
@@ -115,7 +115,7 @@ were not each exercised through a complete assignment.
 
 Historical note: on 2026-10-31 the assistant's saved-scenario consultation
 listed cash-plan metadata only. The product assistant was removed on
-2026-11-01 ([removal record](assistant-removal-2026-11-01.md)), so this limit no
+2026-11-01 (removal record), so this limit no
 longer applies. Later corrections to this delivery are in the
 [2026-11-01 review fixes](review-fixes-2026-11-01.md).
 No remote CI, release, deployment or production capacity test is claimed.

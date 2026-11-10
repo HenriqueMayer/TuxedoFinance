@@ -32,7 +32,7 @@ for (const language of ['pt', 'en']) {
             for (const route of [
                 '/dashboard/', '/analytics/', '/transactions/', '/banking/',
                 '/banking/exchange-rates/', '/investments/', '/analytics/investments/',
-                '/investments/operations/', '/planning/months/scenarios/',
+                '/investments/operations/', '/planning/sheet/',
             ]) {
                 const response = await page.goto(route);
                 expect(response.status(), route).toBe(200);
@@ -41,9 +41,9 @@ for (const language of ['pt', 'en']) {
                 if (route === '/banking/') {
                     await expect(page.locator('main')).toContainText(language === 'pt' ? 'Banco Aurora Demo' : 'Aurora Demo Bank');
                 }
-                if (route === '/planning/months/scenarios/') {
+                if (route === '/planning/sheet/') {
                     // Salary drafts open as read-only archives (D4-12).
-                    const links = page.locator('[data-scenario-row] a.underline').filter({ hasText: language === 'pt' ? 'Mês atual:' : 'Current month:' });
+                    const links = page.locator('[data-sheet-saved] li > a:first-child').filter({ hasText: language === 'pt' ? 'Mês atual:' : 'Current month:' });
                     await expect(links).toHaveCount(2);
                     await links.first().press('Enter');
                     await expect(page.locator('[data-scenario-archive="budget"]')).toBeVisible();

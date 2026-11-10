@@ -37,7 +37,7 @@ for (const theme of ['light', 'dark']) for (const language of ['en', 'pt-br']) f
         await page.setViewportSize({ width, height: 844 });
         await page.goto('/planning/');
         await expect(page.locator('html')).toHaveAttribute('lang', language);
-        // Plan tabs: This month, (Next months,) Goals (decision D4-22).
+        // Plan tabs: This month, Sheet, Goals.
         const sections = page.locator('[data-planning-navigation] a');
         await expect(sections.first()).toHaveAttribute('href', '/planning/');
         await expect(sections.last()).toHaveAttribute('href', '/planning/goals/');
@@ -68,7 +68,7 @@ for (const theme of ['light', 'dark']) for (const language of ['en', 'pt-br']) f
         await page.locator('#goal-filter-clear a').press('Enter');
         await expect(page.locator('input[name="archived"]')).not.toBeChecked();
         await page.goto('/planning/tools/');
-        await expect(page).toHaveURL(/\/planning\/calculators\/salary\/$/);
+        await expect(page).toHaveURL(/\/planning\/sheet\/$/);
         await page.goto('/imports/');
         await expect(page).toHaveURL(/\/transactions\/$/);
         await page.goto('/dashboard/wealth/');

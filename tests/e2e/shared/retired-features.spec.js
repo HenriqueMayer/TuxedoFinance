@@ -1,18 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Assistant gate (docs/v2/assistant.md). Version 2 offers the assistant at
-// /assistant/ through a top-bar action and a link on the Settings page. The
-// routes and controls of version 1 stay removed: no dock or panel, no
-// connections, context, models, preferences or messages endpoints, and no
-// assistant request while a user moves through the six workspaces.
 const {test, expect} = require('@playwright/test');
 
 const retiredRoutes = [
-    '/assistant/connections/', '/assistant/context/',
+    '/assistant/', '/assistant/connections/', '/assistant/context/',
     '/assistant/models/', '/assistant/preferences/', '/assistant/messages/',
     '/assistant/conversations/new/',
 ];
-// The only assistant links that a workspace page can show.
-const allowedLinks = ['/assistant/', '/assistant/settings/'];
 const destinations = [
     ['home', '/dashboard/'], ['transactions', '/transactions/'],
     ['accounts', '/banking/'], ['investments', '/investments/'],
@@ -33,25 +26,10 @@ async function signup(page, info) {
 
 async function expectNoRetiredProduct(page) {
     await expect(page.locator('[data-assistant-root], [data-assistant-dock], #assistant-dock, #assistant-panel')).toHaveCount(0);
-    const links = await page.locator('a[href*="/assistant/"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
-    expect(links.filter(href => !allowedLinks.includes(href))).toEqual([]);
-    await expect(page.locator('form[action*="/assistant/"], script[src*="assistant"]')).toHaveCount(0);
+    await expect(page.locator('a[href*="/assistant/"], form[action*="/assistant/"], script[src*="assistant"]')).toHaveCount(0);
     await expect(page.getByRole('button', {name: /assistant|assistente|chatgpt/i})).toHaveCount(0);
-    await expect(page.getByRole('link', {name: /chatgpt/i})).toHaveCount(0);
+    await expect(page.getByRole('link', {name: /assistant|assistente|chatgpt/i})).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(/ChatGPT|OpenAI|personal Tuxedo assistant/i);
-}
-
-async function expectAssistantEntry(page, variant, enhanced) {
-    // A13: a toolbar action, not a seventh primary destination.
-    const entry = page.locator(variant === 'desktop' ? '#app-toolbar-assistant' : '#app-toolbar-assistant-mobile');
-    await expect(entry).toBeVisible();
-    await expect(entry).toHaveAttribute('href', '/assistant/');
-    await expect(entry).toHaveAccessibleName('Ask Tuxedo');
-    await expect(page.locator(`[data-app-navigation="${variant}"] a[href^="/assistant/"]`)).toHaveCount(0);
-    if (enhanced) {
-        await entry.focus();
-        await expect(entry).toHaveCSS('outline-style', 'solid');
-    }
 }
 
 async function expectRetiredRoutes(page) {
@@ -68,11 +46,9 @@ async function checkWorkspace(page, info, width, enhanced) {
     await signup(page, info);
     await page.goto('/accounts/settings/');
     await expectNoRetiredProduct(page);
-    await expect(page.locator('main a[href="/assistant/settings/"]')).toHaveText('Open Assistant settings');
     await expectRetiredRoutes(page);
     const owner = await page.locator('main').getAttribute('data-workspace-user');
     const variant = width >= 1024 ? 'desktop' : 'mobile';
-    await expectAssistantEntry(page, variant, enhanced);
     const retiredRequests = [];
     page.on('request', request => {
         if (new URL(request.url()).pathname.startsWith('/assistant/')) retiredRequests.push(request.url());
@@ -104,7 +80,7 @@ async function checkWorkspace(page, info, width, enhanced) {
 }
 
 for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
-    test(`assistant gate: v1 controls and endpoints stay absent during keyboard navigation (${theme}, ${width})`, async ({page}, info) => {
+    test(`retired product controls and endpoints stay absent during keyboard navigation (${theme}, ${width})`, async ({page}, info) => {
         await page.setViewportSize({width, height: 844});
         await page.addInitScript(value => localStorage.setItem('theme', value), theme);
         await checkWorkspace(page, info, width, true);
@@ -114,7 +90,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
 }
 
 for (const width of [1440, 390]) {
-    test(`assistant gate: v1 product stays absent with native navigation (${width})`, async ({browser}, info) => {
+    test(`retired product stays absent with native navigation (${width})`, async ({browser}, info) => {
         const context = await browser.newContext({baseURL: info.project.use.baseURL,
             javaScriptEnabled: false, viewport: {width, height: 844}});
         try {

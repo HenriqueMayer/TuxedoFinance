@@ -1,0 +1,8 @@
+{% load i18n l10n %}{% with field_id='value-'|add:anchor|add:device %}
+<form id="{{ field_id }}-form" class="investment-value-form" method="post" action="{{ value_url }}" hx-post="{{ value_url }}" hx-swap="outerHTML show:none" hx-target="this" hx-push-url="false" hx-request='{"noHeaders":false}' hx-boost="false" autocomplete="off" novalidate data-inline-edit>
+    {% csrf_token %}<input type="hidden" name="device" value="{{ device }}">
+    <label class="sr-only" for="{{ field_id }}">{% if unit_mode %}{% blocktranslate with name=name currency=currency %}Unit price of {{ name }} in {{ currency }}{% endblocktranslate %}{% else %}{% blocktranslate with name=name currency=currency %}Current value of {{ name }} in {{ currency }}{% endblocktranslate %}{% endif %}</label>
+    <div class="investment-value-control"><input id="{{ field_id }}" name="value" type="number" step="any" min="0" inputmode="decimal" class="form-input investment-value-input" value="{{ value|default_if_none:''|unlocalize }}" placeholder="{% if unit_mode %}{% translate 'Unit price' %}{% else %}{% translate 'Current value' %}{% endif %}"{% if error %} aria-invalid="true" aria-describedby="{{ field_id }}-error" autofocus{% endif %}><button type="submit" class="quiet-action">{% translate 'Save' %}</button></div>
+    {% if unit_mode %}<p class="investment-evidence">{% translate 'Unit price' %}</p>{% endif %}
+    {% if error %}<p id="{{ field_id }}-error" role="alert" class="text-sm text-expense dark:text-expense-light" data-position-value-error>{{ error }}</p>{% endif %}
+</form>{% endwith %}

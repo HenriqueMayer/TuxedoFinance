@@ -27,7 +27,7 @@ async function prepare(page, testInfo) {
     const category = await page.locator('#id_category option').filter({hasText: /^Food$/}).getAttribute('value');
     await post(page, '/transactions/create/', {title:'Shared purchase', amount:'100', transaction_type:'EXPENSE', category, payment_channel:'ACCOUNT', bank_account:account, date:'2026-10-01', installments:'1'});
     await page.goto('/transactions/');
-    const split = await contextualTarget(page.getByRole('link', {name:'Split', exact:true}),
+    const split = await contextualTarget(page.locator('a[href*="split=1"]').first(),
         /^\/transactions\/\d+\/edit\/$/, '/transactions/');
     expect(split.searchParams.get('split')).toBe('1');
     return {account, split: split.href, legacySplit: split.pathname.replace('/edit/', '/split/'), editor: split.pathname};

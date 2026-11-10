@@ -12,11 +12,13 @@ const ROUTES = [
     ['/planning/budgets/create/', '/planning/edit/'],
     ['/planning/signals/', '/planning/'],
     ['/planning/signals/settings/', '/planning/attention/settings/'],
-    ['/planning/tools/', '/planning/calculators/salary/'],
-    ['/sandbox/', '/planning/calculators/salary/'],
+    ['/planning/tools/', '/planning/sheet/'],
+    ['/planning/months/', '/planning/sheet/'],
+    ['/planning/calculators/salary/', '/planning/sheet/'],
+    ['/sandbox/', '/planning/sheet/'],
     ['/sandbox/simulation/', '/planning/calculators/yield/'],
-    ['/sandbox/drafts/', '/planning/months/scenarios/'],
-    ['/sandbox/drafts/compare/', '/planning/months/scenarios/'],
+    ['/sandbox/drafts/', '/planning/sheet/'],
+    ['/sandbox/drafts/compare/', '/planning/sheet/'],
 ];
 
 async function signup(page, info) {
@@ -51,9 +53,9 @@ for (const javaScriptEnabled of [true, false]) {
 
 test('an old POST gets a redirect and writes nothing', async ({page}, info) => {
     await signup(page, info);
-    const opened = await page.request.get('/planning/calculators/salary/');
+    const opened = await page.request.get('/planning/calculators/yield/');
     const csrf = (await opened.text()).match(/name="csrfmiddlewaretoken" value="([^"]+)"/)[1];
-    for (const [old, target] of [['/sandbox/', '/planning/calculators/salary/'],
+    for (const [old, target] of [['/sandbox/', '/planning/sheet/'],
                                  ['/sandbox/simulation/', '/planning/calculators/yield/'],
                                  ['/sandbox/drafts/1/duplicate/', '/planning/months/scenarios/1/']]) {
         const response = await page.request.post(`${old}?x=1`, {form: {csrfmiddlewaretoken: csrf, action: 'save',
@@ -62,6 +64,6 @@ test('an old POST gets a redirect and writes nothing', async ({page}, info) => {
         expect(new URL(response.headers().location, opened.url()).pathname + new URL(response.headers().location, opened.url()).search)
             .toBe(`${target}?x=1`);
     }
-    await page.goto('/planning/months/scenarios/');
-    await expect(page.locator('[data-scenarios-empty]')).toBeVisible();
+    await page.goto('/planning/sheet/');
+    await expect(page.locator('[data-sheet-saved]')).toHaveCount(0);
 });

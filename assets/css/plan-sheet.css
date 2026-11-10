@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+/* The Sheet tab. The first column and the header stay visible while the months scroll. */
+.plan-sheet, .plan-sheet form { min-width: 0; }
+.plan-sheet-title { overflow-wrap: anywhere; }
+.sheet-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.sheet-live [data-sheet-recalculate], .sheet-toolbar [hidden] { display: none !important; }
+.sheet-periods { display: inline-flex; border: 1px solid var(--ui-line); border-radius: .5rem; overflow: hidden; }
+.sheet-periods a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .85rem; font-size: .875rem; color: var(--ui-muted); }
+.sheet-periods a[aria-current] { background: var(--ui-ground); color: var(--ui-ink); font-weight: 600; }
+.sheet-periods a:focus-visible, .sheet-row-actions button:focus-visible, .sheet-source:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.sheet-month-buttons { display: inline-flex; gap: .25rem; }
+.sheet-status { min-height: 1.25rem; }
+.sheet-warning { font-size: .875rem; color: var(--ui-muted); padding: .25rem 0; }
+
+.sheet-scroll { overflow-x: auto; border: 1px solid var(--ui-line); border-radius: .75rem; background: var(--ui-surface); scroll-padding-left: 11rem; }
+.sheet-table { width: 100%; min-width: max-content; border-collapse: separate; border-spacing: 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.sheet-table th, .sheet-table td { border-bottom: 1px solid var(--ui-line); background: var(--ui-surface); }
+.sheet-table thead th { padding: .6rem .75rem; font-size: .75rem; font-weight: 500; color: var(--ui-muted); white-space: nowrap; text-transform: capitalize; }
+.sheet-table .number { text-align: right; padding: .55rem .75rem; min-width: 6.75rem; }
+.sheet-table .sheet-label { position: sticky; left: 0; z-index: 2; width: 10.5rem; min-width: 10.5rem; max-width: 10.5rem; padding: .35rem .6rem; text-align: left; font-weight: 500; border-right: 1px solid var(--ui-line); overflow-wrap: anywhere; }
+.sheet-section-row th { padding: .1rem .6rem; background: var(--ui-ground); text-align: left; }
+.sheet-section-heading { position: sticky; left: .6rem; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; font-weight: 600; }
+.sheet-section-actions { display: inline-flex; flex-wrap: wrap; gap: .25rem; font-weight: 400; }
+.sheet-source { display: block; }
+a.sheet-source:hover { text-decoration: underline; }
+.sheet-row-actions { display: flex; flex-wrap: wrap; gap: 0 .6rem; }
+.sheet-row-actions button { min-height: 1.75rem; font-size: .75rem; font-weight: 400; color: var(--ui-muted); text-decoration: underline; text-underline-offset: 2px; }
+.sheet-row-actions button:hover { color: var(--ui-accent); }
+.sheet-label-input { width: 100%; min-height: 2.25rem; padding: 0 .35rem; border: 1px solid var(--ui-control); border-radius: .375rem; background: transparent; }
+
+.sheet-cell { padding: 0; min-width: 6.75rem; }
+.sheet-input { display: block; width: 100%; min-width: 6.75rem; height: 2.75rem; padding: 0 .75rem; border: 0; background: transparent; color: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+.sheet-input:hover { box-shadow: inset 0 0 0 1px var(--ui-control); }
+.sheet-input:focus { outline: 2px solid var(--ui-accent); outline-offset: -2px; background: var(--ui-paper); }
+.sheet-cell.is-changed .sheet-input { font-weight: 700; color: var(--ui-accent); box-shadow: inset 3px 0 0 var(--ui-accent); }
+.sheet-cell.is-invalid .sheet-input { color: var(--ui-danger); background: var(--ui-danger-ground); box-shadow: inset 3px 0 0 var(--ui-danger); }
+.sheet-locked { color: var(--ui-muted); }
+
+.sheet-table tfoot th, .sheet-table tfoot td { font-weight: 500; background: var(--ui-paper); }
+.sheet-closing th, .sheet-closing td { font-size: 1rem; font-weight: 700 !important; border-bottom: 0; }
+.sheet-closing .is-negative { color: var(--ui-danger); }
+
+.sheet-clt-row td { padding: 0; background: var(--ui-paper); }
+.sheet-clt { position: sticky; left: 0; width: min(100vw - 3rem, 46rem); padding: .5rem .75rem .75rem; }
+.sheet-clt summary { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 600; }
+.sheet-clt-result { font-weight: 400; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.sheet-clt-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem .75rem; margin-bottom: .5rem; }
+
+.sheet-save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.sheet-save > div { flex: 1 1 16rem; max-width: 26rem; }
+.sheet-saved-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .35rem 0; overflow-wrap: anywhere; }
+.sheet-saved-list li > a:first-child { font-weight: 500; flex: 1 1 12rem; }
+
+@media (min-width: 768px) {
+    .sheet-scroll { max-height: calc(100dvh - 11rem); overflow-y: auto; }
+    .sheet-table .sheet-label { width: 16rem; min-width: 16rem; max-width: 16rem; }
+    .sheet-table thead th { position: sticky; top: 0; z-index: 3; }
+    .sheet-table thead th.sheet-label { z-index: 4; }
+    .sheet-closing th, .sheet-closing td { position: sticky; bottom: 0; z-index: 2; box-shadow: inset 0 1px 0 var(--ui-line); }
+    .sheet-closing th.sheet-label { z-index: 3; }
+    .sheet-month-buttons { display: none; }
+}

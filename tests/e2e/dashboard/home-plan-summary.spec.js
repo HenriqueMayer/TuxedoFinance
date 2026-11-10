@@ -83,10 +83,6 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
         await expect(summary.locator('.plan-summary-item')).toHaveCount(3);
         await expect(summary.locator('.plan-summary-item').first()).toContainText('Projected bank cash shortage');
         await expect(summary.getByRole('link', { name: 'See all in the Plan', exact: true })).toBeVisible();
-        // The card is above the availability panel (decision D4-18).
-        const cardBox = await summary.boundingBox();
-        const availability = await page.locator('#planning-availability').boundingBox();
-        expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(availability.y);
         // Long record names wrap inside the item links.
         for (const item of await summary.locator('.plan-summary-item').all()) {
             expect(await item.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);

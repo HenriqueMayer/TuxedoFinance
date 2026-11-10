@@ -6,7 +6,7 @@
 const {test, expect} = require('@playwright/test');
 const {buildPlanSet, editPlanForm, expectNoHorizontalScroll, planSkipReason, post, shot} = require('../helpers/plan');
 
-const ORDER = ['month', 'left-to-spend', 'attention', 'still-due', 'monthly-spending', 'limits', 'goals', 'explanation'];
+const ORDER = ['month', 'left-to-spend', 'still-due', 'limits'];
 
 test.beforeEach(() => {
     test.skip(Boolean(planSkipReason()), planSkipReason());
@@ -38,9 +38,7 @@ for (const language of ['en', 'pt-br']) for (const theme of ['light', 'dark']) {
         await expectNoHorizontalScroll(page);
         await shot(page, `this-month-390-${language}-${theme}`);
         // The last action is above the bottom navigation after scrolling to the end.
-        await page.locator('#plan-calculation summary').focus();
-        await page.keyboard.press('Enter');
-        const last = page.locator('#plan-calculation a').last();
+        const last = page.locator('[data-plan-limits-empty] a');
         await last.scrollIntoViewIfNeeded();
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         const action = await last.boundingBox();
@@ -71,7 +69,6 @@ test('J8: long names wrap without horizontal scroll on phones', async ({page}, i
         limits: {[category]: '123456789.99'}, goals: {[set.goal]: '500'}}));
     await page.goto('/planning/');
     await expect(page.locator(`[data-plan-limit="${category}"]`)).toContainText(longCategory);
-    await expect(page.locator('[data-plan-goals]')).toContainText(name);
     await expectNoHorizontalScroll(page);
     await shot(page, 'this-month-320-long-names');
     await page.goto('/planning/goals/');

@@ -25,8 +25,7 @@ for (const theme of ['light', 'dark']) for (const [width, language] of [[1440, '
         const selected = month.toISOString().slice(0, 7);
         await page.goto(`/dashboard/?month=${selected}`);
         await expect(page.locator('#category-heading, #outlook-heading')).toHaveCount(0);
-        const shortcut = page.locator('main').getByRole('link', {name: language === 'pt-br' ? 'Análises' : 'Analytics', exact: true});
-        await shortcut.press('Enter');
+        await page.goto(`/analytics/?month=${selected}`);
         await expect(page).toHaveURL(url => url.pathname === '/analytics/' && url.searchParams.get('month') === selected);
         await expect(page.locator('#category-heading, #outlook-heading')).toHaveCount(2);
         const navigation = page.locator(`[data-app-navigation="${width >= 1024 ? 'desktop' : 'mobile'}"]`);
@@ -93,8 +92,7 @@ test('Analytics native navigation and monthly filters work without JavaScript', 
     try {
         const page = await context.newPage();
         await signup(page, info);
-        await page.goto('/dashboard/?month=2026-08');
-        await page.locator('main').getByRole('link', {name: 'Analytics', exact: true}).press('Enter');
+        await page.goto('/analytics/?month=2026-08');
         await expect(page).toHaveURL(url => url.pathname === '/analytics/' && url.searchParams.get('month') === '2026-08');
         const monthly = page.locator('#finance-monthly-analysis');
         await monthly.getByRole('link', {name: 'Previous month', exact: true}).press('Enter');

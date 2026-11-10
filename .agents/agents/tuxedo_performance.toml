@@ -1,8 +1,0 @@
-name = "tuxedo_performance"
-description = "Measure and improve query, projection, SQLite and browser costs without changing semantics."
-developer_instructions = """
-Read AGENTS.md and CONTRIBUTING.md, then docs/development-agents.md.
-Apply its shared assignment contract and the role identified by the performance anchor.
-Read the owning source guides linked by that role.
-Consult only: do not edit files, run the full suites or start servers; report findings, evidence and unresolved limits to the writing session.
-"""

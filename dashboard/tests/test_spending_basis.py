@@ -81,7 +81,7 @@ class WorkedExampleTests(ClockMixin, TestCase):
         self.client.force_login(self.owner.user)
 
     def home(self, **query):
-        return self.client.get(reverse('dashboard:index'), query)
+        return self.client.get(reverse('analytics:index'), query)
 
     def analytics(self, *, headers=None, **query):
         return self.client.get(reverse('analytics:index'), query, **(headers or {}))
@@ -93,9 +93,6 @@ class WorkedExampleTests(ClockMixin, TestCase):
                 response = self.analytics(**({} if value is None else {'basis': value}))
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context['spending_basis'], expected)
-        plain, ignored = self.home(), self.home(basis='statement')
-        self.assertEqual(ignored.context['spending_basis'], 'payment')
-        self.assertEqual(ignored.context['performance'], plain.context['performance'])
 
     def test_home_counts_card_purchases_in_their_due_month(self):
         self.assertEqual(self.home(month='2026-10').context['performance']['full_month']['expenses'], D('30.00'))
@@ -215,16 +212,9 @@ class ExchangeRateBannerTests(ClockMixin, TestCase):
     def setUp(self):
         self.client.force_login(self.owner.user)
 
-    def test_the_home_banner_covers_only_the_performance_flows(self):
-        self.assertEqual(self.client.get(reverse('dashboard:index')).context['missing_currencies'], [])
-        monthly = self.client.get(reverse('analytics:index'))
+    def test_the_monthly_island_reports_a_missing_rate(self):
         # The monthly island shows the projected balances of the outlook.
-        self.assertEqual(monthly.context['monthly_missing_currencies'], ['USD'])
-        Transaction.objects.create(user=self.owner.user, title='Dollar purchase', amount=D('10.00'),
-                                   transaction_type='EXPENSE', category=self.owner.expense, payment_channel='PIX',
-                                   bank_account=self.dollar, date=date(2026, 11, 4))
-        sync_user_ledger(self.owner.user)
-        self.assertEqual(self.client.get(reverse('dashboard:index')).context['missing_currencies'], ['USD'])
+        self.assertEqual(self.client.get(reverse('analytics:index')).context['monthly_missing_currencies'], ['USD'])
 
 
 class PaymentBasisAgreementTests(ClockMixin, TestCase):
@@ -275,7 +265,7 @@ class PaymentBasisAgreementTests(ClockMixin, TestCase):
         chart = expenses_by_month(self.client.get(reverse('analytics:index'), **REPORTS).context['evolution']['months'])
         for month in self.MONTHS:
             with self.subTest(month=month):
-                home = self.client.get(reverse('dashboard:index'), {'month': f'{month:%Y-%m}'})
+                home = self.client.get(reverse('analytics:index'), {'month': f'{month:%Y-%m}'})
                 expected = reader.spending(Period((month,)), Basis.PAYMENT).total.amount
                 self.assertEqual(home.context['performance']['full_month']['expenses'], expected)
                 self.assertEqual(outlook[month], expected)
@@ -292,7 +282,7 @@ class PaymentBasisAgreementTests(ClockMixin, TestCase):
                 end = month_end(month)
                 rows = reader.spending(Period((month,)), Basis.PAYMENT, Breakdown.CATEGORY, through=end)
                 costs = bank_costs(reader, month, Basis.PAYMENT, set(), through=end)
-                home = self.client.get(reverse('dashboard:index'), {'month': f'{month:%Y-%m}'})
+                home = self.client.get(reverse('analytics:index'), {'month': f'{month:%Y-%m}'})
                 self.assertEqual(rows.rows_total.amount + costs, home.context['performance']['full_month']['expenses'])
 
     def test_cash_flow_compositions_list_bank_costs_in_the_basis_month(self):
@@ -318,7 +308,7 @@ class PaymentBasisAgreementTests(ClockMixin, TestCase):
         for index, row in enumerate(plan['months']):
             month = row['month_start']
             with self.subTest(month=month):
-                performance = self.client.get(reverse('dashboard:index'), {'month': f'{month:%Y-%m}'}).context[
+                performance = self.client.get(reverse('analytics:index'), {'month': f'{month:%Y-%m}'}).context[
                     'performance']
                 # The plan of the current month starts after today.
                 expected = performance['remaining' if index == 0 else 'full_month']['expenses']

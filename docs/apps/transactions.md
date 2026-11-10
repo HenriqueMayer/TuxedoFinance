@@ -902,6 +902,35 @@ Transactions are editable and deletable by their owner. The transaction synchron
 service keeps banking movements and invoices coherent; audit-grade reversals are out
 of scope.
 
+## Quick add
+
+The transaction list has a short form: type, title, amount, date, category, and
+one account-or-card choice. `QuickTransactionForm` (`transactions/quick.py`)
+translates that choice into the channel and instrument fields before
+`TransactionForm` validates, so a quick entry follows the rules of the full form.
+The last used instrument is preselected. Income does not offer cards.
+
+`static/js/quick-transaction.js` posts with `X-Quick-Add: 1`. The server answers
+the partial form, with a Saved line or field errors, and the results refresh.
+Without JavaScript the form posts natively: a valid entry returns to the list
+and an invalid entry opens the full form with the typed values. More options
+opens the unbound full form with those values and saves nothing.
+
+## Row edit
+
+Edit in a list row replaces the row with title, amount, date and category
+(`transactions:row_edit`). The link keeps the full-form address as its native
+fallback. A POST merges the stored values of every other field and saves through
+`TransactionForm` and `save_with_ledger`, in one transaction. The server ignores
+a locked field:
+
+- The amount of a recurring source with past months needs a scope.
+- The amount and category of a split must keep the sum of its allocations.
+- Reward IOF rows return 404 and stay locked.
+
+Escape and Cancel restore the row and return focus to Edit. More options opens
+the full form.
+
 ## Form keyboard behavior
 
 Categories now wait for the transaction type and use the shared searchable choice. Down/Up visibly navigate; Enter confirms; Escape/Tab cancel unconfirmed search text. Credit-card details wait for a specific card; recurrence dates wait for the checkbox. Advanced options are operable with Enter/Space.

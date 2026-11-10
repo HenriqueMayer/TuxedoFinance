@@ -65,7 +65,7 @@ class ForecastWindowTests(DashboardFixture):
         self.assertTrue(_is_offset_window_safe(1, 7))
 
     def test_dashboard_last_outlook_includes_late_month_cash_settlements(self, localdate):
-        response = self.client.get(reverse('dashboard:index'), {'month': '2027-03'})
+        response = self.client.get(reverse('analytics:index'), {'month': '2027-03'})
 
         self.assertEqual(response.context['selected_month_param'], '2027-03')
         self.assertFalse(response.context['has_next_month'])
@@ -80,7 +80,7 @@ class ForecastWindowTests(DashboardFixture):
         self.assertEqual(last['expenses'], Decimal('100.00'))
         self.assertEqual(last['projected_balance'], Decimal('-200.00'))
 
-        outside = self.client.get(reverse('dashboard:index'), {'month': '2027-04'})
+        outside = self.client.get(reverse('analytics:index'), {'month': '2027-04'})
         self.assertEqual(outside.context['selected_month_param'], '2026-09')
         self.assertTrue(outside.context['has_next_month'])
 
@@ -159,13 +159,13 @@ class CoverageLimitTests(TestCase):
 
     def test_home_stops_at_the_last_covered_month(self):
         # A selected month shows six months, so 2027-05 is the last one.
-        response, statements, synchronizations = self.request('dashboard:index', {'month': '2027-05'})
+        response, statements, synchronizations = self.request('analytics:index', {'month': '2027-05'})
         self.assertEqual((response.status_code, statements, synchronizations), (200, [], 0))
         self.assertEqual(response.context['selected_month_param'], '2027-05')
         self.assertFalse(response.context['has_next_month'])
         self.assertContains(response, LIMIT_MARKER, count=1)
         self.assertContains(response, '<span class="subtle-copy mr-auto">Forecast limit</span>', count=1, html=True)
-        outside, statements, synchronizations = self.request('dashboard:index', {'month': '2027-06'})
+        outside, statements, synchronizations = self.request('analytics:index', {'month': '2027-06'})
         self.assertEqual((statements, synchronizations), ([], 0))
         self.assertEqual(outside.context['selected_month_param'], '2026-12')
         self.assertTrue(outside.context['has_next_month'])
@@ -193,7 +193,7 @@ class CoverageLimitTests(TestCase):
 
     def assert_forecast_window(self):
         """Home and Analytics reach the window of 2026-12: months through 2027-11."""
-        home, statements, synchronizations = self.request('dashboard:index', {'month': '2027-06'})
+        home, statements, synchronizations = self.request('analytics:index', {'month': '2027-06'})
         self.assertEqual((statements, synchronizations), ([], 0))
         self.assertEqual(home.context['selected_month_param'], '2027-06')
         self.assertFalse(home.context['has_next_month'])

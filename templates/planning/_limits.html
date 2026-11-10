@@ -1,8 +1,9 @@
 {% load i18n navigation %}
-<section class="surface-panel plan-block plan-limits" data-plan-block="limits" aria-labelledby="plan-limits-title">
+<section id="plan-limits" class="surface-panel plan-block plan-limits" data-plan-block="limits" aria-labelledby="plan-limits-title">
     <div class="plan-block-heading">
         <h2 id="plan-limits-title" class="section-title">{% translate 'Category limits' %}</h2>
         {% if plan.limits %}<span class="plan-heading-value subtle-copy">{% translate 'used / limit' %}</span>{% endif %}
+        <a class="quiet-action plan-heading-action" href="{% contextual_url edit_url %}">{% translate 'Add or remove' %}</a>
     </div>
     {% if plan.limits %}
     <ul class="plan-limit-list" data-plan-limits>
@@ -13,6 +14,15 @@
             <p class="plan-limit-state tabular-nums">{% if row.over %}<span class="text-expense dark:text-expense-light" data-plan-limit-over>{% blocktranslate with amount=row.remaining.amount|floatformat:2|cut:'-' %}{{ amount }} over{% endblocktranslate %}</span>{% else %}{% blocktranslate with amount=row.remaining.amount|floatformat:2 %}{{ amount }} left{% endblocktranslate %}{% endif %}</p>
             {% if row.forecast_over and not row.over %}<p class="text-sm text-expense dark:text-expense-light" data-plan-limit-forecast>{% blocktranslate with currency=row.currency amount=row.due.amount|floatformat:2 %}Forecast over the limit with {{ currency }} {{ amount }} still due.{% endblocktranslate %}</p>{% elif row.due.amount %}<p class="subtle-copy text-sm">{% blocktranslate with currency=row.currency amount=row.due.amount|floatformat:2 %}{{ currency }} {{ amount }} still due.{% endblocktranslate %}</p>{% endif %}
             {% if not row.completeness.complete %}<p class="text-sm text-expense dark:text-expense-light">{% translate 'Partial: missing exchange rates.' %}</p>{% endif %}
+            {% if month_state != 'past' %}{% with key=row.category_id|stringformat:'d'|add:'-'|add:row.currency %}
+            <form class="plan-limit-edit" method="post" action="{% url 'planning:limit_update' %}" hx-post="{% url 'planning:limit_update' %}" hx-target="#plan-limits" hx-swap="outerHTML show:none" hx-request='{"noHeaders":false}' hx-boost="false" autocomplete="off" novalidate>
+                {% csrf_token %}<input type="hidden" name="month" value="{{ month|date:'Y-m' }}"><input type="hidden" name="category" value="{{ row.category_id|stringformat:'d' }}"><input type="hidden" name="currency" value="{{ row.currency }}">
+                <label class="sr-only" for="limit-amount-{{ key }}">{% blocktranslate with name=row.name %}Monthly limit of {{ name }}, from this month on{% endblocktranslate %}</label>
+                <input id="limit-amount-{{ key }}" class="plan-limit-input" name="amount" inputmode="decimal" size="9" value="{% if limit_error_key == key %}{{ limit_error_value }}{% else %}{{ row.limit.amount|floatformat:2 }}{% endif %}"{% if limit_error_key == key %} aria-invalid="true" aria-describedby="limit-error-{{ key }}"{% endif %}>
+                <button id="limit-save-{{ key }}" class="quiet-action" type="submit">{% translate 'Save' %}</button>
+                {% if limit_error_key == key %}<p id="limit-error-{{ key }}" role="alert" class="text-sm text-expense dark:text-expense-light">{{ limit_error }}</p>{% endif %}
+            </form>
+            {% endwith %}{% endif %}
         </li>
         {% endfor %}
     </ul>

@@ -197,11 +197,7 @@ installation's `TUXEDO_DATA_DIR`, `.env`, or `E2E_BASE_URL`.
 The disposable server uses `TUXEDO_TIME_ZONE=UTC`, because the specs calculate
 today's date in UTC. Django tests use the default financial time zone.
 Browser checks use only disposable local application data and do not
-authorize external accounts. For the assistant specs, the runner also starts a
-loopback fake provider (`tests/e2e/support/fake_compatible_provider.py`) that
-speaks the OpenAI-compatible protocol, and allows only that endpoint through
-`TUXEDO_ASSISTANT_COMPATIBLE_ENDPOINTS`. No browser test contacts a real
-provider. The `--docker-image` mode does not start the fake provider.
+authorize external accounts.
 
 The executor forwards Playwright arguments and returns the suite's exit code:
 
@@ -210,9 +206,6 @@ npm run test:e2e -- --grep 'dashboard'
 ```
 
 The [test index](tests/README.md) owns test locations and coverage responsibilities.
-Django tests of the assistant inject a transport double or the scripted
-`assistant/providers/synthetic.py` adapter; the version 1 routes are checked
-for absence.
 
 Without a file filter or grep, this command runs the complete application
 browser suite. Existing skipped cases for paused features remain skipped.

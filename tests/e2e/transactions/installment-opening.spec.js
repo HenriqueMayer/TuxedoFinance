@@ -29,10 +29,15 @@ async function seed(page, info) {
         transaction_type: 'EXPENSE', payment_channel: 'CREDIT_CARD', credit_card: card, category,
         installments: '12', installment_start: '9', date: '2026-02-18'});
     await page.goto('/transactions/');
-    await page.getByRole('link', {name: 'Edit', exact: true}).first().press('Enter');
+    await openFullEditor(page, 'Edit');
     await expect(page).toHaveURL(/\/transactions\/\d+\/edit\//);
     await expect(page.locator('#id_installment_start')).toHaveValue('9');
     return {card};
+}
+
+// The row Edit link opens the inline editor with JavaScript; its address is the full form.
+async function openFullEditor(page, name) {
+    await page.goto(await page.getByRole('link', {name, exact: true}).first().getAttribute('href'));
 }
 
 async function exercise(page, info, {native = false, width, theme, language = 'en', baseURL}) {
@@ -57,7 +62,7 @@ async function exercise(page, info, {native = false, width, theme, language = 'e
     await page.getByRole('button', {name: save, exact: true}).press('Enter');
     await expect(page).toHaveURL(/\/transactions\/$/);
     await expect(page.getByText(language === 'pt-br' ? 'Controle das parcelas 9–12' : 'Tracking installments 9–12', {exact: true})).toBeVisible();
-    await page.getByRole('link', {name: edit, exact: true}).first().press('Enter');
+    await openFullEditor(page, edit);
     await expect(start).toHaveValue('9');
     if (!native) {
         await page.locator('#id_installments').fill('1');

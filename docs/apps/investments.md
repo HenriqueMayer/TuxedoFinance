@@ -421,21 +421,37 @@ Partial valuations, missing prices and unknown opening dates remain visible;
 remaining acquisition cost is labelled as cost rather than a market quote.
 
 External market feeds and broker synchronization remain outside the implemented
-local scope. The product assistant and its investment consultations have been
-removed. Contributions, withdrawals and price updates use ordinary owned
+local scope. Contributions, withdrawals and price updates use ordinary owned
 application forms. Local dated quotes and position performance do not turn
 simulations into postings.
 
 ## Position actions and return context
 
-Position rows/cards expose one Update action, opening a contextual chooser for
-Contribute, Redeem, Record yield and (for unit positions) Update price. Explicit owned product/asset/type shortcuts use
+Position rows/cards expose a value field and a deliberate menu with Contribute,
+Redeem, Record yield and View details. The position detail keeps Update, a
+contextual chooser that adds Update price for unit positions. Explicit owned product/asset/type shortcuts use
 existing server validation and conditional choices. Save/Cancel return to the
 originating desktop row or mobile card using its stable anchor, or to the
 filtered operation/price history when opened there. Unchanged destinations
 without explicit context retain their existing default. Local return URLs never
 relax ownership, archived-asset restrictions or generated-operation edit locks.
 
+
+## Direct value
+
+The value field of a position row posts to `investments:position_value`
+(`investments/direct_value.py`). The operation follows the valuation mode:
+
+| Mode | Typed value | Record |
+|---|---|---|
+| Monetary | New balance | A yield of today for the difference, through the final balance mode of `InvestmentForm`. The same balance records nothing. |
+| Units | Unit price | The `PriceObservation` of today. A second value on the same day replaces it. |
+
+A lower monetary balance is refused with the existing message, because a
+withdrawal needs its destination account. With HTMX an invalid value stays in
+the row with its error, and a saved value refreshes the page through
+`position-value-saved`. Without JavaScript the form redirects to the row with a
+message.
 
 ## Per-position planning participation
 

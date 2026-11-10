@@ -231,6 +231,7 @@ for (const [language, theme] of [['en', 'light'], ['pt-br', 'dark']]) {
         expect(payload.get('amount')).toBe('1234.56');
         await expect(page).toHaveURL(/\/transactions\/$/);
         await page.locator('main').getByRole('link', {name: language === 'en' ? 'Edit' : 'Editar', exact: true}).press('Enter');
+        await page.locator('.transaction-row-edit').getByRole('link', {name: language === 'en' ? 'More options' : 'Mais opções', exact: true}).press('Enter');
         await expect.poll(() => canonicalAmount(page)).toBe('1234.56');
         await money.focus();
         await money.press('ControlOrMeta+A');

@@ -17,17 +17,15 @@ class DashboardPageContractTests(DashboardFixture):
     def test_index_translates_new_dashboard_copy_to_portuguese(self):
         self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = 'pt-br'
 
-        response = self.client.get(reverse('dashboard:index'))
+        response = self.client.get(reverse('analytics:index'))
 
         self.assertContains(response, 'Desempenho do mês')
-        self.assertNotContains(response, 'Despesas por categoria')
-        self.assertNotContains(response, 'Perspectiva de seis meses')
-        self.assertNotContains(response, 'Posição dos saldos')
+        self.assertNotContains(self.client.get(reverse('dashboard:index')), 'Desempenho do mês')
 
     def test_index_explains_current_month_performance_and_categories(self):
         self.transaction(amount='45.00', date=timezone.localdate())
 
-        response = self.client.get(reverse('dashboard:index'))
+        response = self.client.get(reverse('analytics:index'))
 
         self.assertContains(response, 'Month performance')
         self.assertNotContains(response, 'Available cash today')
@@ -37,8 +35,6 @@ class DashboardPageContractTests(DashboardFixture):
         )
         self.assertContains(response, 'Income through today')
         self.assertContains(response, 'remaining planned')
-        self.assertNotContains(response, 'Expenses by category')
-        self.assertNotContains(response, 'Groceries')
         self.assertNotContains(response, 'Explore in Reports')
 
     def test_index_uses_period_appropriate_past_and_future_labels(self):
@@ -47,11 +43,11 @@ class DashboardPageContractTests(DashboardFixture):
         future_year, future_month = add_months(today.year, today.month, 1)
 
         past = self.client.get(
-            reverse('dashboard:index'),
+            reverse('analytics:index'),
             {'month': f'{past_year:04d}-{past_month:02d}'},
         )
         future = self.client.get(
-            reverse('dashboard:index'),
+            reverse('analytics:index'),
             {'month': f'{future_year:04d}-{future_month:02d}'},
         )
 
@@ -98,7 +94,7 @@ class DashboardPageContractTests(DashboardFixture):
         self.assertContains(response, '1 more invoice')
         self.assertEqual(len(response.context['account_balances_preview']), 5)
         self.assertEqual(len(response.context['open_invoices_preview']), 5)
-        self.assertContains(response, 'View Banking', count=1)
+        self.assertContains(response, 'View accounts', count=1)
         self.assertContains(response, 'href="/banking/invoices/" class="quiet-action shrink-0">All invoices</a>', count=1)
         self.assertContains(response, 'href="/banking/invoices/%s/?next=' % response.context['open_invoices_preview'][0].pk)
 

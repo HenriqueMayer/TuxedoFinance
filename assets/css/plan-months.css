@@ -1,64 +1,6 @@
-/* Next months, saved scenarios and calculators (package 4.3b).
-   The pages reuse the shared editorial surfaces and the cash-planning rules;
-   these rules add the two-column layout, the phone month cards and the
-   scenario list. */
-.plan-months, .plan-months-layout > * { min-width: 0; }
-.plan-months-title, .plan-scenario-name, .plan-source-label, .plan-deduction-label { overflow-wrap: anywhere; }
-.plan-months-layout { display: grid; gap: 1.5rem; align-items: start; }
-.plan-months-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; }
-.plan-months-baseline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
-.plan-months-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
-.plan-months-table-wrap table { min-width: 44rem; width: 100%; }
-.plan-months-table-wrap td, .plan-months-table-wrap th { padding: .55rem .45rem; }
-.plan-months-table th[scope="row"] { white-space: normal; min-width: 6.5rem; }
-.plan-months-table td.number, .plan-months-table th.number, .plan-compare-table .number { text-align: right; }
-.plan-months-table td[data-col="check"] { white-space: normal; min-width: 9rem; }
-.plan-check { display: block; font-size: .85rem; }
-.plan-check-shortage { color: #b42318; font-weight: 600; }
-.dark .plan-check-shortage { color: #ff8a80; }
-.plan-check-ok { opacity: .8; }
-.plan-whatif-summary { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.plan-whatif .cash-target-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
-.plan-whatif-save .form-actions { flex-wrap: wrap; }
-.plan-scenario-capture { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: space-between; }
-.plan-account-checks li { overflow-wrap: anywhere; padding: .2rem 0; }
-
-/* The old cash workspace reorders #cash-results on narrow screens; this page keeps the source order. */
-.plan-months #cash-results { display: block; }
-.plan-months #cash-results > section:first-child, .plan-months #cash-preview-status { order: 0; }
-
-/* Phone cards: hidden on wide screens, where the table shows the same values. */
-.plan-month-cards { display: none; list-style: none; margin: 0; padding: 0; }
-.plan-month-card { border-top: 1px solid rgb(26 46 38 / .16); padding: .75rem 0; }
-.dark .plan-month-card { border-color: rgb(245 240 230 / .2); }
-.plan-month-card-title { font-weight: 650; margin-bottom: .35rem; }
-.plan-month-card dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem 0; }
-.plan-month-card dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.plan-month-card-available { font-weight: 650; }
-.plan-month-card-check { margin-top: .35rem; }
-
-/* Saved scenarios: one row for each scenario, stacked on phones. */
-.plan-scenario-list { display: grid; gap: .75rem; list-style: none; margin: 0; padding: 0; }
-.plan-scenario-row { display: grid; gap: .75rem; align-items: center; }
-.plan-scenario-facts { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .9rem; }
-.plan-scenario-facts dt { font-size: .75rem; opacity: .75; }
-.plan-scenario-actions { flex-wrap: wrap; }
-
-/* The month table is the primary result: the what-if panel moves beside it
-   only when the table keeps its full width; otherwise it follows the table. */
-@media (min-width: 1536px) {
-    .plan-months-layout { grid-template-columns: minmax(0, 1.75fr) minmax(21rem, .85fr); }
-}
-@media (min-width: 900px) {
-    .plan-scenario-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; }
-}
-@media (max-width: 640px) {
-    .plan-months-table-wrap { display: none; }
-    .plan-month-cards { display: block; }
-    .plan-months-heading { align-items: center; }
-}
-.cash-table-scroll .plan-compare-table { min-width: 0; width: 100%; }
-.cash-table-scroll .plan-compare-table td, .cash-table-scroll .plan-compare-table th { padding: .5rem .35rem; }
+/* Earlier scenarios of the Plan area: read-only archive and delete confirmation. */
+.plan-months { min-width: 0; }
+.plan-months-title, .plan-scenario-name { overflow-wrap: anywhere; }
 
 /* Read-only archive: its own result heading (not .panel-heading, which marks
    an unsaved result), and header actions that stay on one row beside the title. */
@@ -66,8 +8,4 @@
 @media (min-width: 640px) {
     [data-scenario-archive] > .workspace-header { align-items: flex-start; gap: 1.5rem; }
     [data-scenario-archive] > .workspace-header > .form-actions { flex-wrap: nowrap; flex-shrink: 0; }
-}
-/* Phones: the month name wraps so that the four compare columns fit without a horizontal scroll. */
-@media (max-width: 640px) {
-    .cash-table-scroll .plan-compare-table th[scope="row"] { white-space: normal; }
 }

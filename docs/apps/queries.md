@@ -9,7 +9,7 @@ values. It never writes and never synchronizes the ledger.
 
 - `queries` is layer 6 of `tests/tooling/test_import_layers.py`. It imports
   only layers 1 to 6, and only public names of other apps. It imports no
-  sandbox, dashboard or assistant module, and from `planning` only
+  sandbox or dashboard module, and from `planning` only
   `planning.models`, which `MODULE_LAYERS` places in layer 5: the plan records
   import only `core` and `categories`.
 - `queries/__init__.py` imports nothing, so Django can load the app list.
@@ -386,8 +386,8 @@ returns a `PlanMonth`; amounts are in the base currency, except `target`
 - `unreserved_contributions` holds the unreserved planned contributions of
   the month. For the current month, each goal gives
   `GoalPlan.unreserved_this_month`. For a future month, the plan earmarks the
-  contributions cumulatively, as decision D4-07 does for the Next months
-  baseline: through month *n* months after the current month, a goal earmarks
+  contributions cumulatively, as decision D4-07 did for the earlier
+  projection: through month *n* months after the current month, a goal earmarks
   `min(unreserved_this_month + n × contribution, remaining)`.
   `earlier_contributions` is the part of that amount for the months before
   the month (zero for the current month); the rest is the month's

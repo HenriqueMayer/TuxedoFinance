@@ -14,8 +14,7 @@ implemented under Unreleased after `0.10.0`.
 
 The separate [personal Open Finance study](../reviews/open-finance-personal-study-2026-10-18.md)
 examines future provider eligibility, resource cadence and reconciliation.
-It does not add a connector or reopen this workflow. The removed product
-assistant provides no alternative import or confirmation path.
+It does not add a connector or reopen this workflow.
 
 The separately invoked [Meu Pluggy Inter bill pilot](../open-finance-pilot.md)
 now provides an operator-only read command under `ingestion/open_finance/` and

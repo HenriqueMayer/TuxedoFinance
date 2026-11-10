@@ -118,3 +118,15 @@ html:has(#transaction-filters) { scrollbar-gutter: stable; }
   #transaction-filters [data-month-fallback] input { height: 2.75rem; }
   #transaction-filters [data-month-fallback] label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0; }
 }
+
+/* Quick add and the edit of one row. */
+.quick-add > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.quick-add form { display: grid; gap: .75rem; margin-top: .5rem; }
+.quick-add-fields { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.quick-add-saved { font-size: .875rem; font-weight: 600; color: var(--ui-accent); overflow-wrap: anywhere; }
+.transaction-row-edit form { display: grid; gap: .75rem; }
+.transaction-row-fields { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 768px) {
+    .quick-add-fields { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); }
+    .transaction-row-fields { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); }
+}

@@ -8,15 +8,19 @@ a past month shows paid amounts against the plan without Left to spend; a
 future month shows a projected Left to spend. Forward navigation stops at the
 last month that the stored rows cover (``last_forecast_month``), as on Home.
 """
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.shortcuts import render
+from django.http import Http404
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_POST, require_safe
 
 from core.dates import parse_month
 from planning.attention import attention_items
+from planning.plan_settings import FORWARD, effective_limits, set_category_limit
+from planning.sheet import parse_amount
 from queries.reader import FinanceReader
 from transactions import schedule
 from transactions.projection import last_forecast_month
@@ -59,38 +63,22 @@ def month_navigation(month, today, last_month):
     }
 
 
-def goal_rows(plan, goal_plans):
-    """Return the active goals that have a contribution this month, with their plan values."""
-    contributions = {row.goal_id: row for row in plan.contributions}
-    rows = []
-    for goal in goal_plans.rows:
-        if goal.is_archived or goal.contribution is None:
-            continue
-        rows.append({'goal': goal, 'contribution': contributions.get(goal.goal_id)})
-    return rows
-
-
-@login_required
-@require_safe
-def this_month(request):
+def month_page(request, reader, ledger, month, notice='', **extra):
+    """Return the context of the page of ``month``."""
     user = request.user
-    ledger = read_ledger_state(user)
-    reader = FinanceReader(user)
     today = reader.today
     last_month = last_forecast_month(ledger.covered_through, today)
-    month, notice = selected_month(request, today, last_month)
     current = today.replace(day=1)
     context = {'section': 'this_month', 'month': month, 'today': today, 'month_notice': notice,
                'month_state': 'current' if month == current else ('past' if month < current else 'future'),
                'edit_url': reverse('planning:edit') + f'?month={month:%Y-%m}',
-               **month_navigation(month, today, last_month)}
+               **month_navigation(month, today, last_month), **extra}
     availability = reader.availability(today)
     context['has_bank_account'] = bool(availability.accounts)
     if not context['has_bank_account']:
-        return render(request, 'planning/this_month.html', context)
+        return context
     plan = reader.plan_month(month)
     attention = attention_items(user, reader, month, plan=plan)
-    goal_plans = reader.goals()
     context.update({
         'plan': plan,
         'attention': attention,
@@ -98,9 +86,57 @@ def this_month(request):
         'reviewed_items': tuple(item for item in attention.items if not item.is_open),
         'due_first': plan.due_items[:FIRST_DUE_ITEMS],
         'due_more': plan.due_items[FIRST_DUE_ITEMS:],
-        'goal_rows': goal_rows(plan, goal_plans),
-        'has_goals': any(not goal.is_archived for goal in goal_plans.rows),
         'base_currency': reader.base_currency,
         'missing_currencies': plan.completeness.missing_currencies,
     })
-    return render(request, 'planning/this_month.html', context)
+    return context
+
+
+@login_required
+@require_safe
+def this_month(request):
+    ledger = read_ledger_state(request.user)
+    reader = FinanceReader(request.user)
+    last_month = last_forecast_month(ledger.covered_through, reader.today)
+    month, notice = selected_month(request, reader.today, last_month)
+    return render(request, 'planning/this_month.html', month_page(request, reader, ledger, month, notice))
+
+
+@login_required
+@require_POST
+def limit_update(request):
+    """Change one existing limit from its row. It writes plan settings only, from the shown month forward."""
+    user = request.user
+    ledger = read_ledger_state(user)
+    reader = FinanceReader(user)
+    try:
+        month = parse_month(request.POST.get('month', '').strip())
+    except ValidationError:
+        raise Http404 from None
+    category_id, currency = request.POST.get('category', ''), request.POST.get('currency', '')
+    limit = next((row for row in effective_limits(user, month)
+                  if str(row.category_id) == category_id and row.currency == currency), None)
+    if limit is None or month < reader.today.replace(day=1):
+        raise Http404
+    raw = request.POST.get('amount', '')
+    try:
+        amount = parse_amount(raw)
+    except ValueError:
+        amount = None
+    extra = {}
+    if amount is None or amount <= 0:
+        extra = {'limit_error_key': f'{category_id}-{currency}', 'limit_error_value': raw,
+                 'limit_error': _('Enter a limit greater than zero. To remove it, use Add or remove.')}
+    else:
+        try:
+            set_category_limit(user, limit.category, currency, month, amount, scope=FORWARD)
+        except ValidationError as error:
+            extra = {'limit_error_key': f'{category_id}-{currency}', 'limit_error_value': raw,
+                     'limit_error': ' '.join(error.messages)}
+    partial = request.headers.get('HX-Request') == 'true'
+    if not extra and not partial:
+        messages.success(request, _('Limit saved. No transactions were changed.'))
+        return redirect(reverse('planning:index') + f'?month={month:%Y-%m}')
+    # Save may have changed the plan, so the reader starts again.
+    context = month_page(request, FinanceReader(user), ledger, month, **extra)
+    return render(request, 'planning/_limits.html' if partial else 'planning/this_month.html', context)

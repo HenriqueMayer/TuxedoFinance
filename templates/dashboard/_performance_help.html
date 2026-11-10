@@ -4,4 +4,4 @@
     {% elif is_future_month %}{% translate "Activity planned for the selected month." %}
     {% else %}{% translate "Complete activity assigned to the selected month." %}{% endif %}
 </span>
-<span class="help-paragraph">{% translate "Expenses count in the month they are paid: a card purchase counts in the month its invoice is due. Investment deposits and withdrawals stay separate." %}</span>
+{% if spending_basis == 'statement' %}<span class="help-paragraph">{% translate "Card expenses follow their statement month." %}</span>{% else %}<span class="help-paragraph">{% translate "Expenses count in the month they are paid: a card purchase counts in the month its invoice is due. Investment deposits and withdrawals stay separate." %}</span>{% endif %}

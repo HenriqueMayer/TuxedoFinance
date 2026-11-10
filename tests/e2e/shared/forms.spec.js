@@ -226,6 +226,7 @@ test('a recurring credit transaction can be completed with keyboard only', async
     await expect(page).toHaveURL(/transactions\/$/);
     await expect(page.getByText('Keyboard recurring', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: /Edit/ }).first().click();
+    await page.locator('.transaction-row-edit').getByRole('link', { name: 'More options', exact: true }).click();
     await expect(page.getByLabel(/^\s*Installments/)).toBeVisible();
     await expect(page.getByLabel(/^\s*Repeat until/)).toHaveValue('07/12/2026');
 });
@@ -341,9 +342,7 @@ test('native forms and conditional fields remain usable without JavaScript', asy
         await page.getByLabel(/^\s*Transaction date/).fill('07/09/2026');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(page).toHaveURL(/transactions\/$/);
-        await page.goto('/planning/calculators/salary/');
-        await expect(page.getByLabel('Gross monthly salary', { exact: true })).toBeVisible();
-        await expect(page.getByLabel('Deduction description', { exact: true }).first()).toBeVisible();
+        await page.goto('/planning/calculators/yield/');
         await expect(page.getByRole('button', { name: 'Calculate', exact: true })).toBeVisible();
     } finally { await context.close(); }
 });

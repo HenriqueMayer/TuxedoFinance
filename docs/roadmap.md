@@ -54,37 +54,10 @@ Net-worth calculations remain available to other consumers. Old net-worth URLs
 return to Dashboard; paused import operations return to Transactions before
 executing. These gates preserve financial source records.
 
-<a id="assistant-foundation-and-later-provider"></a>
-
-<a id="assistant-and-optional-provider"></a>
-
-## Removed product assistant
-
-The product assistant was removed on 2026-11-01 at the owner's request. Chat,
-the floating control, history/export pages, OAuth settings, subscription inference
-and assistant-mediated financial tools are no longer product capabilities.
-The [former guide](apps/assistant.md) and dated reviews remain historical
-references. [Existing local data](operations.md#assistant-data-and-integrations)
-is preserved; removal does not revoke external permissions.
-
-Reintroducing an assistant or another provider connection would require a new
-agreed product scope. On 2026-11-01 the owner agreed that scope for 2.0.0: a
-read-only assistant with per-user API keys for the OpenAI API, the Anthropic
-API and compatible endpoints. The [2.0.0 plan](v2/assistant.md) records the
-design. Phase 5 implements it in the source checkout; the live provider probes
-wait for checkpoint C2, and no release includes it yet. The fifteen
-[development roles](development-agents.md) remain available for maintaining the
-repository.
-
 ## Financial news and external evidence
 
-Browsing and financial-news retrieval are unavailable. Development-agent plugins
-and previously linked external accounts do not grant these tools to the application.
-The [financial premises](assistant/financial-premises.md#future-news-consultation-preparation-only)
-define future acceptance: provider eligibility, verifiable citations, freshness,
-private-query minimization, safe rendering and failure behavior. Keep external
-evidence, context consent and financial execution separate. These premises do
-not authorize live inference, paid fallback, a new service or a scheduler.
+Browsing and financial-news retrieval are unavailable. Keep external evidence
+and financial execution separate. No service or scheduler is planned.
 
 ## Personal Open Finance study
 

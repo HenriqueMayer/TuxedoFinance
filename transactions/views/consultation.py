@@ -19,6 +19,7 @@ from django.views.generic import ListView
 from categories.models import Category
 from core import clock
 from core.csv import export_row
+from transactions.quick import QuickTransactionForm, quick_initial
 from transactions import commitments, schedule
 from transactions.forms import TransactionDateFilterForm
 from transactions.models import CONFIRMATION_CHANNELS, Transaction, TransactionSplit, attach_schedule_rows
@@ -260,6 +261,8 @@ class TransactionListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         self._current_amounts(context['transactions'])
+        context['row_origin'] = self.request.get_full_path()
+        context['quick_form'] = QuickTransactionForm(user=self.request.user, initial=quick_initial(self.request.user))
         kind = self.filters.get('type', '')
         recurrence = self.filters.get('recurrence', '')
         extra_filter_count = sum((

@@ -133,6 +133,7 @@ for (const theme of ['light', 'dark']) {
             await expectDocumentFits(page);
             const edit = row.getByRole('link', {name: 'Edit', exact: true});
             await edit.press('Enter');
+            await page.locator('.transaction-row-edit').getByRole('link', {name: 'More options', exact: true}).press('Enter');
             await expect(page.locator('#id_title')).toHaveValue('Editorial ledger amount regression');
             await page.getByRole('link', {name: 'Cancel', exact: true}).press('Enter');
             await expect(page).toHaveURL(url => url.pathname === '/transactions/' && url.searchParams.get('q') === 'Editorial ledger');

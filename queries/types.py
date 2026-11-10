@@ -133,8 +133,8 @@ class RecordText:
 
     R2 marks this text as untrusted: a user typed it. Templates render it
     with autoescape, because ``str()`` gives a plain string, not safe HTML.
-    ``to_json()`` keeps the text in its own object, so the assistant (5.3)
-    can tell record text from text of the application.
+    ``to_json()`` keeps the text in its own object, apart from text of the
+    application.
     """
 
     value: str

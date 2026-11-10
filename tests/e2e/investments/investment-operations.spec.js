@@ -225,16 +225,6 @@ for (const theme of ['light', 'dark']) {
             await page.locator('#id_kind').selectOption('WITHDRAWAL');
             await expect(page.getByLabel('Valor do resgate', { exact: true })).toBeVisible();
             await expect(page.locator('#asset-mode-status')).toContainText('valor do resgate em BRL');
-            await page.goto('/planning/calculators/salary/');
-            await page.locator('#id_gross_salary').fill('5000');
-            const reserve = page.locator('[data-variable-row]').first();
-            await reserve.locator('[name="variable_label"]').fill('Reserva');
-            await reserve.locator('[name="variable_type"]').selectOption('percent');
-            await reserve.locator('[name="variable_value"]').fill('10');
-            await page.locator('#salary-calculate').press('Enter');
-            await expect(page.locator('[data-salary-net]')).toHaveText('R$ 3.998,49');
-            await page.evaluate(() => window.scrollTo(0, 0));
-            await page.screenshot({ path: info.outputPath(`planejamento-${theme}.png`), fullPage: true });
             await page.goto('/planning/calculators/yield/');
             await page.locator('#id_initial_balance').fill('1000');
             await page.locator('#id_rate_period').selectOption('annual');

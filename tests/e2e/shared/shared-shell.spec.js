@@ -23,7 +23,7 @@ function workspaceHome(page, width) {
 
 async function expectDashboard(page, width, owner) {
     await expect(page).toHaveURL(url => url.pathname === '/dashboard/');
-    await expect(page.getByRole('heading', {name:'Dashboard', exact:true})).toBeVisible();
+    await expect(page.getByRole('heading', {name:'Home', exact:true})).toBeVisible();
     await expect(page.locator('main')).toHaveAttribute('data-workspace-user', owner);
     await expect(workspaceHome(page, width)).toHaveAttribute('href', '/dashboard/');
     await expect(workspaceHome(page, width)).toHaveAttribute('aria-current', 'page');

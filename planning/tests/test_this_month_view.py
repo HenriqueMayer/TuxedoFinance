@@ -15,7 +15,9 @@ from django.urls import reverse
 from django.utils import translation
 
 from planning.models import CategoryBudget, FinancialGoal, SignalDecision, SpendingTarget
+from categories.models import Category
 from planning.attention import LIMITS_NOTICE_KEY
+from planning.plan_settings import effective_limits
 from planning.tests.plan_fixtures import DECEMBER, NOVEMBER, PlanSetMixin, record_counts
 from planning.tests.plan_views import block_order, no_writes, text_of
 from planning.views.this_month import shift_month
@@ -23,8 +25,7 @@ from planning.views.this_month import shift_month
 
 D = Decimal
 # The phone reading order of docs/v2/plan-area.md#this-month (J8).
-READING_ORDER = ['month', 'left-to-spend', 'attention', 'still-due', 'monthly-spending', 'limits', 'goals',
-                 'explanation']
+READING_ORDER = ['month', 'left-to-spend', 'still-due', 'limits']
 
 
 class ThisMonthViewTests(PlanSetMixin, TestCase):
@@ -50,28 +51,20 @@ class ThisMonthViewTests(PlanSetMixin, TestCase):
         self.assertIn('Projection', text)
         self.assertContains(response, 'data-plan-available-now>BRL 3.700,00<', html=False)
         self.assertContains(response, 'data-plan-due-total>BRL 3.000,00<', html=False)
-        self.assertContains(response, 'data-plan-unreserved>BRL 500,00<', html=False)
-        self.assertContains(response, 'data-plan-paid>BRL 1.700,00<', html=False)
-        self.assertContains(response, 'data-plan-remainder>BRL 300,00<', html=False)
         self.assertIn('Card A invoice', text)
         self.assertIn('Rent', text)
         self.assertIn('BRL 1.800,00', text)
         self.assertIn('BRL 1.200,00', text)
         self.assertEqual(response.context['month_state'], 'current')
 
-    def test_j2_pix_expense_lowers_left_to_spend_and_a_card_purchase_moves_the_next_invoice(self):
+    def test_j2_pix_expense_lowers_left_to_spend_and_a_card_purchase_does_not(self):
         self.s.expense('100.00', self.TODAY)
         response = self.page()
         self.assertEqual(response.context['plan'].left_to_spend.amount, D('100.00'))
         self.assertIn('BRL 100,00', text_of(response.content.decode()))
-        text = text_of(response.content.decode())
-        self.assertIn('Card A next invoice so far: BRL 650,00', text)
         self.s.expense('100.00', self.TODAY, channel='CREDIT_CARD')
         response = self.page()
-        text = text_of(response.content.decode())
         self.assertEqual(response.context['plan'].left_to_spend.amount, D('100.00'))
-        self.assertIn('Card A next invoice so far: BRL 750,00', text)
-        self.assertIn('counts in December 2026', text)
 
     def test_j8_blocks_follow_the_phone_reading_order(self):
         blocks = block_order(self.page().content.decode())
@@ -156,13 +149,6 @@ class ThisMonthViewTests(PlanSetMixin, TestCase):
         self.assertContains(response, 'href="/planning/?month=2026-12"')
         self.assertNotContains(response, 'Back to this month')
 
-    def test_goals_this_month_offer_reserve_now_and_hide_after_the_reservation(self):
-        response = self.page()
-        self.assertContains(response, reverse('planning:goal_reserve_now', args=[self.s.goal.pk]))
-        text = text_of(response.content.decode())
-        self.assertIn('BRL 500,00 planned, 0,00 reserved', text)
-        self.assertIn('On time', text)
-
     def test_the_page_answers_head_and_refuses_post(self):
         self.assertEqual(self.client.head(reverse('planning:index')).status_code, 200)
         self.assertEqual(self.client.post(reverse('planning:index')).status_code, 405)
@@ -198,9 +184,61 @@ class ThisMonthBoundTests(PlanSetMixin, TestCase):
         self.assertContains(response, f'href="/planning/?month={last:%Y-%m}"')
         self.assertNotContains(response, 'Projection limit')
 
-    def test_goals_this_month_list_only_goals_with_a_contribution(self):
-        FinancialGoal.objects.create(user=self.s.user, name='Trip without plan', target_amount=D('2000.00'),
-                                     currency='BRL', target_date=date(2027, 6, 30))
+
+class InlineLimitTests(PlanSetMixin, TestCase):
+    """A category limit changes on its own row, from the shown month forward."""
+
+    def setUp(self):
+        self.client.force_login(self.s.user)
+        self.limit = CategoryBudget.objects.create(user=self.s.user, category=self.s.restaurants, month=NOVEMBER,
+                                                   currency='BRL', amount=D('600.00'))
+        self.url = reverse('planning:limit_update')
+
+    def data(self, amount='750,50'):
+        return {'month': '2026-11', 'category': self.s.restaurants.pk, 'currency': 'BRL', 'amount': amount}
+
+    def value(self, month=NOVEMBER):
+        return next(row.amount for row in effective_limits(self.s.user, month))
+
+    def test_the_row_offers_the_limit_as_a_field(self):
         response = self.client.get(reverse('planning:index'))
-        self.assertEqual([row['goal'].goal_id for row in response.context['goal_rows']], [self.s.goal.pk])
-        self.assertNotContains(response, 'Trip without plan')
+        self.assertContains(response, f'id="limit-amount-{self.s.restaurants.pk}-BRL"')
+        self.assertContains(response, 'value="600,00"')
+
+    def test_a_past_month_has_no_field(self):
+        response = self.client.get(reverse('planning:index'), {'month': '2026-10'})
+        self.assertNotContains(response, 'id="limit-amount-')
+
+    def test_a_native_save_changes_this_and_later_months_only(self):
+        before = record_counts()
+        response = self.client.post(self.url, self.data())
+        self.assertRedirects(response, reverse('planning:index') + '?month=2026-11', fetch_redirect_response=False)
+        self.assertEqual(self.value(), D('750.50'))
+        self.assertEqual(self.value(date(2027, 1, 1)), D('750.50'))
+        self.assertEqual(record_counts(), before)
+
+    def test_an_htmx_save_answers_the_limits_block(self):
+        response = self.client.post(self.url, self.data(), headers={'HX-Request': 'true'})
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'planning/_limits.html')
+        self.assertTemplateNotUsed(response, 'base.html')
+        self.assertContains(response, 'value="750,50"')
+
+    def test_invalid_amounts_keep_the_text_and_save_nothing(self):
+        for amount in ('', '0', '-3', 'abc'):
+            for headers in ({}, {'HX-Request': 'true'}):
+                with self.subTest(amount=amount, headers=headers):
+                    response = self.client.post(self.url, self.data(amount), headers=headers)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertContains(response, 'Enter a limit greater than zero')
+                    self.assertContains(response, 'aria-invalid="true"')
+                    self.assertEqual(self.value(), D('600.00'))
+
+    def test_a_category_without_a_limit_or_of_another_owner_is_refused(self):
+        other = get_user_model().objects.create_user('limit-other')
+        foreign = Category.objects.create(user=other, name='Foreign')
+        for category in (foreign.pk, 999999):
+            with self.subTest(category=category):
+                response = self.client.post(self.url, {**self.data(), 'category': category})
+                self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.client.get(self.url).status_code, 405)

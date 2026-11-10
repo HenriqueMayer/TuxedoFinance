@@ -5,11 +5,9 @@ Phase 1 complete on 2026-11-02 ([review](../reviews/v2-phase1-2026-11-02.md)).
 Phase 2 complete on 2026-11-02 ([review](../reviews/v2-phase2-2026-11-02.md)).
 Phase 3 complete on 2026-11-03 ([review](../reviews/v2-phase3-2026-11-03.md)).
 Phase 4 complete on 2026-11-04 ([review](../reviews/v2-phase4-2026-11-04.md)); the owner
-accepted checkpoint C1 on 2026-11-05. Phase 5 packages 5.1–5.5 complete on
-2026-11-05 ([review](../reviews/v2-phase5-2026-11-05.md)); package 5.6 waits for
-checkpoint C2. On 2026-11-06 the first C2 probes found and fixed two defects;
-the owner then stopped package 5.6 and moved the rest to the
-[package 5.6 backlog](#package-56-backlog) ([review](../reviews/v2-c2-probes-2026-11-06.md)). This plan orders the work of the
+accepted checkpoint C1 on 2026-11-05. Phase 5 built an assistant; on 2026-11-08
+the owner abandoned it, and its code and tables were removed
+([record](../reviews/assistant-abandonment-2026-11-08.md)). This plan orders the work of the
 [2.0.0 plan](README.md). It authorizes no commit, push, merge, release or
 publication. Effort classes
 are estimates from the architecture audit: S is up to one week, M is one to
@@ -19,8 +17,7 @@ interface work. There are no dates.
 
 ## Method
 
-Since 2026-11-06 the plan follows the single-writer rule of the
-[development catalogue](../development-agents.md#assignment-and-coordination):
+Since 2026-11-06 the plan follows the single-writer rule:
 
 - The main session is the only writer of code, tests and documentation, in the
   main working tree. Work packages are ordered steps of that session, not
@@ -30,23 +27,20 @@ Since 2026-11-06 the plan follows the single-writer rule of the
 - Each behavior change starts with a test that fails before it. After each
   step, the session runs the affected Django tests and browser specs with
   isolated settings.
-- Before the gate, the session checks the change against the role checklists
-  for the affected areas: Finance for financial meaning, Security for
-  authentication, ownership, keys and external calls, QA for browser and
-  native-fallback behavior.
+- Before the gate, the session reviews the change for financial meaning,
+  authentication, ownership, browser behavior and native fallbacks.
 - At the gate, the session runs the complete Django suite with coverage and the
   complete browser catalogue once, reads the result as soon as the run ends,
   repeats the benchmark only when a measured path changes, writes a dated
   review and reports to the owner.
 - Prohibitions stay: no Git writes without an explicit owner request, no
-  installation database or server, no external network calls except the
-  owner-authorized live probes of package 5.6.
+  installation database or server, no external network calls.
 
 History: phases 1 to 4 used one implementation agent for each package and
 separate QA, Finance and Security agents. Phase 5 (2026-11-05) dropped the
 per-package QA agents for one consolidated pass. The owner stopped
 multi-agent implementation on 2026-11-06 because the coordination made each
-phase take many hours ([phase 5 review](../reviews/v2-phase5-2026-11-05.md#lessons-for-the-next-phases)).
+phase take many hours.
 
 ## Owner checkpoints
 
@@ -54,7 +48,6 @@ phase take many hours ([phase 5 review](../reviews/v2-phase5-2026-11-05.md#lesso
 |---|---|---|
 | C0 | Before phase 0 | Commit the current working tree and start the v2 branch from the updated `main`. Change or accept assumptions A1–A20. |
 | C1 | End of phase 4 | Review the new Plan area: screenshots in both themes, desktop and phone, and the acceptance journeys. Accept or request changes. Accepted on 2026-11-05. |
-| C2 | Phase 5, before live probes | Provide API keys in a local settings page and authorize one synthetic probe for each provider. |
 | C3 | End of phase 6 | Decide about release and publication. |
 
 Other phases continue when their gate is green. The owner can stop the work at
@@ -150,36 +143,12 @@ All five packages are integrated. On 2026-11-05 the owner accepted checkpoint C1
 with the defaults D4-01 to D4-26 and kept the current synchronization cost as a
 recorded deviation from the 10% budget of package 1.1b.
 
-### Phase 5: assistant (L)
+### Phase 5: assistant (abandoned)
 
-| WP | Role | Editable paths | Depends on | Acceptance |
-|---|---|---|---|---|
-| 5.1 | Security with Backend web | `assistant/` models, migrations `0007`+, settings views, key storage, `accounts` settings link | — | Settings and key storage as specified. The key appears in no output. |
-| 5.2 | Integrations | `assistant/providers/` | 5.1 | Gateway and three adapters pass the conformance suite. The Anthropic adapter work loads the `claude-api` skill first. |
-| 5.3 | Integrations with Security and Finance | `assistant/tools.py`, orchestrator, prompts v7 | 2.1, 4.1, 5.2 | Read-only tools, write guard, audit records and persona v7. |
-| 5.4 | Frontend with JavaScript | `assistant/` views, templates, JavaScript and CSS | 5.3 | Full page, streaming, no-JavaScript path, history, export and entry points. |
-| 5.5 | Security with QA | Tests only | 5.1–5.4 | Threat-model regressions pass. |
-| 5.6 | Integrations | `.local/` evidence only | 5.5, C2 | One synthetic live probe for each provider; offline-case evaluation in a dated review. |
-
-Gate: conformance suite; security regressions; live probes; checkpoint C2.
-
-#### Package 5.6 backlog
-
-Stopped by the owner on 2026-11-06 after the first probes
-([review](../reviews/v2-c2-probes-2026-11-06.md)). Open items:
-
-| Item | State |
-|---|---|
-| Live probe: OpenAI API | Not started; needs the owner's key. |
-| Live probe: Anthropic API | Not started; needs the owner's key. |
-| Live probe: Google Gemini (compatible) | Not started; endpoint already allowlisted in the disposable installation; needs the owner's key. |
-| Groq (compatible): complete one tool reply | Blocked by the free-tier limit of 8,000 tokens per minute. Options: a paid tier, a slower evaluation outside the product, or an owner decision on a bounded wait after HTTP 429 (adapters do not retry today). |
-| Offline-case evaluation | 12 adapted cases and a script ready in ignored `.local/c2/`; not run. |
-| Continuation size | Not measured (assistant design: 192 KiB limit). |
-| Number format "3.822" in the English chat | Not verified; check the demo user's number-format preference first. |
-| Disposable installation `.local/c2/` | Holds the encrypted Groq key; owner decides on deletion and key revocation. |
-| Deployment | `compose.yaml` does not pass the assistant variables (phase 6). |
-
+Packages 5.1 to 5.5 were built and package 5.6 stopped after partial live
+probes. On 2026-11-08 the owner abandoned the assistant.
+[Removed assistant data](../operations.md#assistant-data-and-integrations)
+describes the upgrade effect. Git history keeps the code at commit `89d28b3`.
 
 ### Phase 6: documentation and release preparation (M)
 
@@ -198,7 +167,5 @@ Stopped by the owner on 2026-11-06 after the first probes
 | Work stalls in coordination | One writer since 2026-11-06; agents only consult; the full browser catalogue runs once at the gate and its result is read when it ends. |
 | Scope growth | Work only inside the confirmed decisions; new ideas go to the 2.x list. |
 | Slower pages | Benchmark at each phase against an archive of the phase 0 base, measured in the same session; SQL and write counts first. |
-| Provider API changes | Conformance suite with synthetic transcripts; live probes before release. |
 | Loss of user data on upgrade | Additive migrations; Docker upgrade test from v1.0.0; backup before upgrade in the release notes. |
-| Cost of agent runs | Small briefs; agents read only their scope; the orchestrator reuses audit results. |
 | Base is not committed | Checkpoint C0 before phase 0. |

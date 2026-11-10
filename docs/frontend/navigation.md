@@ -9,7 +9,7 @@ authenticated navbar, messages, content block and footer. The authenticated
 navigation becomes:
 
 ```text
-Home | Transactions | Accounts | Investments | Plan | Analytics
+Home | Analytics | Transactions | Accounts | Investments | Plan
 ```
 
 `Accounts` remains active for nested bank, account, card, invoice, movement and
@@ -74,16 +74,6 @@ chart geometry are rendered directly by Django templates. Inter is a vendored
 Latin variable font with its SIL Open Font License in `static/fonts/`; font,
 script and style requests stay on this installation. Language selection uses a delegated local
 listener instead of an inline event handler and retains its `noscript` submit.
-
-<a id="assistant-panel"></a>
-
-## Retired assistant panel
-
-The product assistant panel, floating launcher, restore tab and native chat
-pages have been removed. This anchor remains for existing links; former behavior
-is described in the [retired assistant guide](../apps/assistant.md), not in the
-active component contract. No assistant overlay or authorization action belongs
-in the current application shell.
 
 ## Preserve the user's location
 
@@ -222,10 +212,7 @@ focus; Tab stays in the dialog and Escape or backdrop activation cancels and
 returns focus. Leave page continues the original authorized GET/HTMX navigation.
 Modified/new-tab clicks keep their normal behavior. An anchor on the current
 path/query is not a departure; a link to another screen with a record fragment
-still uses the dialog and preserves that fragment on approval. A link marked
-`data-carries-result` puts the visible result into its destination URL (the
-salary calculator's "Use this amount in Next months"), so it is not a departure
-from unsaved work and opens no dialog; Back still restores the form. Refresh, tab
+still uses the dialog and preserves that fragment on approval. Refresh, tab
 close, cross-document history and external browser-owned navigation use
 `beforeunload`; that warning's appearance
 and wording belong to the browser. Canceling either direction of history

@@ -39,19 +39,31 @@
             !['password', 'file', 'hidden', 'submit', 'button', 'reset'].includes(field.type) &&
             !field.name.toLowerCase().includes('password'));
     }
+    // A form inside a list (quick add, a row, one value field) is no draft until
+    // the person types in it, so opening or refreshing one is not a departure risk.
+    function pristineInline(form) {
+        if (!form.hasAttribute('data-inline-edit')) return false;
+        return !fields(form).some(field => {
+            if (field.type === 'checkbox' || field.type === 'radio') return field.checked !== field.defaultChecked;
+            if (field.tagName === 'SELECT') {
+                const initial = Array.from(field.options).find(option => option.defaultSelected) || field.options[0];
+                return field.value !== (initial?.value ?? '');
+            }
+            return field.value !== field.defaultValue;
+        });
+    }
     function capture() {
         const root = main();
         if (!root || location.pathname.startsWith('/accounts/')) return null;
         return { identity: identity(), url: url(), title: root.querySelector('h1')?.textContent.trim() || document.title,
             top: scrollY, left: scrollX, focus: lastFocus,
             forms: Array.from(root.querySelectorAll('form')).map(form => ({
-                action: form.getAttribute('action') || '', method: form.method.toLowerCase(),
+                action: form.getAttribute('action') || '', method: form.method.toLowerCase(), pristine: pristineInline(form),
                 fields: fields(form).map(field => ({name: field.name, type: field.type, value: field.value,
                     checked: field.checked, selected: field.multiple ? Array.from(field.selectedOptions, option => option.value) : null})),
             })),
             yieldRows: root.querySelector('[data-yield-rows]')?.children.length || 0,
             allocations: window.TuxedoAllocations?.capture(root) || [],
-            cashPlans: window.TuxedoCashPlan?.capture(root) || [],
             rows: ['variable', 'deduction'].map(prefix => root.querySelectorAll(`[data-${prefix}-row]`).length),
             details: Array.from(root.querySelectorAll('details'), node => node.open),
             categories: Array.from(root.querySelectorAll('[data-category-toggle]'), node => [node.getAttribute('aria-controls'), node.getAttribute('aria-expanded')]),
@@ -65,7 +77,7 @@
         // no editable draft and must not turn a filtered list into unsent work.
         // Cash-plan row changes already change these ordinary fields. Its
         // lazy capture API adds restoration metadata, not an edited operation.
-        return snapshot && JSON.stringify({forms: snapshot.forms.filter(form => form.method === 'post' && form.fields.length),
+        return snapshot && JSON.stringify({forms: snapshot.forms.filter(form => form.method === 'post' && form.fields.length && !form.pristine),
             rows: snapshot.rows, yieldRows: snapshot.yieldRows,
             allocations: snapshot.allocations.map(item => ({formId: item.formId, prefix: item.prefix, rows: item.rows}))});
     }
@@ -128,11 +140,7 @@
         // Recreate only formset structure before restoring individual owned
         // field values; snapshots never store private HTML or hidden IDs.
         window.TuxedoAllocations?.restore(snapshot.allocations || [], root);
-        const blockedCashForms = new Set(window.TuxedoCashPlan?.restore(snapshot.cashPlans || [], root) || []);
         root.querySelectorAll('form').forEach((form, index) => {
-            // Fresh server identities may now occupy the same formset indices.
-            // Source/draft version mismatches must never rebind old overrides.
-            if (blockedCashForms.has(form.id)) return;
             const saved = snapshot.forms[index];
             if (!saved || saved.action !== (form.getAttribute('action') || '')) return;
             const remaining = [...saved.fields];
@@ -271,10 +279,6 @@
         const destination = destinationFor(link);
         const replacesDraft = link.hasAttribute('data-replaces-draft');
         if (!destination || (destination === currentUrl && !replacesDraft)) return;
-        // A link that carries the visible result into its destination URL
-        // (Use this amount in Next months) takes the result along, so it is
-        // not a departure from unsaved work. Back still restores the form.
-        if (link.hasAttribute('data-carries-result')) { remember(); return; }
         if (needsConfirmation(destination, false, replacesDraft)) {
             event.preventDefault();
             event.stopImmediatePropagation();

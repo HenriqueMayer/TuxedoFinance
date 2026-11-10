@@ -20,7 +20,7 @@ class EvolutionLocalizationTests(TestCase):
             ('/planning/budgets/', 'Este mês'),
             ('/planning/goals/', 'Metas'),
             ('/planning/signals/', 'Este mês'),
-            ('/dashboard/wealth/', 'Dashboard'),
+            ('/dashboard/wealth/', 'Início'),
             ('/banking/invoices/', 'Faturas'),
             ('/categories/?view=tree', 'Categorias'),
             ('/investments/prices/', 'Cotações observadas'),

@@ -11,7 +11,9 @@ from transactions.views import (
     TransactionDuplicateView,
     TransactionExportView,
     TransactionListView,
+    TransactionRowEditView,
     TransactionUpdateView,
+    QuickTransactionView,
     transaction_effect,
 )
 from transactions.views import commitments
@@ -38,6 +40,8 @@ register_converter(MonthConverter, 'month')
 app_name = 'transactions'
 
 urlpatterns = [
+    path('quick/', QuickTransactionView.as_view(), name='quick_create'),
+    path('<int:pk>/row/', TransactionRowEditView.as_view(), name='row_edit'),
     path('', TransactionListView.as_view(), name='list'),
     path('export/', TransactionExportView.as_view(), name='export'),
     path('review/', review_views.review, name='review'),

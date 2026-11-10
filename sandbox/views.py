@@ -10,10 +10,10 @@ primary key, which checks the owner.
 """
 from planning.views import legacy
 
-index = legacy('planning:salary')
+index = legacy('planning:sheet')
 simulation = legacy('planning:yield')
-drafts = legacy('planning:scenarios')
-compare = legacy('planning:scenarios')
+drafts = legacy('planning:sheet')
+compare = legacy('planning:sheet')
 draft_detail = legacy('planning:scenario_detail', keep_pk=True)
 draft_duplicate = legacy('planning:scenario_detail', keep_pk=True)
 draft_delete = legacy('planning:scenario_detail', keep_pk=True)
