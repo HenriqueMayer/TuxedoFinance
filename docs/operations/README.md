@@ -31,7 +31,7 @@ environment, or from the file named by `TUXEDO_ENV_FILE` (default:
 | `TUXEDO_AUTH_THROTTLE` | `10/m` | Failed sign-ins, and sign-ups, for each address | Yes |
 | `TUXEDO_REQUIRE_SECOND_FACTOR` | The value of `HTTPS` | `True`: a user without a second factor reaches nothing until it is on, and nobody turns it off | Yes |
 | `TUXEDO_PROXIES` | `1` with `HTTPS=True`, else `0` | How many proxies are in front. The address of a visitor is the one that the first of them saw | Yes |
-| `TUXEDO_BANK_SERVICES` | empty | The bank services that this installation uses, separated by commas. Empty: no connection and no outside call. `invented` is a bank that does not exist, to try the screens | Yes |
+| `TUXEDO_BANK_SERVICES` | empty | The bank services that this installation uses, separated by commas. Empty: no connection and no outside call. `pluggy` is [Pluggy Passport](../integrations/open-finance/activation.md#pluggy-passport-recommended-r-0). `invented` is a bank that does not exist, to try the screens | Yes |
 
 Generate a key:
 

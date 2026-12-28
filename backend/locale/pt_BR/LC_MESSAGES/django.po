@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 18:04-0300\n"
+"POT-Creation-Date: 2026-12-28 18:11-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -231,6 +231,9 @@ msgstr "Chave"
 
 msgid "Name of the bank"
 msgstr "Nome do banco"
+
+msgid "itemId of the bank"
+msgstr "itemId do banco"
 
 msgid ""
 "The service refused the keys. Remove this connection and add it with new keys."

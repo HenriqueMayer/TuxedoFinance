@@ -3,8 +3,9 @@
 [Documentation](../README.md) / Product
 
 Tuxedo Finance is a self-hosted personal finance application for one person
-who enters data by hand. It has no bank connection and calls no outside
-service. An entry takes a few seconds, and Home answers the owner's questions
+who enters data by hand, imports a file of the bank, or connects the bank. It
+calls no outside service unless the owner turns a
+[bank connection](../integrations/open-finance/README.md) on. An entry takes a few seconds, and Home answers the owner's questions
 about the month.
 
 One installation can hold more than one user. Each user sees only their own

@@ -58,7 +58,7 @@ first entry, the first backup. To run it from the source, see
 ## Your data
 
 - **It stays with you.** One SQLite file on your computer: no account with
-  anyone, no tracker and no call to a bank.
+  anyone, no tracker, and no call to a bank unless you turn a connection on.
 - **It answers only on your computer.** Read
   [Security and privacy](docs/security/README.md) before you open it to a
   network.
