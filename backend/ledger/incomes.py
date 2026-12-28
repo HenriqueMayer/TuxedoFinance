@@ -21,6 +21,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
+from config.versions import version_of
 from ledger import commitments, schedule
 from ledger.models import RecurringIncome, Transaction
 
@@ -239,6 +240,19 @@ def next_receipt(entry, today):
     return None, schedule.scheduled_amount(entry.schedule_source(), first)
 
 
+def _version(row):
+    """Return the version of a described income: what its form shows."""
+    return version_of(
+        {
+            **row,
+            "category": row["category"] and row["category"].pk,
+            "account": row["account"] and row["account"].pk,
+            # The next date changes with the day, not with the income.
+            "parts": [{**part, "next_date": None} for part in row["parts"]],
+        }
+    )
+
+
 def describe(income, today):
     """Return an income for a response: its parts by date and the total of a month."""
     entries = entries_of(income, today)
@@ -258,7 +272,7 @@ def describe(income, today):
     until = first.fixed_until if first else None
     if until and first.month_before:
         until = schedule.offset_month(until, -1)
-    return {
+    row = {
         "id": income.pk,
         "name": income.name,
         "category": first.category if first else None,
@@ -270,6 +284,7 @@ def describe(income, today):
         "total": sum((part["amount"] for part in parts), ZERO),
         "parts": parts,
     }
+    return {**row, "version": _version(row)}
 
 
 def listing(user, today):

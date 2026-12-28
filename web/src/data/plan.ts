@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
+import { refresh, useSave } from "./save";
 
 type Schemas = components["schemas"];
 export type MonthPlan = Schemas["MonthPlanOut"];
@@ -22,41 +23,47 @@ export const goalsQuery = queryOptions({
 /** A plan change alters the Plan page and the Home blocks that read it. */
 function usePlanChanged() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: ["home"] });
+  return () => refresh(queryClient, ["home"]);
 }
 
 /** Set the limit of the month, or the budget of a category, from the current month on. */
 export function useSetLimit() {
   const changed = usePlanChanged();
-  return useMutation({
-    mutationFn: (body: { amount: string | null; category_id?: number }) =>
-      unwrap(api.PUT("/api/plan/limit", { body })),
+  return useSave({
+    send: (headers, body: { amount: string | null; category_id?: number }) =>
+      unwrap(api.PUT("/api/plan/limit", { headers, body })),
     onSuccess: changed,
   });
 }
 
 export function useCreateGoal() {
   const changed = usePlanChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["GoalIn"]) => unwrap(api.POST("/api/plan/goals", { body })),
+  return useSave({
+    send: (headers, body: Schemas["GoalIn"]) =>
+      unwrap(api.POST("/api/plan/goals", { headers, body })),
     onSuccess: changed,
   });
 }
 
-export function useChangeGoal(id: number) {
+export function useChangeGoal(id: number, version: string) {
   const changed = usePlanChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["GoalEdit"]) =>
-      unwrap(api.PUT("/api/plan/goals/{goal_id}", { params: { path: { goal_id: id } }, body })),
+  return useSave({
+    send: (headers, body: Schemas["GoalEdit"]) =>
+      unwrap(
+        api.PUT("/api/plan/goals/{goal_id}", { headers, params: { path: { goal_id: id } }, body }),
+      ),
+    version,
     onSuccess: changed,
   });
 }
 
 export function useDeleteGoal(id: number) {
   const changed = usePlanChanged();
-  return useMutation({
-    mutationFn: () =>
-      unwrap(api.DELETE("/api/plan/goals/{goal_id}", { params: { path: { goal_id: id } } })),
+  return useSave({
+    send: (headers) =>
+      unwrap(
+        api.DELETE("/api/plan/goals/{goal_id}", { headers, params: { path: { goal_id: id } } }),
+      ),
     onSuccess: changed,
   });
 }
@@ -64,10 +71,11 @@ export function useDeleteGoal(id: number) {
 /** Reserve a part of a balance for the goal. Zero removes the reservation. */
 export function useReserve(id: number) {
   const changed = usePlanChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["ReservationIn"]) =>
+  return useSave({
+    send: (headers, body: Schemas["ReservationIn"]) =>
       unwrap(
         api.PUT("/api/plan/goals/{goal_id}/reservations", {
+          headers,
           params: { path: { goal_id: id } },
           body,
         }),
@@ -114,25 +122,32 @@ export function savedSheetQuery(id: number) {
 }
 
 /** Save the changes of a sheet under a name: a new saved sheet, or the one with `id`. */
-export function useSaveSheet(id?: number) {
+export function useSaveSheet(id?: number, version?: string) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: Schemas["SavedSheetIn"]) =>
+  return useSave({
+    send: (headers, body: Schemas["SavedSheetIn"]) =>
       unwrap(
         id === undefined
-          ? api.POST("/api/plan/sheets", { body })
-          : api.PUT("/api/plan/sheets/{sheet_id}", { params: { path: { sheet_id: id } }, body }),
+          ? api.POST("/api/plan/sheets", { headers, body })
+          : api.PUT("/api/plan/sheets/{sheet_id}", {
+              headers,
+              params: { path: { sheet_id: id } },
+              body,
+            }),
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["plan-sheets"] }),
+    version,
+    onSuccess: () => refresh(queryClient, ["plan-sheets"]),
   });
 }
 
 export function useDeleteSheet(id: number) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
-      unwrap(api.DELETE("/api/plan/sheets/{sheet_id}", { params: { path: { sheet_id: id } } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["plan-sheets"] }),
+  return useSave({
+    send: (headers) =>
+      unwrap(
+        api.DELETE("/api/plan/sheets/{sheet_id}", { headers, params: { path: { sheet_id: id } } }),
+      ),
+    onSuccess: () => refresh(queryClient, ["plan-sheets"]),
   });
 }
 

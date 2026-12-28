@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
+import { refresh, useSave } from "./save";
 
 export type Transaction = components["schemas"]["TransactionOut"];
 export type TransactionInput = components["schemas"]["TransactionIn"];
@@ -62,36 +63,34 @@ export function suggestion(title: string) {
  */
 function useLedgerChanged() {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all(
-      ["transactions", "wallet", "home"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: [key] }),
-      ),
-    );
+  return () => refresh(queryClient, ["transactions", "wallet", "home"]);
 }
 
-export function useSaveTransaction(id?: number) {
+export function useSaveTransaction(id?: number, version?: string) {
   const changed = useLedgerChanged();
-  return useMutation({
-    mutationFn: (body: TransactionInput) =>
+  return useSave({
+    send: (headers, body: TransactionInput) =>
       unwrap(
         id === undefined
-          ? api.POST("/api/ledger/transactions", { body })
+          ? api.POST("/api/ledger/transactions", { headers, body })
           : api.PUT("/api/ledger/transactions/{transaction_id}", {
+              headers,
               params: { path: { transaction_id: id } },
               body,
             }),
       ),
+    version,
     onSuccess: changed,
   });
 }
 
 export function useDeleteTransaction(id: number) {
   const changed = useLedgerChanged();
-  return useMutation({
-    mutationFn: () =>
+  return useSave({
+    send: (headers) =>
       unwrap(
         api.DELETE("/api/ledger/transactions/{transaction_id}", {
+          headers,
           params: { path: { transaction_id: id } },
         }),
       ),
@@ -101,9 +100,9 @@ export function useDeleteTransaction(id: number) {
 
 export function useCreateAccount() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: components["schemas"]["AccountIn"]) =>
-      unwrap(api.POST("/api/banking/accounts", { body })),
+  return useSave({
+    send: (headers, body: components["schemas"]["AccountIn"]) =>
+      unwrap(api.POST("/api/banking/accounts", { headers, body })),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["instruments"] }),
@@ -112,18 +111,20 @@ export function useCreateAccount() {
   });
 }
 
-export function useSaveCategory(id?: number) {
+export function useSaveCategory(id?: number, version?: string) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: CategoryInput) =>
+  return useSave({
+    send: (headers, body: CategoryInput) =>
       unwrap(
         id === undefined
-          ? api.POST("/api/ledger/categories", { body })
+          ? api.POST("/api/ledger/categories", { headers, body })
           : api.PUT("/api/ledger/categories/{category_id}", {
+              headers,
               params: { path: { category_id: id } },
               body,
             }),
       ),
+    version,
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["categories"] }),
@@ -135,13 +136,15 @@ export function useSaveCategory(id?: number) {
 
 export function useDeleteCategory() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) =>
+  return useSave({
+    send: (headers, id: number) =>
       unwrap(
         api.DELETE("/api/ledger/categories/{category_id}", {
+          headers,
           params: { path: { category_id: id } },
         }),
       ),
+    eachInput: true,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["categories"] }),
   });
 }
@@ -161,23 +164,26 @@ export function scheduleQuery(id: number) {
 /** Confirm, skip or restore one month of a repeating entry. */
 export function useMonthAction(id: number) {
   const changed = useLedgerChanged();
-  return useMutation({
-    mutationFn: (input: { month: string; action: "confirm" | "skip" | "restore" }) =>
+  return useSave({
+    send: (headers, input: { month: string; action: "confirm" | "skip" | "restore" }) =>
       unwrap(
         api.POST("/api/ledger/transactions/{transaction_id}/schedule/{month}/{action}", {
+          headers,
           params: { path: { transaction_id: id, month: input.month, action: input.action } },
         }),
       ),
+    eachInput: true,
     onSuccess: changed,
   });
 }
 
 export function useChangeAmountFrom(id: number) {
   const changed = useLedgerChanged();
-  return useMutation({
-    mutationFn: (body: components["schemas"]["AmountChangeIn"]) =>
+  return useSave({
+    send: (headers, body: components["schemas"]["AmountChangeIn"]) =>
       unwrap(
         api.POST("/api/ledger/transactions/{transaction_id}/schedule-amounts", {
+          headers,
           params: { path: { transaction_id: id } },
           body,
         }),
@@ -188,13 +194,15 @@ export function useChangeAmountFrom(id: number) {
 
 export function useRemoveAmountChange(id: number) {
   const changed = useLedgerChanged();
-  return useMutation({
-    mutationFn: (month: string) =>
+  return useSave({
+    send: (headers, month: string) =>
       unwrap(
         api.DELETE("/api/ledger/transactions/{transaction_id}/schedule-amounts/{month}", {
+          headers,
           params: { path: { transaction_id: id, month } },
         }),
       ),
+    eachInput: true,
     onSuccess: changed,
   });
 }
@@ -219,9 +227,14 @@ export function useExportCategories() {
 /** Create the categories of a CSV file. A name that already exists is kept as it is. */
 export function useImportCategories() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (file: File) =>
-      unwrap(api.POST("/api/ledger/categories/import", { body: { content: await file.text() } })),
+  return useSave({
+    send: async (headers, file: File) =>
+      unwrap(
+        api.POST("/api/ledger/categories/import", {
+          headers,
+          body: { content: await file.text() },
+        }),
+      ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["categories"] }),
   });
 }

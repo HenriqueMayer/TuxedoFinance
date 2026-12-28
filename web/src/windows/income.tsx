@@ -53,7 +53,7 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
   const text = t.plan.incomes;
   const { income } = props;
   const { data: wallet } = useSuspenseQuery(walletQuery);
-  const save = useSaveIncome(income?.id);
+  const save = useSaveIncome(income?.id, income?.version);
   const split = useSalarySplit();
 
   const accounts = wallet.banks.flatMap((bank) =>

@@ -32,6 +32,7 @@ from banking.settlements import delete_invoice_payment, save_invoice_payment
 from config import clock
 from config.limits import Amount, Day, record_number
 from config.ownership import owned, owned_choice
+from config.versions import check_version, version_of
 
 router = Router()
 
@@ -220,6 +221,8 @@ class AccountOut(Schema):
     name: str
     opening_balance: Decimal
     opening_date: dt.date | None
+    #: The value for ``If-Match`` when the record changes (``config.versions``).
+    version: str
     balance: Decimal
     movements: list[MovementRow]
 
@@ -238,6 +241,8 @@ class CreditCardOut(Schema):
     closing_day: int
     due_day: int
     confirm_payments: bool
+    #: The value for ``If-Match`` when the record changes (``config.versions``).
+    version: str
     #: The invoices up to the open statement, newest month first.
     invoices: list[InvoiceRow]
     #: The statements after the open one, next month first.
@@ -309,6 +314,7 @@ def _account_out(account):
         "name": account.name,
         "opening_balance": account.opening_balance,
         "opening_date": account.opening_date,
+        "version": version_of(account),
         "balance": account.current_balance(),
         "movements": wallet.account_movements(account, clock.today()),
     }
@@ -323,6 +329,7 @@ def _card_detail(card):
         "closing_day": card.closing_day,
         "due_day": card.due_day,
         "confirm_payments": card.manual_settlement_from is not None,
+        "version": version_of(card),
         "invoices": invoices,
         "later_invoices": later,
     }
@@ -351,6 +358,7 @@ def read_account(request, account_id: int):
 @transaction.atomic
 def change_account(request, account_id: int, payload: AccountChange):
     account = owned(BankAccount, request.user, account_id, select_related=("bank",))
+    check_version(request, version_of(account))
     bank_name = payload.bank_name.strip()
     if bank_name.casefold() != account.bank.name.casefold():
         bank = Bank.objects.filter(user=request.user, name__iexact=bank_name).first()
@@ -398,6 +406,7 @@ def read_credit_card(request, card_id: int):
 @transaction.atomic
 def change_credit_card(request, card_id: int, payload: CreditCardChange):
     card = owned(CreditCard, request.user, card_id, select_related=("account",))
+    check_version(request, version_of(card))
     card.name = payload.name.strip()
     card.closing_day = payload.closing_day
     card.due_day = payload.due_day

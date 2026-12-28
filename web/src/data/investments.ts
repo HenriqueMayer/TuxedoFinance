@@ -1,6 +1,7 @@
-import { queryOptions, useMutation } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
+import { useSave } from "./save";
 import { useWalletChanged } from "./wallet";
 
 type Schemas = components["schemas"];
@@ -28,33 +29,36 @@ export function positionQuery(id: number) {
 
 export function useCreatePosition() {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["PositionIn"]) =>
-      unwrap(api.POST("/api/investments/positions", { body })),
+  return useSave({
+    send: (headers, body: Schemas["PositionIn"]) =>
+      unwrap(api.POST("/api/investments/positions", { headers, body })),
     onSuccess: changed,
   });
 }
 
-export function useChangePosition(id: number) {
+export function useChangePosition(id: number, version: string) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["PositionEdit"]) =>
+  return useSave({
+    send: (headers, body: Schemas["PositionEdit"]) =>
       unwrap(
         api.PUT("/api/investments/positions/{position_id}", {
+          headers,
           params: { path: { position_id: id } },
           body,
         }),
       ),
+    version,
     onSuccess: changed,
   });
 }
 
 export function useDeletePosition(id: number) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: () =>
+  return useSave({
+    send: (headers) =>
       unwrap(
         api.DELETE("/api/investments/positions/{position_id}", {
+          headers,
           params: { path: { position_id: id } },
         }),
       ),
@@ -65,10 +69,11 @@ export function useDeletePosition(id: number) {
 /** Record what the investment is worth today: a balance, or a unit price. */
 export function useSetValue(id: number) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (value: string) =>
+  return useSave({
+    send: (headers, value: string) =>
       unwrap(
         api.POST("/api/investments/positions/{position_id}/value", {
+          headers,
           params: { path: { position_id: id } },
           body: { value },
         }),
@@ -79,10 +84,11 @@ export function useSetValue(id: number) {
 
 export function useRecordOperation(id: number) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["OperationIn"]) =>
+  return useSave({
+    send: (headers, body: Schemas["OperationIn"]) =>
       unwrap(
         api.POST("/api/investments/positions/{position_id}/operations", {
+          headers,
           params: { path: { position_id: id } },
           body,
         }),
@@ -93,13 +99,15 @@ export function useRecordOperation(id: number) {
 
 export function useDeleteOperation() {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (id: number) =>
+  return useSave({
+    send: (headers, id: number) =>
       unwrap(
         api.DELETE("/api/investments/operations/{operation_id}", {
+          headers,
           params: { path: { operation_id: id } },
         }),
       ),
+    eachInput: true,
     onSuccess: changed,
   });
 }

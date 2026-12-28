@@ -1,6 +1,7 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
+import { refresh, useSave } from "./save";
 
 type Schemas = components["schemas"];
 export type Wallet = Schemas["WalletOut"];
@@ -45,34 +46,34 @@ export function invoiceQuery(id: number) {
 /** A Wallet change can alter balances, the instruments of an entry and the rows that name them. */
 export function useWalletChanged() {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all(
-      ["wallet", "instruments", "transactions", "home"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: [key] }),
-      ),
-    );
+  return () => refresh(queryClient, ["wallet", "instruments", "transactions", "home"]);
 }
 
-export function useChangeAccount(id: number) {
+export function useChangeAccount(id: number, version: string) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["AccountChange"]) =>
+  return useSave({
+    send: (headers, body: Schemas["AccountChange"]) =>
       unwrap(
         api.PUT("/api/banking/accounts/{account_id}", {
+          headers,
           params: { path: { account_id: id } },
           body,
         }),
       ),
+    version,
     onSuccess: changed,
   });
 }
 
 export function useDeleteAccount(id: number) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: () =>
+  return useSave({
+    send: (headers) =>
       unwrap(
-        api.DELETE("/api/banking/accounts/{account_id}", { params: { path: { account_id: id } } }),
+        api.DELETE("/api/banking/accounts/{account_id}", {
+          headers,
+          params: { path: { account_id: id } },
+        }),
       ),
     onSuccess: changed,
   });
@@ -80,38 +81,47 @@ export function useDeleteAccount(id: number) {
 
 export function useCreateCreditCard() {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["CreditCardIn"]) =>
-      unwrap(api.POST("/api/banking/credit-cards", { body })),
+  return useSave({
+    send: (headers, body: Schemas["CreditCardIn"]) =>
+      unwrap(api.POST("/api/banking/credit-cards", { headers, body })),
     onSuccess: changed,
   });
 }
 
 export function useCreateDebitCard() {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["CardIn"]) => unwrap(api.POST("/api/banking/debit-cards", { body })),
+  return useSave({
+    send: (headers, body: Schemas["CardIn"]) =>
+      unwrap(api.POST("/api/banking/debit-cards", { headers, body })),
     onSuccess: changed,
   });
 }
 
-export function useChangeCreditCard(id: number) {
+export function useChangeCreditCard(id: number, version: string) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["CreditCardChange"]) =>
+  return useSave({
+    send: (headers, body: Schemas["CreditCardChange"]) =>
       unwrap(
-        api.PUT("/api/banking/credit-cards/{card_id}", { params: { path: { card_id: id } }, body }),
+        api.PUT("/api/banking/credit-cards/{card_id}", {
+          headers,
+          params: { path: { card_id: id } },
+          body,
+        }),
       ),
+    version,
     onSuccess: changed,
   });
 }
 
 export function useDeleteCreditCard(id: number) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: () =>
+  return useSave({
+    send: (headers) =>
       unwrap(
-        api.DELETE("/api/banking/credit-cards/{card_id}", { params: { path: { card_id: id } } }),
+        api.DELETE("/api/banking/credit-cards/{card_id}", {
+          headers,
+          params: { path: { card_id: id } },
+        }),
       ),
     onSuccess: changed,
   });
@@ -119,21 +129,26 @@ export function useDeleteCreditCard(id: number) {
 
 export function useDeleteDebitCard() {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (id: number) =>
+  return useSave({
+    send: (headers, id: number) =>
       unwrap(
-        api.DELETE("/api/banking/debit-cards/{card_id}", { params: { path: { card_id: id } } }),
+        api.DELETE("/api/banking/debit-cards/{card_id}", {
+          headers,
+          params: { path: { card_id: id } },
+        }),
       ),
+    eachInput: true,
     onSuccess: changed,
   });
 }
 
 export function usePayInvoice(id: number) {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["PaymentIn"]) =>
+  return useSave({
+    send: (headers, body: Schemas["PaymentIn"]) =>
       unwrap(
         api.POST("/api/banking/invoices/{invoice_id}/payments", {
+          headers,
           params: { path: { invoice_id: id } },
           body,
         }),
@@ -144,35 +159,39 @@ export function usePayInvoice(id: number) {
 
 export function useUndoPayment() {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (id: number) =>
+  return useSave({
+    send: (headers, id: number) =>
       unwrap(
         api.DELETE("/api/banking/invoice-payments/{payment_id}", {
+          headers,
           params: { path: { payment_id: id } },
         }),
       ),
+    eachInput: true,
     onSuccess: changed,
   });
 }
 
 export function useTransfer() {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (body: Schemas["TransferIn"]) =>
-      unwrap(api.POST("/api/banking/transfers", { body })),
+  return useSave({
+    send: (headers, body: Schemas["TransferIn"]) =>
+      unwrap(api.POST("/api/banking/transfers", { headers, body })),
     onSuccess: changed,
   });
 }
 
 export function useUndoTransfer() {
   const changed = useWalletChanged();
-  return useMutation({
-    mutationFn: (id: number) =>
+  return useSave({
+    send: (headers, id: number) =>
       unwrap(
         api.DELETE("/api/banking/transfers/{transfer_id}", {
+          headers,
           params: { path: { transfer_id: id } },
         }),
       ),
+    eachInput: true,
     onSuccess: changed,
   });
 }

@@ -195,7 +195,7 @@ export function AccountWindow(props: { id: number; onDone: () => void }) {
   const t = useMessages();
   const order = useDateOrder();
   const { data: account } = useSuspenseQuery(accountQuery(props.id));
-  const change = useChangeAccount(props.id);
+  const change = useChangeAccount(props.id, account.version);
   const remove = useDeleteAccount(props.id);
   const undo = useUndoTransfer();
   const [balanceInvalid, setBalanceInvalid] = useState(false);
@@ -457,7 +457,7 @@ export function CardWindow(props: { id: number; onDone: () => void }) {
   const order = useDateOrder();
   const language = useLanguage();
   const { data: card } = useSuspenseQuery(cardQuery(props.id));
-  const change = useChangeCreditCard(props.id);
+  const change = useChangeCreditCard(props.id, card.version);
   const remove = useDeleteCreditCard(props.id);
 
   function submit(event: FormEvent<HTMLFormElement>) {

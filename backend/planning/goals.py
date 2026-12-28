@@ -21,6 +21,7 @@ from django.utils.translation import gettext as _
 from banking.models import BankAccount
 from banking.services import account_balances
 from config.limits import record_number
+from config.versions import version_of
 from investments import portfolio
 from investments.models import Asset
 from planning.models import FinancialGoal, GoalAllocation
@@ -134,6 +135,7 @@ def read(user, today):
                 "target_amount": goal.target_amount,
                 "target_date": goal.target_date,
                 "is_archived": goal.is_archived,
+                "version": version_of(goal),
                 "saved": saved,
                 "remaining": remaining,
                 "percent": min(100, int(saved / goal.target_amount * 100)),

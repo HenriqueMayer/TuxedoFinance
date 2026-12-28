@@ -18,13 +18,32 @@ reference is the OpenAPI schema: `/api/openapi.json` on a running server, or
 - **Owner.** A record of another user answers 404 when it is named in the
   address, and a field error when it is named in the request body
   (`config.ownership`).
-- **Errors.** A refused value (400 or 422) answers
+- **Errors.** A refused value (400 or 422) and a conflict (409) answer
   `{"detail": ..., "errors": {field: [messages]}}`. Keys follow the request
   fields; a message without a field uses the key `__all__`. The answers 401,
   403, 404 and 429 have only `detail`. The message is in the language of
   `Accept-Language`.
 - **Values.** Amounts travel as decimal strings. Calendar dates travel as ISO
   strings.
+
+## One action, one record
+
+- **A key for each action.** A request that writes can have the header
+  `Idempotency-Key`. The answer of a request that worked is stored with its
+  key, in the transaction that wrote the records (`config.once`). The same
+  request again gets the stored answer and writes nothing. The same key with
+  other values answers 409. A refused request leaves its key free. An answer
+  is kept for one day.
+- **A version for each record.** A record with a form has a `version`,
+  calculated from the values that the form shows (`config.versions`). A change
+  that sends it in `If-Match` answers 409 when the record is not that version
+  any more. A request without the header is not checked.
+
+The client does both in `web/src/data/save.ts`: `useSave` holds the key of the
+form until a save works, and the version that the form opened with. A new hook
+that writes uses it. The import of a statement does not: a batch has a state,
+and each of its steps works once. A limit and a reservation are one value, so
+the last one holds.
 
 A new operation has two tests besides its rule: without a session, and with a
 record of another user.

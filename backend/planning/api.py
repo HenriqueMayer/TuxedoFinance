@@ -18,6 +18,7 @@ from config import clock
 from config.limits import Amount, Day
 from config.ownership import owned, owned_choice
 from config.validation import renamed
+from config.versions import check_version, version_of
 from ledger.categories import Category
 from ledger.consultation import requested_billed_month
 from ledger.services import ensure_ledger_current
@@ -85,6 +86,8 @@ class GoalOut(Schema):
     target_amount: Decimal
     target_date: dt.date | None
     is_archived: bool
+    #: The value for ``If-Match`` when the record changes (``config.versions``).
+    version: str
     #: The backed reservations.
     saved: Decimal
     remaining: Decimal
@@ -176,6 +179,7 @@ def create_goal(request, payload: GoalIn):
 @router.put("/goals/{goal_id}", response=Created, summary="Change or archive a goal")
 def update_goal(request, goal_id: int, payload: GoalEdit):
     goal = owned(FinancialGoal, request.user, goal_id)
+    check_version(request, version_of(goal))
     goals.change_goal(
         goal,
         name=payload.name,
@@ -294,6 +298,12 @@ class SavedSheetOut(Schema):
     name: str
     months: int
     changes: SheetChanges
+    #: The value for ``If-Match`` when the record changes (``config.versions``).
+    version: str
+
+    @staticmethod
+    def resolve_version(item):
+        return version_of(item)
 
 
 @router.get("/forecast", response=ForecastOut, summary="Read the cash of the months ahead")
@@ -333,6 +343,7 @@ def read_sheet(request, sheet_id: int):
 @router.put("/sheets/{sheet_id}", response=Created, summary="Replace a saved sheet")
 def update_sheet(request, sheet_id: int, payload: SavedSheetIn):
     saved = owned(SavedSheet, request.user, sheet_id)
+    check_version(request, version_of(saved))
     sheet.save_sheet(
         request.user,
         name=payload.name,

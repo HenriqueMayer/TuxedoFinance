@@ -24,6 +24,7 @@ from banking.instruments import KINDS, instrument_of, resolve
 from config import clock
 from config.limits import Amount, Day, RecordId, record_number
 from config.ownership import owned, owned_choice
+from config.versions import check_version, version_of
 from ledger import commitments, schedule
 from ledger.categories import Category
 from ledger.category_importing import import_category_rows, read_category_csv
@@ -54,10 +55,16 @@ class CategoryOut(Schema):
     name: str
     transaction_type: TransactionType | None
     parent_id: int | None
+    #: The value for ``If-Match`` when the record changes (``config.versions``).
+    version: str
 
     @staticmethod
     def resolve_parent_id(category):
         return category.parent_category_id
+
+    @staticmethod
+    def resolve_version(category):
+        return version_of(category)
 
 
 class CategoryIn(Schema):
@@ -133,7 +140,9 @@ def create_category(request, payload: CategoryIn):
 @router.put("/categories/{category_id}", response=CategoryOut, summary="Change a category")
 @transaction.atomic
 def change_category(request, category_id: int, payload: CategoryIn):
-    return _apply_category(owned(Category, request.user, category_id), request.user, payload)
+    category = owned(Category, request.user, category_id)
+    check_version(request, version_of(category))
+    return _apply_category(category, request.user, payload)
 
 
 @router.delete("/categories/{category_id}", response={204: None}, summary="Delete a category")
@@ -177,8 +186,14 @@ class TransactionOut(Schema):
     locked: bool
     #: The recurring income that this entry is a part of, which changes it.
     recurring_income_id: int | None
+    #: The value for ``If-Match`` when the record changes (``config.versions``).
+    version: str
     #: The amount that falls in the requested month, when the list has a month.
     month_amount: Decimal | None = None
+
+    @staticmethod
+    def resolve_version(item):
+        return version_of(item)
 
     @staticmethod
     def resolve_instrument(item):
@@ -420,9 +435,9 @@ def read_transaction(request, transaction_id: int):
 )
 @transaction.atomic
 def change_transaction(request, transaction_id: int, payload: TransactionIn):
-    return _apply_transaction(
-        _owned_transaction(request.user, transaction_id), request.user, payload
-    )
+    item = _owned_transaction(request.user, transaction_id)
+    check_version(request, version_of(item))
+    return _apply_transaction(item, request.user, payload)
 
 
 @router.delete(

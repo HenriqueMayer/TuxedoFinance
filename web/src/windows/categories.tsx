@@ -131,7 +131,7 @@ function Transfer(props: { count: number }) {
 function CategoryRow(props: { category: Category }) {
   const t = useMessages();
   const { category } = props;
-  const save = useSaveCategory(category.id);
+  const save = useSaveCategory(category.id, category.version);
   const remove = useDeleteCategory();
   const [name, setName] = useState(category.name);
   const [kind, setKind] = useState<Kind>(category.transaction_type ?? "");

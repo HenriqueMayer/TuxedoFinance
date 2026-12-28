@@ -10,6 +10,7 @@ from banking.models import BankAccount
 from config import clock
 from config.limits import Amount, Day
 from config.ownership import owned, owned_choice
+from config.versions import check_version
 from ledger import incomes
 from ledger.categories import Category
 from ledger.models import RecurringIncome
@@ -75,6 +76,8 @@ class IncomeOut(Schema):
     confirm: bool
     gross: Decimal | None
     advance_percent: Decimal | None
+    #: The value for ``If-Match`` when the record changes (``config.versions``).
+    version: str
     #: The parts of one month added.
     total: Decimal
     parts: list[PartOut]
@@ -127,6 +130,7 @@ def read_income(request, income_id: int):
 @transaction.atomic
 def change_income(request, income_id: int, payload: IncomeIn):
     income = _income(request.user, income_id)
+    check_version(request, _out(income)["version"])
     values = _values(request.user, payload)
     return _out(incomes.change(income, values, today=clock.today()))
 

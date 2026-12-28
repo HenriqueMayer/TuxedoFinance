@@ -188,3 +188,8 @@ card, and the item beside every item of its kind.
 `accounts.UserPreference` holds the date order, the number
 format and the Home blocks. Preferences change how values are shown.
 They never change the amount or the date of a record.
+
+## Stored answers
+
+`accounts.SavedAnswer` holds the answer of each action that worked, by the key
+of its form, for one day: see [API](api.md#one-action-one-record).
