@@ -44,8 +44,8 @@ def _billed_month_window(year, month_number):
 def billed_month_occurrence(item, year, month_number):
     """Return the occurrence of a transaction in a billed month, or None when that month has no amount.
 
-    The billed month is the statement month for a credit card and the
-    occurrence month otherwise (``ledger.schedule``).
+    The billed month is the statement month for a credit card, the month that
+    the owner chose for a receipt, and the occurrence month otherwise (``ledger.schedule``).
     """
     occurrences = schedule.expand(
         (item.schedule_source(),), _billed_month_window(year, month_number)

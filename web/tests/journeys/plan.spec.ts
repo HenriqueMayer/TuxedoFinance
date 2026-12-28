@@ -184,13 +184,13 @@ test("the months ahead follow the records and the sheet tries a change", async (
   const cells = window.getByRole("textbox", { name: /^Aluguel, / });
   await expect(cells).toHaveCount(6);
   await expect(cells.nth(1)).toHaveValue("300,00");
-  await expect(window.getByRole("row", { name: /Balance at the end/ })).toContainText("R$ 700,00");
+  await expect(window.getByRole("row", { name: /^What is left R\$/ })).toContainText("R$ 700,00");
 
   // A changed cell changes the balance in the sheet, and the recorded balance stays in view.
   await cells.nth(1).fill("500");
   await cells.nth(1).press("Enter");
-  await expect(window.getByRole("row", { name: /Balance at the end/ })).toContainText("R$ 500,00");
-  await expect(window.getByRole("row", { name: /Balance without the changes/ })).toContainText(
+  await expect(window.getByRole("row", { name: /^What is left R\$/ })).toContainText("R$ 500,00");
+  await expect(window.getByRole("row", { name: /What is left without the changes/ })).toContainText(
     "R$ 700,00",
   );
   // Letters do not enter a cell, and an amount is written with its separators.

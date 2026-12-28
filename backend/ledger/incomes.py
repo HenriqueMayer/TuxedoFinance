@@ -8,6 +8,11 @@ month can wait for a confirmation, and an amount change holds from a month.
 The income owns its entries. With a past month, a part keeps what is
 recorded: its day does not change, a new amount holds from the month of the
 next receipt, and a removed part ends in the month before the current one.
+
+A part can belong to the month before its date (``Transaction.month_before``):
+the rest of a salary paid on 5 January is of December. The first and the last
+month of an income are months of the salary, so such a part starts and ends one
+calendar month later.
 """
 
 from datetime import timedelta
@@ -38,9 +43,14 @@ def _active(entry, today):
 
 
 def entries_of(income, today):
-    """Return the entries of the parts that still repeat, by day of the month."""
+    """Return the entries of the parts that still repeat, in the order of their dates."""
     found = [entry for entry in income.parts.all() if _active(entry, today)]
-    return sorted(found, key=lambda entry: (entry.date.day, entry.pk))
+    return sorted(found, key=lambda entry: (entry.month_before, entry.date.day, entry.pk))
+
+
+def _cash_month(month, month_before):
+    """Return the month of the date of a receipt that belongs to ``month``. None stays None."""
+    return schedule.offset_month(month, 1) if month and month_before else month
 
 
 def _check_parts(parts):
@@ -61,7 +71,9 @@ def _set_confirmation(entry, confirm, today):
     if confirm and not entry.requires_confirmation:
         # Confirmation starts with the current month, or with the first month
         # of a part that starts later. Earlier months stay as recorded.
-        entry.confirmation_start = _first(max(entry.date, today))
+        entry.confirmation_start = schedule.offset_month(
+            max(entry.date, today), entry.billing_offset
+        )
     elif not confirm:
         entry.confirmation_start = None
     entry.requires_confirmation = confirm
@@ -80,6 +92,8 @@ def _save(entry):
 
 
 def _new_part(income, month, part, *, account, category, until, confirm, today):
+    """Create the entry of a part. ``month`` is the month of its first date."""
+    before = part.get("month_before", False)
     entry = Transaction(
         user=income.user,
         recurring_income=income,
@@ -91,7 +105,8 @@ def _new_part(income, month, part, *, account, category, until, confirm, today):
         amount=part["amount"],
         date=schedule.day_in_month(schedule.month_index(month), part["day"]),
         is_fixed=True,
-        fixed_until=until,
+        fixed_until=_cash_month(until, before),
+        month_before=before,
     )
     _set_confirmation(entry, confirm, today)
     _save(entry)
@@ -109,8 +124,8 @@ def _save_income(income):
 def create(user, values, *, today):
     """Create an income with its parts. ``values`` has the fields of the request.
 
-    The first month is ``start``, or the current month. A part whose day
-    already passed in that month is an entry of that day.
+    The first month is ``start``, or the current month: the month that the
+    receipts belong to. A part whose day already passed is an entry of that day.
     """
     _check_parts(values["parts"])
     income = RecurringIncome(
@@ -124,7 +139,7 @@ def create(user, values, *, today):
     for part in values["parts"]:
         _new_part(
             income,
-            month,
+            _cash_month(month, part.get("month_before", False)),
             part,
             account=values["account"],
             category=values["category"],
@@ -139,7 +154,7 @@ def change(income, values, *, today):
     """Change an income and its parts.
 
     A part of the request with an ``id`` is an existing part; one without is
-    new and starts in the current month. An existing part that the request
+    new, and its first date is in the current month. An existing part that the request
     leaves out is removed.
     """
     _check_parts(values["parts"])
@@ -167,19 +182,23 @@ def change(income, values, *, today):
         entry.title = income.name
         entry.category = values["category"]
         entry.bank_account = values["account"]
-        entry.fixed_until = until
+        before = part.get("month_before", False)
+        entry.fixed_until = _cash_month(until, before)
         _set_confirmation(entry, confirm, today)
         new_amount = None
-        if part["day"] != entry.date.day:
+        if part["day"] != entry.date.day or before != entry.month_before:
             if past:
                 raise ValidationError(
                     {
                         "parts": _(
-                            "A part with past months keeps its day. Remove it and add a part with the new day."
+                            "A part with past months keeps its day and its month. Remove it and add a new part."
                         )
                     }
                 )
-            entry.date = schedule.day_in_month(schedule.month_index(entry.date), part["day"])
+            # The month that the first receipt belongs to stays.
+            first = _cash_month(entry.billed_month, before)
+            entry.date = schedule.day_in_month(schedule.month_index(first), part["day"])
+            entry.month_before = before
         if part["amount"] != next_receipt(entry, today)[1]:
             if past:
                 new_amount = part["amount"]
@@ -211,27 +230,40 @@ def next_receipt(entry, today):
     A part without a receipt from today on gives no date and the amount of
     the current month.
     """
+    # The receipt of this month can belong to the month before.
+    first = schedule.offset_month(today, entry.billing_offset)
     last = schedule.offset_month(today, NEXT_MONTHS)
-    for row in commitments.schedule_months(entry, today, last, today=today):
+    for row in commitments.schedule_months(entry, first, last, today=today):
         if row.status != schedule.SKIPPED and row.cash_date and row.cash_date >= today:
             return row.cash_date, row.amount
-    return None, schedule.scheduled_amount(entry.schedule_source(), _first(today))
+    return None, schedule.scheduled_amount(entry.schedule_source(), first)
 
 
 def describe(income, today):
-    """Return an income for a response: its parts by day and the total of a month."""
+    """Return an income for a response: its parts by date and the total of a month."""
     entries = entries_of(income, today)
     parts = []
     for entry in entries:
         date, amount = next_receipt(entry, today)
-        parts.append({"id": entry.pk, "day": entry.date.day, "amount": amount, "next_date": date})
+        parts.append(
+            {
+                "id": entry.pk,
+                "day": entry.date.day,
+                "month_before": entry.month_before,
+                "amount": amount,
+                "next_date": date,
+            }
+        )
     first = entries[0] if entries else None
+    until = first.fixed_until if first else None
+    if until and first.month_before:
+        until = schedule.offset_month(until, -1)
     return {
         "id": income.pk,
         "name": income.name,
         "category": first.category if first else None,
         "account": first.bank_account if first else None,
-        "until": first.fixed_until if first else None,
+        "until": until,
         "confirm": bool(first and first.requires_confirmation),
         "gross": income.gross,
         "advance_percent": income.advance_percent,

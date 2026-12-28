@@ -68,8 +68,11 @@ Rules:
 - The **occurrence engine** (`ledger.schedule`) turns a source into dated
   amounts: one for a single entry, one for each installment, one for each
   month of a repeating entry. Every reader of months uses it.
-- An occurrence has a *reference month*: the statement month for a credit
-  card, the month of the occurrence otherwise.
+- An occurrence has a *reference month*, the month that it belongs to: the
+  statement month for a credit card, the month before its date for a receipt
+  with `month_before`, and the month of its date otherwise
+  ([0013](../decisions/0013-the-month-of-an-amount.md)). Its *cash date*, which
+  the balance of an account follows, is a separate value.
 - `Transaction.clean` holds the rules of an entry: income is received in an
   account, installments need a credit card, a repeating entry has no
   installments, and every referenced record has the same owner.
@@ -149,7 +152,9 @@ sheet as JSON: changed cells by row key and month, and the added rows.
 
 `sheet.compose` reads the months ahead from rows that the ledger already
 derived: the bank movements dated after today, the invoices that wait for a
-confirmed payment, and the expected months of repeating entries. It applies
+confirmed payment, and the expected months of repeating entries. Each amount
+is in its reference month; what belongs to a month before the current one is in
+`earlier`. It applies
 the changes to a copy in memory and returns the rows and the totals. The API
 calls `ensure_ledger_current` first, so the derived rows cover the months.
 

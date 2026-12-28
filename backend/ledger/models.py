@@ -174,6 +174,9 @@ class Transaction(models.Model):
     # month) is expected until the owner confirms it. Only fixed sources with
     # one installment that do not use a credit card can require confirmation.
     requires_confirmation = models.BooleanField(default=False)
+    # A receipt of a recurring income can belong to the month before its date:
+    # the rest of a salary paid on 5 January is of December (decision 0013).
+    month_before = models.BooleanField(default=False, editable=False)
     confirmation_start = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -221,6 +224,17 @@ class Transaction(models.Model):
                     is_fixed=True, installments=1, payment_channel__in=CONFIRMATION_CHANNELS
                 ),
                 name="ledger_confirmation_scope",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(month_before=False)
+                | models.Q(
+                    recurring_income__isnull=False,
+                    transaction_type="INCOME",
+                    is_fixed=True,
+                    installments=1,
+                    payment_channel="ACCOUNT",
+                ),
+                name="ledger_month_before_scope",
             ),
         ]
 
@@ -327,6 +341,8 @@ class Transaction(models.Model):
 
     @property
     def billing_offset(self):
+        if self.month_before:
+            return -1
         if not self.is_credit_card or not self.credit_card_id:
             return 0
         return schedule.billing_offset(self.date, self.credit_card.closing_day)
@@ -395,6 +411,7 @@ class Transaction(models.Model):
         )
         amounts, overrides = self.schedule_rows()
         confirmation = self.confirmation_start if self.requires_confirmation else None
+        shift = -1 if self.month_before else 0
         if amounts or overrides or confirmation is not None:
             return schedule.ScheduleSource(
                 schedule.TRANSACTION,
@@ -410,6 +427,7 @@ class Transaction(models.Model):
                 amounts,
                 overrides,
                 confirmation,
+                shift,
             )
         return schedule.ScheduleSource(
             schedule.TRANSACTION,
@@ -422,6 +440,7 @@ class Transaction(models.Model):
             self.fixed_until,
             self.installments,
             self.category_id,
+            month_shift=shift,
         )
 
 

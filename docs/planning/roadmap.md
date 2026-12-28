@@ -26,7 +26,6 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 
 | Item | Size | Serves |
 |---|---|---|
-| The month of a receipt, and one month rule for every screen ([0013](../decisions/0013-the-month-of-an-amount.md)) | M | T1 to T3 |
 | One action, one record: a key for each form, and a version of each record | M | M1, M2 |
 | The number format of the language; an impossible amount is refused; the largest amount opens everywhere | M | M4, M5 |
 | A save works without the internet when the server is on the same computer; a form asks before it closes with text | S | E1, M6 |

@@ -149,7 +149,11 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
       {sheet.isError && <Alert message={formMessage(sheet.error, t)} />}
       {sheet.data && (
         <>
-          <p className="text-sm">{t.plan.ahead.today(formatAmount(sheet.data.opening_balance))}</p>
+          <p className="text-sm">
+            {t.plan.ahead.today(formatAmount(sheet.data.opening_balance))}
+            {Number(sheet.data.earlier) !== 0 &&
+              ` · ${t.plan.ahead.earlier(formatAmount(sheet.data.earlier))}`}
+          </p>
           <Table sheet={sheet.data} changed={changed} onCell={setCell} onRemove={removeRow} />
         </>
       )}

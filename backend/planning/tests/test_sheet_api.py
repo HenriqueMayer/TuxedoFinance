@@ -79,25 +79,37 @@ class ForecastTests(SheetTestCase):
         self.assertEqual((salary["section"], salary["manual"]), ("income", False))
         self.assertRegex(salary["key"], r"^transaction:\d+$")
 
-    def test_a_card_counts_when_its_invoice_is_paid(self):
-        # The card closes on the 24th and its invoice is paid from the account on the 1st.
+    def test_a_card_counts_in_the_month_of_its_statement(self):
+        # The card closes on the 24th and its invoice is paid from the account in
+        # the month after: what it leaves belongs to the month of the statement.
         self.record(
             title="Notebook", amount="900.00", instrument=f"credit:{self.card.pk}", installments=3
         )
         sheet = self.sheet()
         card = self.row(sheet, "Platinum")
         self.assertEqual(card["key"], f"card:{self.card.pk}")
-        self.assertEqual(self.values(card)[:5], ["0.00", "300.00", "300.00", "300.00", "0.00"])
+        self.assertEqual(self.values(card)[:4], ["300.00", "300.00", "300.00", "0.00"])
         self.assertEqual(
-            self.column(sheet, "balance")[:4], ["1000.00", "700.00", "400.00", "100.00"]
+            self.column(sheet, "balance")[:4], ["700.00", "400.00", "100.00", "100.00"]
         )
 
-    def test_an_invoice_that_waits_for_its_payment_counts_on_its_due_date(self):
+    def test_an_invoice_that_waits_for_its_payment_counts_in_the_month_of_its_statement(self):
         self.record(amount="200.00", instrument=f"credit:{self.manual.pk}")
         sheet = self.sheet()
-        self.assertEqual(self.values(self.row(sheet, "Black"))[:3], ["0.00", "200.00", "0.00"])
+        self.assertEqual(self.values(self.row(sheet, "Black"))[:3], ["200.00", "0.00", "0.00"])
 
-    def test_a_month_that_waits_for_confirmation_counts_in_the_current_month(self):
+    def test_what_is_open_from_earlier_months_has_its_own_figure(self):
+        # The statement of November is due on 5 December, and today is the 2nd.
+        self.record(amount="200.00", instrument=f"credit:{self.manual.pk}")
+        self.set_today(date(2026, 12, 2))
+        sheet = self.sheet()
+        self.assertEqual((sheet["opening_balance"], sheet["earlier"]), ("1000.00", "-200.00"))
+        self.assertEqual([row["label"] for row in sheet["rows"]], [])
+        self.assertEqual(self.column(sheet, "balance")[0], "800.00")
+        self.assertEqual(self.column(sheet, "live_balance")[0], "800.00")
+        self.assertEqual(self.forecast()["earlier"], "-200.00")
+
+    def test_a_past_month_that_waits_for_confirmation_is_open_from_earlier_months(self):
         self.set_today(date(2026, 10, 1))
         self.record(
             title="Academia",
@@ -108,11 +120,12 @@ class ForecastTests(SheetTestCase):
         )
         self.set_today(TODAY)
         sheet = self.sheet()
-        # October waits for confirmation and November falls on the 15th: both are still to pay.
+        # October still waits for its confirmation, and November falls on the 15th.
         self.assertEqual(
-            self.values(self.row(sheet, "Academia"))[:3], ["200.00", "100.00", "100.00"]
+            self.values(self.row(sheet, "Academia"))[:3], ["100.00", "100.00", "100.00"]
         )
-        self.assertEqual(sheet["opening_balance"], "1000.00")
+        self.assertEqual((sheet["opening_balance"], sheet["earlier"]), ("1000.00", "-100.00"))
+        self.assertEqual(self.column(sheet, "balance")[0], "800.00")
 
     def test_twelve_months(self):
         sheet = self.sheet(months=12)

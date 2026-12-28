@@ -9,6 +9,17 @@ The next version is 3.0. It starts with an empty database: an installation of
 2.x does not update to it with its records. On a database of 2.x it stops with a
 message and changes nothing.
 
+### Added
+
+- A receipt of a recurring income can count in the month before its date: an
+  advance on 20 December and the rest on 5 January are both of December.
+
+### Changed
+
+- The months ahead and the sheet use the month of every other screen. An
+  invoice counts in the month of its statement, not in the month of its due
+  date, and what earlier months still have open has its own figure.
+
 ### Removed
 
 - Points and miles.

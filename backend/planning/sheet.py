@@ -6,14 +6,18 @@ month, from the current month on. It reads what the ledger already derived:
 - Each bank movement dated after today. A repeating entry, an entry with a
   later date and the invoice of a card that is paid from its account on the
   due date all have such movements (``ledger.services.sync_user_ledger``).
-- Each invoice that waits for a confirmed payment, with what is still to pay,
-  in the month of its due date.
-- Each month of a repeating entry that waits for confirmation, in the month
-  of its date.
+- Each invoice that waits for a confirmed payment, with what is still to pay.
+- Each month of a repeating entry that waits for confirmation.
 
-An amount that is already late counts in the current month. A transfer
-between accounts is not cash in or out. What happened through today is in the
-opening balance: the account balances of today.
+An amount counts in the month that it belongs to, as on every other screen
+(decision 0013): an invoice in the month of its statement, a receipt in the
+month that the owner chose, and everything else in the month of its date. So
+the balance of a month is what is left after everything that belongs to it.
+What months before the current one still have to receive or to pay is in
+``earlier``, not in a column.
+
+A transfer between accounts is not cash in or out. What happened through
+today is in the opening balance: the account balances of today.
 
 ``changes`` is the simulation, as a saved sheet stores it::
 
@@ -25,7 +29,7 @@ has its amount in each month. Nothing here writes a financial record.
 """
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -46,7 +50,7 @@ MAX_AMOUNT = Decimal("999999999999.99")
 
 
 def _events(user, today, end):
-    """Yield ``(row_key, label, section, date, amount)`` for the cash after today."""
+    """Yield ``(row_key, label, section, month, amount)`` for the cash after today through ``end``."""
     movements = (
         BankMovement.objects.filter(user=user, effective_date__gt=today, effective_date__lte=end)
         .exclude(kind=BankMovement.Kind.TRANSFER)
@@ -56,18 +60,16 @@ def _events(user, today, end):
         section = INCOME if movement.direction == BankMovement.Direction.CREDIT else EXPENSE
         if movement.invoice_id:
             key, label = f"card:{movement.invoice.card_id}", movement.invoice.card.name
+            month = movement.invoice.reference_month
         elif movement.source_key.startswith("transaction:"):
-            key = ":".join(movement.source_key.split(":")[:2])
+            # The key ends with the month of the occurrence (``ledger.schedule``).
+            key, _separator, text = movement.source_key.rpartition(":")
+            month = date.fromisoformat(f"{text}-01")
             label = movement.description
         else:
             key, label = f"other:{section}", ""
-        yield (
-            key,
-            label,
-            section,
-            movement.effective_date,
-            movement.amount,
-        )
+            month = movement.effective_date.replace(day=1)
+        yield key, label, section, month, movement.amount
 
     # An invoice that waits for a confirmed payment has no movement yet.
     invoices = attach_invoice_states(
@@ -83,7 +85,7 @@ def _events(user, today, end):
                 f"card:{invoice.card_id}",
                 invoice.card.name,
                 EXPENSE,
-                max(invoice.due_date, today),
+                invoice.reference_month,
                 state.remaining_amount,
             )
 
@@ -98,13 +100,13 @@ def _events(user, today, end):
     sources = tuple(item.schedule_source() for item in waiting)
     titles = {item.pk: item.title for item in waiting}
     for occurrence in schedule.expand(sources, schedule.Window.through(end)):
-        if occurrence.status != schedule.EXPECTED or occurrence.cash_date is None:
+        if occurrence.status != schedule.EXPECTED:
             continue
         yield (
             f"transaction:{occurrence.source_id}",
             titles[occurrence.source_id],
             INCOME if occurrence.flow == "INCOME" else EXPENSE,
-            max(occurrence.cash_date, today),
+            occurrence.reference_month,
             occurrence.amount,
         )
 
@@ -144,14 +146,21 @@ def compose(user, today, months=6, changes=None):
     changes = clean_changes(changes or {})
     first = today.replace(day=1)
     columns = [schedule.offset_month(first, offset) for offset in range(months)]
-    last_day = schedule.offset_month(first, months) - timedelta(days=1)
+    # The last month can be paid in the month after it.
+    last_day = schedule.offset_month(first, months + 1) - timedelta(days=1)
 
     opening = sum((row["balance"] for row in account_balances(user, as_of=today)), ZERO)
 
     live = defaultdict(lambda: defaultdict(lambda: ZERO))
     meta = {}
-    for key, label, section, when, amount in _events(user, today, last_day):
-        live[key][when.replace(day=1)] += amount
+    earlier = ZERO
+    for key, label, section, month, amount in _events(user, today, last_day):
+        if month < first:
+            earlier += amount if section == INCOME else -amount
+            continue
+        if month > columns[-1]:
+            continue
+        live[key][month] += amount
         meta.setdefault(key, (label, section))
 
     rows = [
@@ -191,7 +200,7 @@ def compose(user, today, months=6, changes=None):
         row["cells"] = cells
         del row["default"]
 
-    balance = live_balance = opening.quantize(CENTS)
+    balance = live_balance = (opening + earlier).quantize(CENTS)
     summary = []
     for month in columns:
         result = totals[month][INCOME] - totals[month][EXPENSE]
@@ -210,6 +219,7 @@ def compose(user, today, months=6, changes=None):
     return {
         "today": today,
         "opening_balance": opening.quantize(CENTS),
+        "earlier": earlier.quantize(CENTS),
         "rows": rows,
         "totals": summary,
     }

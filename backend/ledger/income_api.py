@@ -21,6 +21,8 @@ class PartIn(Schema):
     #: The entry of an existing part. Without it the part is new.
     id: int | None = None
     day: int
+    #: The receipt belongs to the month before its date.
+    month_before: bool = False
     amount: Amount
 
 
@@ -28,9 +30,10 @@ class IncomeIn(Schema):
     name: str
     category_id: int
     account_id: int
-    #: The first month, for a new income. The current month when omitted.
+    #: The first month that the receipts belong to, for a new income. The
+    #: current month when omitted.
     start: Day | None = None
-    #: The last month, or null for an income without an end.
+    #: The last month that the receipts belong to, or null for an income without an end.
     until: Day | None = None
     #: The owner confirms each receipt; an unconfirmed one does not change the balance.
     confirm: bool = False
@@ -44,6 +47,7 @@ class PartOut(Schema):
     #: The repeating entry of the part. Its months are in its monthly schedule.
     id: int
     day: int
+    month_before: bool
     #: The amount of the next receipt.
     amount: Decimal
     next_date: dt.date | None
