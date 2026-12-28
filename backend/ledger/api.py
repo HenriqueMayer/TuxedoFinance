@@ -195,7 +195,7 @@ class TransactionOut(Schema):
 
     @staticmethod
     def resolve_locked(item):
-        return item.reward_redemption_id is not None or item.recurring_income_id is not None
+        return item.recurring_income_id is not None
 
     @staticmethod
     def resolve_month_amount(item):
@@ -254,8 +254,6 @@ def _transactions(user):
 
 
 def _apply_transaction(item, user, payload: TransactionIn):
-    if item.reward_redemption_id:
-        raise ValidationError(_("This record is generated. Change the redemption that created it."))
     if item.recurring_income_id:
         raise ValidationError(_("This entry is a part of a recurring income. Change the income."))
     # Every error is reported in one answer, so the owner corrects the form once.
@@ -408,7 +406,7 @@ def suggest(request, title: str = ""):
     Without a title, return the instrument of the latest entry, so the form
     starts with the instrument that the owner used last.
     """
-    rows = Transaction.objects.filter(user=request.user, reward_redemption__isnull=True)
+    rows = Transaction.objects.filter(user=request.user)
     title = title.strip()
     latest = (
         (rows.filter(title__iexact=title) if title else rows).order_by("-created_at", "-pk").first()
@@ -442,8 +440,6 @@ def change_transaction(request, transaction_id: int, payload: TransactionIn):
 @transaction.atomic
 def delete_transaction(request, transaction_id: int):
     item = _owned_transaction(request.user, transaction_id)
-    if item.reward_redemption_id:
-        raise ValidationError(_("This record is generated. Delete the redemption that created it."))
     if item.recurring_income_id:
         raise ValidationError(_("This entry is a part of a recurring income. Change the income."))
     item.delete()
@@ -502,7 +498,7 @@ SCHEDULE_MONTHS = 12
 def _commitment(user, transaction_id):
     """Return the owned repeating entry, or 404. An entry that does not repeat has no schedule."""
     item = _owned_transaction(user, transaction_id)
-    if not item.is_commitment_source or item.reward_redemption_id:
+    if not item.is_commitment_source:
         raise Http404
     return item
 

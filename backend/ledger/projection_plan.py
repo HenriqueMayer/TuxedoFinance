@@ -6,9 +6,8 @@ and prefetch existing invoice payments. No input object is changed.
 
 The occurrences and the gross statement totals come from the occurrence
 engine (``transactions.schedule``) in the synchronization window of the
-horizon. Card-funded points purchases are engine sources too, so all gross
-statement totals come from ``schedule.statement_totals``. Invoice credits are
-not occurrences: this module subtracts them from the gross totals.
+horizon. All gross statement totals come from
+``schedule.statement_totals``. Invoice credits are not occurrences: this module subtracts them from the gross totals.
 
 An ``EXPECTED`` occurrence (R4: a month that waits for its confirmation)
 never becomes a movement, whatever its date. The plan returns it in
@@ -33,29 +32,6 @@ from ledger.projection import validate_occurrences
 ZERO = Decimal("0.00")
 
 
-def loyalty_purchase_source(entry, currency=""):
-    """Return the engine source of a points purchase that a credit card paid.
-
-    The source has one occurrence: the cash amount in the automatic statement
-    month of the funding card. ``currency`` is the currency of the card
-    account. Synchronization loads the card without its account and does not
-    need the currency, so the default is an empty text.
-    """
-    card = entry.funding_credit_card
-    # A points purchase is an outflow; reports count it as a bank cost.
-    return schedule.ScheduleSource(
-        schedule.LOYALTY_PURCHASE,
-        entry.pk,
-        entry.date,
-        entry.cash_amount,
-        currency,
-        Transaction.TransactionType.EXPENSE.value,
-        schedule.instrument(
-            schedule.CREDIT_CARD, card.pk, card.account_id, card.closing_day, card.due_day
-        ),
-    )
-
-
 def _too_many_targets():
     return ValidationError(
         _("This plan has too many cash events. Reduce its accounts or duration.")
@@ -64,7 +40,6 @@ def _too_many_targets():
 
 def build_projection_plan(
     transactions,
-    loyalty_purchases,
     invoice_credits,
     existing_invoices,
     through_date,
@@ -73,7 +48,6 @@ def build_projection_plan(
     max_targets=None,
 ):
     transactions = list(transactions)
-    loyalty_purchases = list(loyalty_purchases)
     invoice_credits = list(invoice_credits)
     existing_invoices = list(existing_invoices)
     window = schedule.Window.through(horizon)
@@ -86,8 +60,6 @@ def build_projection_plan(
         if item.is_credit_card:
             credit_transactions.append(item)
             card_sources.append(item.schedule_source())
-            continue
-        if item.reward_redemption_id:
             continue
         income = item.transaction_type == Transaction.TransactionType.INCOME
         for occurrence in schedule.expand((item.schedule_source(),), window):
@@ -121,11 +93,10 @@ def build_projection_plan(
             if max_targets is not None and len(movements) + len(expected) > max_targets:
                 raise _too_many_targets()
 
-    loyalty_sources = [loyalty_purchase_source(entry) for entry in loyalty_purchases]
     credits_by_key = {}
     credit_sources = defaultdict(list)
     sources_by_card = defaultdict(list)
-    for source in [*card_sources, *loyalty_sources]:
+    for source in card_sources:
         sources_by_card[source.instrument.instrument_id].append(source)
     for credit in invoice_credits:
         key = (credit.card_id, credit.reference_month)
@@ -134,19 +105,15 @@ def build_projection_plan(
     computed = {}
     # The limit counts card statements after each source. The count only
     # grows, so this gives the same result as a check after each occurrence.
-    # Points purchases and invoice credits are not counted, as before.
+    # Invoice credits are not counted.
     for source in card_sources:
         schedule.statement_totals(schedule.expand((source,), window), computed)
         if max_targets is not None and len(movements) + len(expected) + len(computed) > max_targets:
             raise _too_many_targets()
-    schedule.statement_totals(schedule.expand(loyalty_sources, window), computed)
     for key in credits_by_key:
         if key[1] <= horizon:
             computed.setdefault(key, ZERO)
     cards = {item.credit_card_id: item.credit_card for item in credit_transactions}
-    cards.update(
-        {item.funding_credit_card_id: item.funding_credit_card for item in loyalty_purchases}
-    )
     cards.update({credit.card_id: credit.card for credit in invoice_credits})
     cards.update({invoice.card_id: invoice.card for invoice in existing_invoices})
     existing_by_key = {
@@ -158,18 +125,8 @@ def build_projection_plan(
         # A statement with confirmed payments stays, also outside the horizon.
         # Its gross total comes from the same sources, for its month only.
         card_id, reference = key
-        sources = sources_by_card[card_id]
-        if reference.day != 1:
-            # CardInvoice.clean requires the first day of a month; a legacy
-            # stored invoice can have another day. The rule before the engine
-            # matched transactions by month but points purchases by exact
-            # date, so no points purchase counts here. This keeps the stored
-            # total of such an invoice unchanged.
-            sources = [
-                source for source in sources if source.source_type != schedule.LOYALTY_PURCHASE
-            ]
         totals = schedule.statement_totals(
-            schedule.expand(sources, schedule.Window.months(reference))
+            schedule.expand(sources_by_card[card_id], schedule.Window.months(reference))
         )
         computed[key] = totals.get((card_id, reference.replace(day=1)), ZERO)
     invoices = {}

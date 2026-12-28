@@ -172,14 +172,6 @@ class Transaction(models.Model):
     fixed_until = models.DateField(null=True, blank=True)
     date = models.DateField()
     notes = models.TextField(blank=True)
-    reward_redemption = models.OneToOneField(
-        "banking.RewardRedemption",
-        on_delete=models.CASCADE,
-        related_name="iof_transaction",
-        null=True,
-        blank=True,
-        editable=False,
-    )
     # The recurring income that this entry is a part of. The income changes
     # and deletes the entry; the transaction operations refuse both.
     recurring_income = models.ForeignKey(
@@ -255,7 +247,7 @@ class Transaction(models.Model):
 
     @property
     def display_title(self):
-        return _("IOF on reward redemption") if self.reward_redemption_id else self.title
+        return self.title
 
     @property
     def native_currency(self):
@@ -673,7 +665,7 @@ def _source_errors(item):
     """Return the error of a source to which amount changes and overrides do not apply, or None."""
     if item.installments > 1:
         return _("Installment plans keep their amounts.")
-    if not item.is_fixed or item.reward_redemption_id:
+    if not item.is_fixed:
         return _("Only monthly recurring transactions have a monthly schedule.")
     return None
 

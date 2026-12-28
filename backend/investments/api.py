@@ -258,7 +258,6 @@ def record_operation(request, position_id: int, payload: OperationIn):
             {
                 "source_account": "account_id",
                 "destination_account": "account_id",
-                "source_program": None,
                 "asset": "__all__",
                 # A balance position has one amount; the cash side repeats it.
                 **({"cash_amount": "amount"} if asset.valuation_mode == "MONETARY" else {}),

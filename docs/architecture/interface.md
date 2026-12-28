@@ -18,7 +18,7 @@ Defined in `web/src/router.tsx`.
 | every page below | `src/routes/shell.tsx` | The frame: rail or dock, Add (key N), Settings |
 | `/` | `src/routes/home.tsx` | Reads the blocks of Home |
 | `/transactions` | `src/routes/transactions.tsx` | Finds entries. The address keeps `month`, `q`, `type` and `page` |
-| `/wallet` | `src/routes/wallet.tsx` | Reads accounts, credit cards, investments and points |
+| `/wallet` | `src/routes/wallet.tsx` | Reads accounts, credit cards and investments |
 | `/plan` | `src/routes/plan.tsx` | Reads the limit, budgets, goals, incomes, months ahead and sheets |
 
 ## Windows
@@ -39,7 +39,6 @@ a record.
 | | `invoice:n` | Reads an invoice; confirms or undoes a payment |
 | | `transfer` | Moves an amount between two accounts |
 | | `new-investment`, `investment:n` | Creates an investment; records its value, deposits, withdrawals and yields; archives or deletes it |
-| | `new-program`, `program:n` | Creates a points program; records, redeems and undoes points |
 | | `rates` | Records and deletes exchange rates |
 | Plan | `limit`, `new-budget`, `budget:n` | Sets or ends the limit of the month or of a category |
 | | `new-goal`, `goal:n` | Creates, changes, archives or deletes a goal; reserves balances |

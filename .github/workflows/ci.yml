@@ -72,8 +72,7 @@ jobs:
           uv run python manage.py check
           uv run python manage.py makemigrations --check --dry-run
       # The limit is two points under the measured value. The uncovered code is
-      # mostly 1.x rules without a screen: points bought with money, IOF on a
-      # redemption, invoice credits.
+      # mostly 1.x rules without a screen, for example invoice credits.
       - name: Tests with branch coverage
         run: |
           uv run coverage run manage.py test --parallel

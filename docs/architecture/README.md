@@ -40,7 +40,7 @@ Django 6 with django-ninja. Each application owns its models and rules.
 |---|---|
 | `config` | Settings, URL routes, the API mount, currencies, the financial clock |
 | `accounts` | The preferences of a user, the session operations |
-| `banking` | Banks, accounts, cards, invoices, payments, transfers, movements, loyalty, exchange rates |
+| `banking` | Banks, accounts, cards, invoices, payments, transfers, movements, exchange rates |
 | `ledger` | Transactions, categories, the occurrence engine, repeating entries, recurring income, the ledger synchronization, the statement import |
 | `investments` | Investment products, assets, operations, price observations, the position replay and its valuation |
 | `planning` | Spending limits from a month on, goals and their reserved balances, the sheet of the months ahead, the calculators, the month closing |
@@ -52,9 +52,8 @@ Rules:
 - Financial rules live in models and services. An operation reads a schema,
   calls the model or service that owns the rule, and returns a schema. No
   financial rule lives in an API file.
-- The operations of an application are in its `api.py`. `banking` and
-  `ledger` have a file for each further subject (`loyalty_api.py`,
-  `import_api.py`, `income_api.py`).
+- The operations of an application are in its `api.py`. `ledger` has a
+  file for each further subject (`import_api.py`, `income_api.py`).
 - Session, ownership and errors follow the [conventions of the API](api.md#conventions).
 
 ## Client

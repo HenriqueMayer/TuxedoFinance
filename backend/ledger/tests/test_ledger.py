@@ -3,7 +3,7 @@
 from datetime import date
 from decimal import Decimal
 
-from banking.models import BankMovement, CardInvoice, LoyaltyProgram, RewardRedemption
+from banking.models import BankMovement, CardInvoice
 from ledger.models import Transaction
 from ledger.services import sync_user_ledger
 from ledger.tests.fixtures import TransactionFixture
@@ -90,19 +90,3 @@ class LedgerSyncTests(TransactionFixture):
         item.delete()
         sync_user_ledger(self.user, through_date=date(2026, 1, 31), projection_months=0)
         self.assertFalse(BankMovement.objects.filter(user=self.user).exists())
-
-    def test_iof_credit_card_is_included_in_invoice(self):
-        program = LoyaltyProgram.objects.create(user=self.user, name="Miles")
-        RewardRedemption.objects.create(
-            user=self.user,
-            program=program,
-            points=Decimal("1000"),
-            target_account=self.account,
-            target_amount=Decimal("10"),
-            iof_amount=Decimal("2.50"),
-            iof_credit_card=self.credit,
-            date=date(2026, 1, 25),
-        )
-        sync_user_ledger(self.user, through_date=date(2026, 1, 31), projection_months=2)
-        invoice = CardInvoice.objects.get(card=self.credit, reference_month=date(2026, 2, 1))
-        self.assertEqual(invoice.amount, Decimal("2.50"))

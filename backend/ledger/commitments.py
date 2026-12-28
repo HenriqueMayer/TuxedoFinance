@@ -2,8 +2,7 @@
 
 Terms:
 
-- A *commitment source* is a fixed transaction with one installment that no
-  reward redemption manages.
+- A *commitment source* is a fixed transaction with one installment.
 - The *month* of an action is the reference month of the occurrence: the
   first day of the statement month for a credit card, of the occurrence
   month otherwise. Occurrence keys use the same month.
@@ -74,7 +73,7 @@ def _locked_source(item, user):
         )
     if locked.installments > 1:
         raise ValidationError({"__all__": _("Installment plans keep their amounts.")})
-    if not locked.is_fixed or locked.reward_redemption_id:
+    if not locked.is_fixed:
         raise ValidationError(
             {"__all__": _("Only monthly recurring transactions have a monthly schedule.")}
         )

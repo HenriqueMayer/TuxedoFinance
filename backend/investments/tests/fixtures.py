@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from banking.models import Bank, BankAccount, LoyaltyEntry, LoyaltyProgram
+from banking.models import Bank, BankAccount
 from investments.models import Asset, Investment, InvestmentProduct
 
 User = get_user_model()
@@ -21,15 +21,6 @@ class InvestmentFixtureMixin:
         cls.bank = Bank.objects.create(user=cls.user, name="Portfolio Bank")
         cls.account = BankAccount.objects.create(
             user=cls.user, bank=cls.bank, name="Cash", currency=BASE
-        )
-        cls.program = LoyaltyProgram.objects.create(user=cls.user, bank=cls.bank, name="Rewards")
-        LoyaltyEntry.objects.create(
-            user=cls.user,
-            program=cls.program,
-            direction=LoyaltyEntry.Direction.CREDIT,
-            kind=LoyaltyEntry.Kind.ADJUSTMENT,
-            amount=Decimal("10000.00"),
-            date=timezone.localdate(),
         )
         cls.product = InvestmentProduct.objects.create(
             user=cls.user, bank=cls.bank, name="Brokerage"

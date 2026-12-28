@@ -3,7 +3,7 @@
 Terms:
 
 - The *incurred* amount of a card statement on a date is the sum of its
-  purchases, installments and points purchases dated on or before that date,
+  purchases and installments dated on or before that date,
   less its invoice credits posted on or before that date. A purchase in
   installments is debt for its full unpaid amount, including later
   installments. A repeating purchase is debt only from its date in each month.
@@ -21,7 +21,7 @@ from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
 
-from banking.models import CardInvoice, CardInvoiceCredit, LoyaltyEntry
+from banking.models import CardInvoice, CardInvoiceCredit
 from banking.services import ConversionContext, MissingExchangeRate, account_balances
 from investments.positions import load_position_sources, replay_positions, value_positions
 from ledger import schedule
@@ -48,11 +48,6 @@ class Sources:
             .order_by("pk")
         )
         self.purchases = [(item, item.schedule_source()) for item in purchases]
-        self.points_purchases = list(
-            LoyaltyEntry.objects.filter(
-                user=user, kind=LoyaltyEntry.Kind.PURCHASE, funding_credit_card__isnull=False
-            ).select_related("funding_credit_card__account")
-        )
         self.credits = list(
             CardInvoiceCredit.objects.filter(user=user).select_related("card__account")
         )
@@ -107,12 +102,6 @@ def _incurred(sources, as_of):
                 continue
             reference = schedule.offset_month(billed, offset)
             amounts[item.credit_card_id, reference] += statements.get(reference, ZERO)
-    for entry in sources.points_purchases:
-        if entry.date > as_of:
-            continue
-        card = entry.funding_credit_card
-        cards[card.pk] = card
-        amounts[card.pk, card.statement_month(entry.date)] += entry.cash_amount or ZERO
     for credit in sources.credits:
         if credit.date > as_of:
             continue

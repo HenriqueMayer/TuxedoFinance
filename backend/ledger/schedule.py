@@ -37,7 +37,6 @@ MAX_MONTHLY_OCCURRENCES = 1200
 CREDIT_CARD = "CREDIT_CARD"
 # Source types.
 TRANSACTION = "transaction"
-LOYALTY_PURCHASE = "loyalty_purchase"
 # Occurrence statuses.
 # SCHEDULED: the scheduled values. ADJUSTED: an ADJUSTED override changes the
 # amount or the date. EXPECTED: the source requires confirmation and the month

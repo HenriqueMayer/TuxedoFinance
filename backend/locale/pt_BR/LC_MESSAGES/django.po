@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-10 14:53-0300\n"
+"POT-Creation-Date: 2026-12-28 09:15-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -29,13 +29,17 @@ msgstr "Este campo é obrigatório."
 msgid ""
 "This account has records. Delete or move its entries and cards before you "
 "delete it."
-msgstr "Esta conta tem registros. Exclua ou mova os lançamentos e os cartões dela antes de excluir."
+msgstr ""
+"Esta conta tem registros. Exclua ou mova os lançamentos e os cartões dela "
+"antes de excluir."
 
 msgid "This card has purchases or invoices. Delete its entries first."
-msgstr "Este cartão tem compras ou faturas. Exclua os lançamentos dele primeiro."
+msgstr ""
+"Este cartão tem compras ou faturas. Exclua os lançamentos dele primeiro."
 
 msgid "This card has entries. Delete or move them first."
-msgstr "Este cartão tem lançamentos. Exclua ou mova esses lançamentos primeiro."
+msgstr ""
+"Este cartão tem lançamentos. Exclua ou mova esses lançamentos primeiro."
 
 #
 msgid "Enter the amount that the destination account receives."
@@ -59,31 +63,6 @@ msgstr "Salve o crédito de fatura antes de excluí-lo."
 
 msgid "Choose one of your accounts or cards."
 msgstr "Escolha uma das suas contas ou um dos seus cartões."
-
-msgid "Enter a name."
-msgstr "Informe um nome."
-
-msgid "A program with this name already exists."
-msgstr "Já existe um programa com este nome."
-
-msgid "This program has entries. Undo them first."
-msgstr "Este programa tem lançamentos. Desfaça esses lançamentos primeiro."
-
-msgid "Enter an amount greater than zero."
-msgstr "Informe um valor maior que zero."
-
-msgid "The program does not have enough points."
-msgstr "O programa não tem pontos suficientes."
-
-#, python-format
-msgid "Points redemption: %(program)s"
-msgstr "Resgate de pontos: %(program)s"
-
-msgid "This entry cannot be undone here."
-msgstr "Este lançamento não pode ser desfeito aqui."
-
-msgid "Later entries use these points. Undo them first."
-msgstr "Lançamentos posteriores usam estes pontos. Desfaça esses lançamentos primeiro."
 
 msgid "Brazilian Real"
 msgstr "Real brasileiro"
@@ -212,9 +191,6 @@ msgstr "Fatura"
 msgid "Investment"
 msgstr "Investimento"
 
-msgid "Reward"
-msgstr "Recompensa"
-
 msgid "Adjustment"
 msgstr "Ajuste"
 
@@ -275,71 +251,6 @@ msgstr "Pagamentos confirmados não podem ter data futura."
 msgid "The payment cannot precede the account opening balance date."
 msgstr "O pagamento não pode ser anterior à data do saldo inicial da conta."
 
-msgid "The bank must belong to the program owner."
-msgstr "O banco deve pertencer ao titular do programa."
-
-msgid "Every card must belong to the program owner."
-msgstr "Todos os cartões devem pertencer ao titular do programa."
-
-msgid "Invoice award"
-msgstr "Pontos da fatura"
-
-msgid "Purchase"
-msgstr "Compra"
-
-msgid "Expiration"
-msgstr "Expiração"
-
-msgid "Redemption"
-msgstr "Resgate"
-
-msgid "The program must belong to the entry owner."
-msgstr "O programa deve pertencer ao titular do lançamento."
-
-msgid "The invoice must belong to the entry owner."
-msgstr "A fatura deve pertencer ao titular do lançamento."
-
-msgid "Only invoice awards may reference an invoice."
-msgstr ""
-"Somente a concessão de pontos de fatura pode fazer referência a uma fatura."
-
-msgid "The invoice card is not linked to this program."
-msgstr "O cartão da fatura não está vinculado a este programa."
-
-msgid "Purchased points must be a credit."
-msgstr "Pontos comprados devem ser um crédito."
-
-msgid "A purchase requires exactly one funding instrument."
-msgstr "Uma compra exige exatamente um meio de pagamento."
-
-msgid "A purchase requires a positive cash amount."
-msgstr "Uma compra exige um valor monetário positivo."
-
-msgid "Funding fields are only used when purchasing points."
-msgstr "Os campos de pagamento são usados somente na compra de pontos."
-
-msgid "Invoice points must be a credit."
-msgstr "Pontos de fatura devem ser um crédito."
-
-msgid "Expiration and redemption entries must be debits."
-msgstr "Lançamentos de expiração e resgate devem ser débitos."
-
-msgid "The funding instrument must belong to the entry owner."
-msgstr "O meio de pagamento deve pertencer ao titular do lançamento."
-
-#, python-format
-msgid "%(program)s: %(points)s points"
-msgstr "%(program)s: %(points)s pontos"
-
-msgid "This funding instrument must belong to the redemption owner."
-msgstr "Este meio de pagamento deve pertencer ao titular do resgate."
-
-msgid "Positive IOF requires exactly one funding instrument."
-msgstr "Um IOF positivo exige exatamente um meio de pagamento."
-
-msgid "Do not select an IOF instrument when IOF is zero."
-msgstr "Não selecione um meio de pagamento do IOF quando o IOF for zero."
-
 msgid "Currencies must differ."
 msgstr "As moedas devem ser diferentes."
 
@@ -362,10 +273,6 @@ msgid ""
 msgstr ""
 "Este ajuste está vinculado a uma importação de extrato. Resolva a importação "
 "antes de removê-lo."
-
-#, python-format
-msgid "Points purchase: %(program)s"
-msgstr "Compra de pontos: %(program)s"
 
 msgid "One or more transfer accounts no longer exist."
 msgstr "Uma ou mais contas da transferência não existem mais."
@@ -392,10 +299,6 @@ msgstr ""
 "Não há taxa de câmbio %(from_currency)s/%(to_currency)s disponível até "
 "%(date)s."
 
-#, python-format
-msgid "IOF on reward redemption: %(notes)s"
-msgstr "IOF sobre resgate de recompensa: %(notes)s"
-
 msgid ""
 "This confirmation was already used. Reload the invoice before submitting "
 "another payment."
@@ -410,14 +313,11 @@ msgstr "Os pagamentos não podem exceder o valor atual da fatura."
 msgid "%(card)s confirmed invoice payment"
 msgstr "Pagamento confirmado da fatura de %(card)s"
 
-msgid "Enter a month as YYYY-MM, between 1901 and 9988."
-msgstr "Informe um mês no formato AAAA-MM, entre 1901 e 9988."
-
-msgid "Enter a valid date."
-msgstr "Informe uma data válida."
-
 msgid "Choose one of your own records."
 msgstr "Escolha um dos seus registros."
+
+msgid "Enter a name."
+msgstr "Informe um nome."
 
 msgid "An investment with this name already exists at this institution."
 msgstr "Já existe um investimento com este nome nesta instituição."
@@ -426,7 +326,8 @@ msgid "Enter the institution."
 msgstr "Informe a instituição."
 
 msgid "This investment is archived. Restore it to record an operation."
-msgstr "Este investimento está arquivado. Restaure para registrar uma operação."
+msgstr ""
+"Este investimento está arquivado. Restaure para registrar uma operação."
 
 msgid "Choose the account."
 msgstr "Escolha a conta."
@@ -501,11 +402,14 @@ msgid "This asset has investment history and cannot be deleted."
 msgstr "Este ativo possui histórico de investimentos e não pode ser excluído."
 
 msgid "Currency cannot be changed while this asset has goal reservations."
-msgstr "A moeda não pode ser alterada enquanto este ativo tiver reservas para metas."
+msgstr ""
+"A moeda não pode ser alterada enquanto este ativo tiver reservas para metas."
 
 msgid ""
 "Valuation mode cannot be changed while this asset has goal reservations."
-msgstr "O modo de avaliação não pode ser alterado enquanto este ativo tiver reservas para metas."
+msgstr ""
+"O modo de avaliação não pode ser alterado enquanto este ativo tiver reservas "
+"para metas."
 
 msgid "Currency cannot be changed after this asset has price observations."
 msgstr ""
@@ -618,20 +522,14 @@ msgid "Unit-based assets derive value from quantity and unit price."
 msgstr ""
 "Ativos baseados em unidades derivam valor da quantidade e do preço unitário."
 
-msgid "Deposit requires exactly one funding source."
-msgstr "O aporte exige exatamente uma fonte de recursos."
+msgid "A deposit requires a source account."
+msgstr "Um aporte exige uma conta de origem."
+
+msgid "A deposit requires a positive cash amount."
+msgstr "Um aporte exige um valor positivo."
 
 msgid "Deposit does not use a destination account."
 msgstr "O aporte não usa uma conta de destino."
-
-msgid "Account-funded deposit requires a positive cash amount."
-msgstr "O aporte financiado por conta exige um valor monetário positivo."
-
-msgid "Account-funded deposit does not use points."
-msgstr "O aporte financiado por conta não usa pontos."
-
-msgid "Program-funded deposit requires positive points."
-msgstr "O aporte financiado por programa exige pontos positivos."
 
 msgid "Withdrawal requires a destination account."
 msgstr "O resgate exige uma conta de destino."
@@ -641,12 +539,6 @@ msgstr "O resgate exige um valor monetário positivo."
 
 msgid "Withdrawal does not use a funding account."
 msgstr "O resgate não usa uma conta de origem."
-
-msgid "Withdrawal does not use a loyalty program."
-msgstr "O resgate não usa um programa de fidelidade."
-
-msgid "Withdrawal does not use points."
-msgstr "O resgate não usa pontos."
 
 msgid "Yield is internal and does not use cash or funding fields."
 msgstr ""
@@ -674,7 +566,9 @@ msgstr "As cotações se aplicam a ativos por unidade."
 
 msgid ""
 "This investment has operations. Delete them first, or archive the investment."
-msgstr "Este investimento tem operações. Exclua as operações primeiro, ou arquive o investimento."
+msgstr ""
+"Este investimento tem operações. Exclua as operações primeiro, ou arquive o "
+"investimento."
 
 msgid "Withdrawal exceeds the available position on this date."
 msgstr "O resgate excede a posição disponível nesta data."
@@ -683,7 +577,8 @@ msgid "Enter a value greater than zero."
 msgstr "Informe um valor maior que zero."
 
 msgid "This investment is archived. Restore it to record a new value."
-msgstr "Este investimento está arquivado. Restaure para registrar um novo valor."
+msgstr ""
+"Este investimento está arquivado. Restaure para registrar um novo valor."
 
 msgid "Typed in the Wallet"
 msgstr "Informado na Carteira"
@@ -723,24 +618,29 @@ msgstr "Escolha como informar o rendimento."
 msgid "This cash position is unavailable."
 msgstr "Esta aplicação de saldo está indisponível."
 
+msgid "The file has no category."
+msgstr "O arquivo não tem nenhuma categoria."
+
 msgid ""
 "This category has records. Move them to another category before you delete "
 "it."
-msgstr "Esta categoria tem registros. Mova os registros para outra categoria antes de excluir."
+msgstr ""
+"Esta categoria tem registros. Mova os registros para outra categoria antes "
+"de excluir."
 
-msgid "This record is generated. Change the redemption that created it."
-msgstr "Este registro é gerado. Altere o resgate que o criou."
+msgid "This entry is a part of a recurring income. Change the income."
+msgstr ""
+"Este lançamento é uma parte de uma receita recorrente. Altere a receita."
 
 msgid ""
 "This entry has past months. Change its amount from a month in the monthly "
 "schedule."
-msgstr "Este lançamento tem meses passados. Altere o valor a partir de um mês na programação mensal."
+msgstr ""
+"Este lançamento tem meses passados. Altere o valor a partir de um mês na "
+"programação mensal."
 
 msgid "This entry has past months. Its first date cannot change."
 msgstr "Este lançamento tem meses passados. A primeira data não pode mudar."
-
-msgid "This record is generated. Delete the redemption that created it."
-msgstr "Este registro é gerado. Exclua o resgate que o criou."
 
 msgid "Choose a month."
 msgstr "Escolha um mês."
@@ -866,6 +766,29 @@ msgstr "Não foi possível ler o arquivo."
 msgid "A confirmed import is undone, not discarded."
 msgstr "Uma importação confirmada é desfeita, não descartada."
 
+msgid "Add one part at least."
+msgstr "Adicione pelo menos uma parte."
+
+#, python-format
+msgid "An income has at most %(count)s parts."
+msgstr "Uma receita tem no máximo %(count)s partes."
+
+msgid "The day of a part is from 1 to 31."
+msgstr "O dia de uma parte vai de 1 a 31."
+
+msgid "The amount of a part is greater than zero."
+msgstr "O valor de uma parte é maior que zero."
+
+msgid "Choose the parts of this income."
+msgstr "Escolha as partes desta receita."
+
+msgid ""
+"A part with past months keeps its day. Remove it and add a part with the new "
+"day."
+msgstr ""
+"Uma parte com meses passados mantém o dia. Remova a parte e adicione outra "
+"com o novo dia."
+
 msgid "Bank account"
 msgstr "Conta bancária"
 
@@ -883,9 +806,6 @@ msgstr "Fatura atual"
 
 msgid "Next bill"
 msgstr "Próxima fatura"
-
-msgid "IOF on reward redemption"
-msgstr "IOF sobre resgate de pontos"
 
 #, python-format
 msgid "%(payment_channel)s requires only %(instrument)s."
@@ -1246,6 +1166,10 @@ msgstr "Confirmar pagamento de fatura"
 msgid "Transfer between my accounts"
 msgstr "Transferência entre minhas contas"
 
+msgid "The advance takes the whole net pay. Choose a smaller part."
+msgstr ""
+"O adiantamento consome todo o salário líquido. Escolha uma parte menor."
+
 #
 msgid "Choose the first day of a month."
 msgstr "Escolha o primeiro dia de um mês."
@@ -1255,6 +1179,9 @@ msgstr "Este mês ainda não começou."
 
 msgid "The difference changed. Read the balances again."
 msgstr "A diferença mudou. Leia os saldos de novo."
+
+msgid "Enter an amount greater than zero."
+msgstr "Informe um valor maior que zero."
 
 msgid "Choose one of your accounts or balance investments."
 msgstr "Escolha uma das suas contas ou um investimento de saldo."
@@ -1292,30 +1219,3 @@ msgstr "Informe uma taxa acima de -100%."
 
 msgid "The balance exceeds the supported amount."
 msgstr "O saldo supera o valor suportado."
-msgid "This entry is a part of a recurring income. Change the income."
-msgstr "Este lançamento é uma parte de uma receita recorrente. Altere a receita."
-
-msgid "Add one part at least."
-msgstr "Adicione pelo menos uma parte."
-
-#, python-format
-msgid "An income has at most %(count)s parts."
-msgstr "Uma receita tem no máximo %(count)s partes."
-
-msgid "The day of a part is from 1 to 31."
-msgstr "O dia de uma parte vai de 1 a 31."
-
-msgid "The amount of a part is greater than zero."
-msgstr "O valor de uma parte é maior que zero."
-
-msgid "Choose the parts of this income."
-msgstr "Escolha as partes desta receita."
-
-msgid "A part with past months keeps its day. Remove it and add a part with the new day."
-msgstr "Uma parte com meses passados mantém o dia. Remova a parte e adicione outra com o novo dia."
-
-msgid "The advance takes the whole net pay. Choose a smaller part."
-msgstr "O adiantamento consome todo o salário líquido. Escolha uma parte menor."
-
-msgid "The file has no category."
-msgstr "O arquivo não tem nenhuma categoria."
