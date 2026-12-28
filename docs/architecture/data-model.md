@@ -28,14 +28,13 @@ write a derived row directly.
 | Record | Meaning |
 |---|---|
 | `Bank` | A named group of accounts |
-| `BankAccount` | An account with a currency and an opening balance |
+| `BankAccount` | An account with an opening balance |
 | `DebitCard`, `CreditCard` | A card of an account. A credit card has a closing day and a due day |
 | `CardInvoice` | The statement of a card for one reference month. Derived |
 | `InvoicePayment` | A payment that the owner confirmed for an invoice |
 | `CardInvoiceCredit` | A credit on a statement, for example a refund |
 | `BankTransfer` | A movement of an amount between two accounts |
 | `BankMovement` | One credit or debit of an account. Derived, or written by a service |
-| `ExchangeRate` | A rate that the owner recorded for a date |
 
 Rules:
 
@@ -50,11 +49,8 @@ Rules:
   invoice that uses confirmed payments keeps that mode when the card changes.
 - The state of an invoice (scheduled, partly paid, overdue, paid) depends on
   the date and is calculated when it is read.
-- A transfer in one currency has equal amounts on both sides. A transfer
-  between currencies has one amount for each side.
-- An exchange rate belongs to a pair of currencies and a date. A pair has one
-  rate for each date. `banking.services.convert` uses the latest rate on or
-  before the date, or the inverse of the opposite pair.
+- A transfer has one amount: what leaves one account arrives in the other.
+- Every amount is in Brazilian reais. No record has a currency.
 
 ## Ledger
 
@@ -98,7 +94,7 @@ Rules:
 | Record | Meaning |
 |---|---|
 | `InvestmentProduct` | A named product at a bank. It holds positions |
-| `Asset` | What is held: its currency, how it is valued, and the opening position |
+| `Asset` | What is held: how it is valued, and the opening position |
 | `Investment` | One operation: a deposit, a withdrawal or a yield |
 | `PriceObservation` | A unit price that the owner recorded for a date |
 | `PositionPlanningSetting` | Whether a cash position counts in the plan. A model of 1.x: no screen and no Plan rule of 2.0 reads it |
@@ -124,17 +120,13 @@ Rules:
 - An asset with an opening position is not deleted by the ORM
   (`investments.signals`). `delete_position` removes a position that has no
   operation.
-- An operation keeps the exchange rate of its date for totals in the base
-  currency (`refresh_fx_snapshot`). The rate is taken when the operation is
-  recorded. Without a rate at that moment, or after a change of the currency
-  of totals, the analysis counts the cost of the operation as zero.
 
 ## Plan
 
 | Model | Purpose |
 |---|---|
 | `planning.SpendingLimit` | An amount for each month from `start_month` on. Without a category it is the limit of the month; with one it is the budget of that category |
-| `planning.FinancialGoal` | A target amount in one currency, with an optional date |
+| `planning.FinancialGoal` | A target amount, with an optional date |
 | `planning.GoalAllocation` | The part of one balance that a goal reserves: of a bank account or of a monetary asset |
 
 Rules:
@@ -144,17 +136,15 @@ Rules:
   month on and adds one row only when the value changes, so the months before
   keep their value.
 - `limits.month_plan` compares the limits with the expenses of the month. It
-  reads the occurrences of `reports.home`, in the base currency only. A
-  budget adds the allocations of its category and of every descendant.
+  reads the occurrences of `reports.home`. A budget adds the allocations of its category and of every descendant.
 - `goals.read` is the only reader of goal progress. The backed amount of a
   reservation is limited by the positive balance of its source; reservations
   of one source that ask for more than the balance share it in proportion.
   Reservations of archived goals claim nothing.
 - `goals.set_reservation` locks the owner row, so two requests cannot reserve
   the same part of a balance.
-- A reserved account keeps its currency (`BankAccount.clean`). A reserved
-  asset keeps its currency and its valuation mode (`Asset.clean`). Deleting
-  the account or the asset deletes its reservations.
+- A reserved asset keeps its valuation mode (`Asset.clean`). Deleting an
+  account or an asset deletes its reservations.
 - These records never create a movement.
 
 `planning.SavedSheet` holds a name, a count of months and the changes of a
@@ -173,16 +163,13 @@ payroll table for each year, with its review date and sources.
 
 `reports.worth` reads the net worth on a date: account balances, plus the
 valuation of the positions, plus the card credits, less the incurred card
-debt. The module docstring
-defines incurred and paid amounts. Each amount is converted to the base
-currency with the rate of that date; an amount without a rate adds nothing
-and its currency is listed.
+debt. The module docstring defines incurred and paid amounts.
 
 ## Analysis
 
 The analysis has no model. `reports.analysis` reads a period of whole months
-with the rules above: flows by billed month and currency, top-level
-categories, the statements of the credit cards by currency of their account
+with the rules above: flows by billed month, top-level
+categories, the statements of the credit cards
 (with what the cards owe today and the statements after the current month),
 and the net worth at each month end. It also gives the period
 before, of the same length, and every change, average and percentage, so the
@@ -192,12 +179,10 @@ that bills it, the parts of the net
 worth, and the investment operations.
 
 `reports.items` reads twelve months of one investment, account or credit
-card, and the item beside every item of its kind. The amounts of the item
-are in its own currency; the comparison is in the base currency with the
-rates of today.
+card, and the item beside every item of its kind.
 
 ## Preferences
 
-`accounts.UserPreference` holds the currency of totals, the date order, the
-number format and the Home blocks. Preferences change how values are shown.
-They never change the currency or the date of a record.
+`accounts.UserPreference` holds the date order, the number
+format and the Home blocks. Preferences change how values are shown.
+They never change the amount or the date of a record.

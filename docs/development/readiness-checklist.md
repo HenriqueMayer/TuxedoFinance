@@ -37,7 +37,7 @@ lost answer, a restore, a long name on a phone.
 
 | ID | Sev. | Must be true | How to see it |
 |---|---|---|---|
-| I1 | P0 | Money is right | Installments add up to the total. The same total on every screen. Two currencies are never added without a rate. Both decimal separators, in both languages. The largest accepted amount opens on every screen |
+| I1 | P0 | Money is right | Installments add up to the total. The same total on every screen. Both decimal separators, in both languages. The largest accepted amount opens on every screen |
 | A3 | P0 | One action makes one record | Two quick presses. The same `POST` sent twice. The answer is lost after the server saved, and the owner saves again. One entry changed in two tabs |
 | E1 | P0 | A broken connection loses nothing and repeats nothing | Network off with the server on the same computer. The session ends while a form is full. Escape, a press outside, a reload with a full form |
 | I2 | P0 | A statement import is exact | The same file twice, a cut file, both encodings, the sign of the amounts, all rows or none, the undo |

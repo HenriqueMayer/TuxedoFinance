@@ -12,7 +12,6 @@ class AccountApiTests(ApiTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         account = BankAccount.objects.get(user=self.user)
         self.assertEqual(account.opening_balance, Decimal("1500.00"))
-        self.assertEqual(account.currency, "BRL")
         self.assertEqual(
             response.json(),
             {
@@ -21,7 +20,6 @@ class AccountApiTests(ApiTestCase):
                 "name": "Conta",
                 "bank_name": "Nubank",
                 "account_name": "Conta",
-                "currency": "BRL",
                 "color": account.bank.color,
             },
         )
@@ -49,11 +47,6 @@ class AccountApiTests(ApiTestCase):
         Bank.objects.create(user=self.other, name="Nubank")
         self.post("/api/banking/accounts", ACCOUNT)
         self.assertEqual(Bank.objects.filter(name="Nubank").count(), 2)
-
-    def test_unsupported_currency_is_refused(self):
-        self.assert_errors(
-            self.post("/api/banking/accounts", {**ACCOUNT, "currency": "XXX"}), 422, "currency"
-        )
 
     def test_accounts_need_a_session(self):
         self.client.logout()
@@ -91,9 +84,7 @@ class CardApiTests(ApiTestCase):
 
     def test_card_on_another_owners_account_is_refused(self):
         bank = Bank.objects.create(user=self.other, name="Itaú")
-        foreign = BankAccount.objects.create(
-            user=self.other, bank=bank, name="Conta", currency="BRL"
-        )
+        foreign = BankAccount.objects.create(user=self.other, bank=bank, name="Conta")
         response = self.post(
             "/api/banking/credit-cards", self.card(account=f"account:{foreign.pk}")
         )
@@ -124,7 +115,7 @@ class InstrumentListTests(ApiTestCase):
         )
         self.post("/api/banking/debit-cards", {"account": account, "name": "Débito"})
         bank = Bank.objects.create(user=self.other, name="Itaú")
-        BankAccount.objects.create(user=self.other, bank=bank, name="Alheia", currency="BRL")
+        BankAccount.objects.create(user=self.other, bank=bank, name="Alheia")
 
         response = self.get("/api/banking/instruments")
         self.assertEqual(response.status_code, 200)

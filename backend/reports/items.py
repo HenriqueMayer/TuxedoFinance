@@ -3,10 +3,6 @@
 Each analysis covers the twelve months that end with the current month. It
 gives the item month by month, the totals of the period, and the item beside
 every item of its kind: its part of the total.
-
-The amounts of the item are in its own currency. The comparison is in the
-base currency, with the rates of today; an item without a rate is left out
-of the comparison.
 """
 
 from collections import defaultdict
@@ -14,7 +10,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from banking.models import BankMovement, CreditCard
-from banking.services import MissingExchangeRate, account_balances
+from banking.services import account_balances
 from investments.models import Asset
 from investments.positions import replay_positions, value_positions
 from ledger import schedule
@@ -49,12 +45,10 @@ def _share(rows, current):
     """Return the comparison of one item with every item of its kind.
 
     ``rows`` are ``(id, names, value)`` with ``names`` a dict of the name
-    fields of the item and ``value`` in the base currency, or None without an
-    exchange rate. The items are listed from the largest value.
+    fields of the item. The items are listed from the largest value.
     """
-    counted = [(pk, names, value) for pk, names, value in rows if value is not None]
-    total = sum((value for _pk, _names, value in counted), ZERO)
-    mine = next((value for pk, _names, value in counted if pk == current), ZERO)
+    total = sum((value for _pk, _names, value in rows), ZERO)
+    mine = next((value for pk, _names, value in rows if pk == current), ZERO)
     return {
         "value": mine.quantize(CENTS),
         "total": total.quantize(CENTS),
@@ -68,7 +62,7 @@ def _share(rows, current):
                 "current": pk == current,
             }
             for pk, names, value in sorted(
-                counted, key=lambda row: (-row[2], str(sorted(row[1].items())))
+                rows, key=lambda row: (-row[2], str(sorted(row[1].items())))
             )
         ],
     }
@@ -87,13 +81,10 @@ def investment(asset, today):
     sources = worth.Sources(user)
     operations = [item for item in sources.operations if item.asset_id == asset.pk]
     prices = [item for item in sources.prices if item.asset_id == asset.pk]
-    base = sources.conversion.base_currency
 
     def valued(as_of):
         rows = replay_positions([asset], operations, as_of)
-        return value_positions(
-            user, rows, prices, base, as_of, historical=True, conversion=sources.conversion
-        )["positions"]
+        return value_positions(rows, prices, as_of)["positions"]
 
     moved = defaultdict(lambda: defaultdict(lambda: ZERO))
     if asset.has_opening_position and asset.opening_date:
@@ -124,8 +115,6 @@ def investment(asset, today):
         "id": asset.pk,
         "name": asset.name,
         "institution_name": asset.opening_product.bank.name,
-        "currency": asset.currency,
-        "base_currency": base,
         "months": months,
         "value": months[-1]["value"],
         "gain": sum(gains, ZERO).quantize(CENTS) if units and gains else None,
@@ -188,8 +177,6 @@ def account(item, today):
         "id": item.pk,
         "name": item.name,
         "bank_name": item.bank.name,
-        "currency": item.currency,
-        "base_currency": sources.conversion.base_currency,
         "months": rows,
         "balance": rows[-1]["balance"],
         "change": rows[-1]["balance"] - before,
@@ -230,19 +217,11 @@ def card(item, today):
     rows = [{"month": month, "amount": by_card[item.pk][month]} for month in months]
     total = sum((row["amount"] for row in rows), ZERO)
 
-    def in_base(amount, currency):
-        try:
-            return sources.conversion.convert(amount, currency, as_of=today)
-        except MissingExchangeRate:
-            return None
-
     cards = CreditCard.objects.filter(user=user).select_related("account")
     return {
         "id": item.pk,
         "name": item.name,
         "account_name": item.account.name,
-        "currency": item.account.currency,
-        "base_currency": sources.conversion.base_currency,
         "months": rows,
         "total": total,
         "average": (total / MONTHS).quantize(CENTS),
@@ -268,7 +247,7 @@ def card(item, today):
                 (
                     other.pk,
                     {"name": other.name, "detail": other.account.name},
-                    in_base(sum(by_card[other.pk].values(), ZERO), other.account.currency),
+                    sum(by_card[other.pk].values(), ZERO),
                 )
                 for other in cards
                 if other.pk == item.pk or sum(by_card[other.pk].values(), ZERO)

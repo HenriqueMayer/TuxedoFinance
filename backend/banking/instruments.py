@@ -27,7 +27,6 @@ class Instrument:
     name: str
     bank_name: str
     account_name: str
-    currency: str
     color: str
 
 
@@ -38,7 +37,6 @@ def _from_account(account):
         name=account.name,
         bank_name=account.bank.name,
         account_name=account.name,
-        currency=account.currency,
         color=account.bank.color,
     )
 
@@ -50,7 +48,6 @@ def _from_card(kind, card):
         name=card.name,
         bank_name=card.account.bank.name,
         account_name=card.account.name,
-        currency=card.account.currency,
         color=card.color,
     )
 

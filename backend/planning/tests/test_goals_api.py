@@ -1,9 +1,8 @@
-from datetime import date
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 
-from banking.models import BankAccount, ExchangeRate
+from banking.models import BankAccount
 from config.testing import ApiTestCase
 from investments.models import Asset
 from planning.models import FinancialGoal, GoalAllocation
@@ -64,15 +63,14 @@ class GoalTests(GoalTestCase):
         pk = self.create()
         goal = self.goal(pk)
         self.assertEqual(
-            {name: goal[name] for name in ("name", "target_amount", "currency", "target_date")},
-            {"name": "Viagem", "target_amount": "5000.00", "currency": "BRL", "target_date": None},
+            {name: goal[name] for name in ("name", "target_amount", "target_date")},
+            {"name": "Viagem", "target_amount": "5000.00", "target_date": None},
         )
         self.assertEqual(
             (goal["saved"], goal["remaining"], goal["percent"]), ("0.00", "5000.00", 0)
         )
         self.assertEqual((goal["status"], goal["monthly_needed"]), ("open", None))
         self.assertEqual(goal["reservations"], [])
-        self.assertTrue(goal["complete"])
 
     def test_a_reservation_of_an_account_balance_counts_as_saved(self):
         pk = self.create()
@@ -86,7 +84,6 @@ class GoalTests(GoalTestCase):
                 {
                     "source": self.source,
                     "label": "Nubank · Conta",
-                    "currency": "BRL",
                     "amount": "400.00",
                     "backed": "400.00",
                 }
@@ -98,7 +95,6 @@ class GoalTests(GoalTestCase):
             {
                 "key": self.source,
                 "label": "Nubank · Conta",
-                "currency": "BRL",
                 "balance": "1000.00",
                 "free": "600.00",
             },
@@ -168,28 +164,6 @@ class GoalTests(GoalTestCase):
         )
         self.assertIsNone(goal["monthly_needed"])
 
-    def test_a_reservation_in_another_currency_needs_an_exchange_rate(self):
-        dollars = BankAccount.objects.create(
-            user=self.user,
-            bank=self.account.bank,
-            name="Dollars",
-            currency="USD",
-            opening_balance=Decimal("100.00"),
-        )
-        pk = self.create()
-        goal = self.reserved(pk, "100.00", f"account:{dollars.pk}")
-        self.assertEqual((goal["saved"], goal["complete"]), ("0.00", False))
-        self.assertEqual(goal["missing_currencies"], ["USD"])
-        ExchangeRate.objects.create(
-            user=self.user,
-            from_currency="USD",
-            to_currency="BRL",
-            rate=Decimal("5"),
-            effective_date=date(2026, 11, 1),
-        )
-        goal = self.goal(pk)
-        self.assertEqual((goal["saved"], goal["complete"]), ("500.00", True))
-
     def test_a_goal_changes_and_an_archived_goal_frees_its_balance(self):
         pk = self.create()
         self.reserved(pk, "400.00")
@@ -241,7 +215,6 @@ class GoalTests(GoalTestCase):
                 {
                     "id": pk,
                     "name": "Viagem",
-                    "currency": "BRL",
                     "target_amount": "5000.00",
                     "target_date": "2027-04-30",
                     "saved": "400.00",
@@ -255,7 +228,7 @@ class GoalTests(GoalTestCase):
 
 
 class ReservedSourceTests(GoalTestCase):
-    def test_a_reserved_investment_keeps_its_currency_and_its_kind(self):
+    def test_a_reserved_investment_keeps_its_kind(self):
         position = self.invest()
         pk = self.create()
         self.reserved(pk, "10.00", f"investment:{position}")
@@ -263,24 +236,12 @@ class ReservedSourceTests(GoalTestCase):
             f"{GOALS}/{pk}", {"name": "Viagem", "target_amount": "5000.00", "is_archived": True}
         )
         asset = Asset.objects.get(pk=position)
-        asset.currency = "USD"
-        with self.assertRaises(ValidationError) as result:
-            asset.full_clean()
-        self.assertIn("currency", result.exception.message_dict)
-        asset.currency = "BRL"
         asset.valuation_mode = "UNITS"
         asset.opening_balance = Decimal("0")
         asset.opening_product = None
         with self.assertRaises(ValidationError) as result:
             asset.full_clean()
         self.assertIn("valuation_mode", result.exception.message_dict)
-
-    def test_a_reserved_account_keeps_its_currency(self):
-        pk = self.create()
-        self.reserved(pk, "10.00")
-        self.account.currency = "USD"
-        with self.assertRaises(ValidationError):
-            self.account.full_clean()
 
     def test_a_deleted_investment_takes_its_reservation(self):
         position = self.invest()
@@ -304,7 +265,7 @@ class OwnerTests(GoalTestCase):
         self.assertEqual(self.reserve(foreign.pk, "1.00").status_code, 404)
         bank = self.account.bank.__class__.objects.create(user=self.other, name="Outro")
         account = BankAccount.objects.create(
-            user=self.other, bank=bank, name="Conta", currency="BRL", opening_balance=Decimal("50")
+            user=self.other, bank=bank, name="Conta", opening_balance=Decimal("50")
         )
         pk = self.create()
         self.assert_errors(self.reserve(pk, "10.00", f"account:{account.pk}"), 400, "source")

@@ -14,7 +14,7 @@ or CSV file of one account. Which bank exports which file is in
 | Text | With an SGML header in Windows-1252, or UTF-8 | UTF-8 or Windows-1252; a comma, a semicolon or a tab; lines before the header are allowed |
 | Amount | With a decimal point or comma | One column with a sign, or one column for debits and one for credits |
 | Date | As the format defines | `2026-12-31`, `31/12/2026` or `12/31/2026` |
-| Currency | The currency of the account | The currency of the account |
+| Currency | Brazilian reais; a file in another currency is refused | Read as reais |
 
 The file is of an account, not of a credit card.
 

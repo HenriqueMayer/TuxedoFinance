@@ -27,14 +27,12 @@ test("an item of the Wallet opens its analysis above its own window", async ({ p
   const position = await apiPost<{ id: number }>(page, "/api/investments/positions", {
     name: "ETF global",
     institution_name: "XP",
-    currency: "BRL",
     opening_balance: "1000.00",
     opening_date: iso,
   });
   await apiPost(page, "/api/investments/positions", {
     name: "Reserva",
     institution_name: "Nubank",
-    currency: "BRL",
     opening_balance: "9000.00",
     opening_date: iso,
   });

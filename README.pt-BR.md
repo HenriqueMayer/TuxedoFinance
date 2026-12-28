@@ -5,7 +5,7 @@
 **Finanças pessoais que rodam no seu computador.** Você lança o que aconteceu,
 em poucos segundos, e o Início responde: quanto resta neste mês, para onde foi
 o dinheiro e o que vence. Feito para uma pessoa e pensado para o Brasil: fatura
-com parcelas, salário, mais de uma moeda. Código disponível, gratuito para uso
+com parcelas e salário. Código disponível, gratuito para uso
 não comercial.
 
 <a href="https://henriquemayer.github.io/TuxedoFinance/pt-br/">
@@ -25,7 +25,7 @@ Nada para instalar, e nada é salvo.
 |---|---|---|
 | **Início** | Como está este mês? | Lê quanto resta para gastar, para onde foi o dinheiro, o que vence, seu patrimônio e suas metas |
 | **Transações** | O que eu registrei? | Lança em segundos, com parcelas ou repetição mensal. Importa um extrato do banco (OFX ou CSV) e revisa cada linha |
-| **Carteira** | O que eu tenho e o que eu devo? | Mantém contas, cartões e faturas, transferências, investimentos, e outras moedas |
+| **Carteira** | O que eu tenho e o que eu devo? | Mantém contas, cartões e faturas, transferências e investimentos |
 | **Planejar** | O que eu pretendo? | Define um limite, orçamentos e metas, e olha os próximos meses |
 
 **Analisar**, no Início, lê até 60 meses: receitas e despesas, para onde foi o

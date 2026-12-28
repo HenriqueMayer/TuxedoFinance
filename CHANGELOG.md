@@ -12,6 +12,7 @@ The next version is 3.0. It starts with an empty database: an installation of
 
 - Points and miles.
 - The month closing, with its balance check and the balance adjustment.
+- Other currencies and exchange rates. Every amount is in Brazilian reais.
 
 ## 2.1.0 — 2026-12-28
 

@@ -16,7 +16,6 @@ from django.db.models import ProtectedError
 from django.utils.translation import gettext as _
 from ninja import Router, Schema
 
-from accounts.models import UserPreference
 from banking import wallet
 from banking.instruments import instruments_of
 from banking.models import (
@@ -26,19 +25,15 @@ from banking.models import (
     CardInvoice,
     CreditCard,
     DebitCard,
-    ExchangeRate,
     InvoicePayment,
 )
 from banking.services import create_transfer, delete_transfer
 from banking.settlements import delete_invoice_payment, save_invoice_payment
 from config import clock
-from config.currencies import CURRENCIES
-from config.limits import Amount, Day, Quantity, record_number
+from config.limits import Amount, Day, record_number
 from config.ownership import owned, owned_choice
 
 router = Router()
-
-CurrencyCode = Literal[tuple(CURRENCIES)]
 
 
 class InstrumentOut(Schema):
@@ -47,14 +42,12 @@ class InstrumentOut(Schema):
     name: str
     bank_name: str
     account_name: str
-    currency: str
     color: str
 
 
 class AccountIn(Schema):
     bank_name: str
     name: str
-    currency: CurrencyCode = "BRL"
     opening_balance: Amount = Decimal("0")
     opening_date: Day | None = None
 
@@ -91,7 +84,6 @@ def create_account(request, payload: AccountIn):
         user=request.user,
         bank=bank,
         name=payload.name.strip(),
-        currency=payload.currency,
         opening_balance=payload.opening_balance,
         opening_date=payload.opening_date,
     )
@@ -194,7 +186,6 @@ class DebitCardRow(Schema):
 class AccountRow(Schema):
     id: int
     name: str
-    currency: str
     balance: Decimal
     credit_cards: list[CreditCardRow]
     debit_cards: list[DebitCardRow]
@@ -207,14 +198,9 @@ class BankRow(Schema):
     accounts: list[AccountRow]
 
 
-class CurrencyTotal(Schema):
-    currency: str
-    balance: Decimal
-
-
 class WalletOut(Schema):
     banks: list[BankRow]
-    totals: list[CurrencyTotal]
+    total: Decimal
 
 
 class MovementRow(Schema):
@@ -232,7 +218,6 @@ class AccountOut(Schema):
     bank_id: int
     bank_name: str
     name: str
-    currency: str
     opening_balance: Decimal
     opening_date: dt.date | None
     balance: Decimal
@@ -250,7 +235,6 @@ class CreditCardOut(Schema):
     id: int
     account_id: int
     name: str
-    currency: str
     closing_day: int
     due_day: int
     confirm_payments: bool
@@ -291,7 +275,6 @@ class InvoiceOut(InvoiceRow):
     card_id: int
     card_name: str
     account_id: int
-    currency: str
     gross_amount: Decimal
     credits_amount: Decimal
     confirmed_amount: Decimal
@@ -312,8 +295,6 @@ class TransferIn(Schema):
     source_account_id: int
     destination_account_id: int
     amount: Amount
-    #: What the destination receives, for accounts in different currencies.
-    destination_amount: Amount | None = None
     date: Day | None = None  # Today when omitted.
     notes: str = ""
 
@@ -328,7 +309,6 @@ def _account_out(account):
         "bank_id": account.bank_id,
         "bank_name": account.bank.name,
         "name": account.name,
-        "currency": account.currency,
         "opening_balance": account.opening_balance,
         "opening_date": account.opening_date,
         "balance": account.current_balance(),
@@ -342,7 +322,6 @@ def _card_detail(card):
         "id": card.pk,
         "account_id": card.account_id,
         "name": card.name,
-        "currency": card.account.currency,
         "closing_day": card.closing_day,
         "due_day": card.due_day,
         "confirm_payments": card.manual_settlement_from is not None,
@@ -387,7 +366,6 @@ def change_account(request, account_id: int, payload: AccountChange):
     account.name = payload.name.strip()
     account.opening_balance = payload.opening_balance
     account.opening_date = payload.opening_date
-    # The currency is not changed here: amounts already recorded are in it.
     account.clean_fields()
     account.validate_constraints()
     account.save()
@@ -513,28 +491,20 @@ def transfer(request, payload: TransferIn):
     destination = owned_choice(
         BankAccount, request.user, payload.destination_account_id, "destination_account_id"
     )
-    received = payload.destination_amount
-    if source.currency != destination.currency and received is None:
-        raise ValidationError(
-            {"destination_amount": _("Enter the amount that the destination account receives.")}
-        )
     try:
         create_transfer(
             user=request.user,
             source_account=source,
             destination_account=destination,
-            source_amount=payload.amount,
-            destination_amount=payload.amount if received is None else received,
+            amount=payload.amount,
             date=payload.date or clock.today(),
             notes=payload.notes.strip(),
         )
     except ValidationError as error:
         if not hasattr(error, "error_dict"):
             raise
-        # The request has account ids, and one amount unless the currencies differ.
+        # The request names the accounts by id.
         names = {
-            "source_amount": "amount",
-            "destination_amount": "amount" if received is None else "destination_amount",
             "source_account": "source_account_id",
             "destination_account": "destination_account_id",
         }
@@ -550,57 +520,4 @@ def transfer(request, payload: TransferIn):
 @transaction.atomic
 def undo_transfer(request, transfer_id: int):
     delete_transfer(user=request.user, transfer=owned(BankTransfer, request.user, transfer_id))
-    return 204, None
-
-
-# Exchange rates
-
-
-class Created(Schema):
-    id: int
-
-
-class ExchangeRateOut(Schema):
-    id: int
-    #: One unit of this currency is worth ``rate`` units of ``to_currency``.
-    from_currency: str
-    to_currency: str
-    rate: Decimal
-    effective_date: dt.date
-
-
-class ExchangeRateIn(Schema):
-    from_currency: CurrencyCode
-    #: The currency of totals when omitted.
-    to_currency: CurrencyCode | None = None
-    rate: Quantity
-    effective_date: Day | None = None  # Today when omitted.
-
-
-@router.get("/exchange-rates", response=list[ExchangeRateOut], summary="List the exchange rates")
-def list_exchange_rates(request):
-    return ExchangeRate.objects.filter(user=request.user)[:200]
-
-
-@router.post("/exchange-rates", response=Created, summary="Record the exchange rate of a date")
-@transaction.atomic
-def record_exchange_rate(request, payload: ExchangeRateIn):
-    user = request.user
-    target = payload.to_currency or UserPreference.for_user(user).base_currency
-    when = payload.effective_date or clock.today()
-    # A pair has one rate for each date: the same date again replaces it.
-    rate = ExchangeRate.objects.filter(
-        user=user, from_currency=payload.from_currency, to_currency=target, effective_date=when
-    ).first() or ExchangeRate(
-        user=user, from_currency=payload.from_currency, to_currency=target, effective_date=when
-    )
-    rate.rate = payload.rate
-    rate.full_clean()
-    rate.save()
-    return {"id": rate.pk}
-
-
-@router.delete("/exchange-rates/{rate_id}", response={204: None}, summary="Delete an exchange rate")
-def delete_exchange_rate(request, rate_id: int):
-    owned(ExchangeRate, request.user, rate_id).delete()
     return 204, None

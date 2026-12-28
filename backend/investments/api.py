@@ -17,7 +17,6 @@ from ninja import Router, Schema
 
 from banking.models import Bank, BankAccount
 from config import clock
-from config.currencies import CURRENCIES
 from config.limits import Amount, Day, Quantity
 from config.ownership import owned, owned_choice
 from config.validation import renamed
@@ -26,7 +25,6 @@ from investments.models import Asset, Investment, InvestmentProduct
 
 router = Router()
 
-CurrencyCode = Literal[tuple(CURRENCIES)]
 ValuationMode = Literal["MONETARY", "UNITS"]
 
 
@@ -35,15 +33,12 @@ class PositionOut(Schema):
     name: str
     institution_id: int
     institution_name: str
-    currency: str
     #: MONETARY: a balance. UNITS: a quantity with a unit price.
     valuation_mode: ValuationMode
     purpose: Literal["INVESTMENT", "MONTHLY_CASH"]
     is_archived: bool
-    #: What the position is worth today, in its currency.
+    #: What the position is worth today.
     value: Decimal
-    #: The same value in the base currency. Null without an exchange rate.
-    base_value: Decimal | None
     quantity: Decimal | None
     cost: Decimal
     gain: Decimal | None
@@ -56,10 +51,7 @@ class PositionOut(Schema):
 
 class OverviewOut(Schema):
     positions: list[PositionOut]
-    currency: str
     total: Decimal
-    complete: bool
-    missing_currencies: list[str]
 
 
 class OpeningOut(Schema):
@@ -89,7 +81,6 @@ class PositionIn(Schema):
     #: An existing institution of the owner. Without it, ``institution_name`` names one.
     institution_id: int | None = None
     institution_name: str = ""
-    currency: CurrencyCode = "BRL"
     valuation_mode: ValuationMode = "MONETARY"
     #: What the position already held before the first recorded operation.
     opening_balance: Amount = Decimal("0")
@@ -173,7 +164,6 @@ def create_position(request, payload: PositionIn):
         asset = operations.create_position(
             user,
             name=name,
-            currency=payload.currency,
             valuation_mode=payload.valuation_mode,
             institution=bank,
             institution_name=payload.institution_name.strip(),

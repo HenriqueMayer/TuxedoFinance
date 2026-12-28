@@ -5,7 +5,7 @@
 **Personal finance that you run on your own computer.** You type what happened,
 in a few seconds, and Home answers: how much is left this month, where the
 money went and what is due. Made for one person, Brazil first: invoices with
-installments, salary, more than one currency. Source-available, free for
+installments and salary. Source-available, free for
 noncommercial use.
 
 <a href="https://henriquemayer.github.io/TuxedoFinance/">
@@ -25,7 +25,7 @@ Nothing to install, and nothing is saved.
 |---|---|---|
 | **Home** | How is this month? | Read what is left to spend, where the money went, what is due, your net worth and your goals |
 | **Transactions** | What did I record? | Add an entry in seconds, with installments or a monthly repetition. Import a bank statement (OFX or CSV) and review each row |
-| **Wallet** | What do I have and what do I owe? | Keep accounts, cards and invoices, transfers, investments, and other currencies |
+| **Wallet** | What do I have and what do I owe? | Keep accounts, cards and invoices, transfers and investments |
 | **Plan** | What do I intend? | Set a limit, budgets and goals, and look at the months ahead |
 
 **Analyze**, on Home, reads up to 60 months: income and expenses, where the

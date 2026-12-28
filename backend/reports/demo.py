@@ -40,7 +40,6 @@ TEXTS = {
     "en": {
         "checking": "Checking",
         "savings": "Savings",
-        "dollars": "Dollars",
         "housing": "Housing",
         "rent": "Rent",
         "utilities": "Building fee",
@@ -72,7 +71,6 @@ TEXTS = {
     "pt-BR": {
         "checking": "Conta",
         "savings": "Reserva",
-        "dollars": "Dólares",
         "housing": "Moradia",
         "rent": "Aluguel",
         "utilities": "Condomínio",
@@ -170,13 +168,12 @@ def seed(user, language):
     health, education = category("health"), category("education")
     salary, freelance = category("salary", "INCOME"), category("freelance", "INCOME")
 
-    def account(bank, name, balance, currency="BRL"):
+    def account(bank, name, balance):
         return api.post(
             "/api/banking/accounts",
             {
                 "bank_name": bank,
                 "name": text[name],
-                "currency": currency,
                 "opening_balance": balance,
                 "opening_date": start.isoformat(),
             },
@@ -184,7 +181,6 @@ def seed(user, language):
 
     checking = account("Nubank", "checking", "2640.00")
     savings = account("Nubank", "savings", "0")
-    account("Wise", "dollars", "350.00", "USD")
     platinum = api.post(
         "/api/banking/credit-cards",
         {"account": checking, "name": "Platinum", "closing_day": 24, "due_day": 1},
@@ -199,16 +195,6 @@ def seed(user, language):
             "confirm_payments": True,
         },
     )["id"]
-    # A rate from the first month on, so that every month end has its net worth.
-    for months_back, rate in ((MONTHS_BACK, "5.18"), (2, "5.31"), (0, "5.42")):
-        api.post(
-            "/api/banking/exchange-rates",
-            {
-                "from_currency": "USD",
-                "rate": rate,
-                "effective_date": _on(today, months_back, 1).isoformat(),
-            },
-        )
 
     def entry(title, amount, category_id, instrument, when, **more):
         if when > today and not more.get("is_fixed"):
@@ -424,7 +410,6 @@ def record(user, language):
         "/api/reports/month",
         "/api/ledger/categories",
         "/api/banking/instruments",
-        "/api/banking/exchange-rates",
         "/api/plan/month",
         "/api/plan/forecast",
         "/api/incomes",

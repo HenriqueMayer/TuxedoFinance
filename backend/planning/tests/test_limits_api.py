@@ -1,7 +1,6 @@
 import json
 from datetime import date
 
-from banking.models import BankAccount
 from config.testing import ApiTestCase
 from ledger.categories import Category
 from planning.models import SpendingLimit
@@ -40,7 +39,6 @@ class MonthLimitTests(PlanTestCase):
         )
         plan = self.plan()
         self.assertEqual(plan["month"], "2026-11-01")
-        self.assertEqual(plan["currency"], "BRL")
         self.assertTrue(plan["is_current"])
         self.assertEqual((plan["income"], plan["expenses"]), ("5000.00", "100.00"))
         self.assertEqual((plan["limit"], plan["left"], plan["per_day"]), (None, None, None))
@@ -97,15 +95,6 @@ class MonthLimitTests(PlanTestCase):
         self.set_limit(None)
         self.assertEqual(SpendingLimit.objects.count(), 0)
 
-    def test_the_limit_counts_the_currency_of_totals_only(self):
-        self.record(amount="100.00")
-        dollars = BankAccount.objects.create(
-            user=self.user, bank=self.account.bank, name="Dollars", currency="USD"
-        )
-        self.record(amount="40.00", instrument=f"account:{dollars.pk}")
-        plan = self.set_limit("1000.00")
-        self.assertEqual(plan["expenses"], "100.00")
-
     def test_a_wrong_amount_or_month_is_refused(self):
         for amount in ("0", "-5.00"):
             response = self.put(LIMIT, {"month": "2026-11-01", "amount": amount})
@@ -130,7 +119,6 @@ class MonthLimitTests(PlanTestCase):
         self.assertEqual(
             self.get("/api/reports/home").json()["limit"],
             {
-                "currency": "BRL",
                 "amount": "3000.00",
                 "expenses": "900.00",
                 "income": "0.00",

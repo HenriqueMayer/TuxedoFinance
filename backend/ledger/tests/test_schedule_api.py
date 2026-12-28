@@ -19,7 +19,6 @@ class ScheduleApiTestCase(ApiTestCase):
             user=self.user,
             bank=bank,
             name="Conta",
-            currency="BRL",
             opening_balance=Decimal("10000.00"),
         )
         self.card = CreditCard.objects.create(

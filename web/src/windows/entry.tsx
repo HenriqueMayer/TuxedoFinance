@@ -50,8 +50,7 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
 
   const [kind, setKind] = useState<Kind>(entry?.transaction_type ?? "EXPENSE");
   const [instrument, setInstrument] = useState(entry?.instrument.id ?? instruments[0]?.id ?? "");
-  const currency = instruments.find((item) => item.id === instrument)?.currency ?? "BRL";
-  const [amount, setAmount] = useState(entry ? editableAmount(entry.amount, currency) : "");
+  const [amount, setAmount] = useState(entry ? editableAmount(entry.amount) : "");
   const [title, setTitle] = useState(entry?.title ?? "");
   const [category, setCategory] = useState(entry ? String(entry.category.id) : "");
   const [date, setDate] = useState(entry?.date ?? todayIso());
@@ -117,7 +116,7 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = pastMonths && entry ? entry.amount : parseAmount(amount, currency);
+    const parsed = pastMonths && entry ? entry.amount : parseAmount(amount);
     setAmountError(parsed === null);
     if (parsed === null) return;
     save.mutate(
@@ -173,10 +172,9 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
             { value: "INCOME", label: t.entry.income },
           ]}
         />
-        <Field label={`${t.entry.amount} (${currency})`} errors={amountErrors}>
+        <Field label={`${t.entry.amount} (R$)`} errors={amountErrors}>
           {(control) => (
             <AmountInput
-              currency={currency}
               {...control}
               {...autofocus}
               className="field amount text-2xl font-semibold disabled:opacity-60"
@@ -444,7 +442,7 @@ function FirstAccount() {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     const typed = (values.balance ?? "").trim();
-    const balance = typed === "" || /^0+([.,]0*)?$/.test(typed) ? "0" : parseAmount(typed, "BRL");
+    const balance = typed === "" || /^0+([.,]0*)?$/.test(typed) ? "0" : parseAmount(typed);
     setBalanceError(balance === null);
     if (balance === null) return;
     // When the account exists, the instruments query refreshes and this
@@ -452,7 +450,6 @@ function FirstAccount() {
     create.mutate({
       bank_name: values.bank ?? "",
       name: values.name ?? "",
-      currency: "BRL",
       opening_balance: balance,
       opening_date: null,
     });
@@ -489,13 +486,11 @@ function FirstAccount() {
         )}
       </Field>
       <Field
-        label={`${t.firstAccount.balance} (BRL)`}
+        label={`${t.firstAccount.balance} (R$)`}
         errors={balanceError ? [t.entry.amountInvalid] : []}
         className="w-48"
       >
-        {(control) => (
-          <AmountInput currency={"BRL"} {...control} name="balance" className="field amount" />
-        )}
+        {(control) => <AmountInput {...control} name="balance" className="field amount" />}
       </Field>
       {message && (
         <p role="alert" className="text-sm text-negative">

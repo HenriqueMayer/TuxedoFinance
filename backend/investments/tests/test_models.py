@@ -13,9 +13,6 @@ from investments.tests.fixtures import InvestmentFixtureMixin
 User = get_user_model()
 
 
-BASE = "BRL"
-
-
 class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
     def test_quantity_price_and_signed_values(self):
         deposit = self.operation(Investment.Kind.YIELD)
@@ -71,9 +68,7 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
     def test_ownership_and_product_bank_are_validated(self):
         other = User.objects.create_user("other")
         other_bank = Bank.objects.create(user=other, name="Other Bank")
-        other_account = BankAccount.objects.create(
-            user=other, bank=other_bank, name="Other Cash", currency=BASE
-        )
+        other_account = BankAccount.objects.create(user=other, bank=other_bank, name="Other Cash")
         product = InvestmentProduct(user=self.user, bank=other_bank, name="Invalid")
         with self.assertRaises(ValidationError):
             product.full_clean()
@@ -91,7 +86,6 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
             name="Savings pot",
             code="POT",
             asset_class=Asset.AssetClass.LIQUIDITY,
-            currency=BASE,
             valuation_mode=Asset.ValuationMode.MONETARY,
             opening_balance=Decimal("1653.10"),
             opening_product=self.product,
@@ -114,7 +108,6 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
             name="Bitcoin",
             code="BTC",
             asset_class=Asset.AssetClass.CRYPTO,
-            currency=BASE,
             valuation_mode=Asset.ValuationMode.UNITS,
             opening_quantity=Decimal("0.25000000"),
             opening_unit_price=Decimal("60000.00000000"),
@@ -130,7 +123,6 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
             name="Bitcoin",
             code="BTC",
             asset_class=Asset.AssetClass.CRYPTO,
-            currency=BASE,
             valuation_mode=Asset.ValuationMode.UNITS,
             opening_quantity=Decimal("0.25000000"),
             opening_unit_price=Decimal("0.00"),

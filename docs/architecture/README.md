@@ -38,9 +38,9 @@ Django 6 with django-ninja. Each application owns its models and rules.
 
 | Application | Owns |
 |---|---|
-| `config` | Settings, URL routes, the API mount, currencies, the financial clock |
+| `config` | Settings, URL routes, the API mount, the financial clock |
 | `accounts` | The preferences of a user, the session operations |
-| `banking` | Banks, accounts, cards, invoices, payments, transfers, movements, exchange rates |
+| `banking` | Banks, accounts, cards, invoices, payments, transfers, movements |
 | `ledger` | Transactions, categories, the occurrence engine, repeating entries, recurring income, the ledger synchronization, the statement import |
 | `investments` | Investment products, assets, operations, price observations, the position replay and its valuation |
 | `planning` | Spending limits from a month on, goals and their reserved balances, the sheet of the months ahead, the calculators |
@@ -68,7 +68,7 @@ Vite, React 19, TypeScript in strict mode, Tailwind 4.
 | Filters | Search parameters of the route. A change replaces the address and does not move the page |
 | Windows | The search parameter `w`, and `w2` for one window above it. See [Interface](interface.md#windows) |
 | Messages | Typed objects in `src/i18n/`. English defines the keys |
-| Language and theme | Saved in the browser. Currency, date order, number format and Home blocks are saved on the server |
+| Language and theme | Saved in the browser. Date order, number format and Home blocks are saved on the server |
 
 Rules:
 

@@ -16,11 +16,11 @@ test("a salary in two receipts: calculated, recorded, changed in its place and d
 
   // The server calculates the advance and the rest of a CLT salary.
   await window.getByRole("button", { name: "Calculate from a CLT salary" }).click();
-  await window.getByLabel("Gross salary (BRL)").fill("5000");
+  await window.getByLabel("Gross salary (R$)").fill("5000");
   await window.getByRole("button", { name: "Calculate the receipts" }).click();
   await expect(window.getByText(/^Net pay R\$/)).toBeVisible();
   const days = window.getByLabel("Day", { exact: true });
-  const amounts = window.getByLabel("Amount (BRL)");
+  const amounts = window.getByLabel("Amount (R$)");
   await expect(days).toHaveCount(2);
   await expect(days.first()).toHaveValue("20");
   // 40% of the gross salary, without deductions.
@@ -51,7 +51,7 @@ test("a salary in two receipts: calculated, recorded, changed in its place and d
 
   // The amount of a receipt changes in the income.
   const income = page.getByRole("dialog", { name: "Recurring income" });
-  await income.getByLabel("Amount (BRL)").last().fill("2100");
+  await income.getByLabel("Amount (R$)").last().fill("2100");
   await income.getByRole("button", { name: "Save" }).click();
   await expect(income).toBeHidden();
   await page.goto("/plan");
@@ -106,7 +106,7 @@ test("the form of an income keeps its fields in place with long account names", 
   await page.goto("/plan?w=new-income");
   await expect(window.getByLabel("Name")).toBeVisible();
   await window.getByRole("button", { name: "Calculate from a CLT salary" }).click();
-  await expect(window.getByLabel("Gross salary (BRL)")).toBeVisible();
+  await expect(window.getByLabel("Gross salary (R$)")).toBeVisible();
   const edges = await window.evaluate((dialog) => {
     const frame = dialog.getBoundingClientRect();
     const fields = [...dialog.querySelectorAll(".field, form")].map((element) =>
@@ -152,7 +152,7 @@ test("the form of an income says which categories it lists and creates an income
   expect(created).toBe("INCOME");
 
   await window.getByLabel("Name", { exact: true }).fill("Salário CLT");
-  await window.getByLabel("Amount (BRL)").fill("3000");
+  await window.getByLabel("Amount (R$)").fill("3000");
   await window.getByRole("button", { name: "Save" }).click();
   await expect(window).toBeHidden();
   await expect(page.getByRole("link", { name: /Salário CLT/ })).toContainText("R$ 3.000,00");

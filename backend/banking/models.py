@@ -13,17 +13,7 @@ from django.utils.translation import gettext_lazy as _
 
 from banking import card_calendar
 from config import clock
-from config.currencies import CURRENCIES
 
-CURRENCY_NAMES = {
-    "BRL": _("Brazilian Real"),
-    "USD": _("US Dollar"),
-    "EUR": _("Euro"),
-    "GBP": _("British Pound"),
-    "JPY": _("Japanese Yen"),
-    "CHF": _("Swiss Franc"),
-}
-CURRENCY_CHOICES = [(code, CURRENCY_NAMES[code]) for code in CURRENCIES]
 ZERO = Decimal("0.00")
 POSITIVE = MinValueValidator(Decimal("0.01"))
 NON_NEGATIVE = MinValueValidator(ZERO)
@@ -68,7 +58,6 @@ class BankAccount(TimestampedModel):
     )
     bank = models.ForeignKey(Bank, on_delete=models.PROTECT, related_name="accounts")
     name = models.CharField(max_length=100)
-    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES)
     opening_balance = models.DecimalField(max_digits=16, decimal_places=2, default=ZERO)
     opening_date = models.DateField(null=True, blank=True)
     pix_enabled = models.BooleanField(default=True)
@@ -78,15 +67,15 @@ class BankAccount(TimestampedModel):
         decimal_places=2,
         default=ZERO,
         validators=[NON_NEGATIVE],
-        help_text=_("Money to keep outside monthly planning, in this account currency."),
+        help_text=_("Money to keep outside monthly planning."),
     )
 
     class Meta:
-        ordering = ["bank__name", "name", "currency"]
+        ordering = ["bank__name", "name"]
         constraints = [
             models.UniqueConstraint(
-                fields=["bank", "name", "currency"],
-                name="banking_unique_account_bank_name_currency",
+                fields=["bank", "name"],
+                name="banking_unique_account_bank_name",
             ),
             models.CheckConstraint(
                 condition=models.Q(reserved_amount__gte=0),
@@ -95,25 +84,11 @@ class BankAccount(TimestampedModel):
         ]
 
     def __str__(self):
-        return f"{self.bank.name} - {self.name} ({self.currency})"
+        return f"{self.bank.name} - {self.name}"
 
     def clean(self):
         if self.bank_id and self.user_id and self.bank.user_id != self.user_id:
             raise ValidationError({"bank": _("The bank must belong to the account owner.")})
-        if self.pk:
-            previous_currency = (
-                BankAccount.objects.filter(pk=self.pk).values_list("currency", flat=True).first()
-            )
-            # A reserve is denominated in its source currency, including when
-            # its goal is archived. Reinterpreting it would invent funding.
-            if previous_currency != self.currency and self.goal_allocations.exists():
-                raise ValidationError(
-                    {
-                        "currency": _(
-                            "Currency cannot change while this account has goal reservations."
-                        )
-                    }
-                )
 
     def current_balance(self, as_of=None):
         from banking.services import account_balance
@@ -413,11 +388,6 @@ class CardInvoiceCredit(TimestampedModel):
 
 
 class BankTransfer(TimestampedModel):
-    class FxSnapshotStatus(models.TextChoices):
-        UNKNOWN = "UNKNOWN", _("Unknown")
-        RECONSTRUCTED = "RECONSTRUCTED", _("Reconstructed")
-        CAPTURED = "CAPTURED", _("Captured")
-
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bank_transfers"
     )
@@ -427,22 +397,7 @@ class BankTransfer(TimestampedModel):
     destination_account = models.ForeignKey(
         BankAccount, on_delete=models.PROTECT, related_name="incoming_transfers"
     )
-    source_amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[POSITIVE])
-    destination_amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[POSITIVE])
-    fx_rate = models.DecimalField(max_digits=20, decimal_places=8, null=True, blank=True)
-    fx_source_currency = models.CharField(max_length=3, blank=True)
-    fx_target_currency = models.CharField(max_length=3, blank=True)
-    fx_effective_date = models.DateField(null=True, blank=True)
-    fx_source_rate = models.ForeignKey(
-        "ExchangeRate",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="transfer_snapshots",
-    )
-    fx_snapshot_status = models.CharField(
-        max_length=15, choices=FxSnapshotStatus.choices, default=FxSnapshotStatus.UNKNOWN
-    )
+    amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[POSITIVE])
     date = models.DateField()
     notes = models.TextField(blank=True)
 
@@ -450,12 +405,8 @@ class BankTransfer(TimestampedModel):
         ordering = ["-date", "-created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(source_amount__gt=0),
-                name="banking_transfer_source_amount_gt_zero",
-            ),
-            models.CheckConstraint(
-                condition=models.Q(destination_amount__gt=0),
-                name="banking_transfer_destination_amount_gt_zero",
+                condition=models.Q(amount__gt=0),
+                name="banking_transfer_amount_gt_zero",
             ),
             models.CheckConstraint(
                 condition=~models.Q(source_account=F("destination_account")),
@@ -482,19 +433,6 @@ class BankTransfer(TimestampedModel):
                 errors[field] = _("The account must belong to the transfer owner.")
             if account and account.predates_opening(self.date):
                 errors["date"] = _("The operation cannot precede the account opening balance date.")
-        if (
-            self.source_account_id
-            and self.destination_account_id
-            and self.source_account.currency == self.destination_account.currency
-            and self.source_amount is not None
-            and self.destination_amount is not None
-            and self.source_amount != self.destination_amount
-        ):
-            # Own-account transfers cannot create an unexplained same-currency
-            # gain or loss. Record any fee as its own categorized expense.
-            errors["destination_amount"] = _(
-                "Transfers in the same currency require equal source and destination amounts."
-            )
         if errors:
             raise ValidationError(errors)
 
@@ -550,7 +488,7 @@ class BankMovement(TimestampedModel):
         ]
 
     def __str__(self):
-        return f"{self.get_direction_display()} {self.amount} {self.account.currency}"
+        return f"{self.get_direction_display()} {self.amount}"
 
     @property
     def signed_amount(self):
@@ -636,12 +574,6 @@ class InvoicePayment(TimestampedModel):
             related = getattr(self, name) if getattr(self, name + "_id") else None
             if related and self.user_id and related.user_id != self.user_id:
                 errors[name] = _("This selection must belong to the payment owner.")
-        if (
-            self.invoice_id
-            and self.account_id
-            and self.invoice.account.currency != self.account.currency
-        ):
-            errors["account"] = _("Choose an account in the invoice currency.")
         if self.invoice_id and not self.invoice.manual_settlement:
             errors["invoice"] = _("This invoice uses automatic settlement.")
         if self.date and self.date > clock.today():
@@ -650,43 +582,3 @@ class InvoicePayment(TimestampedModel):
             errors["date"] = _("The payment cannot precede the account opening balance date.")
         if errors:
             raise ValidationError(errors)
-
-
-class ExchangeRate(TimestampedModel):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="banking_exchange_rates",
-    )
-    from_currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES)
-    to_currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES)
-    rate = models.DecimalField(
-        max_digits=18,
-        decimal_places=8,
-        validators=[MinValueValidator(Decimal("0.00000001"))],
-    )
-    effective_date = models.DateField()
-    notes = models.CharField(max_length=255, blank=True)
-
-    class Meta:
-        ordering = ["-effective_date", "-created_at"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["user", "from_currency", "to_currency", "effective_date"],
-                name="banking_unique_exchange_pair_date",
-            ),
-            models.CheckConstraint(
-                condition=models.Q(rate__gt=0), name="banking_exchange_rate_gt_zero"
-            ),
-            models.CheckConstraint(
-                condition=~models.Q(from_currency=F("to_currency")),
-                name="banking_exchange_currencies_differ",
-            ),
-        ]
-
-    def __str__(self):
-        return f"1 {self.from_currency} = {self.rate} {self.to_currency}"
-
-    def clean(self):
-        if self.from_currency and self.from_currency == self.to_currency:
-            raise ValidationError({"to_currency": _("Currencies must differ.")})

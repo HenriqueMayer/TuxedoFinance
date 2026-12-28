@@ -19,7 +19,7 @@ and the Add action. Settings opens from the rail or from the phone header.
 |---|---|---|---|
 | Home | How is this month? | Blocks that the owner chooses and orders | [Home](home.md), [Analysis](analysis.md) |
 | Transactions | What did I record? | The entries of a month, with search and filters | [Entries](entries.md), [Statement import](statement-import.md) |
-| Wallet | What do I have and what do I owe? | Accounts by bank, credit cards, invoices, transfers, investments, accounts in other currencies | [Wallet](wallet.md), [Investments](investments.md) |
+| Wallet | What do I have and what do I owe? | Accounts by bank, credit cards, invoices, transfers, investments | [Wallet](wallet.md), [Investments](investments.md) |
 | Plan | What do I intend? | The limit of the month, category budgets, goals, recurring income, the months ahead, the sheet and calculators | [Plan](plan.md) |
 
 ## The window
@@ -34,10 +34,11 @@ in [`web/DESIGN.md`](../../web/DESIGN.md#the-window).
 ## Languages and formats
 
 The interface is in English and Brazilian Portuguese, with a light and a dark
-theme. The owner chooses the currency of totals, the date order and how
-numbers are written: 1.234,56 or 1,234.56. The number format holds for amounts,
+theme. The owner chooses the date order and how numbers are
+written: 1.234,56 or 1,234.56. The number format holds for amounts,
 percentages and quantities that are shown, and for every amount that is typed.
-An amount keeps the symbol of its currency and the place of that symbol.
+Every amount is in Brazilian reais: the symbol and its place are the same in
+both languages.
 
 A new owner starts with 1.234,56, in both languages. In a field for an amount,
 the two separator keys keep the meaning of the choice:

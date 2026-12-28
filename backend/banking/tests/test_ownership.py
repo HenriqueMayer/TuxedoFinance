@@ -27,7 +27,7 @@ class OwnershipAndConstraintTests(TestCase):
 
     def test_account_rejects_bank_from_another_owner(self):
         foreign_bank = Bank.objects.create(user=self.other, name="Private")
-        account = BankAccount(user=self.user, bank=foreign_bank, name="Forged", currency="BRL")
+        account = BankAccount(user=self.user, bank=foreign_bank, name="Forged")
         with self.assertRaises(ValidationError):
             account.full_clean()
 

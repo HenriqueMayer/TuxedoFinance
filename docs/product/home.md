@@ -22,9 +22,7 @@ investments, plus the credits of the cards, less the card debt. Card debt is
 every card purchase made and not paid yet, with its later installments; a
 repeating purchase counts from its date in each month.
 
-The net worth window shows these parts and the last twelve month ends. Amounts
-are converted to the currency of totals. An amount without an exchange rate is
-not counted, and the window names its currency.
+The net worth window shows these parts and the last twelve month ends.
 
 ## The line above the blocks
 

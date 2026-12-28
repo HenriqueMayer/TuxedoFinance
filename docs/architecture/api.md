@@ -36,12 +36,12 @@ The routers are mounted in `backend/config/api.py`.
 | Mount | Operations | Subject |
 |---|---|---|
 | `/api/session` | 5 | The session, sign in, sign up, sign out, preferences |
-| `/api/banking` | 21 | Accounts, credit and debit cards, invoices and their payments, transfers, exchange rates, the Wallet read, the instruments of an entry |
+| `/api/banking` | 18 | Accounts, credit and debit cards, invoices and their payments, transfers, the Wallet read, the instruments of an entry |
 | `/api/ledger` | 16 | Transactions, the suggestion for a title, the monthly schedule of a repeating entry, categories with their CSV export and import |
 | `/api/imports` | 8 | Statement import: upload, columns, decisions, confirmation, undo, discard |
 | `/api/incomes` | 5 | Recurring incomes with their receipts |
 | `/api/investments` | 8 | Positions, their value and their operations |
-| `/api/plan` | 23 | The month plan, the limit and budgets, goals, the forecast, the sheet and saved sheets, the calculators |
+| `/api/plan` | 17 | The month plan, the limit and budgets, goals, the forecast, the sheet and saved sheets, the calculators |
 | `/api/reports` | 8 | `home`, `month`, `net-worth`, `analysis`, `analysis/month`, `items/{investment,account,card}/{id}` |
 | `/api/health` | 1 | Says that the server answers, and its version. The container health check reads it |
 

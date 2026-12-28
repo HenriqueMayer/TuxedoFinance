@@ -8,7 +8,7 @@ not exist yet. To report a problem, see [SECURITY.md](../../SECURITY.md).
 ## Where the data is
 
 Everything is in one SQLite file on the computer that runs the application.
-The application makes no outside call: no bank, no exchange-rate service, no
+The application makes no outside call: no bank, no
 tracker, no update check, no e-mail. The only copies are the ones that the
 owner makes.
 

@@ -18,7 +18,6 @@ router = Router()
 
 
 class MonthResult(Schema):
-    currency: str
     income: Decimal
     expenses: Decimal
     left: Decimal
@@ -32,7 +31,6 @@ class CategoryPart(Schema):
 
 
 class CategorySpending(CategoryPart):
-    currency: str
     children: list[CategoryPart]
 
 
@@ -45,28 +43,23 @@ class DueRow(Schema):
     title: str
     due_date: dt.date
     amount: Decimal
-    currency: str
     #: AWAITING: a month of a repeating expense that waits for confirmation.
     status: Literal["SCHEDULED", "PARTIAL", "OVERDUE", "PAID", "AWAITING"]
 
 
 class WorthSummary(Schema):
-    currency: str
     net_worth: Decimal
     #: The net worth at the end of the month before.
     previous: Decimal
     #: The net worth of today minus ``previous``.
     change: Decimal
-    #: False when an amount has no exchange rate to the base currency.
-    complete: bool
 
 
 class HomeLimit(Schema):
-    """The limit of the month, in the currency of totals."""
+    """The limit of the month."""
 
-    currency: str
     amount: Decimal
-    #: The expenses of the month in that currency.
+    #: The expenses of the month.
     expenses: Decimal
     income: Decimal
     #: The limit minus the expenses of the month.
@@ -78,7 +71,6 @@ class HomeLimit(Schema):
 class HomeGoal(Schema):
     id: int
     name: str
-    currency: str
     target_amount: Decimal
     target_date: dt.date | None
     saved: Decimal
@@ -90,7 +82,8 @@ class HomeGoal(Schema):
 
 class HomeOut(Schema):
     month: dt.date
-    result: list[MonthResult]
+    #: Null for a month without an entry.
+    result: MonthResult | None
     #: Null when the owner set no limit for the month.
     limit: HomeLimit | None
     goals: list[HomeGoal]
@@ -103,21 +96,20 @@ class HomeOut(Schema):
 
 class TrendRow(Schema):
     month: dt.date
-    currency: str
     income: Decimal
     expenses: Decimal
 
 
 class MonthOut(Schema):
     month: dt.date
-    result: list[MonthResult]
+    #: Null for a month without an entry.
+    result: MonthResult | None
     spending: list[CategorySpending]
     trend: list[TrendRow]
 
 
 class WorthPoint(Schema):
     as_of: dt.date
-    currency: str
     accounts: Decimal
     investments: Decimal
     #: What the card statements owe: every purchase made and not paid yet.
@@ -125,8 +117,6 @@ class WorthPoint(Schema):
     #: What the cards owe to the owner. It counts as an asset.
     card_credits: Decimal
     net_worth: Decimal
-    complete: bool
-    missing_currencies: list[str]
 
 
 class WorthMonth(Schema):
@@ -135,7 +125,6 @@ class WorthMonth(Schema):
     investments: Decimal
     card_debt: Decimal
     net_worth: Decimal
-    complete: bool
 
 
 class WorthOut(Schema):
@@ -161,7 +150,7 @@ def read_home(request):
         if plan["limit"] is None
         else {
             "amount": plan["limit"],
-            **{name: plan[name] for name in ("currency", "expenses", "income", "left", "per_day")},
+            **{name: plan[name] for name in ("expenses", "income", "left", "per_day")},
         },
         "goals": goals.home_goals(request.user, clock.today()),
         "spending": home.spending_by_category(request.user, month),
@@ -211,7 +200,6 @@ class FlowCategory(Schema):
 
 
 class Flow(Schema):
-    currency: str
     income: Decimal
     expenses: Decimal
     result: Decimal
@@ -263,12 +251,11 @@ class AnalysisCard(AnalysisCardTotals):
     id: int
     name: str
     account_name: str
-    #: The part of the total of the cards of this currency, in percent.
+    #: The part of the total of the cards, in percent.
     share: Decimal | None
 
 
 class AnalysisCards(AnalysisCardTotals):
-    currency: str
     #: The months after the current one, up to the last one with an amount.
     upcoming_months: list[dt.date]
     #: The cards with an amount, from the largest total of the period.
@@ -282,7 +269,6 @@ class AnalysisWorthMonth(WorthMonth):
 
 
 class AnalysisWorth(Schema):
-    currency: str
     #: The net worth at the end of the month before the period.
     before: Decimal
     #: From that month end to the end of the period.
@@ -290,8 +276,6 @@ class AnalysisWorth(Schema):
     change_percent: Decimal | None
     investments_before: Decimal
     investments_change: Decimal
-    complete: bool
-    missing_currencies: list[str]
     months: list[AnalysisWorthMonth]
 
 
@@ -299,7 +283,7 @@ class AnalysisPosition(Schema):
     id: int
     name: str
     institution_name: str
-    #: The value at the end of the period, in the base currency.
+    #: The value at the end of the period.
     value: Decimal
     #: The part of the invested total, in percent.
     share: Decimal | None
@@ -317,10 +301,10 @@ class AnalysisOut(Schema):
     #: The month of the oldest record and the current month: the widest period.
     first: dt.date
     last: dt.date
-    #: One row for each currency with an amount. Amounts are not converted.
-    flows: list[Flow]
-    #: The credit cards: one row for each currency of an account with a card.
-    cards: list[AnalysisCards]
+    #: Null without an income or an expense in the period and in the period before.
+    flows: Flow | None
+    #: Null without a card with an amount.
+    cards: AnalysisCards | None
     worth: AnalysisWorth
     positions: list[AnalysisPosition]
 
@@ -339,7 +323,6 @@ class OriginEntry(Schema):
     title: str
     date: dt.date
     flow: Literal["INCOME", "EXPENSE"]
-    currency: str
     #: The top-level category. A split entry has one row for each category.
     category_id: int | None
     category_name: str
@@ -355,8 +338,7 @@ class OriginAccount(Schema):
     id: int
     name: str
     bank_name: str
-    #: In the base currency. Null without an exchange rate.
-    amount: Decimal | None
+    amount: Decimal
 
 
 class OriginCard(Schema):
@@ -364,13 +346,12 @@ class OriginCard(Schema):
     card_name: str
     #: The month of the statement.
     month: dt.date
-    #: In the base currency. Negative: a card credit. Null without an exchange rate.
-    amount: Decimal | None
+    #: Negative: a card credit.
+    amount: Decimal
 
 
 class OriginWorth(Schema):
     as_of: dt.date
-    currency: str
     accounts: list[OriginAccount]
     positions: list[AnalysisPosition]
     cards: list[OriginCard]
@@ -384,9 +365,7 @@ class OriginOperation(Schema):
     institution_name: str
     kind: Literal["OPENING", "DEPOSIT", "WITHDRAWAL", "YIELD"]
     date: dt.date
-    #: In the currency of the investment.
     value: Decimal
-    currency: str
 
 
 class OriginOut(Schema):
@@ -410,7 +389,6 @@ class ShareItem(Schema):
     name: str
     #: The institution of an investment, the bank of an account, the account of a card.
     detail: str
-    #: In the base currency.
     value: Decimal
     share: Decimal | None
     #: True for the item of the analysis.
@@ -418,7 +396,7 @@ class ShareItem(Schema):
 
 
 class ItemShare(Schema):
-    #: The item and the total of its kind, in the base currency.
+    #: The item and the total of its kind.
     value: Decimal
     total: Decimal
     percent: Decimal | None
@@ -437,8 +415,6 @@ class InvestmentItemOut(Schema):
     id: int
     name: str
     institution_name: str
-    currency: str
-    base_currency: str
     months: list[InvestmentMonth]
     value: Decimal
     #: The value less the cost of the units held. Null for a balance.
@@ -461,8 +437,6 @@ class AccountItemOut(Schema):
     id: int
     name: str
     bank_name: str
-    currency: str
-    base_currency: str
     months: list[AccountMonth]
     balance: Decimal
     #: From the end of the month before the period to today.
@@ -489,8 +463,6 @@ class CardItemOut(Schema):
     id: int
     name: str
     account_name: str
-    currency: str
-    base_currency: str
     months: list[CardMonth]
     total: Decimal
     #: The total for each of the twelve months.

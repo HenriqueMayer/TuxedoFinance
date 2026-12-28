@@ -80,7 +80,7 @@ class OverviewTests(WalletApiTestCase):
         accounts = {account["name"]: account for account in body["banks"][0]["accounts"]}
         self.assertEqual(accounts["Conta"]["balance"], "700.00")
         self.assertEqual(accounts["Reserva"]["balance"], "500.00")
-        self.assertEqual(body["totals"], [{"currency": "BRL", "balance": "1200.00"}])
+        self.assertEqual(body["total"], "1200.00")
 
         card = accounts["Conta"]["credit_cards"][0]
         self.assertTrue(card["confirm_payments"])
@@ -91,7 +91,7 @@ class OverviewTests(WalletApiTestCase):
 
     def test_overview_is_the_owners_only(self):
         self.client.force_login(self.other)
-        self.assertEqual(self.get("/api/banking/wallet").json(), {"banks": [], "totals": []})
+        self.assertEqual(self.get("/api/banking/wallet").json(), {"banks": [], "total": "0.00"})
 
     def test_overview_needs_a_session(self):
         self.client.logout()
@@ -299,9 +299,7 @@ class InvoiceTests(WalletApiTestCase):
     def test_another_owners_invoice_payment_and_account_are_refused(self):
         payment = self.pay("100.00").json()["payments"][0]["id"]
         bank = Bank.objects.create(user=self.other, name="Itaú")
-        foreign = BankAccount.objects.create(
-            user=self.other, bank=bank, name="Alheia", currency="BRL"
-        )
+        foreign = BankAccount.objects.create(user=self.other, bank=bank, name="Alheia")
         self.assert_errors(self.pay("10.00", account_id=foreign.pk), 400, "account_id")
         self.client.force_login(self.other)
         self.assertEqual(self.get(f"/api/banking/invoices/{self.invoice().pk}").status_code, 404)
@@ -341,9 +339,7 @@ class TransferTests(WalletApiTestCase):
         )
         self.assert_errors(self.transfer(amount="0"), 400, "amount")
         bank = Bank.objects.create(user=self.other, name="Itaú")
-        foreign = BankAccount.objects.create(
-            user=self.other, bank=bank, name="Alheia", currency="BRL"
-        )
+        foreign = BankAccount.objects.create(user=self.other, bank=bank, name="Alheia")
         self.assert_errors(
             self.transfer(destination_account_id=foreign.pk), 400, "destination_account_id"
         )

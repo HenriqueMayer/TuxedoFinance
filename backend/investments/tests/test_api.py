@@ -24,13 +24,12 @@ class InvestmentApiTestCase(ApiTestCase):
             user=self.user,
             bank=self.bank,
             name="Conta",
-            currency="BRL",
             opening_balance=Decimal("1000.00"),
             opening_date=date(2026, 1, 1),
         )
 
     def create(self, **changes):
-        payload = {"name": "Reserva", "institution_id": self.bank.pk, "currency": "BRL", **changes}
+        payload = {"name": "Reserva", "institution_id": self.bank.pk, **changes}
         return self.post(f"{URL}/positions", payload)
 
     def position(self, **changes):
@@ -246,16 +245,6 @@ class PositionMaintenanceTests(InvestmentApiTestCase):
         self.operate(position, amount="300.00")
         self.assert_errors(self.delete(f"{URL}/positions/{position}"), 400, "__all__")
         self.assertTrue(Asset.objects.exists())
-
-    def test_the_total_is_in_the_base_currency_and_names_a_missing_rate(self):
-        self.position(opening_balance="500.00")
-        self.position(name="Dollars", currency="USD", opening_balance="100.00")
-        overview = self.overview()
-        self.assertEqual((overview["currency"], overview["total"]), ("BRL", "500.00"))
-        self.assertFalse(overview["complete"])
-        self.assertEqual(overview["missing_currencies"], ["USD"])
-        dollars = next(row for row in overview["positions"] if row["name"] == "Dollars")
-        self.assertEqual((dollars["value"], dollars["base_value"]), ("100.00", None))
 
 
 class AccessTests(InvestmentApiTestCase):

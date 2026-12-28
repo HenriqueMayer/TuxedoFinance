@@ -18,7 +18,6 @@ import { todayIso } from "../lib/dates";
 import { fieldMessages, formMessage } from "../lib/errors";
 import { editableAmount, formatAmount, parseAmount } from "../lib/money";
 import { goalStatus } from "../routes/plan";
-import { sessionQuery } from "../session";
 import { AmountInput } from "../ui/AmountInput";
 import { DateField } from "../ui/DateField";
 import { Field } from "../ui/Field";
@@ -26,17 +25,13 @@ import { Meter } from "../ui/Meter";
 import { OptionChip } from "../ui/OptionChip";
 import { Select } from "../ui/Select";
 import { autofocus } from "../ui/Window";
-import { type CURRENCIES, useCurrencyChoices } from "./settings";
 import { Alert, ConfirmButton, values } from "./wallet";
-
-type Currency = (typeof CURRENCIES)[number];
 
 /**
  * One amount that holds from this month on: the limit of the month, or the
  * budget of a category. `children` are the fields before the amount.
  */
 function LimitForm(props: {
-  currency: string;
   current: string | null;
   categoryId?: number;
   removeLabel: string;
@@ -50,7 +45,7 @@ function LimitForm(props: {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    const amount = parseAmount(typed.amount ?? "", props.currency);
+    const amount = parseAmount(typed.amount ?? "");
     setInvalid(amount === null);
     if (amount === null) return;
     const category = props.categoryId ?? (Number(typed.category) || undefined);
@@ -61,19 +56,18 @@ function LimitForm(props: {
     <form onSubmit={submit} className="grid gap-5" noValidate>
       {props.children}
       <Field
-        label={`${t.plan.limit.amount} (${props.currency})`}
+        label={`${t.plan.limit.amount} (R$)`}
         errors={invalid ? [t.plan.limit.invalid] : fieldMessages(save.error, "amount")}
         help={t.plan.limit.help}
         className="max-w-sm"
       >
         {(control) => (
           <AmountInput
-            currency={props.currency}
             {...control}
             {...autofocus}
             name="amount"
             className="field amount"
-            defaultValue={props.current ? editableAmount(props.current, props.currency) : ""}
+            defaultValue={props.current ? editableAmount(props.current) : ""}
           />
         )}
       </Field>
@@ -111,13 +105,12 @@ export function LimitWindow(props: { onDone: () => void }) {
   const { data: plan } = useSuspenseQuery(planQuery);
   return (
     <LimitForm
-      currency={plan.currency}
       current={plan.limit}
       removeLabel={t.plan.limit.remove}
       onDone={props.onDone}
       help={
         <p className="text-sm text-muted">
-          {t.plan.budgets.spentHelp(formatAmount(plan.expenses, plan.currency))}
+          {t.plan.budgets.spentHelp(formatAmount(plan.expenses))}
         </p>
       }
     />
@@ -132,11 +125,10 @@ export function BudgetWindow(props: { id: number; onDone: () => void }) {
   const budget = plan.budgets.find((row) => row.category_id === props.id);
   const suggestion = plan.suggestions.find((row) => row.category_id === props.id);
   const name = (budget ?? suggestion ?? categories.find((row) => row.id === props.id))?.name;
-  const money = (amount: string) => formatAmount(amount, plan.currency);
+  const money = formatAmount;
   if (!name) return <p className="text-muted">{t.common.loadFailed}</p>;
   return (
     <LimitForm
-      currency={plan.currency}
       current={budget?.limit ?? null}
       categoryId={props.id}
       removeLabel={t.plan.budgets.remove}
@@ -169,7 +161,6 @@ export function NewBudgetWindow(props: { onDone: () => void }) {
     .sort((a, b) => a.label.localeCompare(b.label));
   return (
     <LimitForm
-      currency={plan.currency}
       current={null}
       removeLabel={t.plan.budgets.remove}
       onDone={props.onDone}
@@ -192,23 +183,19 @@ export function NewBudgetWindow(props: { onDone: () => void }) {
 /** Create a goal, then open it to reserve a balance. */
 export function NewGoalWindow() {
   const t = useMessages();
-  const currencies = useCurrencyChoices();
   const navigate = useNavigate();
-  const { data: session } = useSuspenseQuery(sessionQuery);
   const create = useCreateGoal();
-  const [currency, setCurrency] = useState<Currency>(session.preferences?.base_currency ?? "BRL");
   const [invalid, setInvalid] = useState(false);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    const target = parseAmount(typed.target ?? "", currency);
+    const target = parseAmount(typed.target ?? "");
     setInvalid(target === null);
     if (target === null) return;
     create.mutate(
       {
         name: typed.name ?? "",
         target_amount: target,
-        currency,
         target_date: typed.date || null,
       },
       {
@@ -245,19 +232,7 @@ export function NewGoalWindow() {
           errors={invalid ? [t.plan.limit.invalid] : fieldMessages(create.error, "target_amount")}
           className="w-48"
         >
-          {(control) => (
-            <AmountInput currency={currency} {...control} name="target" className="field amount" />
-          )}
-        </Field>
-        <Field label={t.plan.goals.currency}>
-          {(control) => (
-            <Select
-              {...control}
-              value={currency}
-              options={currencies}
-              onChange={(value) => setCurrency(value as Currency)}
-            />
-          )}
+          {(control) => <AmountInput {...control} name="target" className="field amount" />}
         </Field>
       </div>
       <Field
@@ -287,7 +262,7 @@ export function GoalWindow(props: { id: number; onDone: () => void }) {
   const { data } = useSuspenseQuery(goalsQuery);
   const goal = data.goals.find((row) => row.id === props.id);
   if (!goal) return null; // A deleted goal: the window is closing.
-  const money = (amount: string) => formatAmount(amount, goal.currency);
+  const money = formatAmount;
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -301,11 +276,6 @@ export function GoalWindow(props: { id: number; onDone: () => void }) {
           <Meter value={goal.saved} total={goal.target_amount} />
         </p>
         <p className="mt-2 text-sm">{goalStatus(goal, t, language)}</p>
-        {!goal.complete && (
-          <p className="mt-2 text-sm text-muted">
-            {t.plan.goals.incomplete(goal.missing_currencies.join(", "))}
-          </p>
-        )}
       </div>
 
       {goal.is_archived ? (
@@ -331,7 +301,7 @@ function ReserveForm(props: { goal: Goal; sources: GoalSource[] }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    const amount = parseAmount(typed.amount ?? "", source?.currency ?? goal.currency);
+    const amount = parseAmount(typed.amount ?? "");
     setInvalid(amount === null);
     if (amount === null) return;
     reserve.mutate({ source: key, amount });
@@ -356,7 +326,7 @@ function ReserveForm(props: { goal: Goal; sources: GoalSource[] }) {
               options={sources.map((row) => ({
                 value: row.key,
                 label: row.label,
-                hint: t.plan.goals.free(formatAmount(row.free, row.currency)),
+                hint: t.plan.goals.free(formatAmount(row.free)),
               }))}
               onChange={(value) => {
                 setKey(value);
@@ -366,19 +336,18 @@ function ReserveForm(props: { goal: Goal; sources: GoalSource[] }) {
           )}
         </Field>
         <Field
-          label={`${t.plan.goals.amount} (${source.currency})`}
+          label={`${t.plan.goals.amount} (R$)`}
           errors={invalid ? [t.plan.goals.amountInvalid] : fieldMessages(reserve.error, "amount")}
           className="w-48"
         >
           {(control) => (
             <AmountInput
-              currency={source.currency}
               {...control}
               // The key shows what this balance already holds when the balance changes.
               key={`${key}-${held?.amount ?? ""}`}
               name="amount"
               className="field amount"
-              defaultValue={held ? editableAmount(held.amount, source.currency) : ""}
+              defaultValue={held ? editableAmount(held.amount) : ""}
             />
           )}
         </Field>
@@ -411,7 +380,7 @@ function Reservations(props: { goal: Goal }) {
               <span className="block truncate">{row.label}</span>
               {row.backed !== row.amount && (
                 <span className="block text-sm text-muted">
-                  {t.plan.goals.partly(formatAmount(row.backed, row.currency))}
+                  {t.plan.goals.partly(formatAmount(row.backed))}
                 </span>
               )}
             </span>
@@ -425,7 +394,7 @@ function Reservations(props: { goal: Goal }) {
                 {t.plan.goals.remove}
               </button>
             )}
-            <span className="amount font-semibold">{formatAmount(row.amount, row.currency)}</span>
+            <span className="amount font-semibold">{formatAmount(row.amount)}</span>
           </li>
         ))}
       </ul>
@@ -442,7 +411,7 @@ function EditGoal(props: { goal: Goal; onDone: () => void }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    const target = parseAmount(typed.target ?? "", goal.currency);
+    const target = parseAmount(typed.target ?? "");
     setInvalid(target === null);
     if (target === null) return;
     change.mutate({
@@ -470,17 +439,16 @@ function EditGoal(props: { goal: Goal; onDone: () => void }) {
         </Field>
         <div className="flex flex-wrap gap-4">
           <Field
-            label={`${t.plan.goals.target} (${goal.currency})`}
+            label={`${t.plan.goals.target} (R$)`}
             errors={invalid ? [t.plan.limit.invalid] : fieldMessages(change.error, "target_amount")}
             className="w-48"
           >
             {(control) => (
               <AmountInput
-                currency={goal.currency}
                 {...control}
                 name="target"
                 className="field amount"
-                defaultValue={editableAmount(goal.target_amount, goal.currency)}
+                defaultValue={editableAmount(goal.target_amount)}
               />
             )}
           </Field>

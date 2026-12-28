@@ -1,8 +1,7 @@
 import uuid
 from datetime import date
-from decimal import Decimal
 
-from banking.models import BankAccount, CardInvoice, ExchangeRate
+from banking.models import BankAccount, CardInvoice
 from ledger.services import sync_user_ledger
 from reports.tests.test_api import TODAY, ReportsApiTestCase
 
@@ -26,7 +25,6 @@ class WorthTestCase(ReportsApiTestCase):
         payload = {
             "name": "Reserva",
             "institution_id": self.account.bank_id,
-            "currency": "BRL",
             **changes,
         }
         response = self.post("/api/investments/positions", payload)
@@ -37,14 +35,10 @@ class WorthTestCase(ReportsApiTestCase):
 class NetWorthTests(WorthTestCase):
     def test_accounts_alone_are_the_net_worth(self):
         self.assertEqual(self.parts(), ("1000.00", "0.00", "0.00", "1000.00"))
-        self.assertEqual(self.today()["currency"], "BRL")
-        self.assertTrue(self.today()["complete"])
 
     def test_an_expense_from_the_account_lowers_it_and_a_transfer_does_not(self):
         self.record(amount="100.00")
-        other = BankAccount.objects.create(
-            user=self.user, bank=self.account.bank, name="Reserva", currency="BRL"
-        )
+        other = BankAccount.objects.create(user=self.user, bank=self.account.bank, name="Reserva")
         response = self.post(
             "/api/banking/transfers",
             {
@@ -104,28 +98,6 @@ class NetWorthTests(WorthTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(self.parts(), ("1000.00", "530.00", "0.00", "1530.00"))
 
-    def test_another_currency_is_converted_or_named_as_missing(self):
-        dollars = BankAccount.objects.create(
-            user=self.user,
-            bank=self.account.bank,
-            name="Dollars",
-            currency="USD",
-            opening_balance=Decimal("100.00"),
-        )
-        today = self.today()
-        self.assertEqual((today["net_worth"], today["complete"]), ("1000.00", False))
-        self.assertEqual(today["missing_currencies"], ["USD"])
-        ExchangeRate.objects.create(
-            user=self.user,
-            from_currency="USD",
-            to_currency="BRL",
-            rate=Decimal("5"),
-            effective_date=date(2026, 11, 1),
-        )
-        today = self.today()
-        self.assertEqual((today["accounts"], today["complete"]), ("1500.00", True))
-        self.assertEqual(dollars.currency, "USD")
-
 
 class SeriesTests(WorthTestCase):
     def test_twelve_month_ends_and_the_last_one_is_today(self):
@@ -152,8 +124,8 @@ class HomeWorthTests(WorthTestCase):
         self.record(amount="100.00", date="2026-11-05")
         worth = self.get("/api/reports/home").json()["worth"]
         self.assertEqual(
-            (worth["currency"], worth["net_worth"], worth["previous"], worth["change"]),
-            ("BRL", "900.00", "1000.00", "-100.00"),
+            (worth["net_worth"], worth["previous"], worth["change"]),
+            ("900.00", "1000.00", "-100.00"),
         )
 
 

@@ -332,41 +332,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/banking/exchange-rates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the exchange rates */
-        get: operations["banking_api_list_exchange_rates"];
-        put?: never;
-        /** Record the exchange rate of a date */
-        post: operations["banking_api_record_exchange_rate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/banking/exchange-rates/{rate_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete an exchange rate */
-        delete: operations["banking_api_delete_exchange_rate"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/ledger/categories": {
         parameters: {
             query?: never;
@@ -1146,11 +1111,6 @@ export interface components {
         /** PreferencesOut */
         PreferencesOut: {
             /**
-             * Base Currency
-             * @enum {string}
-             */
-            base_currency: "BRL" | "USD" | "EUR" | "GBP" | "JPY" | "CHF";
-            /**
              * Date Format
              * @enum {string}
              */
@@ -1195,8 +1155,6 @@ export interface components {
         };
         /** PreferencesIn */
         PreferencesIn: {
-            /** Base Currency */
-            base_currency?: ("BRL" | "USD" | "EUR" | "GBP" | "JPY" | "CHF") | null;
             /** Date Format */
             date_format?: ("DMY" | "MDY") | null;
             /** Number Format */
@@ -1219,8 +1177,6 @@ export interface components {
             bank_name: string;
             /** Account Name */
             account_name: string;
-            /** Currency */
-            currency: string;
             /** Color */
             color: string;
         };
@@ -1230,12 +1186,6 @@ export interface components {
             bank_name: string;
             /** Name */
             name: string;
-            /**
-             * Currency
-             * @default BRL
-             * @enum {string}
-             */
-            currency: "BRL" | "USD" | "EUR" | "GBP" | "JPY" | "CHF";
             /**
              * Opening Balance
              * @default 0
@@ -1273,8 +1223,6 @@ export interface components {
             id: number;
             /** Name */
             name: string;
-            /** Currency */
-            currency: string;
             /** Balance */
             balance: string;
             /** Credit Cards */
@@ -1308,13 +1256,6 @@ export interface components {
             /** Confirm Payments */
             confirm_payments: boolean;
             next_invoice: components["schemas"]["InvoiceRow"] | null;
-        };
-        /** CurrencyTotal */
-        CurrencyTotal: {
-            /** Currency */
-            currency: string;
-            /** Balance */
-            balance: string;
         };
         /** DebitCardRow */
         DebitCardRow: {
@@ -1353,8 +1294,8 @@ export interface components {
         WalletOut: {
             /** Banks */
             banks: components["schemas"]["BankRow"][];
-            /** Totals */
-            totals: components["schemas"]["CurrencyTotal"][];
+            /** Total */
+            total: string;
         };
         /** AccountOut */
         AccountOut: {
@@ -1366,8 +1307,6 @@ export interface components {
             bank_name: string;
             /** Name */
             name: string;
-            /** Currency */
-            currency: string;
             /** Opening Balance */
             opening_balance: string;
             /** Opening Date */
@@ -1419,8 +1358,6 @@ export interface components {
             account_id: number;
             /** Name */
             name: string;
-            /** Currency */
-            currency: string;
             /** Closing Day */
             closing_day: number;
             /** Due Day */
@@ -1497,8 +1434,6 @@ export interface components {
             card_name: string;
             /** Account Id */
             account_id: number;
-            /** Currency */
-            currency: string;
             /** Gross Amount */
             gross_amount: string;
             /** Credits Amount */
@@ -1546,8 +1481,6 @@ export interface components {
             destination_account_id: number;
             /** Amount */
             amount: number | string;
-            /** Destination Amount */
-            destination_amount?: number | string | null;
             /** Date */
             date?: string | null;
             /**
@@ -1555,41 +1488,6 @@ export interface components {
              * @default
              */
             notes: string;
-        };
-        /** ExchangeRateOut */
-        ExchangeRateOut: {
-            /** Id */
-            id: number;
-            /** From Currency */
-            from_currency: string;
-            /** To Currency */
-            to_currency: string;
-            /** Rate */
-            rate: string;
-            /**
-             * Effective Date
-             * Format: date
-             */
-            effective_date: string;
-        };
-        /** Created */
-        Created: {
-            /** Id */
-            id: number;
-        };
-        /** ExchangeRateIn */
-        ExchangeRateIn: {
-            /**
-             * From Currency
-             * @enum {string}
-             */
-            from_currency: "BRL" | "USD" | "EUR" | "GBP" | "JPY" | "CHF";
-            /** To Currency */
-            to_currency?: ("BRL" | "USD" | "EUR" | "GBP" | "JPY" | "CHF") | null;
-            /** Rate */
-            rate: number | string;
-            /** Effective Date */
-            effective_date?: string | null;
         };
         /** CategoryOut */
         CategoryOut: {
@@ -1673,8 +1571,6 @@ export interface components {
             title: string;
             /** Amount */
             amount: string;
-            /** Currency */
-            currency: string;
             /**
              * Transaction Type
              * @enum {string}
@@ -1812,8 +1708,6 @@ export interface components {
             transaction_id: number;
             /** Title */
             title: string;
-            /** Currency */
-            currency: string;
             /**
              * Transaction Type
              * @enum {string}
@@ -1867,8 +1761,6 @@ export interface components {
             account_id: number;
             /** Account Name */
             account_name: string;
-            /** Currency */
-            currency: string;
             /** File Name */
             file_name: string;
             /**
@@ -1931,11 +1823,6 @@ export interface components {
              * @default
              */
             id_column: string;
-            /**
-             * Currency Column
-             * @default
-             */
-            currency_column: string;
             /**
              * Date Format
              * @default %Y-%m-%d
@@ -2008,8 +1895,6 @@ export interface components {
             invoice_id: number | null;
             /** Counterparty Account Id */
             counterparty_account_id: number | null;
-            /** Counterparty Amount */
-            counterparty_amount: string | null;
             /** Duplicate */
             duplicate: boolean;
             /** Matches */
@@ -2045,8 +1930,6 @@ export interface components {
             invoice_id?: number | null;
             /** Counterparty Account Id */
             counterparty_account_id?: number | null;
-            /** Counterparty Amount */
-            counterparty_amount?: number | string | null;
         };
         /** DecisionsIn */
         DecisionsIn: {
@@ -2057,13 +1940,6 @@ export interface components {
         ConfirmIn: {
             /** Digest */
             digest: string;
-        };
-        /** CurrencyAmount */
-        CurrencyAmount: {
-            /** Currency */
-            currency: string;
-            /** Amount */
-            amount: string;
         };
         /** IncomeAccount */
         IncomeAccount: {
@@ -2082,8 +1958,6 @@ export interface components {
             name: string;
             category: components["schemas"]["Named"];
             account: components["schemas"]["IncomeAccount"];
-            /** Currency */
-            currency: string;
             /** Until */
             until: string | null;
             /** Confirm */
@@ -2101,8 +1975,8 @@ export interface components {
         IncomesOut: {
             /** Items */
             items: components["schemas"]["IncomeOut"][];
-            /** Totals */
-            totals: components["schemas"]["CurrencyAmount"][];
+            /** Total */
+            total: string;
         };
         /** Named */
         Named: {
@@ -2159,14 +2033,8 @@ export interface components {
         OverviewOut: {
             /** Positions */
             positions: components["schemas"]["PositionOut"][];
-            /** Currency */
-            currency: string;
             /** Total */
             total: string;
-            /** Complete */
-            complete: boolean;
-            /** Missing Currencies */
-            missing_currencies: string[];
         };
         /** PositionOut */
         PositionOut: {
@@ -2178,8 +2046,6 @@ export interface components {
             institution_id: number;
             /** Institution Name */
             institution_name: string;
-            /** Currency */
-            currency: string;
             /**
              * Valuation Mode
              * @enum {string}
@@ -2194,8 +2060,6 @@ export interface components {
             is_archived: boolean;
             /** Value */
             value: string;
-            /** Base Value */
-            base_value: string | null;
             /** Quantity */
             quantity: string | null;
             /** Cost */
@@ -2211,6 +2075,11 @@ export interface components {
             /** Has Price */
             has_price: boolean;
         };
+        /** Created */
+        Created: {
+            /** Id */
+            id: number;
+        };
         /** PositionIn */
         PositionIn: {
             /** Name */
@@ -2222,12 +2091,6 @@ export interface components {
              * @default
              */
             institution_name: string;
-            /**
-             * Currency
-             * @default BRL
-             * @enum {string}
-             */
-            currency: "BRL" | "USD" | "EUR" | "GBP" | "JPY" | "CHF";
             /**
              * Valuation Mode
              * @default MONETARY
@@ -2294,8 +2157,6 @@ export interface components {
             institution_id: number;
             /** Institution Name */
             institution_name: string;
-            /** Currency */
-            currency: string;
             /**
              * Valuation Mode
              * @enum {string}
@@ -2310,8 +2171,6 @@ export interface components {
             is_archived: boolean;
             /** Value */
             value: string;
-            /** Base Value */
-            base_value: string | null;
             /** Quantity */
             quantity: string | null;
             /** Cost */
@@ -2401,8 +2260,6 @@ export interface components {
              * Format: date
              */
             month: string;
-            /** Currency */
-            currency: string;
             /** Is Current */
             is_current: boolean;
             /** Income */
@@ -2437,8 +2294,6 @@ export interface components {
             name: string;
             /** Target Amount */
             target_amount: string;
-            /** Currency */
-            currency: string;
             /** Target Date */
             target_date: string | null;
             /** Is Archived */
@@ -2456,10 +2311,6 @@ export interface components {
             status: "reached" | "overdue" | "dated" | "open";
             /** Monthly Needed */
             monthly_needed: string | null;
-            /** Complete */
-            complete: boolean;
-            /** Missing Currencies */
-            missing_currencies: string[];
             /** Reservations */
             reservations: components["schemas"]["Reservation"][];
         };
@@ -2469,8 +2320,6 @@ export interface components {
             key: string;
             /** Label */
             label: string;
-            /** Currency */
-            currency: string;
             /** Balance */
             balance: string;
             /** Free */
@@ -2489,8 +2338,6 @@ export interface components {
             source: string;
             /** Label */
             label: string;
-            /** Currency */
-            currency: string;
             /** Amount */
             amount: string;
             /** Backed */
@@ -2502,8 +2349,6 @@ export interface components {
             name: string;
             /** Target Amount */
             target_amount: number | string;
-            /** Currency */
-            currency?: ("BRL" | "USD" | "EUR" | "GBP" | "JPY" | "CHF") | null;
             /** Target Date */
             target_date?: string | null;
         };
@@ -2535,16 +2380,10 @@ export interface components {
              * Format: date
              */
             today: string;
-            /** Currency */
-            currency: string;
             /** Opening Balance */
             opening_balance: string;
             /** Months */
             months: components["schemas"]["SheetTotal"][];
-            /** Complete */
-            complete: boolean;
-            /** Missing Currencies */
-            missing_currencies: string[];
         };
         /** SheetTotal */
         SheetTotal: {
@@ -2585,18 +2424,12 @@ export interface components {
              * Format: date
              */
             today: string;
-            /** Currency */
-            currency: string;
             /** Opening Balance */
             opening_balance: string;
             /** Rows */
             rows: components["schemas"]["SheetRow"][];
             /** Totals */
             totals: components["schemas"]["SheetTotal"][];
-            /** Complete */
-            complete: boolean;
-            /** Missing Currencies */
-            missing_currencies: string[];
         };
         /** SheetRow */
         SheetRow: {
@@ -2887,8 +2720,6 @@ export interface components {
             name: string;
             /** Amount */
             amount: string;
-            /** Currency */
-            currency: string;
             /** Children */
             children: components["schemas"]["CategoryPart"][];
         };
@@ -2917,8 +2748,6 @@ export interface components {
             due_date: string;
             /** Amount */
             amount: string;
-            /** Currency */
-            currency: string;
             /**
              * Status
              * @enum {string}
@@ -2931,8 +2760,6 @@ export interface components {
             id: number;
             /** Name */
             name: string;
-            /** Currency */
-            currency: string;
             /** Target Amount */
             target_amount: string;
             /** Target Date */
@@ -2953,11 +2780,9 @@ export interface components {
         };
         /**
          * HomeLimit
-         * @description The limit of the month, in the currency of totals.
+         * @description The limit of the month.
          */
         HomeLimit: {
-            /** Currency */
-            currency: string;
             /** Amount */
             amount: string;
             /** Expenses */
@@ -2976,8 +2801,7 @@ export interface components {
              * Format: date
              */
             month: string;
-            /** Result */
-            result: components["schemas"]["MonthResult"][];
+            result: components["schemas"]["MonthResult"] | null;
             limit: components["schemas"]["HomeLimit"] | null;
             /** Goals */
             goals: components["schemas"]["HomeGoal"][];
@@ -2991,8 +2815,6 @@ export interface components {
         };
         /** MonthResult */
         MonthResult: {
-            /** Currency */
-            currency: string;
             /** Income */
             income: string;
             /** Expenses */
@@ -3004,16 +2826,12 @@ export interface components {
         };
         /** WorthSummary */
         WorthSummary: {
-            /** Currency */
-            currency: string;
             /** Net Worth */
             net_worth: string;
             /** Previous */
             previous: string;
             /** Change */
             change: string;
-            /** Complete */
-            complete: boolean;
         };
         /** MonthOut */
         MonthOut: {
@@ -3022,8 +2840,7 @@ export interface components {
              * Format: date
              */
             month: string;
-            /** Result */
-            result: components["schemas"]["MonthResult"][];
+            result: components["schemas"]["MonthResult"] | null;
             /** Spending */
             spending: components["schemas"]["CategorySpending"][];
             /** Trend */
@@ -3036,8 +2853,6 @@ export interface components {
              * Format: date
              */
             month: string;
-            /** Currency */
-            currency: string;
             /** Income */
             income: string;
             /** Expenses */
@@ -3058,8 +2873,6 @@ export interface components {
             card_debt: string;
             /** Net Worth */
             net_worth: string;
-            /** Complete */
-            complete: boolean;
         };
         /** WorthOut */
         WorthOut: {
@@ -3074,8 +2887,6 @@ export interface components {
              * Format: date
              */
             as_of: string;
-            /** Currency */
-            currency: string;
             /** Accounts */
             accounts: string;
             /** Investments */
@@ -3086,10 +2897,6 @@ export interface components {
             card_credits: string;
             /** Net Worth */
             net_worth: string;
-            /** Complete */
-            complete: boolean;
-            /** Missing Currencies */
-            missing_currencies: string[];
         };
         /** AnalysisCard */
         AnalysisCard: {
@@ -3155,8 +2962,6 @@ export interface components {
             upcoming_total: string;
             /** Categories */
             categories: components["schemas"]["AnalysisCardCategory"][];
-            /** Currency */
-            currency: string;
             /** Upcoming Months */
             upcoming_months: string[];
             /** Cards */
@@ -3193,10 +2998,8 @@ export interface components {
              * Format: date
              */
             last: string;
-            /** Flows */
-            flows: components["schemas"]["Flow"][];
-            /** Cards */
-            cards: components["schemas"]["AnalysisCards"][];
+            flows: components["schemas"]["Flow"] | null;
+            cards: components["schemas"]["AnalysisCards"] | null;
             worth: components["schemas"]["AnalysisWorth"];
             /** Positions */
             positions: components["schemas"]["AnalysisPosition"][];
@@ -3216,8 +3019,6 @@ export interface components {
         };
         /** AnalysisWorth */
         AnalysisWorth: {
-            /** Currency */
-            currency: string;
             /** Before */
             before: string;
             /** Change */
@@ -3228,10 +3029,6 @@ export interface components {
             investments_before: string;
             /** Investments Change */
             investments_change: string;
-            /** Complete */
-            complete: boolean;
-            /** Missing Currencies */
-            missing_currencies: string[];
             /** Months */
             months: components["schemas"]["AnalysisWorthMonth"][];
         };
@@ -3250,8 +3047,6 @@ export interface components {
             card_debt: string;
             /** Net Worth */
             net_worth: string;
-            /** Complete */
-            complete: boolean;
             /** Investments Cost */
             investments_cost: string;
             /** Investments Gain */
@@ -3259,8 +3054,6 @@ export interface components {
         };
         /** Flow */
         Flow: {
-            /** Currency */
-            currency: string;
             /** Income */
             income: string;
             /** Expenses */
@@ -3332,7 +3125,7 @@ export interface components {
             /** Bank Name */
             bank_name: string;
             /** Amount */
-            amount: string | null;
+            amount: string;
         };
         /** OriginCard */
         OriginCard: {
@@ -3346,7 +3139,7 @@ export interface components {
              */
             month: string;
             /** Amount */
-            amount: string | null;
+            amount: string;
         };
         /** OriginEntry */
         OriginEntry: {
@@ -3364,8 +3157,6 @@ export interface components {
              * @enum {string}
              */
             flow: "INCOME" | "EXPENSE";
-            /** Currency */
-            currency: string;
             /** Category Id */
             category_id: number | null;
             /** Category Name */
@@ -3403,8 +3194,6 @@ export interface components {
             date: string;
             /** Value */
             value: string;
-            /** Currency */
-            currency: string;
         };
         /** OriginOut */
         OriginOut: {
@@ -3426,8 +3215,6 @@ export interface components {
              * Format: date
              */
             as_of: string;
-            /** Currency */
-            currency: string;
             /** Accounts */
             accounts: components["schemas"]["OriginAccount"][];
             /** Positions */
@@ -3443,10 +3230,6 @@ export interface components {
             name: string;
             /** Institution Name */
             institution_name: string;
-            /** Currency */
-            currency: string;
-            /** Base Currency */
-            base_currency: string;
             /** Months */
             months: components["schemas"]["InvestmentMonth"][];
             /** Value */
@@ -3511,10 +3294,6 @@ export interface components {
             name: string;
             /** Bank Name */
             bank_name: string;
-            /** Currency */
-            currency: string;
-            /** Base Currency */
-            base_currency: string;
             /** Months */
             months: components["schemas"]["AccountMonth"][];
             /** Balance */
@@ -3560,10 +3339,6 @@ export interface components {
             name: string;
             /** Account Name */
             account_name: string;
-            /** Currency */
-            currency: string;
-            /** Base Currency */
-            base_currency: string;
             /** Months */
             months: components["schemas"]["CardMonth"][];
             /** Total */
@@ -4113,70 +3888,6 @@ export interface operations {
             header?: never;
             path: {
                 transfer_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    banking_api_list_exchange_rates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExchangeRateOut"][];
-                };
-            };
-        };
-    };
-    banking_api_record_exchange_rate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExchangeRateIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Created"];
-                };
-            };
-        };
-    };
-    banking_api_delete_exchange_rate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rate_id: number;
             };
             cookie?: never;
         };

@@ -1,12 +1,4 @@
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useMessages } from "../i18n";
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "./icons";
 import { Panel } from "./Panel";
@@ -55,8 +47,6 @@ export function Select(props: {
   disabled?: boolean;
   /** A small control, for a row of a table or of a list of settings. */
   compact?: boolean;
-  /** A short mark before the choice, inside the control: the symbol of a currency. */
-  lead?: ReactNode;
   className?: string;
 }) {
   const t = useMessages();
@@ -160,11 +150,6 @@ export function Select(props: {
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onTriggerKey}
       >
-        {props.lead !== undefined && (
-          <span aria-hidden="true" className="select-lead amount">
-            {props.lead}
-          </span>
-        )}
         <span className="min-w-0 flex-1 truncate">
           {chosen?.label ?? props.placeholder ?? ""}
           {/* The second line of the choice follows its name, where there is room for it. */}

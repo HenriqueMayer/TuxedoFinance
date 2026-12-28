@@ -14,8 +14,6 @@ Plan is one page for what the owner intends. It shows the current month.
   still expects.
 - For the current month, the page also divides what is left by the days from
   today through the end of the month.
-- The limit is in the currency of totals. Entries in another currency do not
-  count.
 
 ## Category budgets
 
@@ -29,21 +27,19 @@ Plan is one page for what the owner intends. It shows the current month.
 
 ## Goals
 
-- A goal has a name, a target amount, a currency and an optional date.
+- A goal has a name, a target amount and an optional date.
 - A goal counts money that exists. The owner reserves a part of a balance
   for it: of an account, or of a balance investment that is not archived. A
   reservation moves no money. A goal has one reservation for each balance.
 - The active goals cannot reserve more than the positive balance. When a
   balance later falls below its reservations, each goal gets a share in
   proportion to its reservation.
-- **Saved** is the reserved amount that the balances cover, in the currency
-  of the goal. A reservation in another currency needs an exchange rate.
+- **Saved** is the reserved amount that the balances cover.
 - With a later date, the goal shows what each month from now through that
   date must add. A goal whose date passed says so.
 - An archived goal keeps its record and frees its balances. A goal can be
   deleted.
-- A balance with a reservation keeps its currency. An investment with a
-  reservation also keeps its kind.
+- An investment with a reservation keeps its kind.
 
 ## Recurring income
 
@@ -76,7 +72,7 @@ Plan is one page for what the owner intends. It shows the current month.
   receipt ends in the month before the current one. Deleting an income
   removes every month of its entries.
 - The page lists the incomes that still repeat, with their receipts and the
-  total of a month, by currency.
+  total of a month.
 
 ## Months ahead
 
@@ -87,9 +83,7 @@ Plan is one page for what the owner intends. It shows the current month.
   entries with a later date, card invoices on their due date, and months that
   wait for confirmation. An amount that is already late counts in the current
   month. A transfer between accounts does not count.
-- The first balance is the balance of the accounts today. Amounts are in the
-  currency of totals, with the exchange rate of today. An amount without a
-  rate is left out and its currency is named.
+- The first balance is the balance of the accounts today.
 
 ## Sheet
 

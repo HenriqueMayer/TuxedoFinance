@@ -6,7 +6,7 @@ it: of a bank account or of a balance investment. Terms:
 - The *backed* amount of a reservation is the part of it that the positive
   balance of its source covers. When the reservations of one source ask for
   more than the balance, each one gets a share in proportion to its amount.
-- *Saved* is the backed amount of a goal, in the currency of the goal.
+- *Saved* is the backed amount of a goal.
 - A reservation of an archived goal claims nothing.
 """
 
@@ -19,7 +19,7 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 
 from banking.models import BankAccount
-from banking.services import MissingExchangeRate, account_balances, convert
+from banking.services import account_balances
 from config.limits import record_number
 from investments import portfolio
 from investments.models import Asset
@@ -45,7 +45,6 @@ def sources(user):
         result[f"account:{account.pk}"] = {
             "key": f"account:{account.pk}",
             "label": f"{account.bank.name} · {account.name}",
-            "currency": account.currency,
             "balance": row["balance"],
         }
     for position in portfolio.overview(user)["positions"]:
@@ -54,7 +53,6 @@ def sources(user):
         result[f"investment:{position['id']}"] = {
             "key": f"investment:{position['id']}",
             "label": f"{position['institution_name']} · {position['name']}",
-            "currency": position["currency"],
             "balance": position["value"],
         }
     return result
@@ -99,20 +97,9 @@ def read(user, today):
     balances = sources(user)
     active = _active(user)
     backing = _backing(active, balances)
-    rates = {}
-
-    def rate(from_currency, to_currency):
-        pair = (from_currency, to_currency)
-        if pair not in rates:
-            try:
-                rates[pair] = convert(user, Decimal("1"), *pair, as_of=today)
-            except MissingExchangeRate:
-                rates[pair] = None
-        return rates[pair]
-
     goals = []
     for goal in FinancialGoal.objects.filter(user=user).prefetch_related("allocations"):
-        saved, missing, reservations = ZERO, set(), []
+        saved, reservations = ZERO, []
         for allocation in goal.allocations.all():
             source = balances.get(allocation.source_key)
             if source is None:
@@ -122,16 +109,11 @@ def read(user, today):
                 {
                     "source": source["key"],
                     "label": source["label"],
-                    "currency": source["currency"],
                     "amount": allocation.amount,
                     "backed": backed,
                 }
             )
-            factor = rate(source["currency"], goal.currency)
-            if factor is None:
-                missing.add(source["currency"])
-            else:
-                saved += backed * factor
+            saved += backed
         saved = saved.quantize(CENTS)
         remaining = max(ZERO, goal.target_amount - saved)
         monthly = None
@@ -150,7 +132,6 @@ def read(user, today):
                 "id": goal.pk,
                 "name": goal.name,
                 "target_amount": goal.target_amount,
-                "currency": goal.currency,
                 "target_date": goal.target_date,
                 "is_archived": goal.is_archived,
                 "saved": saved,
@@ -158,8 +139,6 @@ def read(user, today):
                 "percent": min(100, int(saved / goal.target_amount * 100)),
                 "status": status,
                 "monthly_needed": monthly,
-                "complete": not missing,
-                "missing_currencies": sorted(missing),
                 "reservations": reservations,
             }
         )
@@ -188,12 +167,11 @@ def _clean_name(name):
     return name
 
 
-def create_goal(user, *, name, target_amount, currency, target_date=None):
+def create_goal(user, *, name, target_amount, target_date=None):
     goal = FinancialGoal(
         user=user,
         name=_clean_name(name),
         target_amount=target_amount,
-        currency=currency,
         target_date=target_date,
     )
     goal.full_clean()
@@ -202,7 +180,6 @@ def create_goal(user, *, name, target_amount, currency, target_date=None):
 
 
 def change_goal(goal, *, name, target_amount, target_date, is_archived):
-    """Change a goal. Its currency stays: the saved amount is counted in it."""
     goal.name = _clean_name(name)
     goal.target_amount = target_amount
     goal.target_date = target_date
@@ -270,7 +247,6 @@ def home_goals(user, today):
     names = (
         "id",
         "name",
-        "currency",
         "target_amount",
         "target_date",
         "saved",

@@ -27,7 +27,7 @@ test("the owner chooses how numbers are written, and every amount follows", asyn
   await page.keyboard.press("Escape");
   await expect(settings).toBeHidden();
 
-  // The page behind writes its amounts again, with the symbol of the currency as before.
+  // The page behind writes its amounts again, with the same symbol as before.
   await expect(page.getByText(/R\$\s6,000\.00/).first()).toBeVisible();
 
   // A typed amount follows the same choice.

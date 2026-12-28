@@ -7,11 +7,10 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from banking.models import Bank, BankAccount, BankMovement, ExchangeRate
-from banking.services import ConversionContext
+from banking.models import Bank, BankAccount, BankMovement
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from investments.positions import (
-    get_portfolio_valuation,
+    portfolio_valuation,
     validate_position_history,
 )
 from investments.services import sync_investment_ledger
@@ -25,7 +24,6 @@ class PositionValuationTests(TestCase):
             user=self.user,
             bank=self.bank,
             name="Account",
-            currency="BRL",
             opening_balance=Decimal("1000"),
         )
         self.product = InvestmentProduct.objects.create(
@@ -37,7 +35,6 @@ class PositionValuationTests(TestCase):
             code="SHARE",
             asset_class="EQUITY",
             valuation_mode="UNITS",
-            currency="BRL",
         )
 
     def operation(self, kind, quantity, price, day, **kwargs):
@@ -69,7 +66,7 @@ class PositionValuationTests(TestCase):
         return operation
 
     def position(self, day=30):
-        return get_portfolio_valuation(self.user, date(2026, 9, day))["positions"][0]
+        return portfolio_valuation(self.user, date(2026, 9, day))["positions"][0]
 
     def test_full_sale_clears_cost_and_preserves_cash_gain(self):
         self.operation("DEPOSIT", "1", "100", 1)
@@ -79,7 +76,7 @@ class PositionValuationTests(TestCase):
         self.assertEqual(row["remaining_cost"], Decimal("0"))
         self.assertEqual(row["realized_gain"], Decimal("50"))
         self.assertEqual(
-            get_portfolio_valuation(self.user, date(2026, 9, 30))["positions"][0]["balance"],
+            portfolio_valuation(self.user, date(2026, 9, 30))["positions"][0]["balance"],
             Decimal("0"),
         )
         self.assertEqual(sum(BankMovement.objects.values_list("amount", flat=True)), Decimal("250"))
@@ -97,7 +94,7 @@ class PositionValuationTests(TestCase):
             user=self.user, bank=self.bank, name="Other product"
         )
         self.operation("DEPOSIT", "1", "10", 4, product=other)
-        rows = get_portfolio_valuation(self.user, date(2026, 9, 30))["positions"]
+        rows = portfolio_valuation(self.user, date(2026, 9, 30))["positions"]
         self.assertEqual(
             sorted(row["remaining_cost"] for row in rows), [Decimal("10"), Decimal("150")]
         )
@@ -184,18 +181,15 @@ class PositionValuationTests(TestCase):
         self.asset.opening_unit_price = Decimal("100")
         self.asset.opening_date = date(2026, 9, 10)
         self.asset.save()
+        self.assertEqual(portfolio_valuation(self.user, date(2026, 9, 9))["total"], Decimal("0"))
         self.assertEqual(
-            get_portfolio_valuation(self.user, date(2026, 9, 9))["total"], Decimal("0")
-        )
-        self.assertEqual(
-            get_portfolio_valuation(self.user, date(2026, 9, 10))["cost_total"], Decimal("200")
+            portfolio_valuation(self.user, date(2026, 9, 10))["cost_total"], Decimal("200")
         )
         new = Asset(
             user=self.user,
             name="Opening",
             code="OPEN",
             asset_class="EQUITY",
-            currency="BRL",
             valuation_mode="UNITS",
             opening_quantity=Decimal("1"),
             opening_unit_price=Decimal("10"),
@@ -210,10 +204,8 @@ class PositionValuationTests(TestCase):
         self.asset.opening_quantity = Decimal("1")
         self.asset.opening_unit_price = Decimal("100")
         self.asset.save()
-        snapshot = get_portfolio_valuation(self.user, date(2026, 9, 30))
+        snapshot = portfolio_valuation(self.user, date(2026, 9, 30))
         self.assertEqual(snapshot["total"], Decimal("100"))
-        self.assertTrue(snapshot["unknown_baselines"])
-        self.assertFalse(snapshot["performance_complete"])
 
     def test_prices_value_holdings_without_posting_and_do_not_look_ahead(self):
         self.operation("DEPOSIT", "2", "100", 1)
@@ -232,16 +224,17 @@ class PositionValuationTests(TestCase):
             source="October statement",
         )
         counts = (Investment.objects.count(), BankMovement.objects.count())
-        before = get_portfolio_valuation(self.user, date(2026, 9, 9))
-        after = get_portfolio_valuation(self.user, date(2026, 9, 30))
+        before = portfolio_valuation(self.user, date(2026, 9, 9))
+        after = portfolio_valuation(self.user, date(2026, 9, 30))
         self.assertEqual(before["total"], Decimal("200"))
-        self.assertTrue(before["missing_prices"])
+        self.assertFalse(before["positions"][0]["market_available"])
         self.assertEqual(
-            (after["total"], after["unrealized_total"]), (Decimal("250"), Decimal("50"))
+            (after["total"], after["positions"][0]["unrealized_gain"]),
+            (Decimal("250"), Decimal("50")),
         )
         month_ends = (date(2026, 8, 31), date(2026, 9, 30))
         self.assertEqual(
-            [get_portfolio_valuation(self.user, day)["total"] for day in month_ends],
+            [portfolio_valuation(self.user, day)["total"] for day in month_ends],
             [Decimal("0"), Decimal("250")],
         )
         self.assertEqual(counts, (Investment.objects.count(), BankMovement.objects.count()))
@@ -263,43 +256,6 @@ class PositionValuationTests(TestCase):
         )
         with self.assertRaises(ValidationError):
             duplicate.full_clean()
-        self.asset.currency = "USD"
-        with self.assertRaises(ValidationError):
-            self.asset.full_clean()
-        self.asset.currency = "BRL"
         self.asset.valuation_mode = "MONETARY"
         with self.assertRaises(ValidationError):
             self.asset.full_clean()
-
-    def test_current_value_survives_missing_historical_result_fx(self):
-        self.asset.currency = "EUR"
-        self.asset.save()
-        self.operation("DEPOSIT", "2", "100", 1, cash_amount=Decimal("500"))
-        PriceObservation.objects.create(
-            user=self.user,
-            asset=self.asset,
-            date=date(2026, 9, 30),
-            unit_price=Decimal("150"),
-            source="Local statement",
-        )
-        ExchangeRate.objects.create(
-            user=self.user,
-            from_currency="EUR",
-            to_currency="BRL",
-            rate=Decimal("2"),
-            effective_date=date(2026, 9, 30),
-        )
-        snapshot = get_portfolio_valuation(self.user, date(2026, 9, 30))
-        self.assertEqual(snapshot["total"], Decimal("600"))
-        self.assertFalse(snapshot["missing_currencies"])
-        historical = get_portfolio_valuation(self.user, date(2026, 9, 30), historical=True)
-        self.assertEqual(historical["total"], Decimal("600"))
-        self.assertEqual(historical["performance_missing_currencies"], ["EUR"])
-        self.assertFalse(historical["missing_currencies"])
-        self.assertTrue(historical["complete"])
-        self.assertFalse(historical["performance_complete"])
-
-    def test_conversion_context_is_scoped_to_its_owner(self):
-        other = get_user_model().objects.create_user(username="conversion-owner")
-        with self.assertRaises(ValueError):
-            get_portfolio_valuation(self.user, conversion=ConversionContext(other))

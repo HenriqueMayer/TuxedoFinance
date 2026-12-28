@@ -26,13 +26,13 @@ export function ScheduleWindow(props: { id: number }) {
   const change = useChangeAmountFrom(props.id);
   const remove = useRemoveAmountChange(props.id);
   const [amountInvalid, setAmountInvalid] = useState(false);
-  const money = (amount: string) => formatAmount(amount, data.currency);
+  const money = formatAmount;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const typed = Object.fromEntries(new FormData(form)) as Record<string, string>;
-    const amount = parseAmount(typed.amount ?? "", data.currency);
+    const amount = parseAmount(typed.amount ?? "");
     setAmountInvalid(amount === null);
     if (amount === null) return;
     change.mutate({ month: typed.month ?? "", amount }, { onSuccess: () => form.reset() });
@@ -79,18 +79,11 @@ export function ScheduleWindow(props: { id: number }) {
             )}
           </Field>
           <Field
-            label={`${t.schedule.newAmount} (${data.currency})`}
+            label={`${t.schedule.newAmount} (R$)`}
             errors={amountInvalid ? [t.entry.amountInvalid] : fieldMessages(change.error, "amount")}
             className="w-40"
           >
-            {(control) => (
-              <AmountInput
-                currency={data.currency}
-                {...control}
-                name="amount"
-                className="field amount"
-              />
-            )}
+            {(control) => <AmountInput {...control} name="amount" className="field amount" />}
           </Field>
           <button type="submit" className="button-primary" disabled={change.isPending}>
             {t.schedule.apply}

@@ -135,7 +135,6 @@ def parse_csv(
     debit_column="",
     credit_column="",
     id_column="",
-    currency_column="",
     date_format="%Y-%m-%d",
     decimal_mark=".",
     encoding="utf-8-sig",
@@ -145,7 +144,7 @@ def parse_csv(
     selected = [date_column, description_column] + (
         [amount_column] if amount_column else [debit_column, credit_column]
     )
-    selected += [column for column in (id_column, currency_column) if column]
+    selected += [id_column] if id_column else []
     if any(column not in headers for column in selected):
         raise ValidationError(_("Select valid date, description and amount columns."))
     if date_format not in {"%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y"}:
@@ -180,7 +179,6 @@ def parse_csv(
                     "amount": str(amount),
                     "description": description,
                     "external_id": external_id,
-                    "currency": raw[currency_column].strip().upper() if currency_column else "",
                     "raw": raw,
                 }
             )
@@ -267,7 +265,6 @@ def parse_ofx(blob, encoding="utf-8-sig"):
                     "amount": str(amount),
                     "description": description,
                     "external_id": external_id,
-                    "currency": currency,
                     "raw": {
                         "DTPOSTED": raw_date,
                         "TRNAMT": str(amount),

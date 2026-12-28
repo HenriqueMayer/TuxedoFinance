@@ -14,9 +14,7 @@ from django.utils.translation import gettext as _
 from ninja import Router, Schema
 from pydantic import Field
 
-from accounts.models import UserPreference
 from config import clock
-from config.currencies import CURRENCIES
 from config.limits import Amount, Day
 from config.ownership import owned, owned_choice
 from config.validation import renamed
@@ -27,8 +25,6 @@ from planning import goals, limits, sheet, tools
 from planning.models import FinancialGoal, SavedSheet
 
 router = Router()
-
-CurrencyCode = Literal[tuple(CURRENCIES)]
 
 
 class Budget(Schema):
@@ -50,8 +46,6 @@ class BudgetSuggestion(Schema):
 
 class MonthPlanOut(Schema):
     month: dt.date
-    #: The currency of totals. Entries in another currency do not count.
-    currency: str
     is_current: bool
     income: Decimal
     expenses: Decimal
@@ -77,7 +71,6 @@ class LimitIn(Schema):
 class Reservation(Schema):
     source: str
     label: str
-    currency: str
     amount: Decimal
     #: The part of the amount that the balance of the source covers.
     backed: Decimal
@@ -90,19 +83,15 @@ class GoalOut(Schema):
     id: int
     name: str
     target_amount: Decimal
-    currency: str
     target_date: dt.date | None
     is_archived: bool
-    #: The backed reservations, in the currency of the goal.
+    #: The backed reservations.
     saved: Decimal
     remaining: Decimal
     percent: int
     status: GoalStatus
     #: For a goal with a later date: what each month through that date must add.
     monthly_needed: Decimal | None
-    #: False when a reservation has no exchange rate to the currency of the goal.
-    complete: bool
-    missing_currencies: list[str]
     reservations: list[Reservation]
 
 
@@ -110,7 +99,6 @@ class GoalSource(Schema):
     #: ``account:<id>`` or ``investment:<id>``.
     key: str
     label: str
-    currency: str
     balance: Decimal
     #: The positive balance that no active goal reserves.
     free: Decimal
@@ -124,8 +112,6 @@ class GoalsOut(Schema):
 class GoalIn(Schema):
     name: str
     target_amount: Amount
-    #: The currency of totals when omitted.
-    currency: CurrencyCode | None = None
     target_date: Day | None = None
 
 
@@ -182,7 +168,6 @@ def create_goal(request, payload: GoalIn):
         user,
         name=payload.name,
         target_amount=payload.target_amount,
-        currency=payload.currency or UserPreference.for_user(user).base_currency,
         target_date=payload.target_date,
     )
     return {"id": goal.pk}
@@ -276,22 +261,16 @@ class SheetTotal(Schema):
 
 class ForecastOut(Schema):
     today: dt.date
-    currency: str
     #: The balances of the accounts today.
     opening_balance: Decimal
     months: list[SheetTotal]
-    complete: bool
-    missing_currencies: list[str]
 
 
 class SheetOut(Schema):
     today: dt.date
-    currency: str
     opening_balance: Decimal
     rows: list[SheetRow]
     totals: list[SheetTotal]
-    complete: bool
-    missing_currencies: list[str]
 
 
 class SavedSheetIn(Schema):

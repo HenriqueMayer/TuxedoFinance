@@ -59,7 +59,6 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
     bank.accounts.map((account) => ({ ...account, bank: bank.name })),
   );
   const [account, setAccount] = useState(String(income?.account.id ?? accounts[0]?.id ?? ""));
-  const currency = accounts.find((item) => String(item.id) === account)?.currency ?? "BRL";
   const [category, setCategory] = useState(String(income?.category.id ?? ""));
   const [confirm, setConfirm] = useState(income?.confirm ?? false);
   const [clt, setClt] = useState(Boolean(income?.gross));
@@ -70,7 +69,7 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
           key,
           id: part.id,
           day: String(part.day),
-          amount: editableAmount(part.amount, income.currency),
+          amount: editableAmount(part.amount),
         }))
       : [{ key: 0, day: "5", amount: "" }],
   );
@@ -86,8 +85,8 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
   /** Ask the server for the two receipts of the typed salary, and write them as the parts. */
   function calculate(form: HTMLFormElement) {
     const typed = Object.fromEntries(new FormData(form)) as Record<string, string>;
-    const gross = parseAmount(typed.gross ?? "", "BRL");
-    const other = (typed.other ?? "").trim() === "" ? "0" : parseAmount(typed.other ?? "", "BRL");
+    const gross = parseAmount(typed.gross ?? "");
+    const other = (typed.other ?? "").trim() === "" ? "0" : parseAmount(typed.other ?? "");
     const percent = Number((typed.advance_percent ?? "").replace(",", "."));
     const days = [dayOf(typed.advance_day ?? ""), dayOf(typed.rest_day ?? "")];
     const dependents = Number(typed.dependents || "0");
@@ -122,7 +121,7 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
             key: count + index,
             id: parts.find((old) => old.id !== undefined && old.day === part.day)?.id,
             day: part.day,
-            amount: editableAmount(part.amount, "BRL"),
+            amount: editableAmount(part.amount),
           }));
           setParts(next);
           setCount(count + 2);
@@ -136,9 +135,9 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
     const read = parts.map((part) => ({
       id: part.id,
       day: dayOf(part.day),
-      amount: parseAmount(part.amount, currency),
+      amount: parseAmount(part.amount),
     }));
-    const gross = clt ? parseAmount(typed.gross ?? "", "BRL") : null;
+    const gross = clt ? parseAmount(typed.gross ?? "") : null;
     const percent = clt ? Number((typed.advance_percent ?? "").replace(",", ".")) : null;
     const wrong = [
       (typed.name ?? "").trim() === "" && "name",
@@ -205,7 +204,6 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
                 options={accounts.map((item) => ({
                   value: String(item.id),
                   label: `${item.bank} · ${item.name}`,
-                  hint: item.currency,
                 }))}
               />
             )}
@@ -235,11 +233,10 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
                     />
                   )}
                 </Field>
-                <Field label={`${text.amount} (${currency})`} className="min-w-0 flex-1 basis-24">
+                <Field label={`${text.amount} (R$)`} className="min-w-0 flex-1 basis-24">
                   {(control) => (
                     <AmountInput
                       {...control}
-                      currency={currency}
                       value={part.amount}
                       onChange={(amount) => setPart(part.key, { amount })}
                       className="field amount"
@@ -295,16 +292,15 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
             <p className="text-sm text-muted">{text.cltHelp}</p>
             <div className="flex flex-wrap items-end gap-4">
               <Field
-                label={`${t.plan.tools.gross} (BRL)`}
+                label={`${t.plan.tools.gross} (R$)`}
                 errors={splitErrors("gross")}
                 className="w-44"
               >
                 {(control) => (
                   <AmountInput
                     {...control}
-                    currency="BRL"
                     name="gross"
-                    defaultValue={income?.gross ? editableAmount(income.gross, "BRL") : ""}
+                    defaultValue={income?.gross ? editableAmount(income.gross) : ""}
                     className="field amount"
                   />
                 )}
@@ -368,13 +364,11 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
                 )}
               </Field>
               <Field
-                label={`${t.plan.tools.other} (BRL)`}
+                label={`${t.plan.tools.other} (R$)`}
                 errors={splitErrors("other")}
                 className="w-44"
               >
-                {(control) => (
-                  <AmountInput {...control} currency="BRL" name="other" className="field amount" />
-                )}
+                {(control) => <AmountInput {...control} name="other" className="field amount" />}
               </Field>
             </div>
             <Alert message={formMessage(split.error, t)} />
@@ -390,9 +384,9 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
               {split.data && (
                 <p className="text-sm text-muted" aria-live="polite">
                   {text.calculated(
-                    formatAmount(split.data.net, "BRL"),
-                    formatAmount(split.data.inss, "BRL"),
-                    formatAmount(split.data.irrf, "BRL"),
+                    formatAmount(split.data.net),
+                    formatAmount(split.data.inss),
+                    formatAmount(split.data.irrf),
                     split.data.year,
                   )}
                   {split.data.assumed && ` ${t.plan.tools.assumed(split.data.year)}`}

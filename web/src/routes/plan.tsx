@@ -56,7 +56,7 @@ export function PlanPage() {
       {plan.data && <MonthLimit plan={plan.data} />}
       {plan.data && <Budgets plan={plan.data} />}
       {goals.data && <Goals goals={goals.data.goals} />}
-      {incomes.data && <Incomes items={incomes.data.items} totals={incomes.data.totals} />}
+      {incomes.data && <Incomes items={incomes.data.items} total={incomes.data.total} />}
       {forecast.data && <MonthsAhead forecast={forecast.data} />}
       {plan.data && <Tools />}
     </>
@@ -67,7 +67,7 @@ export function PlanPage() {
 function MonthLimit(props: { plan: MonthPlan }) {
   const t = useMessages();
   const { plan } = props;
-  const money = (amount: string) => formatAmount(amount, plan.currency);
+  const money = formatAmount;
   if (plan.limit === null || plan.left === null) {
     return (
       <OpenWindow w="limit" className={`${CARD} mt-6`}>
@@ -112,7 +112,7 @@ function MonthLimit(props: { plan: MonthPlan }) {
 function Budgets(props: { plan: MonthPlan }) {
   const t = useMessages();
   const { plan } = props;
-  const money = (amount: string) => formatAmount(amount, plan.currency);
+  const money = formatAmount;
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-2">
@@ -181,7 +181,7 @@ function BudgetRow(props: { budget: Budget; money: (amount: string) => string })
 /** What the goal still needs, in words. */
 export function goalStatus(goal: Goal | GoalBrief, t: Messages, language: string): string {
   const status = t.plan.goals.status;
-  const money = (amount: string) => formatAmount(amount, goal.currency);
+  const money = formatAmount;
   if (goal.status === "reached") return status.reached;
   if (goal.status === "dated" && goal.monthly_needed && goal.target_date) {
     return status.dated(
@@ -193,7 +193,7 @@ export function goalStatus(goal: Goal | GoalBrief, t: Messages, language: string
   return status.open(money(goal.remaining));
 }
 
-type GoalBrief = Pick<Goal, "currency" | "status" | "monthly_needed" | "target_date" | "remaining">;
+type GoalBrief = Pick<Goal, "status" | "monthly_needed" | "target_date" | "remaining">;
 
 function Goals(props: { goals: Goal[] }) {
   const t = useMessages();
@@ -238,7 +238,7 @@ function GoalCard(props: { goal: Goal }) {
   const t = useMessages();
   const language = useLanguage();
   const { goal } = props;
-  const money = (amount: string) => formatAmount(amount, goal.currency);
+  const money = formatAmount;
   return (
     <OpenWindow w={`goal:${goal.id}`} className={CARD}>
       <span className="block truncate font-medium">{goal.name}</span>
@@ -260,7 +260,7 @@ function MonthsAhead(props: { forecast: Forecast }) {
   const language = useLanguage();
   const sheets = useQuery(savedSheetsQuery);
   const { forecast } = props;
-  const money = (amount: string) => formatAmount(amount, forecast.currency);
+  const money = formatAmount;
   const tone = (amount: string) => (Number(amount) < 0 ? "text-negative" : "");
   const wide = "max-sm:hidden";
   return (
@@ -294,11 +294,6 @@ function MonthsAhead(props: { forecast: Forecast }) {
           <ChevronRightIcon />
         </span>
       </OpenWindow>
-      {!forecast.complete && (
-        <p className="mt-3 text-sm text-muted">
-          {t.plan.ahead.incomplete(forecast.missing_currencies.join(", "))}
-        </p>
-      )}
       {sheets.data && sheets.data.length > 0 && (
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <span className="text-muted">{t.plan.ahead.saved}</span>
@@ -314,7 +309,7 @@ function MonthsAhead(props: { forecast: Forecast }) {
 }
 
 /** The incomes that arrive every month, each with its receipts. A row opens the income. */
-function Incomes(props: { items: Income[]; totals: { currency: string; amount: string }[] }) {
+function Incomes(props: { items: Income[]; total: string }) {
   const t = useMessages();
   const text = t.plan.incomes;
   return (
@@ -339,13 +334,12 @@ function Incomes(props: { items: Income[]; totals: { currency: string; amount: s
                 <span className="block text-sm text-muted">
                   {income.account.name}
                   {income.parts.map(
-                    (part) =>
-                      ` · ${text.part(part.day, formatAmount(part.amount, income.currency))}`,
+                    (part) => ` · ${text.part(part.day, formatAmount(part.amount))}`,
                   )}
                 </span>
               </span>
               <span className="amount text-right font-semibold text-positive">
-                {text.perMonth(formatAmount(income.total, income.currency))}
+                {text.perMonth(formatAmount(income.total))}
               </span>
             </OpenWindow>
           </li>
@@ -354,9 +348,7 @@ function Incomes(props: { items: Income[]; totals: { currency: string; amount: s
       {props.items.length > 1 && (
         <p className="flex flex-wrap justify-between gap-x-4 border-t border-line pt-3 text-sm">
           <span className="text-muted">{text.total}</span>
-          <span className="amount font-medium">
-            {props.totals.map((row) => formatAmount(row.amount, row.currency)).join(" · ")}
-          </span>
+          <span className="amount font-medium">{formatAmount(props.total)}</span>
         </p>
       )}
     </section>

@@ -45,7 +45,7 @@ class CommitmentFixture(TestCase):
         users = get_user_model().objects
         cls.user = users.create_user("commitment-owner", password="test")
         cls.other = users.create_user("commitment-other", password="test")
-        UserPreference.objects.create(user=cls.user, base_currency="BRL", date_format="DMY")
+        UserPreference.objects.create(user=cls.user, date_format="DMY")
         cls.expense = Category.objects.create(
             user=cls.user, name="Housing", transaction_type="EXPENSE"
         )
@@ -61,7 +61,6 @@ class CommitmentFixture(TestCase):
                 user=cls.user,
                 bank=cls.bank,
                 name="Checking",
-                currency="BRL",
                 opening_balance=D("1000.00"),
                 opening_date=OPENING,
             )
@@ -78,9 +77,7 @@ class CommitmentFixture(TestCase):
         # Day 20 is after the closing day 10: offset 0 is the February statement.
         cls.gym = cls.source("Gym", "50.00", "CREDIT_CARD", date(2026, 1, 20))
         other_bank = Bank.objects.create(user=cls.other, name="Other bank")
-        other_account = clean_save(
-            BankAccount(user=cls.other, bank=other_bank, name="Other", currency="BRL")
-        )
+        other_account = clean_save(BankAccount(user=cls.other, bank=other_bank, name="Other"))
         other_category = Category.objects.create(
             user=cls.other, name="Other", transaction_type="EXPENSE"
         )

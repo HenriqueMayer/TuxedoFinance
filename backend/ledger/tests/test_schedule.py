@@ -49,9 +49,7 @@ FAR = date(2200, 12, 31)
 
 
 def source(when, amount="100.00", instrument=ACCOUNT, *, pk=1, flow="EXPENSE", **values):
-    return ScheduleSource(
-        schedule.TRANSACTION, pk, when, D(amount), "BRL", flow, instrument, **values
-    )
+    return ScheduleSource(schedule.TRANSACTION, pk, when, D(amount), flow, instrument, **values)
 
 
 def summary(occurrences):
@@ -79,8 +77,8 @@ class SingleSourceTests(SimpleTestCase):
                     [(date(2026, 10, 1), "310.45", date(2026, 10, 31), date(2026, 10, 31))],
                 )
                 self.assertEqual(
-                    (occurrence.currency, occurrence.flow, occurrence.instrument),
-                    ("BRL", "EXPENSE", instrument),
+                    (occurrence.flow, occurrence.instrument),
+                    ("EXPENSE", instrument),
                 )
                 self.assertEqual(
                     (occurrence.installment, occurrence.status, occurrence.allocations),
@@ -351,7 +349,7 @@ class WindowTests(SimpleTestCase):
 
 class LimitsAndKeysTests(SimpleTestCase):
     def transaction(self, when, **values):
-        account = BankAccount(id=10, currency="BRL")
+        account = BankAccount(id=10)
         values.setdefault("bank_account", account)
         return Transaction(
             id=50,
@@ -370,9 +368,7 @@ class LimitsAndKeysTests(SimpleTestCase):
         with self.assertRaises(ProjectionLimitExceeded):
             validate_occurrences(self.transaction(date(1999, 12, 1), is_fixed=True), horizon)
         # A billing shift moves the first statement into the window limit.
-        card = CreditCard(
-            id=20, closing_day=24, due_day=31, account=BankAccount(id=11, currency="BRL")
-        )
+        card = CreditCard(id=20, closing_day=24, due_day=31, account=BankAccount(id=11))
         shifted = self.transaction(
             date(1999, 12, 31),
             is_fixed=True,
@@ -579,7 +575,7 @@ class TransactionWrapperTests(SimpleTestCase):
     """The Transaction helpers answer one month with the same rules as expand."""
 
     def setUp(self):
-        self.account = BankAccount(id=10, currency="USD")
+        self.account = BankAccount(id=10)
         self.debit = DebitCard(id=2, account=self.account)
         self.late = CreditCard(id=3, account=self.account, closing_day=30, due_day=7)
 
@@ -677,7 +673,6 @@ class TransactionWrapperTests(SimpleTestCase):
                 40,
                 date(2026, 2, 27),
                 D("1000.00"),
-                "USD",
                 "EXPENSE",
                 Instrument("CREDIT_CARD", 3, 10, 30, 7),
                 False,
@@ -700,7 +695,7 @@ class CallerTests(SimpleTestCase):
     """The engine callers with unsaved synthetic values, so no query runs."""
 
     def setUp(self):
-        self.account = BankAccount(id=10, currency="BRL")
+        self.account = BankAccount(id=10)
         # The due day 7 is before the closing day 30: each statement is due
         # in the next month. The due day 12 is after the closing day 3.
         self.late = CreditCard(id=3, user_id=1, account=self.account, closing_day=30, due_day=7)
@@ -838,7 +833,6 @@ def fields_of(occurrence):
         occurrence.reference_month,
         occurrence.cash_date,
         str(occurrence.amount),
-        occurrence.currency,
         occurrence.flow,
         occurrence.instrument,
         None

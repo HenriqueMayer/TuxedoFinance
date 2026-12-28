@@ -25,7 +25,6 @@ class TransactionFixture(TestCase):
             user=cls.user,
             bank=cls.bank,
             name="Daily",
-            currency="BRL",
             opening_balance=Decimal("1000.00"),
         )
         cls.debit = DebitCard.objects.create(user=cls.user, account=cls.account, name="Daily Debit")
@@ -34,7 +33,7 @@ class TransactionFixture(TestCase):
         )
         cls.other_bank = Bank.objects.create(user=cls.other, name="Other Bank")
         cls.other_account = BankAccount.objects.create(
-            user=cls.other, bank=cls.other_bank, name="Secret", currency="BRL"
+            user=cls.other, bank=cls.other_bank, name="Secret"
         )
         cls.other_credit = CreditCard.objects.create(
             user=cls.other, account=cls.other_account, name="Other Card", closing_day=10, due_day=10

@@ -21,18 +21,17 @@ const PART_COLORS = [CHART.ink, CHART.accent, CHART.positive];
 export function originId(
   section: "flows" | "category" | "cards" | "worth" | "investments",
   month: string,
-  currency = "",
   /** The category of "category", or the card of "cards". */
   category: number | null = null,
 ): `origin:${string}` {
-  return `origin:${section}:${month}:${currency}:${category ?? ""}`;
+  return `origin:${section}:${month}:${category ?? ""}`;
 }
 
 /**
  * What the values of one month of the analysis are made of. It opens above
  * the analysis window, which keeps its period and its place.
  *
- * The id is "origin:section:month:currency:category". The section says which
+ * The id is "origin:section:month:category". The section says which
  * chart the owner clicked: the entries of the month, the entries of one
  * category, the card entries (of one card, in the place of the category, or
  * of every card), the parts of the net worth, or the investment operations.
@@ -40,11 +39,11 @@ export function originId(
 export function OriginWindow(props: { id: string }) {
   const t = useMessages();
   const language = useLanguage();
-  const [, section, text = "", currency = "", categoryText = ""] = props.id.split(":");
+  const [, section, text = "", categoryText = ""] = props.id.split(":");
   const month = isMonth(text) ? text : todayIso().slice(0, 7);
   const { data } = useSuspenseQuery(originQuery(month));
   const category = /^\d+$/.test(categoryText) ? Number(categoryText) : null;
-  const entries = data.entries.filter((row) => !currency || row.currency === currency);
+  const { entries } = data;
   const expenses = entries.filter((row) => row.flow === "EXPENSE");
   // The name of the category comes from its entries; a category has entries when its bar has a height.
   const name = expenses.find((row) => row.category_id === category)?.category_name;
@@ -133,7 +132,7 @@ function EntryList(props: { rows: Origin["entries"]; month: string; type: "INCOM
               <span
                 className={`amount font-semibold ${row.flow === "INCOME" ? "text-positive" : ""}`}
               >
-                {formatAmount(row.amount, row.currency)}
+                {formatAmount(row.amount)}
               </span>
             </OpenWindow>
           </li>
@@ -164,8 +163,7 @@ function WorthOrigin(props: { worth: Origin["worth"] }) {
   const language = useLanguage();
   const order = useDateOrder();
   const { worth } = props;
-  const money = (amount: string | null) =>
-    amount === null ? t.analysis.noRate : formatAmount(amount, worth.currency);
+  const money = formatAmount;
   const empty = <p className="py-3 text-muted">{t.analysis.nothing}</p>;
   return (
     <>
@@ -250,7 +248,7 @@ function OperationOrigin(props: { found: Origin }) {
                 <span
                   className={`amount font-semibold ${row.kind === "YIELD" ? "text-positive" : ""}`}
                 >
-                  {formatAmount(row.value, row.currency)}
+                  {formatAmount(row.value)}
                 </span>
               </OpenWindow>
             </li>
@@ -262,7 +260,7 @@ function OperationOrigin(props: { found: Origin }) {
         {worth.positions.length === 0 ? (
           <p className="text-muted">{t.analysis.nothing}</p>
         ) : (
-          <Positions rows={worth.positions} currency={worth.currency} />
+          <Positions rows={worth.positions} />
         )}
       </section>
     </>
@@ -270,8 +268,7 @@ function OperationOrigin(props: { found: Origin }) {
 }
 
 /** Positions as one bar of parts and a list: each with its value and its part of the total. */
-export function Positions(props: { rows: Analysis["positions"]; currency: string }) {
-  const language = useLanguage();
+export function Positions(props: { rows: Analysis["positions"] }) {
   const parts = props.rows.map((row, index) => ({
     ...row,
     color: PART_COLORS[index] ?? CHART.quiet,
@@ -295,12 +292,10 @@ export function Positions(props: { rows: Analysis["positions"]; currency: string
                 <span className="block truncate text-sm text-muted">{part.institution_name}</span>
               </span>
               <span className="text-right">
-                <span className="amount block font-semibold">
-                  {formatAmount(part.value, props.currency)}
-                </span>
+                <span className="amount block font-semibold">{formatAmount(part.value)}</span>
                 {part.share !== null && (
                   <span className="amount block text-sm text-muted">
-                    {formatPercent(part.share, language)}
+                    {formatPercent(part.share)}
                   </span>
                 )}
               </span>

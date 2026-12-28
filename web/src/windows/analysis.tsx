@@ -26,10 +26,10 @@ import {
 } from "../ui/icons";
 import { RangeSlider } from "../ui/RangeSlider";
 import { Segmented } from "../ui/Segmented";
-import { OpenWindow, useOpenAbove } from "./host";
+import { useOpenAbove } from "./host";
 import { originId, Positions } from "./origin";
 
-type Flow = Analysis["flows"][number];
+type Flow = NonNullable<Analysis["flows"]>;
 
 /** What the sections share: the data, the origin window and the period change. */
 type Tools = {
@@ -501,14 +501,13 @@ function RunValue(props: { label: string; value: string | undefined; tone?: stri
   );
 }
 
-/** Income, expenses and categories. Amounts of two currencies are not added: the owner chooses one. */
+/** Income, expenses and categories. */
 function Flows(tools: Tools) {
   const t = useMessages();
   const language = useLanguage();
   const { data } = tools;
-  const [currency, setCurrency] = useState("");
   const selection = useRun(data);
-  const flow = data.flows.find((row) => row.currency === currency) ?? data.flows[0];
+  const flow = data.flows;
   if (!flow) {
     return (
       <Area id="flows" title={t.analysis.flows} icon={<ChartIcon />}>
@@ -516,7 +515,7 @@ function Flows(tools: Tools) {
       </Area>
     );
   }
-  const money = (amount: string) => formatAmount(amount, flow.currency);
+  const money = formatAmount;
   const months = data.months.map(monthOf);
   const labels = months.map((month) => shortMonthLabel(month, language));
   const partial = data.end === data.last ? data.months.length - 1 : undefined;
@@ -534,44 +533,22 @@ function Flows(tools: Tools) {
       texts: flow.months.map((row) => money(row.expenses)),
     },
   ];
-  // A run without entries in this currency has no row: its figures are zero.
+  // A run without entries has no flow: its figures are zero.
   const loaded = selection.part !== undefined;
-  const part = selection.part?.flows.find((row) => row.currency === flow.currency);
+  const part = selection.part?.flows;
   const figure = (amount: string | undefined) => (loaded ? money(amount ?? "0") : undefined);
 
   return (
     <>
-      <Area
-        id="flows"
-        title={t.analysis.flows}
-        icon={<ChartIcon />}
-        aside={
-          data.flows.length > 1 && (
-            <Segmented
-              inline
-              hideLabel
-              label={t.settings.currency}
-              value={flow.currency}
-              onChange={setCurrency}
-              options={data.flows.map((row) => ({ value: row.currency, label: row.currency }))}
-            />
-          )
-        }
-      >
+      <Area id="flows" title={t.analysis.flows} icon={<ChartIcon />}>
         <dl className="flex flex-wrap gap-x-10 gap-y-4">
           <Stat label={t.home.income} value={money(flow.income)} tone="text-positive">
-            <Change
-              amount={flow.income_change}
-              percent={flow.income_change_percent}
-              currency={flow.currency}
-              good="up"
-            />
+            <Change amount={flow.income_change} percent={flow.income_change_percent} good="up" />
           </Stat>
           <Stat label={t.home.expenses} value={money(flow.expenses)}>
             <Change
               amount={flow.expenses_change}
               percent={flow.expenses_change_percent}
-              currency={flow.currency}
               good="down"
             />
           </Stat>
@@ -580,7 +557,7 @@ function Flows(tools: Tools) {
             value={money(flow.result)}
             tone={Number(flow.result) < 0 ? "text-negative" : ""}
           >
-            <Change amount={flow.result_change} currency={flow.currency} good="up" />
+            <Change amount={flow.result_change} good="up" />
           </Stat>
           <Stat label={t.analysis.averageExpenses} value={money(flow.average_expenses)} quiet />
         </dl>
@@ -591,7 +568,7 @@ function Flows(tools: Tools) {
           partial={partial}
           partialNote={t.analysis.partial}
           axisText={axisText(language)}
-          onPick={(index) => tools.open(originId("flows", months[index] ?? "", flow.currency))}
+          onPick={(index) => tools.open(originId("flows", months[index] ?? ""))}
           {...runProps(selection, tools, [
             {
               name: t.home.income,
@@ -622,14 +599,14 @@ function Categories(props: {
   const [chosen, setChosen] = useState<number | null>(null);
   const [all, setAll] = useState(false);
   const selection = useRun(tools.data);
-  const money = (amount: string) => formatAmount(amount, flow.currency);
+  const money = formatAmount;
   const category = flow.categories.find((row) => row.category_id === chosen) ?? flow.categories[0];
   if (!category) return null;
   const rows = all ? flow.categories : flow.categories.slice(0, SHOWN_CATEGORIES);
   const months = tools.data.months.map(monthOf);
-  const part = selection.part?.flows
-    .find((row) => row.currency === flow.currency)
-    ?.categories.find((row) => row.category_id === category.category_id);
+  const part = selection.part?.flows?.categories.find(
+    (row) => row.category_id === category.category_id,
+  );
 
   return (
     <Area id="categories" title={t.analysis.categories} icon={<TagIcon />}>
@@ -657,8 +634,8 @@ function Categories(props: {
                     />
                   </span>
                   <span className="flex items-baseline justify-between gap-3 text-sm text-muted">
-                    <span>{row.share === null ? "" : formatPercent(row.share, language)}</span>
-                    <Change amount={row.change} currency={flow.currency} good="down" />
+                    <span>{row.share === null ? "" : formatPercent(row.share)}</span>
+                    <Change amount={row.change} good="down" />
                   </span>
                 </button>
               </li>
@@ -693,9 +670,7 @@ function Categories(props: {
               },
             ]}
             onPick={(index) =>
-              tools.open(
-                originId("category", months[index] ?? "", flow.currency, category.category_id),
-              )
+              tools.open(originId("category", months[index] ?? "", category.category_id))
             }
             {...runProps(selection, tools, [
               {
@@ -723,11 +698,10 @@ function Cards(tools: Tools) {
   const t = useMessages();
   const language = useLanguage();
   const { data } = tools;
-  const [currency, setCurrency] = useState("");
   const [chosen, setChosen] = useState<number | null>(null);
   const [all, setAll] = useState(false);
   const selection = useRun(data);
-  const row = data.cards.find((item) => item.currency === currency) ?? data.cards[0];
+  const row = data.cards;
   if (!row) {
     return (
       <Area id="cards" title={t.analysis.cards} icon={<CardIcon />}>
@@ -735,7 +709,7 @@ function Cards(tools: Tools) {
       </Area>
     );
   }
-  const money = (amount: string) => formatAmount(amount, row.currency);
+  const money = formatAmount;
   // One card alone needs no choice. A chosen card that left the period gives its place to all.
   const card = row.cards.length === 1 ? row.cards[0] : row.cards.find((item) => item.id === chosen);
   const scope = card ?? row;
@@ -760,9 +734,9 @@ function Cards(tools: Tools) {
             texts: read(scope).map(money),
           },
         ];
-  // The figures of a selected run. A run without a statement has no row: its figures are zero.
+  // The figures of a selected run. A run without a statement has no cards: its figures are zero.
   const loaded = selection.part !== undefined;
-  const part = selection.part?.cards.find((item) => item.currency === row.currency);
+  const part = selection.part?.cards;
   const figure = (id: number | null) => {
     if (!loaded) return undefined;
     const found = id === null ? part : part?.cards.find((item) => item.id === id);
@@ -783,33 +757,12 @@ function Cards(tools: Tools) {
     "grid w-full gap-1.5 rounded-(--radius-control) px-2.5 py-2 text-left transition-colors duration-150 hover:bg-ink/5";
 
   return (
-    <Area
-      id="cards"
-      title={t.analysis.cards}
-      icon={<CardIcon />}
-      aside={
-        data.cards.length > 1 && (
-          <Segmented
-            inline
-            hideLabel
-            label={t.settings.currency}
-            value={row.currency}
-            onChange={setCurrency}
-            options={data.cards.map((item) => ({ value: item.currency, label: item.currency }))}
-          />
-        )
-      }
-    >
+    <Area id="cards" title={t.analysis.cards} icon={<CardIcon />}>
       <div className="grid gap-2">
         <p className="font-medium">{name}</p>
         <dl className="flex flex-wrap gap-x-10 gap-y-4">
           <Stat label={t.analysis.cardsTotal} value={money(scope.total)}>
-            <Change
-              amount={scope.change}
-              percent={scope.change_percent}
-              currency={row.currency}
-              good="down"
-            />
+            <Change amount={scope.change} percent={scope.change_percent} good="down" />
           </Stat>
           <Stat label={t.analysis.cardsAverage} value={money(scope.average)} quiet />
           <Stat label={t.analysis.cardsOwed} value={money(scope.owed)} quiet />
@@ -859,10 +812,10 @@ function Cards(tools: Tools) {
                 </span>
                 <span className="flex items-baseline justify-between gap-3 text-sm text-muted">
                   <span>
-                    {item.share === null ? "" : `${formatPercent(item.share, language)} · `}
+                    {item.share === null ? "" : `${formatPercent(item.share)} · `}
                     {t.analysis.cardOwes(money(item.owed))}
                   </span>
-                  <Change amount={item.change} currency={row.currency} good="down" />
+                  <Change amount={item.change} good="down" />
                 </span>
               </button>
             </li>
@@ -876,9 +829,7 @@ function Cards(tools: Tools) {
           partialNote={t.analysis.partial}
           height={220}
           axisText={axisText(language)}
-          onPick={(index) =>
-            tools.open(originId("cards", months[index] ?? "", row.currency, card?.id ?? null))
-          }
+          onPick={(index) => tools.open(originId("cards", months[index] ?? "", card?.id ?? null))}
           {...runProps(selection, tools, runRows)}
         />
       </div>
@@ -900,7 +851,7 @@ function Cards(tools: Tools) {
                   />
                 </span>
                 {part.share !== null && (
-                  <span className="text-sm text-muted">{formatPercent(part.share, language)}</span>
+                  <span className="text-sm text-muted">{formatPercent(part.share)}</span>
                 )}
               </li>
             ))}
@@ -941,7 +892,7 @@ function Worth(tools: Tools) {
   const language = useLanguage();
   const { worth } = tools.data;
   const selection = useRun(tools.data, true);
-  const money = (amount: string) => formatAmount(amount, worth.currency);
+  const money = formatAmount;
   const last = worth.months.at(-1);
   if (!last) return null;
   const months = tools.data.months.map(monthOf);
@@ -972,25 +923,12 @@ function Worth(tools: Tools) {
           value={money(last.net_worth)}
           tone={Number(last.net_worth) < 0 ? "text-negative" : ""}
         >
-          <Change
-            amount={worth.change}
-            percent={worth.change_percent}
-            currency={worth.currency}
-            good="up"
-          />
+          <Change amount={worth.change} percent={worth.change_percent} good="up" />
         </Stat>
         <Stat label={t.home.worth.accounts} value={money(last.accounts)} quiet />
         <Stat label={t.home.worth.investments} value={money(last.investments)} quiet />
         <Stat label={t.home.worth.debt} value={money(last.card_debt)} quiet />
       </dl>
-      {!worth.complete && (
-        <p className="text-sm text-muted">
-          {t.home.worth.incomplete(worth.missing_currencies.join(", "))}{" "}
-          <OpenWindow w="rates" className="action">
-            {t.rates.add}
-          </OpenWindow>
-        </p>
-      )}
       <LineChart
         title={t.home.blocks.worth}
         labels={months.map((month) => shortMonthLabel(month, language))}
@@ -1000,7 +938,7 @@ function Worth(tools: Tools) {
         {...runProps(selection, tools, [
           {
             name: t.analysis.changeOf(t.home.blocks.worth),
-            text: part ? signed(part.change, worth.currency) : undefined,
+            text: part ? signed(part.change) : undefined,
           },
         ])}
       />
@@ -1014,7 +952,7 @@ function Investments(tools: Tools) {
   const language = useLanguage();
   const { worth, positions } = tools.data;
   const selection = useRun(tools.data, true);
-  const money = (amount: string) => formatAmount(amount, worth.currency);
+  const money = formatAmount;
   const last = worth.months.at(-1);
   const held = worth.months.some((row) => Number(row.investments) !== 0);
   if (!last || (!held && positions.length === 0)) {
@@ -1046,7 +984,7 @@ function Investments(tools: Tools) {
     <Area id="investments" title={t.home.worth.investments} icon={<TrendIcon />}>
       <dl className="flex flex-wrap gap-x-10 gap-y-4">
         <Stat label={t.analysis.valueAtEnd} value={money(last.investments)}>
-          <Change amount={worth.investments_change} currency={worth.currency} good="up" />
+          <Change amount={worth.investments_change} good="up" />
         </Stat>
         <Stat label={t.analysis.cost} value={money(last.investments_cost)} quiet />
         <Stat
@@ -1067,14 +1005,14 @@ function Investments(tools: Tools) {
           {...runProps(selection, tools, [
             {
               name: t.analysis.changeOf(t.analysis.value),
-              text: part ? signed(part.investments_change, worth.currency) : undefined,
+              text: part ? signed(part.investments_change) : undefined,
             },
           ])}
         />
         {positions.length > 0 && (
           <div className="grid content-start gap-3">
             <p className="text-sm text-muted">{t.analysis.positionsAtEnd}</p>
-            <Positions rows={positions} currency={worth.currency} />
+            <Positions rows={positions} />
           </div>
         )}
       </div>
@@ -1109,13 +1047,7 @@ function Stat(props: {
  * it. The color says whether the direction is good; the sign says the same
  * without color.
  */
-function Change(props: {
-  amount: string;
-  percent?: string | null;
-  currency: string;
-  good: "up" | "down";
-}) {
-  const language = useLanguage();
+function Change(props: { amount: string; percent?: string | null; good: "up" | "down" }) {
   const t = useMessages();
   if (!useContext(Comparable)) return null;
   const value = Number(props.amount);
@@ -1123,16 +1055,16 @@ function Change(props: {
   const tone = value > 0 === (props.good === "up") ? "text-positive" : "text-negative";
   return (
     <span className={`amount ${tone}`}>
-      {signed(props.amount, props.currency)}
+      {signed(props.amount)}
       {props.percent != null &&
-        ` · ${Number(props.percent) > 0 ? "+" : ""}${formatPercent(props.percent, language)}`}
+        ` · ${Number(props.percent) > 0 ? "+" : ""}${formatPercent(props.percent)}`}
     </span>
   );
 }
 
 /** An amount with its sign written: "+R$ 100,00". */
-function signed(amount: string, currency: string): string {
-  return `${Number(amount) > 0 ? "+" : ""}${formatAmount(amount, currency)}`;
+function signed(amount: string): string {
+  return `${Number(amount) > 0 ? "+" : ""}${formatAmount(amount)}`;
 }
 
 /** A short text for a value of an axis: "2 mil", "1,5 mi". */

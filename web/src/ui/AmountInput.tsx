@@ -34,8 +34,6 @@ type Native = Omit<
  */
 export function AmountInput(
   props: Native & {
-    /** The currency of the amount: it gives the separators. */
-    currency: string;
     value?: string;
     defaultValue?: string;
     onChange?: (text: string) => void;
@@ -44,7 +42,7 @@ export function AmountInput(
     ref?: Ref<HTMLInputElement>;
   },
 ) {
-  const { currency, value, defaultValue, onChange, signed, ref, onBlur, ...native } = props;
+  const { value, defaultValue, onChange, signed, ref, onBlur, ...native } = props;
   const [own, setOwn] = useState(defaultValue ?? "");
   const text = value ?? own;
   const input = useRef<HTMLInputElement | null>(null);
@@ -78,7 +76,7 @@ export function AmountInput(
   }
 
   function change(event: ChangeEvent<HTMLInputElement>) {
-    const { group } = amountSeparators(currency);
+    const { group } = amountSeparators();
     let raw = event.target.value;
     let at = event.target.selectionStart ?? raw.length;
     const native = event.nativeEvent as InputEvent;
@@ -104,7 +102,7 @@ export function AmountInput(
       }
     } else if (!typed) {
       // Pasted, dropped or set by a script: the whole text is one amount.
-      const read = pastedAmount(raw, currency, signed);
+      const read = pastedAmount(raw, signed);
       if (read !== "") {
         byHand.current = false;
         caret.current = read.length;
@@ -116,7 +114,7 @@ export function AmountInput(
     // Settings. A thousands separator that the owner types stays where it was
     // typed, until the digits after it complete their group.
     const manual = byHand.current || (typed && native.data === group);
-    const next = typedAmount(raw, at, currency, signed, manual);
+    const next = typedAmount(raw, at, signed, manual);
     byHand.current = next.manual;
     caret.current = next.caret;
     update(next.text);
@@ -126,7 +124,7 @@ export function AmountInput(
     // The form reads the field first, then the field writes the amount in full.
     onBlur?.(event);
     byHand.current = false;
-    const done = finishedAmount(text, currency, signed);
+    const done = finishedAmount(text, signed);
     if (done !== text) update(done);
   }
 
