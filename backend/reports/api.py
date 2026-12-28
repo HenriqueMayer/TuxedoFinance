@@ -323,7 +323,7 @@ class OriginEntry(Schema):
     title: str
     date: dt.date
     flow: Literal["INCOME", "EXPENSE"]
-    #: The top-level category. A split entry has one row for each category.
+    #: The top-level category.
     category_id: int | None
     category_name: str
     #: The credit card that bills the entry. Null for an entry of an account.
@@ -331,7 +331,6 @@ class OriginEntry(Schema):
     amount: Decimal
     installment_number: int | None
     installment_count: int | None
-    split: bool
 
 
 class OriginAccount(Schema):

@@ -36,18 +36,15 @@ def sources(user, first, last):
         Transaction.objects.filter(user=user)
         .filter(may_bill_between(first, last))
         .select_related("bank_account", "debit_card__account", "credit_card__account")
-        .prefetch_related("splits")
         .with_schedule_flags()
         .order_by("pk")
     )
-    return tuple(item.schedule_source(splits=True) for item in items)
+    return tuple(item.schedule_source() for item in items)
 
 
 def occurrences(user, first, last):
     """Return the occurrences of ``user`` with a reference month from ``first`` through ``last``."""
-    return schedule.expand(
-        sources(user, first, last), schedule.Window.months(first, last), allocations=True
-    )
+    return schedule.expand(sources(user, first, last), schedule.Window.months(first, last))
 
 
 def flow_totals(items):
@@ -118,7 +115,6 @@ def spending_by_category(user, month):
     """Return the expenses of ``month`` by top-level category, largest first.
 
     A subcategory counts in its top-level category and is listed under it.
-    A split transaction counts in each of its categories.
     """
     names, top_of = category_tops(user)
 
@@ -126,8 +122,8 @@ def spending_by_category(user, month):
     for occurrence in occurrences(user, month, month):
         if occurrence.flow != "EXPENSE":
             continue
-        for category_id, amount in occurrence.allocations:
-            totals[top_of(category_id)][category_id] += amount
+        category_id = occurrence.category_id
+        totals[top_of(category_id)][category_id] += occurrence.amount
 
     rows = []
     for top_id, parts in totals.items():
@@ -209,7 +205,7 @@ def _due_bills(user, today, limit):
     for item in items:
         for month in commitments.schedule_months(item, first, limit, today=today):
             upcoming = (
-                month.status in (schedule.SCHEDULED, schedule.ADJUSTED, schedule.EXPECTED)
+                month.status in (schedule.SCHEDULED, schedule.EXPECTED)
                 and month.cash_date is not None
                 and today <= month.cash_date <= limit
             )

@@ -23,7 +23,6 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_DOWN, Decimal
 from functools import lru_cache
-from itertools import islice
 
 from banking import card_calendar
 from banking.card_calendar import days_in_month
@@ -38,13 +37,12 @@ CREDIT_CARD = "CREDIT_CARD"
 # Source types.
 TRANSACTION = "transaction"
 # Occurrence statuses.
-# SCHEDULED: the scheduled values. ADJUSTED: an ADJUSTED override changes the
-# amount or the date. EXPECTED: the source requires confirmation and the month
-# has no confirmation yet; the status does not depend on the date. CONFIRMED:
+# SCHEDULED: the scheduled values. EXPECTED: the source requires confirmation
+# and the month has no confirmation yet; the status does not depend on the
+# date. CONFIRMED:
 # a CONFIRMED override records the actual values. SKIPPED: a SKIPPED override
 # removes the month; only expand(..., include_skipped=True) returns it.
 SCHEDULED = "SCHEDULED"
-ADJUSTED = "ADJUSTED"
 EXPECTED = "EXPECTED"
 CONFIRMED = "CONFIRMED"
 SKIPPED = "SKIPPED"
@@ -92,7 +90,7 @@ def offset_month(value, offset):
     return date(year, month + 1, 1)
 
 
-def billing_offset(purchase_date, closing_day, override=None):
+def billing_offset(purchase_date, closing_day):
     """Return the months from the month of ``purchase_date`` to its statement month.
 
     ``closing_day`` is None for a source that does not settle through a credit
@@ -102,7 +100,7 @@ def billing_offset(purchase_date, closing_day, override=None):
     """
     if closing_day is None:
         return 0
-    statement = card_calendar.statement_month(closing_day, purchase_date, override)
+    statement = card_calendar.statement_month(closing_day, purchase_date)
     return months_between(purchase_date, statement.year, statement.month)
 
 
@@ -139,17 +137,14 @@ def first_installment_amount(amount, installments):
     return amount - installment_amount(amount, installments) * (installments - 1)
 
 
-def amount_at(
-    offset, amount, is_fixed, last_offset, installments, installment_start, first=None, each=None
-):
+def amount_at(offset, amount, is_fixed, last_offset, installments, first=None, each=None):
     """Return the amount that a schedule assigns to the month at ``offset``.
 
     - A fixed schedule has its amount at each offset from 0 through
       ``last_offset`` (no end when None). Installment fields do not apply.
     - An installment plan (more than one installment) has the first
       installment at offset 0 and the other installments at offsets 1 through
-      ``installments - 1``. Offsets before ``installment_start - 1`` have no
-      amount.
+      ``installments - 1``.
     - A single source has its amount at offset 0.
 
     Other offsets return ``ZERO``. ``first`` and ``each`` can supply the
@@ -160,82 +155,12 @@ def amount_at(
     if is_fixed:
         return ZERO if last_offset is not None and offset > last_offset else amount
     if installments > 1:
-        # A reviewed opening import can omit already settled installments
-        # without changing the original purchase date, total or numbering.
-        if offset < installment_start - 1 or offset >= installments:
+        if offset >= installments:
             return ZERO
         if offset == 0:
             return first_installment_amount(amount, installments) if first is None else first
         return installment_amount(amount, installments) if each is None else each
     return amount if offset == 0 else ZERO
-
-
-def amount_through(offset, amount, is_fixed, last_offset, installments, installment_start):
-    """Return the total that a schedule assigns from its first month through the month at ``offset``.
-
-    Installments before ``installment_start`` are not included. When the first
-    tracked installment is not the first one, every tracked installment has
-    the rounded-down amount: the remainder of the first installment is not
-    charged again.
-    """
-    if offset < 0:
-        return ZERO
-    if is_fixed:
-        if last_offset is not None:
-            offset = min(offset, last_offset)
-        return amount * (offset + 1)
-    if installments > 1:
-        paid = min(offset + 1, installments)
-        tracked = max(0, paid - installment_start + 1)
-        if not tracked:
-            return ZERO
-        each = installment_amount(amount, installments)
-        if installment_start == 1:
-            return first_installment_amount(amount, installments) + each * (tracked - 1)
-        return each * tracked
-    return amount
-
-
-def split_amount(amount, capacities):
-    """Allocate ``amount`` to the capacities in proportion, in whole cents.
-
-    Each share is first rounded down to the cent. The remaining cents go to
-    the shares with the largest rounded-off remainders; equal remainders go
-    in capacity order (the largest-remainder method). Return one value for
-    each capacity, in capacity order.
-    """
-    total = sum(capacities, ZERO)
-    if not amount or not total:
-        return [ZERO for _value in capacities]
-    exact = [amount * value / total for value in capacities]
-    values = [value.quantize(CENT, rounding=ROUND_DOWN) for value in exact]
-    cents = int((amount - sum(values, ZERO)) * 100)
-    ranking = sorted(range(len(values)), key=lambda index: (-(exact[index] - values[index]), index))
-    for index in ranking[:cents]:
-        values[index] += CENT
-    return values
-
-
-def _installment_splits(capacities, first, each):
-    """Yield the category values of installment 1, 2, ... of a split installment plan.
-
-    Each installment is allocated against the capacities that the earlier
-    installments left. Independent cumulative rounding can make a small final
-    category negative; this replay keeps every value nonnegative and makes the
-    plan close exactly on the split amounts.
-    """
-    remaining = list(capacities)
-    index = 0
-    while True:
-        values = split_amount(first if index == 0 else each, remaining)
-        remaining = [capacity - value for capacity, value in zip(remaining, values, strict=False)]
-        yield values
-        index += 1
-
-
-def installment_split(offset, capacities, first, each):
-    """Return the category values of the installment at ``offset`` (0 or more)."""
-    return next(islice(_installment_splits(capacities, first, each), offset, None))
 
 
 def schedule_window(
@@ -247,7 +172,6 @@ def schedule_window(
     is_fixed,
     last_offset,
     installments,
-    installment_start,
 ):
     """Return ``(start, count)``: the first month and the number of months of an occurrence window.
 
@@ -255,8 +179,6 @@ def schedule_window(
     through ``horizon``. It does not visit empty calendar gaps:
 
     - ``first_month`` is the month at offset 0, or None outside the date range.
-    - An installment plan starts at its first tracked installment. A start
-      after December 9999 gives ``(None, 0)``.
     - The count ends at the horizon month, at the last fixed occurrence, after
       the last installment, or after one month for a single source.
     - For a source that ``settles_on_date`` (no credit card), the last month
@@ -266,20 +188,14 @@ def schedule_window(
     """
     if first_month is None:
         return None, 0
-    skipped = installment_start - 1 if installments > 1 else 0
     start = first_month
-    if skipped:
-        index = month_index(first_month) + skipped
-        if index > LAST_MONTH_INDEX:
-            return None, 0
-        start = month_at(index)
     count = max(0, month_index(horizon) - month_index(start) + 1)
     if is_fixed:
         if last_offset is not None:
             # fixed_until is an event offset; billing can shift its last month.
             count = min(count, last_offset + 1)
     else:
-        count = min(count, installments - skipped if installments > 1 else 1)
+        count = min(count, installments)
     if count and settles_on_date:
         if day_in_month(month_index(start) + count - 1, day) > horizon:
             count -= 1
@@ -324,7 +240,7 @@ class Override:
     """The override of one month of a recurring source (one ``OccurrenceOverride`` row).
 
     ``month`` is the first day of the reference month. ``status`` is
-    ``SKIPPED``, ``ADJUSTED`` or ``CONFIRMED``. ``amount`` and ``date``
+    ``SKIPPED`` or ``CONFIRMED``. ``amount`` and ``date``
     replace the scheduled amount and the scheduled date when they are not
     None. A source with a credit card never has a ``date``.
     """
@@ -343,10 +259,7 @@ class ScheduleSource:
 
     ``source_id`` is None for an unsaved source, for example in the effect
     preview of a form. ``flow`` is the transaction type (``INCOME`` or
-    ``EXPENSE``). ``splits`` contains the
-    ``(category_id, amount)`` capacities of the category split in split order:
-    an empty tuple for a source without a split, and None when the caller did
-    not load the split rows. ``expand(..., allocations=True)`` needs them.
+    ``EXPENSE``).
 
     The recurring commitments of R4 apply only to a fixed source with one
     installment (``is_commitment_source``); the engine ignores them for other
@@ -371,10 +284,7 @@ class ScheduleSource:
     is_fixed: bool = False
     fixed_until: date | None = None
     installments: int = 1
-    installment_start: int = 1
-    billing_override: int | None = None
     category_id: int | None = None
-    splits: tuple | None = ()
     amounts: tuple = ()
     overrides: tuple = ()
     confirmation_start: date | None = None
@@ -409,15 +319,11 @@ class Occurrence:
       date. Otherwise the source date, or, for a fixed source, the source day
       in the reference month, clamped to the month length.
     - ``amount``: the amount of the reference month, never zero.
-    - ``allocations``: ``(category_id, amount)`` pairs that add up to
-      ``amount``, or None when ``expand`` was not asked for them. A legacy
-      fixed source with more than one installment is the exception: its pairs
-      replay the installment split, as the readers did before the engine.
+    - ``category_id``: the category of the source.
     - ``installment``: ``(number, count)`` for an installment plan (a source
       that is not fixed and has more than one installment), otherwise None.
-      The number of the first tracked installment is ``installment_start``.
-    - ``status``: ``SCHEDULED``, ``ADJUSTED``, ``EXPECTED``, ``CONFIRMED`` or
-      ``SKIPPED`` (see the constants of this module). The ``key`` and the
+    - ``status``: ``SCHEDULED``, ``EXPECTED``, ``CONFIRMED`` or ``SKIPPED``
+      (see the constants of this module). The ``key`` and the
       ``reference_month`` of an occurrence never change with its status: a
       confirmation dated in a later month moves only ``economic_date`` and
       ``cash_date``.
@@ -432,7 +338,7 @@ class Occurrence:
     amount: Decimal
     flow: str
     instrument: Instrument
-    allocations: tuple | None
+    category_id: int | None
     installment: tuple | None
     status: str
 
@@ -487,7 +393,7 @@ def occurrence_window(source, horizon):
     return _occurrence_window(
         source,
         horizon,
-        billing_offset(source.date, source.instrument.closing_day, source.billing_override),
+        billing_offset(source.date, source.instrument.closing_day),
     )
 
 
@@ -500,7 +406,6 @@ def _occurrence_window(source, horizon, billing):
         is_fixed=source.is_fixed,
         last_offset=last_fixed_offset(source.is_fixed, source.date, source.fixed_until),
         installments=source.installments,
-        installment_start=source.installment_start,
     )
 
 
@@ -551,7 +456,7 @@ def _offsets(source, window, billing, base, last):
         low = 0
         high = LAST_MONTH_INDEX - base if last is None else last
     elif source.installments > 1:
-        low, high = source.installment_start - 1, source.installments - 1
+        low, high = 0, source.installments - 1
     else:
         low = high = 0
     low = max(low, month_index(window.first_month) - base)
@@ -559,28 +464,23 @@ def _offsets(source, window, billing, base, last):
     return range(low, high + 1)
 
 
-def _expand_source(source, window, allocations, occurrences):
+def _expand_source(source, window, occurrences):
     instrument = source.instrument
     card = instrument.channel == CREDIT_CARD
     start = source.date
     amount = source.amount
     installments = source.installments
-    installment_start = source.installment_start
     is_fixed = source.is_fixed
     plan = installments > 1
     # Model validation rejects a fixed source with more than one installment.
     # For such a legacy row, amount_at applies the fixed rule; the economic
-    # date and the split allocations follow the installment rules, as the
+    # date follows the installment rule, as the
     # readers before the engine did. It has no installment number, because
     # its offsets are not installments.
     numbered = plan and not is_fixed
     # The billing offset and the installment amounts are calculated once for
     # each source; the months are then arithmetic.
-    billing = (
-        0
-        if instrument.closing_day is None
-        else billing_offset(start, instrument.closing_day, source.billing_override)
-    )
+    billing = 0 if instrument.closing_day is None else billing_offset(start, instrument.closing_day)
     base = start.year * 12 + start.month - 1 + billing
     last = last_fixed_offset(is_fixed, start, source.fixed_until) if is_fixed else None
     first = first_installment_amount(amount, installments) if plan else amount
@@ -590,23 +490,11 @@ def _expand_source(source, window, allocations, occurrences):
     offsets = _offsets(source, window, billing, base, last)
     if not offsets:
         return
-    allocated = None
-    if allocations:
-        if source.splits is None:
-            raise ValueError("Allocations need the split capacities of each source.")
-        if source.splits:
-            category_ids = tuple(category_id for category_id, _capacity in source.splits)
-            capacities = [capacity for _category_id, capacity in source.splits]
-            if plan:
-                replay = _installment_splits(capacities, first, each)
-                replayed, values = -1, None
     source_type, source_id = source.source_type, source.source_id
     prefix = None if source_id is None else f"{source_type}:{source_id}:"
     day = start.day
     for offset in offsets:
-        value = amount_at(
-            offset, amount, is_fixed, last, installments, installment_start, first, each
-        )
+        value = amount_at(offset, amount, is_fixed, last, installments, first, each)
         if not value:
             continue
         index = base + offset
@@ -625,16 +513,6 @@ def _expand_source(source, window, allocations, occurrences):
             economic = day_in_month(index - billing, day)
         else:
             economic = cash if not card else day_in_month(index, day)
-        if allocations:
-            if not source.splits:
-                allocated = ((source.category_id, value),)
-            elif plan:
-                while replayed < offset:
-                    values = next(replay)
-                    replayed += 1
-                allocated = tuple(zip(category_ids, values, strict=False))
-            else:
-                allocated = tuple(zip(category_ids, split_amount(value, capacities), strict=False))
         if prefix is None:
             key = None
         elif year >= 1000:
@@ -652,7 +530,7 @@ def _expand_source(source, window, allocations, occurrences):
                 value,
                 source.flow,
                 instrument,
-                allocated,
+                source.category_id,
                 (offset + 1, installments) if numbered else None,
                 SCHEDULED,
             )
@@ -677,7 +555,7 @@ def amount_steps(source):
     billing = (
         0
         if source.instrument.closing_day is None
-        else billing_offset(source.date, source.instrument.closing_day, source.billing_override)
+        else billing_offset(source.date, source.instrument.closing_day)
     )
     first = _first_reference_index(source, billing)
     steps = [(month_at(first), source.amount)]
@@ -709,7 +587,7 @@ def scheduled_amount(source, reference_month):
     return amount
 
 
-def _expand_commitments(source, window, allocations, include_skipped, occurrences):
+def _expand_commitments(source, window, include_skipped, occurrences):
     """Expand a fixed source with amount changes, overrides or confirmation (R4).
 
     ``_expand_source`` is the fast path for all other sources and keeps its
@@ -719,11 +597,10 @@ def _expand_commitments(source, window, allocations, include_skipped, occurrence
     1. the scheduled amount: the last amount step at or before ``r``;
     2. the override of ``r``: SKIPPED removes the occurrence (or returns it
        with status SKIPPED and the scheduled values with
-       ``include_skipped``); ADJUSTED and CONFIRMED replace the amount and,
-       without a card, the economic and cash dates;
+       ``include_skipped``); CONFIRMED replaces the amount and, without a
+       card, the economic and cash dates;
     3. the status: CONFIRMED, then EXPECTED (from ``confirmation_start``,
-       never for a card), then ADJUSTED, then SCHEDULED;
-    4. the allocations of the final amount with ``split_amount``.
+       never for a card), then SCHEDULED.
 
     In a synchronization window, an occurrence without a card is included
     when its final cash date is on or before the horizon.
@@ -731,11 +608,7 @@ def _expand_commitments(source, window, allocations, include_skipped, occurrence
     instrument = source.instrument
     card = instrument.channel == CREDIT_CARD
     start = source.date
-    billing = (
-        0
-        if instrument.closing_day is None
-        else billing_offset(start, instrument.closing_day, source.billing_override)
-    )
+    billing = 0 if instrument.closing_day is None else billing_offset(start, instrument.closing_day)
     base = start.year * 12 + start.month - 1 + billing
     last = last_fixed_offset(True, start, source.fixed_until)
     horizon = window.horizon
@@ -752,7 +625,6 @@ def _expand_commitments(source, window, allocations, include_skipped, occurrence
             is_fixed=True,
             last_offset=last,
             installments=1,
-            installment_start=1,
         )
         if not count:
             return
@@ -762,11 +634,6 @@ def _expand_commitments(source, window, allocations, include_skipped, occurrence
         offsets = _offsets(source, window, billing, base, last)
     if not offsets:
         return
-    if allocations:
-        if source.splits is None:
-            raise ValueError("Allocations need the split capacities of each source.")
-        category_ids = tuple(category_id for category_id, _capacity in source.splits)
-        capacities = [capacity for _category_id, capacity in source.splits]
     step_indices = [month_index(month) for month, _amount in source.amounts]
     step_amounts = [amount for _month, amount in source.amounts]
     by_month = {month_index(override.month): override for override in source.overrides}
@@ -779,7 +646,7 @@ def _expand_commitments(source, window, allocations, include_skipped, occurrence
     prefix = None if source_id is None else f"{source_type}:{source_id}:"
     day = start.day
     for offset in offsets:
-        if not amount_at(offset, source.amount, True, last, 1, 1):
+        if not amount_at(offset, source.amount, True, last, 1):
             continue
         index = base + offset
         step = bisect_right(step_indices, index) - 1
@@ -795,32 +662,20 @@ def _expand_commitments(source, window, allocations, include_skipped, occurrence
         override = by_month.get(index)
         value = scheduled
         if override is None:
-            status = SCHEDULED
+            waits = confirmation is not None and index >= confirmation
+            status = EXPECTED if waits else SCHEDULED
         elif override.status == SKIPPED:
             if not include_skipped:
                 continue
             status = SKIPPED
         else:
-            status = override.status
+            status = CONFIRMED
             if override.amount is not None:
                 value = override.amount
             if override.date is not None and not card:
                 cash = economic = override.date
-        if (
-            status != CONFIRMED
-            and status != SKIPPED
-            and confirmation is not None
-            and index >= confirmation
-        ):
-            status = EXPECTED
         if horizon is not None and not card and cash > horizon:
             continue
-        allocated = None
-        if allocations:
-            if not source.splits:
-                allocated = ((source.category_id, value),)
-            else:
-                allocated = tuple(zip(category_ids, split_amount(value, capacities), strict=False))
         key = None if prefix is None else prefix + _month_text(year, month)
         occurrences.append(
             Occurrence(
@@ -833,32 +688,27 @@ def _expand_commitments(source, window, allocations, include_skipped, occurrence
                 value,
                 source.flow,
                 instrument,
-                allocated,
+                source.category_id,
                 None,
                 status,
             )
         )
 
 
-def expand(sources, window, overrides=(), *, allocations=False, include_skipped=False):
+def expand(sources, window, *, include_skipped=False):
     """Return the occurrences of ``sources`` in ``window``.
 
     The order is deterministic: sources in the given order, and the
     occurrences of each source in month order. Months without an amount have
-    no occurrence. ``allocations=True`` adds the category allocations of each
-    occurrence; each source must then have its split capacities.
+    no occurrence.
     ``include_skipped=True`` also returns each skipped month, with status
     ``SKIPPED`` and its scheduled values; only the monthly schedule page
     reads them. The R4 rows of a source are fields of ``ScheduleSource``.
-    ``overrides`` stays reserved and must be empty; another value raises
-    ``ValueError``.
 
     The caller limits the window: ``transactions.projection.validate_occurrences``
     rejects a fixed source with more than ``MAX_MONTHLY_OCCURRENCES`` months
     before synchronization expands it.
     """
-    if overrides:
-        raise ValueError("Occurrence overrides are not supported yet.")
     if not isinstance(window, Window):
         raise TypeError("window must be a transactions.schedule.Window.")
     occurrences = []
@@ -866,9 +716,9 @@ def expand(sources, window, overrides=(), *, allocations=False, include_skipped=
         if (source.amounts or source.overrides or source.confirmation_start is not None) and (
             source.is_fixed and source.installments == 1
         ):
-            _expand_commitments(source, window, allocations, include_skipped, occurrences)
+            _expand_commitments(source, window, include_skipped, occurrences)
         else:
-            _expand_source(source, window, allocations, occurrences)
+            _expand_source(source, window, occurrences)
     return occurrences
 
 

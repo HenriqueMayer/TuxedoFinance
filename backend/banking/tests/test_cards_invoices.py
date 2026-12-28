@@ -30,13 +30,6 @@ class CardAndInvoiceTests(TestCase):
         self.assertEqual(self.card.statement_month(date(2025, 2, 27)), date(2025, 2, 1))
         self.assertEqual(self.card.statement_month(date(2025, 2, 28)), date(2025, 3, 1))
 
-    def test_statement_override_preserves_explicit_current_or_next(self):
-        purchase = date(2026, 1, 31)
-        self.assertEqual(self.card.statement_month(purchase, override=0), date(2026, 1, 1))
-        self.assertEqual(self.card.statement_month(purchase, override=1), date(2026, 2, 1))
-        with self.assertRaises(ValueError):
-            self.card.statement_month(purchase, override=2)
-
     def test_due_date_clamps_short_month(self):
         self.assertEqual(self.card.due_date_for(date(2024, 2, 18)), date(2024, 2, 29))
 

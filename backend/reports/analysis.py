@@ -94,8 +94,7 @@ def flows(user, months):
         month = occurrence.reference_month
         by_month[month][occurrence.flow] += occurrence.amount
         if occurrence.flow == "EXPENSE":
-            for category_id, amount in occurrence.allocations:
-                categories[top_of(category_id)][month] += amount
+            categories[top_of(occurrence.category_id)][month] += occurrence.amount
 
     def total(span, flow):
         return sum((by_month[month][flow] for month in span), ZERO)
@@ -192,8 +191,8 @@ def cards(user, months, today):
             continue
         statements[instrument.instrument_id][occurrence.reference_month] += occurrence.amount
         if occurrence.reference_month in period_months:
-            for category_id, amount in occurrence.allocations:
-                categories[instrument.instrument_id][top_of(category_id)] += amount
+            top = top_of(occurrence.category_id)
+            categories[instrument.instrument_id][top] += occurrence.amount
     owed = defaultdict(lambda: ZERO)
     for row in worth.card_debt(worth.Sources(user), today):
         owed[row["card_id"]] += row["amount"]
@@ -332,8 +331,7 @@ def analysis(user, start, end, today):
 def entries(user, month):
     """Return the entries that make the income and the expenses of ``month``.
 
-    One row for each entry and top-level category: a split entry has one row
-    for each of its categories. The rows of a flow add up to the amount of
+    One row for each entry, with its top-level category. The rows of a flow add up to the amount of
     that flow in the month. Income comes first; each flow is listed from its
     largest amount.
     """
@@ -350,30 +348,26 @@ def entries(user, month):
     )
     rows = []
     for occurrence in found:
-        parts = defaultdict(lambda: ZERO)
-        for category_id, amount in occurrence.allocations:
-            parts[top_of(category_id)] += amount
+        category_id = top_of(occurrence.category_id)
         number, count = occurrence.installment or (None, None)
-        for category_id, amount in parts.items():
-            rows.append(
-                {
-                    "transaction_id": occurrence.source_id,
-                    "title": titles.get(occurrence.source_id, ""),
-                    "date": occurrence.economic_date,
-                    "flow": occurrence.flow,
-                    "category_id": category_id,
-                    "category_name": names.get(category_id, ""),
-                    "card_id": (
-                        occurrence.instrument.instrument_id
-                        if occurrence.instrument.channel == schedule.CREDIT_CARD
-                        else None
-                    ),
-                    "amount": amount,
-                    "installment_number": number,
-                    "installment_count": count,
-                    "split": len(parts) > 1,
-                }
-            )
+        rows.append(
+            {
+                "transaction_id": occurrence.source_id,
+                "title": titles.get(occurrence.source_id, ""),
+                "date": occurrence.economic_date,
+                "flow": occurrence.flow,
+                "category_id": category_id,
+                "category_name": names.get(category_id, ""),
+                "card_id": (
+                    occurrence.instrument.instrument_id
+                    if occurrence.instrument.channel == schedule.CREDIT_CARD
+                    else None
+                ),
+                "amount": occurrence.amount,
+                "installment_number": number,
+                "installment_count": count,
+            }
+        )
     return sorted(
         rows, key=lambda row: (row["flow"] != "INCOME", -row["amount"], row["title"], row["date"])
     )

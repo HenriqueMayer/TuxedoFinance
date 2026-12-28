@@ -55,7 +55,6 @@ def _incurred(sources, as_of):
     """Return the incurred amount of each ``(card id, statement month)`` and the cards."""
     amounts = defaultdict(lambda: ZERO)
     cards = {}
-    this_month = as_of.replace(day=1)
     for item, source in sources.purchases:
         if item.date > as_of:
             continue
@@ -63,16 +62,8 @@ def _incurred(sources, as_of):
         # The statement month of the purchase date: offset 0 of the schedule.
         billed = schedule.offset_month(
             start,
-            schedule.billing_offset(start, source.instrument.closing_day, source.billing_override),
+            schedule.billing_offset(start, source.instrument.closing_day),
         )
-        if (
-            item.is_installment_plan
-            and item.installment_start > 1
-            and schedule.offset_month(billed, item.installment_start - 1) > this_month
-        ):
-            # A plan recorded from a later installment proves the balance from
-            # its first tracked month, not the balance before it.
-            continue
         cards[item.credit_card_id] = item.credit_card
         if item.is_fixed:
             final = schedule.months_between(start, as_of.year, as_of.month)

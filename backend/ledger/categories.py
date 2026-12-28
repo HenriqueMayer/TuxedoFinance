@@ -90,34 +90,3 @@ class Category(models.Model):
                     )
                 }
             )
-        if (
-            self.pk
-            and self.transaction_type
-            and self.transaction_splits.exclude(
-                transaction__transaction_type=self.transaction_type
-            ).exists()
-        ):
-            raise ValidationError(
-                {"transaction_type": _("This category has splits of another transaction type.")}
-            )
-        if self.pk:
-            # A local import: categories.hierarchy imports this module.
-            from ledger.category_hierarchy import run_change_validators
-
-            run_change_validators(self)
-
-    def descendant_ids(self):
-        """Keep the ordinary parent picker safe, including for legacy cycles."""
-        children = {}
-        for category_id, parent_id in Category.objects.filter(user_id=self.user_id).values_list(
-            "pk", "parent_category_id"
-        ):
-            children.setdefault(parent_id, []).append(category_id)
-        visited = {self.pk}
-        pending = list(children.get(self.pk, []))
-        while pending:
-            category_id = pending.pop()
-            if category_id not in visited:
-                visited.add(category_id)
-                pending.extend(children.get(category_id, []))
-        return visited - {self.pk}

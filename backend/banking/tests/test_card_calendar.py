@@ -39,16 +39,6 @@ class StatementMonthTests(SimpleTestCase):
             with self.subTest(closing_day=closing_day, purchase=purchase):
                 self.assertEqual(statement_month(closing_day, purchase), expected)
 
-    def test_bill_choice_overrides_the_closing_day(self):
-        self.assertEqual(statement_month(30, date(2026, 10, 31), 0), date(2026, 10, 1))
-        self.assertEqual(statement_month(30, date(2026, 11, 2), 1), date(2026, 12, 1))
-        self.assertEqual(statement_month(3, date(2026, 12, 2), 1), date(2027, 1, 1))
-
-    def test_other_overrides_raise_value_error(self):
-        for override in (2, -1, "next"):
-            with self.subTest(override=override), self.assertRaises(ValueError):
-                statement_month(10, date(2026, 1, 5), override)
-
     def test_statement_month_after_9999_raises_value_error(self):
         with self.assertRaises(ValueError):
             statement_month(30, date(9999, 12, 31))
@@ -102,10 +92,6 @@ class CalendarHelperTests(SimpleTestCase):
         day = date(2025, 12, 1)
         for _ in range(800):
             with self.subTest(day=day):
-                for override in (None, 0, 1):
-                    self.assertEqual(
-                        card.statement_month(day, override=override),
-                        statement_month(30, day, override),
-                    )
+                self.assertEqual(card.statement_month(day), statement_month(30, day))
                 self.assertEqual(card.due_date_for(day), due_date(30, 7, day))
             day += timedelta(days=1)

@@ -151,9 +151,9 @@ class CreditCard(TimestampedModel):
         if self.account_id and self.user_id and self.account.user_id != self.user_id:
             raise ValidationError({"account": _("The account must belong to the card owner.")})
 
-    def statement_month(self, purchase_date, override=None):
+    def statement_month(self, purchase_date):
         """Return the statement month of a purchase (banking.card_calendar.statement_month)."""
-        return card_calendar.statement_month(self.closing_day, purchase_date, override)
+        return card_calendar.statement_month(self.closing_day, purchase_date)
 
     def due_date_for(self, reference_month):
         """Return the due date of a statement month (banking.card_calendar.due_date)."""
@@ -176,8 +176,7 @@ class CardInvoice(TimestampedModel):
     amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[NON_NEGATIVE])
     # status and paid_at are a cache: the state as of LedgerSyncState.synced_on,
     # written only by synchronization and the payment services. The state
-    # changes with the date, so product code reads current_status and
-    # current_state instead (tests/tooling/test_invoice_status_reads.py).
+    # changes with the date, so product code reads current_state instead.
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.SCHEDULED)
     paid_at = models.DateTimeField(null=True, blank=True)
     manual_settlement = models.BooleanField(default=False)
@@ -217,11 +216,6 @@ class CardInvoice(TimestampedModel):
         from banking.settlements import invoice_state
 
         return invoice_state(self, today)
-
-    @property
-    def current_status(self):
-        """The ``Status`` value as of today; the stored ``status`` can be older."""
-        return self.current_state.status
 
     @property
     def is_overdue(self):
@@ -339,10 +333,6 @@ class BankMovement(TimestampedModel):
 
     def __str__(self):
         return f"{self.get_direction_display()} {self.amount}"
-
-    @property
-    def signed_amount(self):
-        return self.amount if self.direction == self.Direction.CREDIT else -self.amount
 
     @staticmethod
     def invoice_label(card_name, reference_month):

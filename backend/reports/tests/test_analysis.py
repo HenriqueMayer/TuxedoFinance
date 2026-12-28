@@ -1,8 +1,6 @@
 from datetime import date
-from decimal import Decimal
 
 from banking.models import CreditCard
-from ledger.models import TransactionSplit
 from reports.tests.test_api import ReportsApiTestCase
 
 URL = "/api/reports/analysis"
@@ -430,18 +428,6 @@ class MonthOriginTests(AnalysisTestCase):
         )
         listed = self.get("/api/ledger/transactions", month="2026-11").json()["items"]
         self.assertIn(feira["transaction_id"], [item["id"] for item in listed])
-
-    def test_a_split_entry_has_one_row_for_each_category(self):
-        entry = self.record(title="Passeio", amount="100.00")
-        for category, amount in ((self.market, "70.00"), (self.fun, "30.00")):
-            TransactionSplit.objects.create(
-                transaction_id=entry["id"], category=category, amount=Decimal(amount)
-            )
-        rows = [row for row in self.origin("2026-11")["entries"] if row["title"] == "Passeio"]
-        self.assertEqual(
-            sorted((row["category_name"], row["amount"], row["split"]) for row in rows),
-            [("Alimentação", "70.00", True), ("Lazer", "30.00", True)],
-        )
 
     def test_an_installment_says_its_number(self):
         self.record(

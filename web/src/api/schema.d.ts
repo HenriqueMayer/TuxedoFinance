@@ -1684,7 +1684,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "SCHEDULED" | "ADJUSTED" | "EXPECTED" | "CONFIRMED" | "SKIPPED";
+            status: "SCHEDULED" | "EXPECTED" | "CONFIRMED" | "SKIPPED";
             /** Awaiting */
             awaiting: boolean;
             /** Cash Date */
@@ -3155,8 +3155,6 @@ export interface components {
             installment_number: number | null;
             /** Installment Count */
             installment_count: number | null;
-            /** Split */
-            split: boolean;
         };
         /** OriginOperation */
         OriginOperation: {

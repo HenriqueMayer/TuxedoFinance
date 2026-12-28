@@ -26,28 +26,16 @@ def days_in_month(year, month):
     return 29 if month == 2 and isleap(year) else _MONTH_DAYS[month]
 
 
-def statement_month(closing_day, purchase_date, override=None):
+def statement_month(closing_day, purchase_date):
     """Return the first day of the statement month of a purchase.
 
-    ``override`` is the bill choice of the purchase:
-
-    - ``None`` (automatic): a purchase on or after the closing day goes to the
-      statement of the next month. The closing day is clamped to the length of
-      the purchase month, so a card that closes on the 31st closes on
-      30 April and on the last day of February.
-    - ``0`` (current bill): the statement of the purchase month.
-    - ``1`` (next bill): the statement of the next month.
-
-    Raise ``ValueError`` for another override, and for a statement month after
-    December 9999.
+    A purchase on or after the closing day goes to the statement of the next
+    month. The closing day is clamped to the length of the purchase month, so
+    a card that closes on the 31st closes on 30 April and on the last day of
+    February. Raise ``ValueError`` for a statement month after December 9999.
     """
-    if override not in (None, 0, 1):
-        raise ValueError("override must be None, 0, or 1.")
-    if override is None:
-        closing_day = min(closing_day, days_in_month(purchase_date.year, purchase_date.month))
-        offset = 1 if purchase_date.day >= closing_day else 0
-    else:
-        offset = override
+    closing_day = min(closing_day, days_in_month(purchase_date.year, purchase_date.month))
+    offset = 1 if purchase_date.day >= closing_day else 0
     index = purchase_date.year * 12 + purchase_date.month - 1 + offset
     year, month = divmod(index, 12)
     return date(year, month + 1, 1)

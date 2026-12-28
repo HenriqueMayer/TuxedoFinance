@@ -2,9 +2,7 @@
 
 The rules are in the occurrence engine, ``transactions.schedule``. This
 module adds what the engine must not read: the financial date of
-``core.clock`` and the translated error. ``occurrence_window`` and
-``occurrence_months`` accept a ``Transaction``; they stay for callers outside
-the transactions app until those callers use the engine directly.
+``config.clock`` and the translated error.
 """
 
 from calendar import monthrange
@@ -47,25 +45,6 @@ def projection_horizon(reference=None, months=DEFAULT_PROJECTION_MONTHS):
     return _month_end(month_at(month_index(reference) + months))
 
 
-def last_forecast_month(covered_through, today):
-    """Return the first day of the last month that a page may forecast.
-
-    Pages forecast through the month of ``today`` plus 11 months. A month
-    also needs complete derived rows: its last day must be on or before
-    ``covered_through`` (``LedgerReadState.covered_through``). With
-    ``covered_through`` None there is no coverage limit. Example: on
-    2026-12-05 with rows through 2027-10-31, the result is 2027-10-01.
-    """
-    window = month_at(month_index(today) + DEFAULT_PROJECTION_MONTHS - 1)
-    if covered_through is None:
-        return window
-    covered = covered_through.replace(day=1)
-    if covered_through != _month_end(covered_through):
-        # The rows of a partly covered month are incomplete.
-        covered = month_at(month_index(covered) - 1)
-    return min(window, covered)
-
-
 def occurrence_window(item, horizon):
     """Return ``(start, count)`` of the occurrence window of a transaction (``schedule.schedule_window``).
 
@@ -82,16 +61,7 @@ def occurrence_window(item, horizon):
         is_fixed=item.is_fixed,
         last_offset=item.last_fixed_offset if item.is_fixed else None,
         installments=item.installments,
-        installment_start=getattr(item, "installment_start", 1) if item.is_installment_plan else 1,
     )
-
-
-def occurrence_months(item, horizon):
-    start, count = occurrence_window(item, horizon)
-    if count:
-        first = month_index(start)
-        for offset in range(count):
-            yield month_at(first + offset)
 
 
 def validate_occurrences(item, horizon=None):

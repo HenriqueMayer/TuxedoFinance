@@ -15,7 +15,9 @@ The next version is 3.0. It starts with an empty database: an installation of
 - Other currencies and exchange rates. Every amount is in Brazilian reais.
 - Rules of 1.x that had no screen: invoice credits, money kept outside the
   plan, PIX off for an account, investment fees, realized gain and the class
-  of an investment.
+  of an investment, an entry divided between categories, the choice of the
+  invoice of a purchase, the number of the first installment and one month of
+  a repeating entry with another amount.
 
 ## 2.1.0 — 2026-12-28
 

@@ -58,9 +58,8 @@ Rules:
 | `Category` | A name for classifying entries, with an optional type and parent |
 | `Transaction` | An income or an expense on an account, a debit card or a credit card |
 | `RecurringIncome` | An income of every month. Its receipts are repeating income entries (`Transaction.recurring_income`), which it changes and deletes. The rules are in `ledger.incomes` |
-| `TransactionSplit` | A part of a transaction in another category |
 | `ScheduleAmount` | A new amount of a repeating entry from a month |
-| `OccurrenceOverride` | A change of one month of a repeating entry: skipped or confirmed. The state "adjusted" is of 1.x and has no operation |
+| `OccurrenceOverride` | A change of one month of a repeating entry: skipped or confirmed |
 | `LedgerSyncState` | The last synchronization of a user |
 | `ImportBatch`, `ImportedRow`, `ExternalStatementIdentity` | Statement import |
 
@@ -134,7 +133,7 @@ Rules:
   month on and adds one row only when the value changes, so the months before
   keep their value.
 - `limits.month_plan` compares the limits with the expenses of the month. It
-  reads the occurrences of `reports.home`. A budget adds the allocations of its category and of every descendant.
+  reads the occurrences of `reports.home`. A budget adds the expenses of its category and of every descendant.
 - `goals.read` is the only reader of goal progress. The backed amount of a
   reservation is limited by the positive balance of its source; reservations
   of one source that ask for more than the balance share it in proportion.

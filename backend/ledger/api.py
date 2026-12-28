@@ -181,10 +181,6 @@ class TransactionOut(Schema):
     month_amount: Decimal | None = None
 
     @staticmethod
-    def resolve_title(item):
-        return item.display_title
-
-    @staticmethod
     def resolve_instrument(item):
         return instrument_of(item)
 
@@ -455,7 +451,7 @@ class ScheduleMonth(Schema):
     month: dt.date
     amount: Decimal
     scheduled_amount: Decimal
-    status: Literal["SCHEDULED", "ADJUSTED", "EXPECTED", "CONFIRMED", "SKIPPED"]
+    status: Literal["SCHEDULED", "EXPECTED", "CONFIRMED", "SKIPPED"]
     #: The month waits for the owner: it is expected and its date has passed.
     awaiting: bool
     cash_date: dt.date | None
@@ -513,7 +509,7 @@ def _schedule_out(user, transaction_id):
     source = item.schedule_source()
     return {
         "transaction_id": item.pk,
-        "title": item.display_title,
+        "title": item.title,
         "transaction_type": item.transaction_type,
         "requires_confirmation": item.requires_confirmation,
         "months": commitments.schedule_months(item, first, last, today=today),

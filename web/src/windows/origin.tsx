@@ -126,7 +126,6 @@ function EntryList(props: { rows: Origin["entries"]; month: string; type: "INCOM
                   {row.installment_number !== null &&
                     row.installment_count !== null &&
                     ` · ${t.analysis.installment(row.installment_number, row.installment_count)}`}
-                  {row.split && ` · ${t.analysis.split}`}
                 </span>
               </span>
               <span

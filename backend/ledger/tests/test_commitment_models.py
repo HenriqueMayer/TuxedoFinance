@@ -108,13 +108,12 @@ class CommitmentConstraintTests(CommitmentFixture):
             )
 
         create(date(2026, 3, 1), status="SKIPPED")()
-        self.assert_integrity(create(date(2026, 3, 1), status="ADJUSTED", amount=D("1.00")))
+        self.assert_integrity(create(date(2026, 3, 1), status="CONFIRMED", amount=D("1.00")))
         self.assert_integrity(create(date(2026, 4, 1), status="PAUSED"))
         self.assert_integrity(create(date(2026, 4, 1), status="CONFIRMED", amount=D("0.00")))
         self.assert_integrity(create(date(2026, 4, 1), status="SKIPPED", amount=D("1.00")))
         self.assert_integrity(create(date(2026, 4, 1), status="SKIPPED", date=date(2026, 4, 2)))
-        self.assert_integrity(create(date(2026, 4, 1), status="ADJUSTED"))
-        create(date(2026, 4, 1), status="ADJUSTED", date=date(2026, 4, 2))()
+        create(date(2026, 4, 1), status="CONFIRMED", date=date(2026, 4, 2))()
         create(date(2026, 5, 1), status="CONFIRMED")()
         create(date(2026, 6, 2), status="SKIPPED")()
 
@@ -221,34 +220,6 @@ class CommitmentValidationTests(CommitmentFixture):
             {"month": ["Use the first day of the month."]},
         )
         clean_save(self.override(date(2026, 3, 1), "SKIPPED"))
-        # The skipped month still has an occurrence without its own override.
-        self.override(date(2026, 3, 1), "ADJUSTED", amount=D("1.00")).clean()
-        self.assertEqual(
-            self.errors(self.override(date(2026, 4, 1), "ADJUSTED", date=date(2026, 5, 1))),
-            {"date": ["The date must be in April 2026."]},
-        )
-        self.assertEqual(
-            self.errors(
-                self.override(
-                    date(2026, 4, 1), "ADJUSTED", amount=D("100.00"), date=date(2026, 4, 10)
-                )
-            ),
-            {"amount": ["Change the amount or the date, or cancel."]},
-        )
-        self.assertEqual(
-            self.errors(
-                self.override(date(2026, 3, 1), "ADJUSTED", self.gym, date=date(2026, 3, 2))
-            ),
-            {"date": ["A card purchase keeps its statement; only its amount can change."]},
-        )
-        clean_save(self.override(date(2026, 3, 1), "ADJUSTED", self.gym, amount=D("55.00")))
-        early = self.source("Early", "10.00", "ACCOUNT", date(2026, 1, 1))
-        self.assertEqual(
-            self.errors(
-                self.override(date(2026, 1, 1), "ADJUSTED", early, date=date(2025, 12, 31))
-            ),
-            {"date": ["The date must be in January 2026."]},
-        )
 
     def test_confirmation_rules(self):
         self.assertEqual(
@@ -340,7 +311,7 @@ class CommitmentDeletionTests(CommitmentFixture):
         self.assertEqual(ScheduleAmount.objects.count(), 1)
         item.is_fixed = True
         item.clear_schedule_rows()
-        self.assertEqual(str(item.amount_for_month(2026, 3)), "110.00")
+        self.assertEqual(item.schedule_rows()[0], ((date(2026, 3, 1), D("110.00")),))
 
 
 class ScheduleRowLoadingTests(CommitmentFixture):

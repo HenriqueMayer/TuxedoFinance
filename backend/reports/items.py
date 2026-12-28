@@ -212,8 +212,7 @@ def card(item, today):
             continue
         by_card[instrument.instrument_id][occurrence.reference_month] += occurrence.amount
         if instrument.instrument_id == item.pk:
-            for category_id, amount in occurrence.allocations:
-                categories[top_of(category_id)] += amount
+            categories[top_of(occurrence.category_id)] += occurrence.amount
     rows = [{"month": month, "amount": by_card[item.pk][month]} for month in months]
     total = sum((row["amount"] for row in rows), ZERO)
 

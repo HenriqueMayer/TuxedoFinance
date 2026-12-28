@@ -73,9 +73,7 @@ These parts of 1.x have no screen in 2.0:
 | Area | State |
 |---|---|
 | Automatic alerts (duplicates, subscription increases, cash shortage, goals behind) | Not planned. A budget and a goal show their own state |
-| An entry divided between categories (a split) | Rules moved, no API or screen. The reads count a split in each of its categories |
-| The choice of the invoice of a purchase, the number of the first installment | Rules moved, no screen |
 | The edit of a recorded investment operation | Rules moved, no screen. An operation is undone and recorded again |
-| The change of a transfer, one month of a repeating entry with another amount | Rules moved, no screen. A transfer is undone and recorded again |
+| The change of a transfer | Rules moved, no screen. A transfer is undone and recorded again |
 | The list, the new name and the deletion of a debit card | API only |
 | The parent of a category | Set only by an imported [category file](entries.md#categories) |
