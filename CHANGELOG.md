@@ -25,6 +25,8 @@ message and changes nothing.
 - The file of a credit card can be imported, in CSV or OFX. A row that was
   skipped, or whose entry was deleted, does not come back as a new one in the
   next file, and a record of a near day is shown as a possible match.
+- In an import, the installments of one purchase meet in one record, and a row
+  can take the place of the month that a repeating entry expected.
 - The text of an imported statement leaves the database with the confirmation.
 - **Settings, Security**: a new password, a second factor with recovery codes, the
   open sessions with a button to end each one, and what happened to the access.

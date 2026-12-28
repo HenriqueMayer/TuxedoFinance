@@ -76,15 +76,14 @@ loaded. A read starts with a button, and once a day by the
 | An identifier is unique for the bank account | Also for the service |
 | A future date can only be skipped | Future installments are shown as expected |
 | The month of a statement is calculated | The bill of the bank can say it |
-| One entry holds a whole purchase in installments | The bank sends one row for each installment: they must meet |
 | A card can pay its invoice by itself on the due date | A connected card needs the payment that the bank shows |
 | The texts promise no outside call | They promise it for an installation without a connection |
 
 ## The steps
 
-1. **Without any service.** The import accepts the file of a card, remembers
-   skipped rows and searches near dates. This part is built. Left: installments
-   that meet in one record, and the month that a repeating entry expected.
+1. **Without any service.** Built: the [import](../../product/statement-import.md)
+   accepts the file of a card, remembers skipped rows, searches near dates,
+   joins installments and replaces the month that a repeating entry expected.
 2. **Keys.** Encrypted storage, a new password to add or remove a connection,
    and the list of security events.
 3. **One adapter**, with invented answers in the tests, then with the account of

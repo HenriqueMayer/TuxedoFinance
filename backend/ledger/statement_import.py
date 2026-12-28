@@ -23,9 +23,20 @@ from banking.models import (
 from banking.services import account_balance, create_transfer
 from banking.settlements import delete_invoice_payment, save_invoice_payment
 from config import clock
+from ledger import commitments, schedule
 from ledger.categories import Category
-from ledger.import_matches import can_match, movement_candidates, purchase_candidates
-from ledger.models import Transaction
+from ledger.import_matches import (
+    Evidence,
+    can_match,
+    last_month,
+    movement_candidates,
+    movement_month,
+    plan_months,
+    purchase_candidates,
+    same_purchase,
+)
+from ledger.installments import bill_months, read_installment
+from ledger.models import OccurrenceOverride, Transaction
 from ledger.services import sync_user_ledger
 from ledger.statement_parsers import MAX_BYTES, MAX_ROWS, inspect_csv, parse_csv, parse_ofx
 from ledger.statements import ExternalStatementIdentity, ImportBatch, ImportedRow
@@ -36,6 +47,8 @@ DECISION_FIELDS = (
     "category_id",
     "matched_movement_id",
     "matched_transaction_id",
+    "matched_month",
+    "joined_row_id",
     "invoice_id",
     "counterparty_account_id",
 )
@@ -81,19 +94,28 @@ def _populate(batch, rows):
     if not rows or len(rows) > MAX_ROWS:
         raise ValidationError(_("Import between 1 and 500 entries."))
     batch.rows.all().delete()
-    ImportedRow.objects.bulk_create(
-        [
-            ImportedRow(
-                batch=batch,
-                number=index,
-                date=date.fromisoformat(row["date"]),
-                amount=Decimal(row["amount"]),
-                description=row["description"],
-                external_id=row["external_id"],
-            )
-            for index, row in enumerate(rows, 1)
-        ]
-    )
+    made = [
+        ImportedRow(
+            batch=batch,
+            number=index,
+            date=date.fromisoformat(row["date"]),
+            amount=Decimal(row["amount"]),
+            description=row["description"],
+            external_id=row["external_id"],
+        )
+        for index, row in enumerate(rows, 1)
+    ]
+    if batch.card_id is not None:
+        for row in made:
+            found = read_installment(row.description) if row.amount < ZERO else None
+            if found:
+                _name, row.installment, row.installments = found
+        months = bill_months(
+            [(row.date, row.installment) for row in made], batch.card.statement_month
+        )
+        for row, month in zip(made, months, strict=True):
+            row.bill_month = month
+    ImportedRow.objects.bulk_create(made)
 
 
 def stage_statement(
@@ -237,8 +259,73 @@ def _related(model, user_id, pk, message):
         raise ValidationError(message)
 
 
+def _day_in_bill(card, day, month):
+    """Return ``day`` moved to a date whose purchases are in the statement of ``month``."""
+    if card.statement_month(day) == month:
+        return day
+    index = schedule.month_index(month)
+    for candidate in (index, index - 1):
+        moved = schedule.day_in_month(candidate, day.day)
+        if card.statement_month(moved) == month:
+            return moved
+    # The closing day itself always opens a statement: here, the one of ``month``.
+    return schedule.day_in_month(index - 1, card.closing_day)
+
+
+def _plan(row):
+    """Return the unsaved purchase with the installments from ``row`` to the last one.
+
+    The installments before it are of statements that the owner did not bring.
+    When a later file already made the end of this purchase, only the months
+    before it are added.
+    """
+    batch = row.batch
+    name = read_installment(row.description)[0]
+    start = schedule.month_index(row.bill_month)
+    count = row.installments - row.installment + 1
+    amount = abs(row.amount)
+    later = Transaction.objects.filter(
+        user_id=batch.user_id,
+        credit_card_id=batch.card_id,
+        is_fixed=False,
+        title__iexact=name[:150],
+        date__gte=row.date,
+    ).select_related("credit_card__account")
+    for other in later:
+        first, last = plan_months(other)
+        each = schedule.installment_amount(other.amount, other.installments)
+        if (
+            last == last_month(row)
+            and first > start
+            and abs(each - amount) <= Decimal("0.01") * row.installments
+        ):
+            count = min(count, first - start)
+    # The first installment can have the cents of the rounding.
+    joined = row.batch.rows.filter(joined_row=row).order_by("installment").first()
+    each = abs(joined.amount) if joined else amount
+    purchase = _purchase(row)
+    purchase.title = name[:150]
+    purchase.installments = count
+    purchase.amount = amount + each * (count - 1)
+    purchase.date = _day_in_bill(batch.card, row.date, row.bill_month)
+    return purchase
+
+
 def _validate_match(row):
     batch = row.batch
+    if row.installments or row.matched_month:
+        # An installment, or a month that already has the value of the bank.
+        found = [
+            match
+            for match in Evidence(batch, [row], entry=row.matched_transaction_id).matches(row)
+            if match.id == row.matched_transaction_id and row.matched_month in (None, match.month)
+        ]
+        if not found:
+            raise ValidationError(
+                _("Choose a purchase of this card with this installment and amount.")
+            )
+        row.matched_month = found[0].month
+        return
     if batch.card_id is None:
         found = movement_candidates(batch, row.date, row.date).filter(pk=row.matched_movement_id)
         message = _("Choose a movement of this account with the same amount and a near date.")
@@ -258,7 +345,7 @@ def validate_decision(row):
     if row.action == "SKIP":
         return
     on_card = batch.card_id is not None
-    if on_card and row.action not in ("CREATE", "MATCH"):
+    if on_card and row.action not in ("CREATE", "PLAN", "JOIN", "MATCH", "EXPECTED"):
         raise ValidationError(_("A row of a card is a purchase, or it is skipped."))
     if on_card and row.amount >= ZERO:
         raise ValidationError(
@@ -276,7 +363,7 @@ def validate_decision(row):
                 "This bank identifier was already confirmed. Review the previous import and choose Skip for this entry."
             )
         )
-    if row.action == "CREATE":
+    if row.action in ("CREATE", "PLAN"):
         category = _related(
             Category, user_id, row.category_id, _("Choose an owned category for the new entry.")
         )
@@ -285,7 +372,21 @@ def validate_decision(row):
             raise ValidationError(
                 _("Choose a category compatible with the statement amount direction.")
             )
-        _purchase(row).full_clean()
+        if row.action == "PLAN":
+            if not row.installments:
+                raise ValidationError(_("This row does not say that it is an installment."))
+            row.matched_month = row.bill_month
+            _plan(row).full_clean()
+        else:
+            _purchase(row).full_clean()
+    elif row.action == "JOIN":
+        other = batch.rows.filter(pk=row.joined_row_id).first()
+        if other is None or not same_purchase(row, other) or other.installment > row.installment:
+            raise ValidationError(_("Choose an earlier installment of the same purchase."))
+    elif row.action == "EXPECTED":
+        found = Evidence(batch, [row], entry=row.matched_transaction_id).expected(row)
+        if (row.matched_transaction_id, row.matched_month) not in {item.key for item in found}:
+            raise ValidationError(_("Choose a month that a repeating entry still expects."))
     elif row.action == "MATCH":
         _validate_match(row)
     elif row.action == "PAY_INVOICE":
@@ -378,6 +479,12 @@ def save_review(user, batch_id, decisions, *, partial=False, confirmed_skips=())
         row.batch = batch
         validate_decision(row)
         row.save(update_fields=list(DECISION_FIELDS))
+    # A row joins a purchase that this statement creates. Without it, it is decided again.
+    makes = {row.pk for row in rows if row.action in ("", "PLAN")}
+    for row in rows:
+        if row.action == "JOIN" and row.joined_row_id not in makes:
+            row.action, row.joined_row_id = "", None
+            row.save(update_fields=["action", "joined_row"])
     batch.save(update_fields=["updated_at"])
     return batch
 
@@ -388,7 +495,15 @@ def _json_value(value):
 
 def source_snapshot(row):
     """All source fields and linked cash evidence."""
-    if row.action == "CREATE":
+    if row.action == "EXPECTED":
+        month = OccurrenceOverride.objects.filter(
+            user_id=row.batch.user_id,
+            transaction_id=row.matched_transaction_id,
+            month=row.matched_month,
+        )
+        values = month.values("pk", "status", "amount", "date").first()
+        return None if values is None else _json_value({"month": values})
+    if row.action in ("CREATE", "PLAN"):
         operation = (
             Transaction.objects.filter(pk=row.created_transaction_id, user_id=row.batch.user_id)
             .values()
@@ -440,6 +555,16 @@ def source_snapshot(row):
             }
         )
     return {}
+
+
+def _record_key(row):
+    """Return what a row is tied to, so that two rows of a statement are not the same record."""
+    if row.action == "JOIN":
+        return "row", row.joined_row_id, row.installment
+    if row.matched_transaction_id is not None:
+        return "entry", row.matched_transaction_id, row.matched_month
+    month = movement_month(row.matched_movement)
+    return ("entry", *month) if month else ("movement", row.matched_movement_id)
 
 
 def _remember(batch, rows):
@@ -504,19 +629,35 @@ def confirm_batch(user, batch_id, expected_digest):
                     )
                 )
             identifiers.add(row.external_id)
-        if row.action == "MATCH":
-            record = row.matched_movement_id or row.matched_transaction_id
+        if row.action in ("MATCH", "EXPECTED", "JOIN"):
+            record = _record_key(row)
             if record in matches:
                 raise ValidationError(
                     _("One record cannot represent two entries in the same statement.")
                 )
             matches.add(record)
-    for row in rows:
+    # A row that joins comes after the row that creates its purchase.
+    for row in sorted(rows, key=lambda item: item.action == "JOIN"):
         if row.action == "SKIP":
             continue
-        if row.action == "CREATE":
-            row.created_transaction = _purchase(row)
+        if row.action in ("CREATE", "PLAN"):
+            row.created_transaction = _purchase(row) if row.action == "CREATE" else _plan(row)
             row.created_transaction.save()
+        elif row.action == "JOIN":
+            made = next(item for item in rows if item.pk == row.joined_row_id)
+            row.matched_transaction = made.created_transaction
+            row.matched_month = schedule.month_at(
+                schedule.month_index(made.matched_month) + row.installment - made.installment
+            )
+        elif row.action == "EXPECTED":
+            commitments.record_statement_month(
+                row.matched_transaction,
+                row.matched_month,
+                abs(row.amount),
+                row.date,
+                user=user,
+                synchronize=False,
+            )
         elif row.action == "PAY_INVOICE":
             row.created_payment = save_invoice_payment(
                 InvoicePayment(
@@ -543,7 +684,15 @@ def confirm_batch(user, batch_id, expected_digest):
                 date=row.date,
                 notes=row.description,
             )
-        row.save(update_fields=["created_transaction", "created_payment", "created_transfer"])
+        row.save(
+            update_fields=[
+                "matched_transaction",
+                "matched_month",
+                "created_transaction",
+                "created_payment",
+                "created_transfer",
+            ]
+        )
     _remember(batch, rows)
     # Exactly one reconciliation after all ordinary sources; invoice payments
     # and transfers retain their own captured evidence and neutral semantics.
@@ -606,7 +755,11 @@ def undo_batch(user, batch_id):
                 )
             )
     for row in rows:
-        if row.created_transaction_id:
+        if row.action == "EXPECTED":
+            commitments.restore_occurrence(
+                row.matched_transaction, row.matched_month, user=user, synchronize=False
+            )
+        elif row.created_transaction_id:
             Transaction.objects.get(pk=row.created_transaction_id, user=user).delete()
         elif row.created_payment_id:
             delete_invoice_payment(InvoicePayment.objects.get(pk=row.created_payment_id, user=user))

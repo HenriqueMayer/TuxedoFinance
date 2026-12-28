@@ -430,7 +430,14 @@ function Review(props: { batch: ImportDetail; onDone: () => void }) {
 
 /** The record that a row is: a movement of an account or a purchase of a card. */
 function matchOf(row: ImportRow) {
-  return String(row.matched_movement_id ?? row.matched_transaction_id ?? "");
+  if (row.matched_movement_id !== null) return String(row.matched_movement_id);
+  if (row.matched_transaction_id === null) return "";
+  return recordOf({ id: row.matched_transaction_id, month: row.matched_month });
+}
+
+/** The value of a record in a list: its number, and its month when it has one. */
+function recordOf(item: { id: number; month: string | null }) {
+  return item.month ? `${item.id}|${item.month}` : String(item.id);
 }
 
 /** One row. A complete decision is saved at once; an incomplete one waits for its value. */
@@ -459,15 +466,23 @@ function RowDecision(props: {
   const onCard = batch.card_id !== null;
   const offered: Action[] = [];
   if (!row.only_skip) {
+    if (row.installments) offered.push("PLAN");
     offered.push("CREATE");
+    if (row.joins !== null) offered.push("JOIN");
+    if (row.expected.length > 0) offered.push("EXPECTED");
     if (row.matches.length > 0) offered.push("MATCH");
     if (!onCard && !income && batch.invoices.length > 0) offered.push("PAY_INVOICE");
     if (!onCard && props.others.length > 0) offered.push("TRANSFER");
   }
   offered.push("SKIP");
 
-  const match = (id: number) =>
-    onCard ? { matched_transaction_id: id } : { matched_movement_id: id };
+  // A record of a card can be one month of an entry, so its choice has the month too.
+  const match = (value: string) => {
+    const [id, month] = value.split("|");
+    return onCard || action === "EXPECTED"
+      ? { matched_transaction_id: Number(id), matched_month: month || null }
+      : { matched_movement_id: Number(id) };
+  };
   const why = row.date > todayIso() ? "future" : onCard && income ? "credit" : "before";
   const note = row.only_skip
     ? t.imports.onlySkip[why]
@@ -475,7 +490,11 @@ function RowDecision(props: {
       ? t.imports.earlier[row.earlier]
       : row.matches[0] && row.matches[0].date !== row.date && action !== "MATCH"
         ? t.imports.near
-        : undefined;
+        : !action && row.expected.length > 0
+          ? t.imports.expectedNear
+          : action === "PLAN" && row.installments && row.installment
+            ? t.imports.plan(row.installments - row.installment + 1)
+            : undefined;
 
   function send(decision: Omit<ImportDecision, "row_id">) {
     save.mutate([{ row_id: row.id, ...decision }]);
@@ -487,7 +506,8 @@ function RowDecision(props: {
     if (next === "SKIP") send({ action: "SKIP" });
     // One recorded movement can only be that one.
     const only = row.matches.length === 1 ? row.matches[0] : undefined;
-    if (next === "MATCH" && only) send({ action: "MATCH", ...match(only.id) });
+    if (next === "MATCH" && only) send({ action: "MATCH", ...match(recordOf(only)) });
+    if (next === "JOIN") send({ action: "JOIN", joined_row_id: row.joins });
   }
 
   const label = t.imports.action(row.description);
@@ -496,7 +516,19 @@ function RowDecision(props: {
       <div className="flex items-baseline gap-3">
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{row.description}</span>
-          <span className="block text-sm text-muted">{formatDate(row.date, order)}</span>
+          <span className="block text-sm text-muted">
+            {formatDate(row.date, order)}
+            {row.installment !== null && row.installments !== null && row.bill_month !== null && (
+              <>
+                {" · "}
+                {t.imports.installment(
+                  row.installment,
+                  row.installments,
+                  monthLabel(monthOf(row.bill_month), language),
+                )}
+              </>
+            )}
+          </span>
         </span>
         <span className={`amount font-semibold ${income ? "text-positive" : ""}`}>
           {income ? "+" : "−"}
@@ -513,7 +545,7 @@ function RowDecision(props: {
           options={offered.map((item) => ({ value: item, label: t.imports.actions[item] }))}
           onChange={(value) => choose(value as Action)}
         />
-        {action === "CREATE" && (
+        {(action === "CREATE" || action === "PLAN") && (
           <Select
             compact
             aria-label={`${t.entry.category}: ${row.description}`}
@@ -521,7 +553,7 @@ function RowDecision(props: {
             disabled={save.isPending}
             placeholder={t.entry.chooseCategory}
             options={categoryChoices(choices, props.categories)}
-            onChange={(value) => send({ action: "CREATE", category_id: Number(value) })}
+            onChange={(value) => send({ action, category_id: Number(value) })}
           />
         )}
         {action === "MATCH" && (
@@ -532,10 +564,28 @@ function RowDecision(props: {
             disabled={save.isPending}
             placeholder={t.imports.choose}
             options={row.matches.map((item) => ({
-              value: String(item.id),
+              value: recordOf(item),
               label: t.imports.matchOption(item.label, formatDate(item.date, order)),
             }))}
-            onChange={(value) => send({ action: "MATCH", ...match(Number(value)) })}
+            onChange={(value) => send({ action: "MATCH", ...match(value) })}
+          />
+        )}
+        {action === "EXPECTED" && (
+          <Select
+            compact
+            aria-label={`${t.imports.expectedMonth}: ${row.description}`}
+            defaultValue={matchOf(row)}
+            disabled={save.isPending}
+            placeholder={t.imports.choose}
+            options={row.expected.map((item) => ({
+              value: recordOf(item),
+              label: t.imports.expectedOption(
+                item.label,
+                monthLabel(monthOf(item.month), language),
+                formatAmount(item.amount),
+              ),
+            }))}
+            onChange={(value) => send({ action: "EXPECTED", ...match(value) })}
           />
         )}
         {action === "PAY_INVOICE" && (

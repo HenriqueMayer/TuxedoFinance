@@ -16,6 +16,11 @@ or CSV file of one account or of one credit card. Which bank exports which file 
 | Date | As the format defines | `2026-12-31`, `31/12/2026` or `12/31/2026` |
 | Currency | Brazilian reais; a file in another currency is refused | Read as reais |
 
+A bank sends one row for each installment, and the application has one record
+for the whole purchase. A new purchase that arrives at the installment 3 of 10
+is recorded with the eight that are left: the ones before it belong to invoices
+that the file does not show. An older file can add them later.
+
 In the file of a card, a purchase counts as an expense. Many banks write it in
 a CSV file with a positive amount: the application sees that in the rows, and
 the owner can change it with the columns.
@@ -32,6 +37,9 @@ the owner can change it with the columns.
    | Decision | Effect at the confirmation |
    |---|---|
    | Create an entry | An income or an expense on the account, or a purchase of the card, with the chosen category |
+   | Create the purchase in installments | A purchase of the card with this installment and the ones that are left. Only for a row that says its number, as in "3/10" |
+   | Same purchase as another row | Nothing more: a row of the same file with an earlier installment creates the purchase |
+   | Replace an expected month | That month of a repeating entry takes the amount and the date of the row. The other months stay as they were |
    | Already recorded | Nothing. The row is tied to a record with the same amount and direction, at most five days away. The record keeps its own date |
    | Payment of a card invoice | A confirmed payment of an invoice that waits for one. Not in the file of a card |
    | Transfer between my accounts | A transfer with the other account. Not in the file of a card |
@@ -44,6 +52,12 @@ the owner can change it with the columns.
      without identifiers, the date, the amount and the description do.
    - A row that equals one record of the same day is matched. A record of
      another day is only shown, unless it has the same name.
+   - An installment is matched with the purchase that has the same number of
+     installments, the same amount and the same last month. A purchase that was
+     recorded in the middle is found too.
+   - A row at most ten days from the day of a repeating entry with a similar
+     name takes the place of that month, with any amount. With another name,
+     the amount must be equal and the date at most five days away.
    - A description that was recorded before gets the category of that entry.
 
    The owner can change it. Three rows can only be skipped: one with a future

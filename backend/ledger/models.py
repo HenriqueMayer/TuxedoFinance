@@ -552,8 +552,15 @@ class OccurrenceOverride(models.Model):
       confirmation, with the actual amount and date. The date can be in a
       later month, but not after today.
 
+    A row of a bank statement proves a month too, also of a source that does not
+    ask for confirmation and of a source with a credit card
+    (``commitments.record_statement_month`` sets ``proved``).
+
     A source with a credit card has no ``date``: its statement does not move.
     """
+
+    #: The save comes from a reviewed row of a bank statement.
+    proved = False
 
     class Status(models.TextChoices):
         SKIPPED = schedule.SKIPPED, gettext_lazy("Skipped")
@@ -636,9 +643,13 @@ class OccurrenceOverride(models.Model):
             raise ValidationError({"month": _("This month has no occurrence of the schedule.")})
         month = _month_text(self.month)
         if self.status == self.Status.CONFIRMED:
-            if not item.requires_confirmation or item.confirmation_start is None:
+            if self.proved and item.is_credit_card:
+                pass
+            elif not self.proved and (
+                not item.requires_confirmation or item.confirmation_start is None
+            ):
                 errors["status"] = _("This transaction does not ask for confirmation.")
-            elif self.month < item.confirmation_start:
+            elif not self.proved and self.month < item.confirmation_start:
                 errors["month"] = _("This month is before the first month to confirm.")
             else:
                 # The services pass their ``today``; other callers use the financial date.

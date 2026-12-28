@@ -657,6 +657,9 @@ export const ptBR: Messages = {
     action: (description: string) => `Decisão para ${description}`,
     actions: {
       CREATE: "Criar lançamento",
+      PLAN: "Criar a compra parcelada",
+      JOIN: "Mesma compra de outra linha",
+      EXPECTED: "Substituir um mês previsto",
       MATCH: "Já registrado",
       PAY_INVOICE: "Pagamento de fatura",
       TRANSFER: "Transferência entre minhas contas",
@@ -665,6 +668,18 @@ export const ptBR: Messages = {
     choose: "Escolha",
     movement: "Lançamento registrado",
     matchOption: (label: string, date: string) => `${label} · ${date}`,
+    installment: (number: number, count: number, month: string) =>
+      `Parcela ${number} de ${count} · fatura de ${month}`,
+    plan: (count: number) =>
+      count === 1
+        ? "Esta é a última parcela."
+        : count === 2
+          ? "Registra esta parcela e a que falta."
+          : `Registra esta parcela e as ${count - 1} que faltam.`,
+    expectedMonth: "Mês previsto",
+    expectedOption: (label: string, month: string, amount: string) =>
+      `${label} · ${month} · ${amount} previstos`,
+    expectedNear: "Um lançamento que se repete espera algo assim. Veja se é este.",
     near: "Há um registro com este valor a alguns dias de distância. Veja se é este.",
     invoice: "Fatura",
     invoiceOption: (card: string, month: string, remaining: string) =>
