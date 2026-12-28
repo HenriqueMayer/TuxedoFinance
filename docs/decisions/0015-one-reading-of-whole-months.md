@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) / [Decisions](README.md) / 0015
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-28
 
 ## Context
@@ -38,6 +38,6 @@ neither an expense nor left to spend.
 - Money that goes to an investment counts as saved. A transfer to an account for
   savings does not, because the application does not know which account that is:
   its balance stays in the balance of the months.
-- The future months do not guess purchases that were not made. If the owner wants
-  that forecast, it is a row of its own, apart from what was bought.
+- The future months do not guess purchases that were not made. A purchase that
+  the owner expects is a repeating entry, also on a card.
 - It is done when the sheet, Home and the parts of a value agree in a test.
