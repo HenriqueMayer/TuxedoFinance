@@ -106,15 +106,14 @@ comma for decimals, or the reverse.
 - The two separator keys keep their meaning: one groups the thousands and
   the other starts the decimals, as chosen in Settings. A typed thousands
   separator shows at once and stays where it was typed while the digits after
-  it can complete a group of three ("1," then "1,0", "1,00", "1,000"). A
-  number left in the middle of a group is its digits: "1,00" with a comma for
-  thousands is one hundred.
+  it can complete a group of three ("1," then "1,0", "1,00", "1,000").
 - Backspace on a thousands separator that the field wrote deletes the digit
   before it. A separator that the owner typed, and the decimal separator, are
   deleted alone. The caret stays beside the character that changed.
-- A pasted amount is read with either separator. A typed amount is read by
-  the meaning of its keys only: `parseAmount` reads by the format that
-  `setNumberFormat` holds.
+- A pasted amount is read with either separator.
+- A text that the format cannot mean, such as "12.50" with a point for
+  thousands, stays as typed. The form refuses it with an example of the
+  format. It is never read as another amount.
 - A balance can start with a minus sign (`signed`).
 
 A quantity and a unit price are not amounts of money, and keep a plain field with up to eight decimals.

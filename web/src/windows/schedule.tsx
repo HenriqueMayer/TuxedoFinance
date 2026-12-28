@@ -10,7 +10,7 @@ import {
 import { useLanguage, useMessages } from "../i18n";
 import { formatDate, monthLabel } from "../lib/dates";
 import { fieldMessages, formMessage } from "../lib/errors";
-import { formatAmount, parseAmount } from "../lib/money";
+import { amountExample, formatAmount, parseAmount } from "../lib/money";
 import { useDateOrder } from "../session";
 import { AmountInput } from "../ui/AmountInput";
 import { MonthField } from "../ui/DateField";
@@ -80,7 +80,11 @@ export function ScheduleWindow(props: { id: number }) {
           </Field>
           <Field
             label={`${t.schedule.newAmount} (R$)`}
-            errors={amountInvalid ? [t.entry.amountInvalid] : fieldMessages(change.error, "amount")}
+            errors={
+              amountInvalid
+                ? [t.entry.amountInvalid(amountExample())]
+                : fieldMessages(change.error, "amount")
+            }
             className="w-40"
           >
             {(control) => <AmountInput {...control} name="amount" className="field amount" />}

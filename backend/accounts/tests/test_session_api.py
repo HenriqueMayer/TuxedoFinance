@@ -28,7 +28,7 @@ class ReadSessionTests(SessionApiTestCase):
             body["preferences"],
             {
                 "date_format": "DMY",
-                "number_format": "COMMA",
+                "number_format": "POINT",
                 "home_blocks": ["left", "spending", "due", "worth", "goals"],
             },
         )
@@ -88,6 +88,19 @@ class SignUpTests(SessionApiTestCase):
         self.assertEqual(response.json()["user"]["username"], "caio")
         self.assertTrue(get_user_model().objects.get(username="caio").check_password(PASSWORD))
 
+    def test_a_new_owner_starts_with_the_number_format_of_the_language(self):
+        for language, number_format in (("pt-BR", "COMMA"), ("en", "POINT")):
+            with self.subTest(language=language):
+                user = {**self.new_user, "username": f"novo-{number_format}"}
+                self.client.logout()
+                response = self.client.post(
+                    "/api/session/signup",
+                    data=user,
+                    content_type="application/json",
+                    headers={"X-CSRFToken": self.csrf(), "Accept-Language": language},
+                )
+                self.assertEqual(response.json()["preferences"]["number_format"], number_format)
+
     def test_weak_password_and_taken_username_are_field_errors(self):
         response = self.post(
             "/api/session/signup", {"username": "ana", "email": "", "password": "12345"}
@@ -110,7 +123,7 @@ class PreferencesTests(SessionApiTestCase):
         response = self.patch("/api/session/preferences", {"date_format": "MDY"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["date_format"], "MDY")
-        self.assertEqual(response.json()["number_format"], "COMMA")
+        self.assertEqual(response.json()["number_format"], "POINT")
 
     def test_owner_chooses_how_numbers_are_written(self):
         self.sign_in()
@@ -128,7 +141,7 @@ class PreferencesTests(SessionApiTestCase):
         response = self.patch("/api/session/preferences", {"number_format": "SPACE"})
         self.assertEqual(response.status_code, 422)
         self.user.preferences.refresh_from_db()
-        self.assertEqual(self.user.preferences.number_format, "COMMA")
+        self.assertEqual(self.user.preferences.number_format, "POINT")
 
     def test_preferences_need_a_session(self):
         response = self.patch("/api/session/preferences", {"date_format": "MDY"})

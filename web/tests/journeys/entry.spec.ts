@@ -113,13 +113,17 @@ test("income goes to an account and is shown as a gain", async ({ page }) => {
   await amount.fill("");
   await amount.pressSequentially("5000,5");
   await expect(amount).toHaveValue("5.000,5");
-  // A point is the thousands separator here: it shows when typed, and "12.5" left as it is
-  // is one hundred and twenty-five.
+  // A point is the thousands separator here: it shows when typed, and "12.50" is no amount.
+  // It stays as typed, also after a key more, and the form refuses it.
   await amount.fill("");
-  await amount.pressSequentially("12.5");
-  await expect(amount).toHaveValue("12.5");
+  await amount.pressSequentially("12.50");
   await amount.blur();
-  await expect(amount).toHaveValue("125,00");
+  await expect(amount).toHaveValue("12.50");
+  await window.getByRole("button", { name: "Save" }).click();
+  await expect(window.getByText("Type an amount greater than zero, like 1.234,56.")).toBeVisible();
+  await amount.press("End");
+  await amount.press("Backspace");
+  await expect(amount).toHaveValue("12.5");
   // Backspace after the decimal comma deletes the comma alone.
   await amount.fill("");
   await amount.pressSequentially("7,");
@@ -275,4 +279,13 @@ test("categories are managed from Settings", async ({ page }) => {
   await window.getByLabel("New category").fill("Groceries");
   await window.getByRole("button", { name: "Add" }).click();
   await expect(window.getByRole("alert")).toBeVisible();
+});
+
+test("a new owner in English types amounts with a decimal point", async ({ page }) => {
+  await freshUser(page, "/", "");
+  await page.getByRole("link", { name: "Add entry" }).first().click();
+  const balance = page.getByLabel(/Balance today/);
+  await balance.pressSequentially("1234.5");
+  await balance.blur();
+  await expect(balance).toHaveValue("1,234.50");
 });

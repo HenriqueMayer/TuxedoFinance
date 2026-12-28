@@ -8,7 +8,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { amountSeparators, finishedAmount, pastedAmount, typedAmount } from "../lib/money";
+import {
+  amountSeparators,
+  finishedAmount,
+  isUnreadable,
+  pastedAmount,
+  typedAmount,
+} from "../lib/money";
 
 type Native = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -27,6 +33,8 @@ type Native = Omit<
  *   digit before it. A typed separator and the decimal separator are deleted
  *   alone.
  * - A pasted amount is read with either separator.
+ * - A text that the format cannot mean, such as "12.50" with a point for
+ *   thousands, stays as typed. The form refuses it.
  *
  * It works with a value and `onChange`, or inside a form with `name`. A
  * quantity, a unit price and a rate are not amounts of money: they keep a
@@ -104,7 +112,7 @@ export function AmountInput(
       // Pasted, dropped or set by a script: the whole text is one amount.
       const read = pastedAmount(raw, signed);
       if (read !== "") {
-        byHand.current = false;
+        byHand.current = isUnreadable(read);
         caret.current = read.length;
         update(read);
         return;
@@ -123,7 +131,7 @@ export function AmountInput(
   function blur(event: FocusEvent<HTMLInputElement>) {
     // The form reads the field first, then the field writes the amount in full.
     onBlur?.(event);
-    byHand.current = false;
+    byHand.current = isUnreadable(text);
     const done = finishedAmount(text, signed);
     if (done !== text) update(done);
   }

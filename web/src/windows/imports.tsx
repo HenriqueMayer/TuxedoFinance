@@ -20,7 +20,7 @@ import { type Category, categoriesQuery, type Instrument, instrumentsQuery } fro
 import { useLanguage, useMessages } from "../i18n";
 import { formatDate, monthLabel, monthOf, todayIso } from "../lib/dates";
 import { fieldMessages, formMessage } from "../lib/errors";
-import { formatAmount, parseAmount } from "../lib/money";
+import { amountExample, formatAmount, parseAmount } from "../lib/money";
 import { useDateOrder } from "../session";
 import { AmountInput } from "../ui/AmountInput";
 import { DateField } from "../ui/DateField";
@@ -104,7 +104,7 @@ export function ImportStartWindow() {
           <div className="mt-4 flex flex-wrap gap-4">
             <Field
               label={t.imports.closingBalance}
-              errors={balanceInvalid ? [t.entry.amountInvalid] : []}
+              errors={balanceInvalid ? [t.entry.amountInvalid(amountExample())] : []}
               className="w-48"
             >
               {(control) => <AmountInput {...control} name="balance" className="field amount" />}

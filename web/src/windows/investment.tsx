@@ -18,6 +18,7 @@ import { useMessages } from "../i18n";
 import { formatDate, todayIso } from "../lib/dates";
 import { fieldMessages, formMessage } from "../lib/errors";
 import {
+  amountExample,
   editableAmount,
   editableDecimal,
   formatAmount,
@@ -433,7 +434,7 @@ function OperationForm(props: {
             label={`${t.entry.amount} (R$)`}
             errors={
               invalid.includes("amount")
-                ? [t.entry.amountInvalid]
+                ? [t.entry.amountInvalid(amountExample())]
                 : fieldMessages(record.error, "amount")
             }
             className="w-40"

@@ -15,7 +15,7 @@ import {
 import { useMessages } from "../i18n";
 import { todayIso } from "../lib/dates";
 import { fieldMessages, formMessage } from "../lib/errors";
-import { editableAmount, parseAmount } from "../lib/money";
+import { amountExample, editableAmount, parseAmount } from "../lib/money";
 import { AmountInput } from "../ui/AmountInput";
 import { DateField, MonthField } from "../ui/DateField";
 import { Field } from "../ui/Field";
@@ -139,7 +139,9 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
 
   const error = save.error;
   const message = formMessage(error, t);
-  const amountErrors = amountError ? [t.entry.amountInvalid] : fieldMessages(error, "amount");
+  const amountErrors = amountError
+    ? [t.entry.amountInvalid(amountExample())]
+    : fieldMessages(error, "amount");
 
   return (
     <form onSubmit={submit} className="grid gap-5" noValidate>
@@ -487,7 +489,7 @@ function FirstAccount() {
       </Field>
       <Field
         label={`${t.firstAccount.balance} (R$)`}
-        errors={balanceError ? [t.entry.amountInvalid] : []}
+        errors={balanceError ? [t.entry.amountInvalid(amountExample())] : []}
         className="w-48"
       >
         {(control) => <AmountInput {...control} name="balance" className="field amount" />}

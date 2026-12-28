@@ -20,6 +20,9 @@ message and changes nothing.
 
 ### Changed
 
+- A new owner starts with the number format of the language: 1,234.56 in
+  English. An amount that the format cannot mean, such as "12.50" where the
+  point groups the thousands, is refused. It was read as 1.250,00.
 - The months ahead and the sheet use the month of every other screen. An
   invoice counts in the month of its statement, not in the month of its due
   date, and what earlier months still have open has its own figure.

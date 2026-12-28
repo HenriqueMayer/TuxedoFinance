@@ -15,7 +15,7 @@ test("the owner chooses how numbers are written, and every amount follows", asyn
     instrument: wallet.account,
   });
 
-  // A new owner has a point for thousands and a comma for decimals.
+  // This owner has a point for thousands and a comma for decimals.
   await page.goto("/wallet");
   await expect(page.getByText(/R\$\s6\.000,00/).first()).toBeVisible();
 
@@ -52,11 +52,11 @@ test("the owner chooses how numbers are written, and every amount follows", asyn
   await expect(amount).toHaveValue("1,00");
   await amount.pressSequentially("0");
   await expect(amount).toHaveValue("1,000");
-  // Left in the middle of a group, the number is its digits: one hundred.
+  // Left in the middle of a group, it is no amount: it stays as typed, for the form to refuse.
   await amount.fill("");
   await amount.pressSequentially("1,00");
   await amount.blur();
-  await expect(amount).toHaveValue("100.00");
+  await expect(amount).toHaveValue("1,00");
   // Backspace after the decimal point deletes the point, not the digit before it.
   await amount.fill("");
   await amount.pressSequentially("1.");

@@ -46,7 +46,7 @@ export const ptBR: Messages = {
     income: "Receita",
     type: "Tipo",
     amount: "Valor",
-    amountInvalid: "Digite um valor maior que zero, com no máximo duas casas decimais.",
+    amountInvalid: (example: string) => `Digite um valor maior que zero, como ${example}.`,
     title: "Descrição",
     instrument: "Conta ou cartão",
     category: "Categoria",
