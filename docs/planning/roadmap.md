@@ -26,7 +26,7 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 
 | Item | Size | Serves |
 |---|---|---|
-| The browser journeys pass on every day of the month (today four fail from day 24 on, and block every pull request) | S | I6 |
+| The browser journeys pass on every day of the month: they run on one fixed day | S | I6 |
 | The total of Transactions separates the currencies | S | M3 |
 | An operation of an investment uses an account of its currency, and a missing rate is named in place of a cost of zero | M | M3 |
 | A new owner starts with the number format of their language; an impossible amount is refused; the largest amount opens everywhere; JPY has no cents | M | M4, M5 |
@@ -39,7 +39,7 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 | Django with the current corrections; the image with a corrected SQLite library ([0007](../decisions/0007-keep-sqlite-with-a-fixed-library.md)); a healthy container with `HTTPS=True` | M | C4, F1 |
 | Limits for sign-in and for files, safe defaults, and what a browser keeps | M | S4, S6 |
 | Pinned actions, updates by pull request, a check of links, the rule file equal to the real rule | S | G2, G4 |
-| Unused modules and messages leave | S | G3 |
+| Unused definitions and messages leave | S | G3 |
 | On GitHub, by the owner: private reports on, the text of the About box, the empty wiki off, the old public branches | S | G1, G3 |
 
 **Done when** every P0 check passes except the ones of phase 2 (F3, I3, C1), CI
