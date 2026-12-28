@@ -73,9 +73,6 @@ loaded. A read starts with a button, and once a day by the
 
 | Today | Needed |
 |---|---|
-| An import is of an account | Also of a credit card |
-| A skipped row leaves no trace | It is remembered |
-| A match needs the same date | A window of some days, still as a suggestion |
 | An identifier is unique for the bank account | Also for the service |
 | A future date can only be skipped | Future installments are shown as expected |
 | The month of a statement is calculated | The bill of the bank can say it |
@@ -86,7 +83,8 @@ loaded. A read starts with a button, and once a day by the
 ## The steps
 
 1. **Without any service.** The import accepts the file of a card, remembers
-   skipped rows and searches near dates. It is useful by itself.
+   skipped rows and searches near dates. This part is built. Left: installments
+   that meet in one record, and the month that a repeating entry expected.
 2. **Keys.** Encrypted storage, a new password to add or remove a connection,
    and the list of security events.
 3. **One adapter**, with invented answers in the tests, then with the account of

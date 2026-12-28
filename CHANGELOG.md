@@ -22,6 +22,9 @@ message and changes nothing.
   advance on 20 December and the rest on 5 January are both of December.
 - An investment can stay out of the totals and of the net worth. Its card still
   shows its value.
+- The file of a credit card can be imported, in CSV or OFX. A row that was
+  skipped, or whose entry was deleted, does not come back as a new one in the
+  next file, and a record of a near day is shown as a possible match.
 - The text of an imported statement leaves the database with the confirmation.
 - **Settings, Security**: a new password, a second factor with recovery codes, the
   open sessions with a button to end each one, and what happened to the access.

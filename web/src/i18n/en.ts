@@ -611,8 +611,9 @@ export const en = {
   imports: {
     start: "Import statement",
     title: "Statement import",
-    help: "Choose the account and the file that your bank exports (OFX or CSV). Nothing is recorded before you review and confirm it.",
-    account: "Account",
+    help: "Choose the account or the credit card, and the file that your bank exports (OFX or CSV). Nothing is recorded before you review and confirm it.",
+    account: "Account or card",
+    cardOption: (name: string) => `${name} (credit card)`,
     file: "File",
     fileMissing: "Choose a file.",
     check: "Compare with the balance of the statement (optional)",
@@ -645,6 +646,7 @@ export const en = {
     decimalMark: "Decimals use",
     comma: "A comma: 1.234,56",
     point: "A point: 1,234.56",
+    purchasesPositive: "A purchase has a positive amount in this file",
     sample: "First rows of the file",
     readRows: "Read the rows",
     review: "Review",
@@ -659,12 +661,23 @@ export const en = {
       SKIP: "Skip",
     },
     choose: "Choose",
-    movement: "Recorded movement",
+    movement: "Recorded entry",
+    matchOption: (label: string, date: string) => `${label} · ${date}`,
+    near: "There is a record with this amount some days away. See if it is this one.",
     invoice: "Invoice",
     invoiceOption: (card: string, month: string, remaining: string) =>
       `${card} · ${month} · ${remaining} open`,
     otherAccount: "The other account",
-    duplicate: "This bank identifier was imported before.",
+    earlier: {
+      IMPORTED: "This row is in an earlier import.",
+      SKIPPED: "You skipped this row in an earlier import.",
+    },
+    onlySkip: {
+      future: "This row is in the future. It comes back when the bank posts it.",
+      credit:
+        "A credit on a card is not recorded. The payment of an invoice comes from the account.",
+      before: "This row is before the opening balance, which already has it.",
+    },
     undecided: (count: number) =>
       count === 1 ? "1 row waits for a decision." : `${count} rows wait for a decision.`,
     allDecided: "Every row has a decision.",

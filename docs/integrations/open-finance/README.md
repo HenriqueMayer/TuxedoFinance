@@ -95,8 +95,8 @@ your bank: this changes often.
 | Bradesco, Banco do Brasil, Caixa | OFX | Not verified | Third party |
 | XP | OFX | Spreadsheet; users report failures | Third party |
 
-The import reads the file of an **account**. The file of a card bill needs the
-first step of the [design](design.md#the-steps).
+The import reads the file of an **account** and the CSV or OFX file of a
+**credit card**.
 
 ## The rules, in plain words
 

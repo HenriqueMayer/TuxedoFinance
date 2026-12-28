@@ -114,3 +114,56 @@ test("a CSV statement is read, reviewed, confirmed and undone", async ({ page })
   await page.goto("/wallet");
   await expect(page.getByRole("link", { name: /Conta/ }).first()).toContainText("R$ 920,00");
 });
+
+test("the bill of a card is read, reviewed and recorded as purchases", async ({ page }) => {
+  await freshUser(page);
+  const wallet = await prepareWallet(page);
+  const categories: { id: number; name: string }[] = await page.evaluate(async () =>
+    (await fetch("/api/ledger/categories")).json(),
+  );
+  await apiPost(page, "/api/ledger/transactions", {
+    title: "Compras",
+    amount: "80.00",
+    date: day(1).iso,
+    category_id: categories.find((item) => item.name === "Groceries")?.id,
+    instrument: wallet.card,
+  });
+  const csv = [
+    "date,title,amount",
+    `${day(1).iso},Mercado Azul,80.00`,
+    `${day(2).iso},Cinema,45.50`,
+    `${day(2).iso},Pagamento recebido,-300.00`,
+  ].join("\n");
+
+  await page.goto("/transactions?month=all&w=import");
+  const window = page.getByRole("dialog", { name: "Statement import" });
+  await chooseValue(window.getByLabel("Account or card"), wallet.card);
+  await expect(window.getByText("Compare with the balance")).toBeHidden();
+  await window.getByLabel("File").evaluate((input: HTMLInputElement, text) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([text], "fatura.csv", { type: "text/csv" }));
+    input.files = transfer.files;
+  }, csv);
+  await window.getByRole("button", { name: "Read the file" }).click();
+  await expect(window.getByLabel("A purchase has a positive amount in this file")).toBeChecked();
+  await window.getByRole("button", { name: "Read the rows" }).click();
+
+  // The recorded purchase is found, and the payment can only be skipped.
+  await expect(window.getByLabel("Decision for Mercado Azul")).toHaveAttribute(
+    "data-value",
+    "MATCH",
+  );
+  await expect(window.getByLabel("Decision for Pagamento recebido")).toHaveAttribute(
+    "data-value",
+    "SKIP",
+  );
+  await expect(window.getByText(/A credit on a card is not recorded/)).toBeVisible();
+  await chooseValue(window.getByLabel("Decision for Cinema"), "CREATE");
+  await choose(window.getByLabel("Category: Cinema"), "Services");
+  await window.getByRole("button", { name: "Confirm the import" }).click();
+  await expect(window.getByText("2 rows were imported.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const list = page.getByRole("main");
+  await expect(list.getByText("Cinema")).toBeVisible();
+  await expect(list.getByText("Mercado Azul")).toHaveCount(0);
+});

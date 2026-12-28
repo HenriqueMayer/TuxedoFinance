@@ -614,8 +614,9 @@ export const ptBR: Messages = {
   imports: {
     start: "Importar extrato",
     title: "Importação de extrato",
-    help: "Escolha a conta e o arquivo que o banco exporta (OFX ou CSV). Nada é registrado antes de você revisar e confirmar.",
-    account: "Conta",
+    help: "Escolha a conta ou o cartão de crédito e o arquivo que o banco exporta (OFX ou CSV). Nada é registrado antes de você revisar e confirmar.",
+    account: "Conta ou cartão",
+    cardOption: (name: string) => `${name} (cartão de crédito)`,
     file: "Arquivo",
     fileMissing: "Escolha um arquivo.",
     check: "Comparar com o saldo do extrato (opcional)",
@@ -647,6 +648,7 @@ export const ptBR: Messages = {
     decimalMark: "Os decimais usam",
     comma: "Vírgula: 1.234,56",
     point: "Ponto: 1,234.56",
+    purchasesPositive: "Neste arquivo, uma compra tem valor positivo",
     sample: "Primeiras linhas do arquivo",
     readRows: "Ler as linhas",
     review: "Revisão",
@@ -661,12 +663,23 @@ export const ptBR: Messages = {
       SKIP: "Ignorar",
     },
     choose: "Escolha",
-    movement: "Movimento registrado",
+    movement: "Lançamento registrado",
+    matchOption: (label: string, date: string) => `${label} · ${date}`,
+    near: "Há um registro com este valor a alguns dias de distância. Veja se é este.",
     invoice: "Fatura",
     invoiceOption: (card: string, month: string, remaining: string) =>
       `${card} · ${month} · ${remaining} em aberto`,
     otherAccount: "A outra conta",
-    duplicate: "Este identificador do banco já foi importado.",
+    earlier: {
+      IMPORTED: "Esta linha já está em outra importação.",
+      SKIPPED: "Você ignorou esta linha em outra importação.",
+    },
+    onlySkip: {
+      future: "Esta linha está no futuro. Ela volta quando o banco a lançar.",
+      credit:
+        "Um crédito no cartão não é registrado. O pagamento da fatura vem do extrato da conta.",
+      before: "Esta linha é anterior ao saldo inicial, que já a inclui.",
+    },
     undecided: (count: number) =>
       count === 1 ? "1 linha aguarda decisão." : `${count} linhas aguardam decisão.`,
     allDecided: "Todas as linhas têm decisão.",
