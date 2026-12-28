@@ -38,8 +38,8 @@ function Field(props: {
   );
 }
 
-/** Sign-in and sign-up share one frame: a single sheet on the jacket. */
-function AuthPage(props: { title: string; children: ReactNode }) {
+/** The pages outside the shell share one frame: a single sheet on the jacket. */
+export function AuthPage(props: { title: string; children: ReactNode }) {
   const t = useMessages();
   return (
     <main className="grid min-h-dvh place-items-center bg-jacket p-4">

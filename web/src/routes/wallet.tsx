@@ -6,12 +6,13 @@ import type { Messages } from "../i18n/en";
 import { formatDate } from "../lib/dates";
 import { formatAmount, formatQuantity } from "../lib/money";
 import { useDateOrder } from "../session";
+import { LoadFailed } from "../ui/Boundary";
 import { OpenWindow } from "../windows/host";
 
 /** What the owner has and owes: accounts by bank, each with its cards. Every card opens a window. */
 export function WalletPage() {
   const t = useMessages();
-  const { data, isPending, isError, refetch } = useQuery(walletQuery);
+  const { data, isPending, isError, error, refetch } = useQuery(walletQuery);
 
   return (
     <>
@@ -35,14 +36,7 @@ export function WalletPage() {
       </div>
 
       {isPending && <p className="py-10 text-muted">{t.common.loading}</p>}
-      {isError && (
-        <div role="alert" className="grid justify-items-start gap-3 py-10">
-          <p>{t.common.loadFailed}</p>
-          <button type="button" className="button-quiet" onClick={() => refetch()}>
-            {t.common.retry}
-          </button>
-        </div>
-      )}
+      {isError && <LoadFailed error={error} retry={() => refetch()} className="py-10" />}
       {data && data.banks.length === 0 && (
         <div className="grid justify-items-start gap-2 py-10">
           <p className="text-lg font-medium">{t.wallet.empty}</p>
@@ -60,10 +54,10 @@ export function WalletPage() {
               <h2 className="flex items-center gap-2 border-b border-line pb-2 font-medium">
                 <span
                   aria-hidden="true"
-                  className="size-2.5 rounded-full"
+                  className="size-2.5 shrink-0 rounded-full"
                   style={{ background: bank.color }}
                 />
-                {bank.name}
+                <span className="min-w-0 break-words">{bank.name}</span>
               </h2>
               <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {bank.accounts.map((account) => (

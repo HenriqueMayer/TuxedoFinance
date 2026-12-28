@@ -22,7 +22,8 @@ reference is the OpenAPI schema: `/api/openapi.json` on a running server, or
   `{"detail": ..., "errors": {field: [messages]}}`. Keys follow the request
   fields; a message without a field uses the key `__all__`. The answers 401,
   403, 404 and 429 have only `detail`. The message is in the language of
-  `Accept-Language`.
+  `Accept-Language`, and in plain words: `config.api.plain_message` replaces
+  the technical text of the schema library.
 - **Values.** Amounts travel as decimal strings. Calendar dates travel as ISO
   strings.
 

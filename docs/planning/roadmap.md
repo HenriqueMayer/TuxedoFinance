@@ -26,7 +26,6 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 
 | Item | Size | Serves |
 |---|---|---|
-| Extreme values, an unknown address, a server that is off and an ended session have a clear message; long names fit a phone | M | U3, U4 |
 | Compressed files of the client, compiled Python | S | P1 |
 | On GitHub, by the owner: private reports on, the text of the About box, the empty wiki off | S | G1, G3 |
 | Pinned actions, updates by pull request, a check of links, the rule file equal to the real rule | S | G2, G4 |

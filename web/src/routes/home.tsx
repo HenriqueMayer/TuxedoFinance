@@ -11,6 +11,7 @@ import { useLanguage, useMessages } from "../i18n";
 import { formatDate } from "../lib/dates";
 import { formatAmount } from "../lib/money";
 import { sessionQuery, useDateOrder } from "../session";
+import { LoadFailed } from "../ui/Boundary";
 import { ChartIcon, ChevronRightIcon, PlusIcon } from "../ui/icons";
 import { Meter } from "../ui/Meter";
 import { OpenWindow } from "../windows/host";
@@ -42,12 +43,7 @@ export function HomePage() {
       </div>
       {home.isPending && <p className="py-10 text-muted">{t.common.loading}</p>}
       {home.isError && (
-        <div role="alert" className="grid justify-items-start gap-3 py-10">
-          <p>{t.common.loadFailed}</p>
-          <button type="button" className="button-quiet" onClick={() => home.refetch()}>
-            {t.common.retry}
-          </button>
-        </div>
+        <LoadFailed error={home.error} retry={() => home.refetch()} className="py-10" />
       )}
       {home.data && <CaughtUp days={home.data.days_since_last_entry} />}
       {home.data && blocks.length === 0 && <p className="py-10 text-muted">{t.home.noBlocks}</p>}

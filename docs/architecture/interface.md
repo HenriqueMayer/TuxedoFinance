@@ -59,6 +59,10 @@ The sheet, the review of an import and the analysis open at full size.
   save that works forgets the text of its form.
 - A request goes out also when the browser says that there is no internet: the
   server can be the same computer. A request that fails says so in the form.
+- A read that fails shows `LoadFailed` (`web/src/ui/Boundary.tsx`): the server
+  is off, the record does not exist, or another failure. A retry shows only when
+  it can help. `web/src/routes/problem.tsx` has the page of an unknown address
+  and the page of an application that could not start.
 - When the session ends, the page starts again at the sign-in. With typed text
   in a window, `web/src/windows/again.tsx` asks for the password above it, and
   the text stays. Only the same user can sign in there: another user starts

@@ -4,6 +4,7 @@ import { type Transaction, transactionsQuery } from "../data/ledger";
 import { useLanguage, useMessages } from "../i18n";
 import { dayLabel, isMonth, todayIso } from "../lib/dates";
 import { formatAmount } from "../lib/money";
+import { LoadFailed } from "../ui/Boundary";
 import { TagIcon, UploadIcon } from "../ui/icons";
 import { Menu } from "../ui/Menu";
 import { MonthPicker } from "../ui/MonthPicker";
@@ -40,7 +41,7 @@ export function TransactionsPage(props: {
   const month = search.month ?? thisMonth;
   const everyMonth = month === "all";
 
-  const { data, isPending, isError, refetch, isPlaceholderData } = useQuery(
+  const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuery(
     transactionsQuery({
       month: everyMonth ? undefined : month,
       q: search.q,
@@ -126,14 +127,7 @@ export function TransactionsPage(props: {
 
       <section className={`mt-4 ${isPlaceholderData ? "opacity-60" : ""}`} aria-busy={isPending}>
         {isPending && <p className="py-10 text-muted">{t.common.loading}</p>}
-        {isError && (
-          <div role="alert" className="grid justify-items-start gap-3 py-10">
-            <p>{t.common.loadFailed}</p>
-            <button type="button" className="button-quiet" onClick={() => refetch()}>
-              {t.common.retry}
-            </button>
-          </div>
-        )}
+        {isError && <LoadFailed error={error} retry={() => refetch()} className="py-10" />}
         {data && data.count === 0 && (
           <div className="grid justify-items-start gap-3 py-10">
             {filtered ? (

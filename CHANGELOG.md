@@ -23,6 +23,11 @@ message and changes nothing.
 
 ### Changed
 
+- An address that does not exist, a deleted record and a server that is off
+  say what happened and what to do. A refused value has a message in plain
+  words, in both languages.
+- A long name or a very large amount no longer makes the page wider than a
+  phone.
 - A new owner starts with the number format of the language: 1,234.56 in
   English. An amount that the format cannot mean, such as "12.50" where the
   point groups the thousands, is refused. It was read as 1.250,00.

@@ -118,6 +118,13 @@ comma for decimals, or the reverse.
 
 A quantity and a unit price are not amounts of money, and keep a plain field with up to eight decimals.
 
+## Long names and large amounts
+
+A page is never wider than the screen, from 320 px. The one column of a `grid`
+can shrink (`web/src/styles.css`). A name in a row is cut with an ellipsis, a
+title goes on in the next line, and an amount is never cut: it goes on in the
+next line.
+
 The rules are `typedAmount`, `finishedAmount`, `pastedAmount` and
 `editableAmount` in
 `src/lib/money.ts`. They write text; they calculate nothing.

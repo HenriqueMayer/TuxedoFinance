@@ -87,6 +87,21 @@ body {
 @utility amount {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+  /* An amount longer than its line goes on in the next one. It never leaves the screen. */
+  overflow-wrap: break-word;
+}
+
+/* The one column of a grid can shrink: a long name is cut or goes on in the
+   next line, and never makes the page wider than the screen. */
+@layer components {
+  /* A figure in a list of figures is never wider than the list. */
+  dl > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @utility field {

@@ -14,6 +14,7 @@ import { useLanguage, useMessages } from "../i18n";
 import type { Messages } from "../i18n/en";
 import { monthLabel, monthOf, shortMonthLabel } from "../lib/dates";
 import { formatAmount } from "../lib/money";
+import { LoadFailed } from "../ui/Boundary";
 import { ChevronRightIcon, PlusIcon } from "../ui/icons";
 import { Meter } from "../ui/Meter";
 import { OpenWindow } from "../windows/host";
@@ -39,19 +40,14 @@ export function PlanPage() {
       </div>
       {plan.isPending && <p className="py-10 text-muted">{t.common.loading}</p>}
       {(plan.isError || goals.isError) && (
-        <div role="alert" className="grid justify-items-start gap-3 py-10">
-          <p>{t.common.loadFailed}</p>
-          <button
-            type="button"
-            className="button-quiet"
-            onClick={() => {
-              plan.refetch();
-              goals.refetch();
-            }}
-          >
-            {t.common.retry}
-          </button>
-        </div>
+        <LoadFailed
+          error={plan.error ?? goals.error}
+          retry={() => {
+            plan.refetch();
+            goals.refetch();
+          }}
+          className="py-10"
+        />
       )}
       {plan.data && <MonthLimit plan={plan.data} />}
       {plan.data && <Budgets plan={plan.data} />}
@@ -274,7 +270,7 @@ function MonthsAhead(props: { forecast: Forecast }) {
       </div>
       <p className="mt-3 max-w-prose text-sm text-muted">{t.plan.ahead.help}</p>
       <OpenWindow w="sheet" className={`${CARD} mt-4`}>
-        <span className="grid grid-cols-[auto_1fr_1fr] gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr_1fr_1fr_1fr]">
+        <span className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm sm:grid-cols-[auto_repeat(4,minmax(0,1fr))] sm:gap-x-6">
           <span className="text-muted">{t.plan.ahead.month}</span>
           <span className={`text-right text-muted ${wide}`}>{t.plan.ahead.income}</span>
           <span className={`text-right text-muted ${wide}`}>{t.plan.ahead.expenses}</span>
