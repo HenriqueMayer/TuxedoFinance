@@ -3,8 +3,8 @@
 [Documentation](../../README.md) / [Open Finance](README.md) / Design
 
 > [!NOTE]
-> **Built without a real service.** The connection, its keys and its reads work with
-> an invented bank; the first adapter of a service comes next. The choice is in
+> **Built up to step 3.** The connection reads Pluggy Passport. Bills and payments
+> of a card come next. The choice is in
 > [decision 0006](../../decisions/0006-open-finance-by-exchangeable-adapters.md)
 > and the order of the work in the [roadmap](../../planning/roadmap.md).
 
@@ -53,7 +53,9 @@ loaded. A read starts with a button, and once a day by the
    does not move the date of the last good read.
 7. The screen shows the state: when the last good read was, and that a consent
    ended. An ended consent must never look like a month without spending.
-8. A pending row is shown and not recorded.
+8. A pending row of an account is shown and not recorded. On a card, a purchase
+   of a bill that is still open is already made, so it goes to the review. The
+   installments of the next bills wait.
 9. The opening balance never comes from the service. A balance of the bank
    becomes a balance check that the owner accepts.
 10. An identifier belongs to a service and an account, because two services
@@ -96,7 +98,7 @@ loaded. A read starts with a button, and once a day by the
 | A future date can only be skipped | Future installments are shown as expected |
 | The month of a statement is calculated | The bill of the bank can say it |
 | A card can pay its invoice by itself on the due date | A connected card needs the payment that the bank shows |
-| The texts promise no outside call | They promise it for an installation without a connection |
+| The public page promises no bank connection | It says that a connection is a choice of the owner |
 
 ## The steps
 
@@ -106,8 +108,8 @@ loaded. A read starts with a button, and once a day by the
 2. **Keys and reads.** Built: encrypted storage, the password before adding or
    removing a connection, the security events, the link of each account, the read
    with a button and once a day, and the state on the screen.
-3. **One adapter**, with invented answers in the tests, then with the account of
-   one person for 30 days beside the file import.
+3. **One adapter.** Built for Pluggy Passport, with invented answers in the tests.
+   Next, the account of one person for 30 days beside the file import.
 4. **Cards**: bills, installments and payments.
 5. **A second adapter**, which proves that they are exchangeable.
 

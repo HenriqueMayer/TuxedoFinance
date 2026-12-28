@@ -8,8 +8,9 @@ leave. To report a problem, see [SECURITY.md](../../SECURITY.md).
 ## Where the data is
 
 Everything is in one SQLite file on the computer that runs the application.
-The application makes no outside call: no bank, no
-tracker, no update check, no e-mail. The backups stay in a folder of the same
+The application makes no outside call: no tracker, no update check, no e-mail,
+and no bank unless `TUXEDO_BANK_SERVICES` names a service. Then it calls only
+the address of that service, and the bank data passes through that company. The backups stay in a folder of the same
 computer until the owner takes one away.
 
 | Data | Kept | Removed by |

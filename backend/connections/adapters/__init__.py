@@ -20,7 +20,7 @@ from django.conf import settings
 
 from ledger.bank_rows import BankRow
 
-KNOWN = ("invented",)
+KNOWN = ("invented", "pluggy")
 
 # Why a read is not good. ``connections.services.problem_text`` says each one.
 WRONG_KEYS = "WRONG_KEYS"

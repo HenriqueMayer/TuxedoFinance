@@ -1,0 +1,235 @@
+"""Pluggy Passport: the banks that a person shares with their own keys.
+
+Read-only calls to one address. ``http.client`` follows no redirect. A key of
+two hours is asked for each read and is not stored. No error has a text of the
+service, because it can have data of the bank.
+"""
+
+import json
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from http.client import HTTPException, HTTPSConnection
+from urllib.parse import urlencode
+from uuid import UUID
+
+from django.utils.translation import gettext_lazy as _
+
+from config import clock
+from connections import adapters
+from connections.adapters import (
+    BankError,
+    BankState,
+    KeyField,
+    RemoteAccount,
+    RemoteRow,
+    Service,
+)
+from ledger.bank_rows import BankRow
+
+SERVICE = Service(
+    "pluggy",
+    "Pluggy Passport",
+    (
+        KeyField("client_id", "Client ID", shared=True),
+        KeyField("client_secret", "Client Secret", shared=True, hidden=True),
+        KeyField("item", _("itemId of the bank")),
+        KeyField("name", _("Name of the bank")),
+    ),
+)
+
+HOST = "api.pluggy.ai"
+TIMEOUT = 30
+MAX_ANSWER = 20 * 1024 * 1024
+#: Of 500 rows each. More pages than this is not a wallet of a person.
+MAX_PAGES = 60
+CENT = Decimal("0.01")
+
+NO_CONSENT = {
+    "USER_AUTHORIZATION_NOT_GRANTED",
+    "USER_AUTHORIZATION_REVOKED",
+    "USER_AUTHORIZATION_EXPIRED",
+}
+#: The parts of a bank that this application reads.
+PRODUCTS = ("accounts", "creditCards", "transactions")
+
+
+def _call(method, path, *, key=None, body=None):
+    """Return ``(status, bytes)`` of one request."""
+    headers = {"Accept": "application/json"}
+    if key:
+        headers["X-API-KEY"] = key
+    if body is not None:
+        body = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    connection = HTTPSConnection(HOST, timeout=TIMEOUT)
+    try:
+        connection.request(method, path, body=body, headers=headers)
+        response = connection.getresponse()
+        return response.status, response.read(MAX_ANSWER + 1)
+    finally:
+        connection.close()
+
+
+def _ask(method, path, **options):
+    """Return the JSON object of one request, or raise ``BankError``."""
+    try:
+        status, content = _call(method, path, **options)
+    except (OSError, HTTPException):
+        raise BankError(adapters.UNREACHABLE) from None
+    if status in (401, 403):
+        raise BankError(adapters.WRONG_KEYS)
+    if status == 404:
+        raise BankError(adapters.NOT_FOUND)
+    if status == 429:
+        raise BankError(adapters.BUSY)
+    if status >= 500:
+        raise BankError(adapters.UNREACHABLE)
+    if status != 200 or len(content) > MAX_ANSWER:
+        raise BankError(adapters.STRANGE)
+    try:
+        answer = json.loads(content, parse_float=Decimal)
+    except ValueError:
+        raise BankError(adapters.STRANGE) from None
+    if not isinstance(answer, dict):
+        raise BankError(adapters.STRANGE)
+    return answer
+
+
+def _instant(text):
+    return datetime.fromisoformat(text).astimezone(UTC) if text else None
+
+
+def _day(text):
+    """Return the day of a row. Midnight in UTC is a date without a time."""
+    instant = _instant(text)
+    if (instant.hour, instant.minute, instant.second) == (0, 0, 0):
+        return instant.date()
+    return clock.local_date(instant)
+
+
+def _problem(item, consent_until):
+    status, detail = item.get("status"), item.get("executionStatus")
+    if detail in NO_CONSENT or (consent_until and consent_until < clock.today()):
+        return adapters.ENDED
+    if status == "UPDATED":
+        parts = item.get("statusDetail") or {}
+        failed = [parts[name] for name in PRODUCTS if parts.get(name)]
+        if any(part.get("isUpdated") is False for part in failed):
+            return adapters.PARTIAL
+        # Another part, such as the loans, can fail without a loss here.
+        return "" if detail == "SUCCESS" or parts else adapters.PARTIAL
+    if status == "UPDATING":
+        return adapters.BUSY
+    if status in ("WAITING_USER_INPUT", "WAITING_USER_ACTION", "LOGIN_ERROR"):
+        return adapters.WAITING
+    if detail == "USER_AUTHORIZATION_PENDING":
+        return adapters.WAITING
+    return adapters.OLD
+
+
+def _amount(data):
+    """Return the amount in reais without a sign, or None when the service does not say it."""
+    value = data["amount"]
+    if data.get("currencyCode", "BRL") != "BRL":
+        value = data.get("amountInAccountCurrency")
+    return None if value is None else abs(Decimal(value)).quantize(CENT)
+
+
+def _leaves(data, account):
+    """Return whether a row takes money from the account, or is a purchase of the card."""
+    if data.get("type") in ("DEBIT", "CREDIT"):
+        return data["type"] == "DEBIT"
+    return (data["amount"] < 0) == (account.kind == adapters.ACCOUNT)
+
+
+class PluggyBank:
+    def __init__(self, values):
+        try:
+            self._item = str(UUID(values["item"]))
+        except ValueError:
+            raise BankError(adapters.NOT_FOUND) from None
+        self._name = values["name"]
+        keys = {"clientId": values["client_id"], "clientSecret": values["client_secret"]}
+        try:
+            self._key = _ask("POST", "/auth", body=keys)["apiKey"]
+        except BankError as error:
+            # The service answers 400 to an identifier with another form.
+            code = adapters.WRONG_KEYS if error.code == adapters.STRANGE else error.code
+            raise BankError(code) from None
+
+    def _get(self, path):
+        return _ask("GET", path, key=self._key)
+
+    def state(self):
+        item = self._get(f"/items/{self._item}")
+        ends = _instant(item.get("consentExpiresAt"))
+        consent_until = clock.local_date(ends) if ends else None
+        return BankState(
+            name=self._name,
+            read_at=_instant(item.get("lastUpdatedAt")),
+            consent_until=consent_until,
+            problem=_problem(item, consent_until),
+        )
+
+    def accounts(self):
+        answer = self._get("/accounts?" + urlencode({"itemId": self._item}))
+        if answer.get("totalPages", 1) > 1:
+            raise BankError(adapters.STRANGE)
+        return [
+            self._account(data)
+            for data in answer["results"]
+            if data["type"] in ("BANK", "CREDIT") and data.get("currencyCode", "BRL") == "BRL"
+        ]
+
+    @staticmethod
+    def _account(data):
+        name = data.get("marketingName") or data["name"]
+        if data["type"] == "BANK":
+            balance = Decimal(data["balance"]).quantize(CENT)
+            return RemoteAccount(data["id"], name, adapters.ACCOUNT, balance)
+        # A person can have two cards with the same name.
+        digits = "".join(char for char in str(data.get("number") or "") if char.isdigit())[-4:]
+        return RemoteAccount(data["id"], f"{name} · {digits}" if digits else name, adapters.CARD)
+
+    def rows(self, account, since):
+        # One day more: the service compares in UTC.
+        start = {"accountId": account.id, "dateFrom": (since - timedelta(1)).isoformat()}
+        query, asked, found = "?" + urlencode(start), set(), []
+        while query:
+            # ``next`` is the whole query of the next page.
+            if not query.startswith("?") or query in asked or len(asked) >= MAX_PAGES:
+                raise BankError(adapters.STRANGE)
+            asked.add(query)
+            answer = self._get("/v2/transactions" + query)
+            found += [self._row(data, account) for data in answer["results"]]
+            query = answer["next"]
+        return [item for item in found if item.row.date >= since]
+
+    @staticmethod
+    def _row(data, account):
+        day, amount = _day(data["date"]), _amount(data)
+        card = data.get("creditCardMetadata") or {}
+        bought: date | None = _day(card["purchaseDate"]) if card.get("purchaseDate") else None
+        pending = data.get("status") == "PENDING"
+        if account.kind == adapters.CARD:
+            # Every purchase is pending until its bill is due, and it was already made.
+            # The installments of the next bills are pending too, with a future date.
+            pending = pending and day > clock.today()
+        value = amount or Decimal("0.00")
+        return RemoteRow(
+            BankRow(
+                id=data["id"],
+                date=day,
+                amount=-value if _leaves(data, account) else value,
+                description=data.get("description") or data.get("descriptionRaw") or "",
+                installment=card.get("installmentNumber"),
+                installments=card.get("totalInstallments"),
+                purchase_date=bought,
+            ),
+            # An amount only in another currency waits until the bank converts it.
+            pending=pending or amount is None,
+        )
+
+
+def open_bank(values):
+    return PluggyBank(values)

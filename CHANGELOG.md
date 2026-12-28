@@ -29,7 +29,7 @@ message and changes nothing.
   can take the place of the month that a repeating entry expected.
 - **Settings, Bank connections**, for an installation that turns a bank service on:
   the rows of a bank wait in the review of the import, read with a button and once
-  a day. This version has no real service yet.
+  a day. The first service is Pluggy Passport. Without it nothing calls outside.
 - The text of an imported statement leaves the database with the confirmation.
 - **Settings, Security**: a new password, a second factor with recovery codes, the
   open sessions with a button to end each one, and what happened to the access.

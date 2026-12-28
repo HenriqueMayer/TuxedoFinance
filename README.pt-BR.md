@@ -58,7 +58,8 @@ primeiro lançamento e a primeira cópia. Para rodar a partir do código, veja
 ## Seus dados
 
 - **Ficam com você.** Um arquivo SQLite no seu computador: sem conta em serviço
-  nenhum, sem rastreador e sem chamada a banco.
+  nenhum, sem rastreador e sem chamada a banco, a menos que você ligue uma
+  conexão.
 - **Só o seu computador acessa.** Leia
   [Security and privacy](docs/security/README.md) antes de abrir para uma rede.
 - **A cópia de segurança é por sua conta.** Nada copia o arquivo sozinho:

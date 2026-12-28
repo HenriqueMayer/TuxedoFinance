@@ -3,11 +3,10 @@
 [Documentation](../../README.md) / [Open Finance](README.md) / Activation
 
 > [!NOTE]
-> These are the steps **at the service**. The application has no field for these
-> keys yet, so today they serve to look at your data on their side and to answer
-> the [open questions](README.md#open-questions). The steps come from the
-> documentation of each service, read on 2026-12-27; nobody ran them for this
-> page.
+> These are the steps **at the service**. The application reads only
+> [Pluggy Passport](#in-this-application). The keys of the other services have no
+> field here. The steps come from the documentation of each service, read on
+> 2026-12-27.
 
 ## Before you start
 
@@ -43,6 +42,21 @@
 The dashboard for developers of Pluggy, with its *Connect Token*, is another
 product: it is for companies, with a trial and then a commercial price. For your
 own accounts, use the Passport.
+
+### In this application
+
+1. Put `TUXEDO_BANK_SERVICES=pluggy` in the `.env` file and run
+   `docker compose up -d`.
+2. Open **Settings, Bank connections**. Type the Client ID, the Client Secret,
+   the `itemId` and a name for the bank. The next bank can use the same keys.
+3. For each account and card of the bank, choose which one it is here and from
+   which day it is read: the day after the last one that you recorded.
+4. **Read now** brings the rows to the review. After that they come once a day.
+   The service itself reads the bank once a day, so a purchase can take a day to
+   arrive.
+
+**To stop here:** remove the connection. The keys leave this computer, and the
+records stay.
 
 **To stop:** in **Acesso via API**, revoke the access. To remove everything,
 delete the account in the Passport, and end the consent in the application of
