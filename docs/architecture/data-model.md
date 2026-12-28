@@ -80,7 +80,7 @@ Rules:
 | `Transaction` | An income or an expense on an account, a debit card or a credit card |
 | `RecurringIncome` | An income of every month. Its receipts are repeating income entries (`Transaction.recurring_income`), which it changes and deletes. The rules are in `ledger.incomes` |
 | `ScheduleAmount` | A new amount of a repeating entry from a month |
-| `OccurrenceOverride` | A change of one month of a repeating entry: skipped or confirmed |
+| `OccurrenceOverride` | A change of one month of a repeating entry: skipped, or confirmed by the owner or by a bank row |
 | `LedgerSyncState` | The last synchronization of a user |
 | `ImportBatch`, `ImportedRow`, `ExternalStatementIdentity` | Statement import |
 
@@ -104,6 +104,11 @@ Rules:
   `ExternalStatementIdentity` keeps the bank identifier of each reviewed row,
   also of a skipped one, for that account or card. `ledger.import_matches`
   finds the records that a row can be and the rows of earlier imports.
+- A bank row meets one month of an entry by `ImportedRow.matched_transaction`
+  and `matched_month`: an installment, or a month of a repeating entry. The
+  second one becomes a confirmed `OccurrenceOverride`
+  (`ledger.commitments.record_statement_month`), also on a credit card and for
+  an entry that does not ask for confirmation.
 - Statement import has four states: `STAGED` (a CSV file that waits for its
   columns), `READY` (in review), `CONFIRMED` and `UNDONE`.
   `ledger.statement_import` validates each decision, creates the records of a

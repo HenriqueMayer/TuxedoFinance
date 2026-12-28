@@ -655,6 +655,9 @@ export const en = {
     action: (description: string) => `Decision for ${description}`,
     actions: {
       CREATE: "Create an entry",
+      PLAN: "Create the purchase in installments",
+      JOIN: "Same purchase as another row",
+      EXPECTED: "Replace an expected month",
       MATCH: "Already recorded",
       PAY_INVOICE: "Payment of a card invoice",
       TRANSFER: "Transfer between my accounts",
@@ -663,6 +666,16 @@ export const en = {
     choose: "Choose",
     movement: "Recorded entry",
     matchOption: (label: string, date: string) => `${label} · ${date}`,
+    installment: (number: number, count: number, month: string) =>
+      `Installment ${number} of ${count} · ${month} invoice`,
+    plan: (count: number) =>
+      count === 1
+        ? "This is the last installment."
+        : `Records this installment and the ${count - 1} that are left.`,
+    expectedMonth: "Expected month",
+    expectedOption: (label: string, month: string, amount: string) =>
+      `${label} · ${month} · ${amount} expected`,
+    expectedNear: "A repeating entry expects something like this. See if it is this one.",
     near: "There is a record with this amount some days away. See if it is this one.",
     invoice: "Invoice",
     invoiceOption: (card: string, month: string, remaining: string) =>

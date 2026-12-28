@@ -78,6 +78,9 @@ class ImportedRow(models.Model):
     class Action(models.TextChoices):
         SKIP = "SKIP", _("Skip")
         CREATE = "CREATE", _("Create income or expense")
+        PLAN = "PLAN", _("Create purchase in installments")
+        JOIN = "JOIN", _("Another installment of a row of this statement")
+        EXPECTED = "EXPECTED", _("Take the place of an expected month")
         MATCH = "MATCH", _("Match an existing record")
         PAY_INVOICE = "PAY_INVOICE", _("Confirm invoice payment")
         TRANSFER = "TRANSFER", _("Transfer between my accounts")
@@ -88,6 +91,11 @@ class ImportedRow(models.Model):
     amount = models.DecimalField(max_digits=16, decimal_places=2)
     description = models.CharField(max_length=1000)
     external_id = models.CharField(max_length=255, blank=True)
+    #: "3 of 10", for a row of a card that says it.
+    installment = models.PositiveSmallIntegerField(null=True, blank=True)
+    installments = models.PositiveSmallIntegerField(null=True, blank=True)
+    #: The statement month of a row of a card.
+    bill_month = models.DateField(null=True, blank=True)
     action = models.CharField(max_length=11, choices=Action.choices, blank=True)
     category = models.ForeignKey(
         "ledger.Category", on_delete=models.SET_NULL, null=True, blank=True
@@ -99,7 +107,7 @@ class ImportedRow(models.Model):
         blank=True,
         related_name="statement_matches",
     )
-    #: The purchase that a row of a card statement is.
+    #: The purchase that a row of a card is, or the repeating entry that expected the row.
     matched_transaction = models.ForeignKey(
         "ledger.Transaction",
         on_delete=models.SET_NULL,
@@ -107,6 +115,10 @@ class ImportedRow(models.Model):
         blank=True,
         related_name="statement_matches",
     )
+    #: The month of ``matched_transaction``: of an installment or of a repeating entry.
+    matched_month = models.DateField(null=True, blank=True)
+    #: For JOIN: the row of this statement that creates the purchase.
+    joined_row = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True)
     invoice = models.ForeignKey(
         "banking.CardInvoice", on_delete=models.SET_NULL, null=True, blank=True
     )

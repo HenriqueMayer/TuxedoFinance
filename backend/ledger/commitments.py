@@ -184,6 +184,28 @@ def confirm_occurrence(item, month, *, user, amount=None, date=None, today=None,
     return row
 
 
+def record_statement_month(item, month, amount, date, *, user, synchronize=True):
+    """Give ``month`` the amount and the date that a reviewed bank row has.
+
+    The month must have its scheduled or expected values. The source does not
+    need to ask for confirmation. With a credit card the date is not used: the
+    statement does not move. The amount is always kept, so a later change of
+    the source does not change what the bank showed.
+    """
+    _check_month(month)
+    with db_transaction.atomic():
+        locked = _locked_source(item, user)
+        row = _override(locked, month, user)
+        if row.pk is not None:
+            raise ValidationError({"month": _("This month already has its own values.")})
+        row.status, row.amount = OccurrenceOverride.Status.CONFIRMED, amount
+        row.date = None if locked.is_credit_card else date
+        row.proved = True
+        _save(row)
+        _finish(item, user, synchronize)
+    return row
+
+
 def restore_occurrence(item, month, *, user, synchronize=True):
     """Delete the override of ``month``: the month has its scheduled values again."""
     _check_month(month)

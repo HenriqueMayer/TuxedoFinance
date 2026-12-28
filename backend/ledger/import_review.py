@@ -11,12 +11,15 @@ API and two helpers that save typing:
   skipped. A row that equals one record of the same day is matched to it, and
   on a near day only when the names agree. A row whose description was
   recorded before is created with the category of that entry, if no record
-  could be that row. Any other row waits for the owner.
+  could be that row. A month that a repeating entry expects is chosen when the
+  names are similar, or for the same amount some days away. The installments of
+  one purchase meet in one record. Any other row waits for the owner.
 
 A suggestion is a saved decision like any other: the owner sees it and can
 change it before the confirmation. Nothing here creates a financial record.
 """
 
+from dataclasses import asdict
 from datetime import datetime
 from decimal import Decimal
 
@@ -25,7 +28,8 @@ from django.core.exceptions import ValidationError
 from banking.models import CardInvoice
 from banking.settlements import attach_invoice_states
 from config import clock
-from ledger.import_matches import Evidence, record_date, record_label
+from ledger.import_matches import NEAR_DAYS, Evidence, alike
+from ledger.installments import read_installment
 from ledger.models import Transaction
 from ledger.statement_import import (
     DECISION_FIELDS,
@@ -117,10 +121,10 @@ def guess_mapping(batch):
 def _remembered_category(user, row):
     """Return the category of the latest entry recorded with the description of ``row``."""
     kind = "INCOME" if row.amount > ZERO else "EXPENSE"
+    installment = read_installment(row.description) if row.installments else None
+    name = installment[0] if installment else row.description
     latest = (
-        Transaction.objects.filter(
-            user=user, title__iexact=row.description[:150], transaction_type=kind
-        )
+        Transaction.objects.filter(user=user, title__iexact=name[:150], transaction_type=kind)
         .select_related("category")
         .order_by("-created_at", "-pk")
         .first()
@@ -146,22 +150,43 @@ def _only_skip(batch, row):
     )
 
 
-def _first_match(row, records, *, near):
-    """Return the one record that a row is, or None when it is not clear."""
-    if near:
-        name = row.description.casefold().strip()
-        records = [item for item in records if record_label(item).casefold().strip() == name]
-    else:
-        records = [item for item in records if record_date(item) == row.date]
-    return records[0] if len(records) == 1 else None
+def _one(items):
+    """Return the only item, or None when it is not clear."""
+    return items[0] if len(items) == 1 else None
+
+
+def _same_day(row, matches):
+    if row.installments:
+        # Equal purchases are equal: any of them is right, once.
+        named = [item for item in matches if alike(item.label, row.description)]
+        return named[0] if named else _one(matches)
+    return _one([item for item in matches if item.date == row.date])
+
+
+def _near_day(row, matches):
+    name = row.description.casefold().strip()
+    return _one([item for item in matches if item.label.casefold().strip() == name])
+
+
+def _expected(row, months):
+    named = [item for item in months if alike(item.label, row.description)]
+    if named:
+        return _one(named)
+    return _one(
+        [
+            item
+            for item in months
+            if item.amount == abs(row.amount) and abs((item.date - row.date).days) <= NEAR_DAYS
+        ]
+    )
 
 
 def apply_suggestions(user, batch):
     """Save a first decision for each row of ``batch`` that has none and a clear answer."""
     rows = list(batch.rows.all())
     evidence = Evidence(batch, rows)
-    field = "matched_movement_id" if batch.card_id is None else "matched_transaction_id"
-    decisions, taken = {}, set()
+    on_card = batch.card_id is not None
+    decisions = {}
 
     def decide(row, decision):
         for name, value in decision.items():
@@ -173,11 +198,53 @@ def apply_suggestions(user, batch):
             # The owner decides this row and sees the reason then.
             for name, value in _decision("").items():
                 setattr(row, name, value)
-            return False
+            return
         decisions[row.pk] = decision
-        return True
 
-    waiting = []
+    def free(row):
+        return [
+            item
+            for item in evidence.matches(row)
+            if (
+                item.key not in evidence.tied_months if item.month else item.id not in evidence.tied
+            )
+            and (item.month, item.id) not in chosen
+        ]
+
+    def match(row, item):
+        if item is None:
+            return
+        chosen.add((item.month, item.id))
+        if on_card:
+            values = {"matched_transaction_id": item.id, "matched_month": item.month}
+        else:
+            values = {"matched_movement_id": item.id}
+        decide(row, _decision("MATCH", **values))
+
+    def new(row):
+        first = first_rows.get(row.pk)
+        if first is not None:
+            decide(row, _decision("JOIN", joined_row_id=first.pk))
+            return
+        category_id = _remembered_category(user, row)
+        amount = abs(row.amount)
+        if (
+            category_id is not None
+            and not evidence.matches(row)
+            # An expected month with almost this amount: the owner says which one it is.
+            and not any(abs(item.amount - amount) * 10 <= amount for item in evidence.expected(row))
+        ):
+            action = "PLAN" if row.installments else "CREATE"
+            decide(row, _decision(action, category_id=category_id))
+
+    def expect(row, item):
+        if item is not None:
+            decide(
+                row,
+                _decision("EXPECTED", matched_transaction_id=item.id, matched_month=item.month),
+            )
+
+    chosen, waiting = set(), []
     for row in rows:
         if row.action:
             continue
@@ -185,21 +252,19 @@ def apply_suggestions(user, batch):
             decide(row, _decision("SKIP"))
         else:
             waiting.append(row)
-    # The same day first: a row some days away does not take the record of another row.
-    for near in (False, True):
-        for row in [item for item in waiting if not item.action]:
-            free = [
-                item
-                for item in evidence.matches(row)
-                if item.pk not in taken and item.pk not in evidence.tied
-            ]
-            record = _first_match(row, free, near=near)
-            if record is not None and decide(row, _decision("MATCH", **{field: record.pk})):
-                taken.add(record.pk)
-    for row in [item for item in waiting if not item.action]:
-        category_id = _remembered_category(user, row)
-        if category_id is not None and not evidence.matches(row):
-            decide(row, _decision("CREATE", category_id=category_id))
+    # The clearest first: a row some days away does not take the record of another row.
+    for step in (
+        lambda row: match(row, _same_day(row, free(row))),
+        lambda row: expect(row, _expected(row, evidence.expected(row))),
+        lambda row: match(row, None if row.installments else _near_day(row, free(row))),
+    ):
+        for row in waiting:
+            if not row.action:
+                step(row)
+    first_rows = evidence.joins()
+    for row in waiting:
+        if not row.action:
+            new(row)
     if decisions:
         save_review(user, batch.pk, decisions, partial=True)
 
@@ -242,6 +307,7 @@ def detail(batch):
     ready = batch.status == "READY"
     stored = list(batch.rows.all())
     evidence = Evidence(batch, stored) if ready else None
+    first_rows = evidence.joins() if evidence else {}
     rows = []
     for row in stored:
         rows.append(
@@ -255,14 +321,18 @@ def detail(batch):
                 "category_id": row.category_id,
                 "matched_movement_id": row.matched_movement_id,
                 "matched_transaction_id": row.matched_transaction_id,
+                "matched_month": row.matched_month,
+                "joined_row_id": row.joined_row_id,
                 "invoice_id": row.invoice_id,
                 "counterparty_account_id": row.counterparty_account_id,
                 "only_skip": ready and _only_skip(batch, row),
                 "earlier": evidence.earlier(row) if evidence else "",
-                "matches": [
-                    {"id": item.pk, "label": record_label(item), "date": record_date(item)}
-                    for item in (evidence.matches(row) if evidence else ())
-                ],
+                "matches": [asdict(item) for item in (evidence.matches(row) if evidence else ())],
+                "expected": [asdict(item) for item in (evidence.expected(row) if evidence else ())],
+                "installment": row.installment,
+                "installments": row.installments,
+                "bill_month": row.bill_month,
+                "joins": first_rows[row.pk].pk if row.pk in first_rows else None,
             }
         )
     account = batch.account

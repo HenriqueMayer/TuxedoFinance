@@ -24,7 +24,7 @@ from ledger.statements import ImportBatch
 router = Router()
 
 Status = Literal["STAGED", "READY", "CONFIRMED", "UNDONE"]
-Action = Literal["SKIP", "CREATE", "MATCH", "PAY_INVOICE", "TRANSFER"]
+Action = Literal["SKIP", "CREATE", "PLAN", "JOIN", "MATCH", "EXPECTED", "PAY_INVOICE", "TRANSFER"]
 
 
 class UploadIn(Schema):
@@ -57,12 +57,16 @@ class Mapping(Schema):
 class Decision(Schema):
     row_id: int
     action: Action
-    #: For CREATE.
+    #: For CREATE and PLAN.
     category_id: int | None = None
     #: For MATCH on an account: a movement of ``matches``.
     matched_movement_id: int | None = None
-    #: For MATCH on a card: a purchase of ``matches``.
+    #: For MATCH on a card: a purchase of ``matches``. For EXPECTED: an entry of ``expected``.
     matched_transaction_id: int | None = None
+    #: The month of that item of ``matches`` or ``expected``, when it has one.
+    matched_month: Day | None = None
+    #: For JOIN: the row in ``joins``.
+    joined_row_id: int | None = None
     #: For PAY_INVOICE: an invoice of ``invoices``.
     invoice_id: int | None = None
     #: For TRANSFER: the other account.
@@ -82,6 +86,17 @@ class MatchOut(Schema):
     id: int
     label: str
     date: dt.date
+    #: The month of an installment or of a repeating entry.
+    month: dt.date | None
+
+
+class ExpectedOut(Schema):
+    id: int
+    label: str
+    #: The day and the amount that the entry expects.
+    date: dt.date
+    month: dt.date
+    amount: Decimal
 
 
 class RowOut(Schema):
@@ -96,6 +111,8 @@ class RowOut(Schema):
     category_id: int | None
     matched_movement_id: int | None
     matched_transaction_id: int | None
+    matched_month: dt.date | None
+    joined_row_id: int | None
     invoice_id: int | None
     counterparty_account_id: int | None
     #: The row is in the future, before the opening balance, or a credit on a card.
@@ -104,6 +121,14 @@ class RowOut(Schema):
     earlier: Literal["", "IMPORTED", "SKIPPED"]
     #: Records with the same amount and direction and a near date, the nearest first.
     matches: list[MatchOut]
+    #: Months of repeating entries that this row can take the place of.
+    expected: list[ExpectedOut]
+    #: The number and the count of an installment of a card, and the statement month.
+    installment: int | None
+    installments: int | None
+    bill_month: dt.date | None
+    #: The row of this statement that has an earlier installment of the same purchase.
+    joins: int | None
 
 
 class PayableInvoice(Schema):

@@ -1982,6 +1982,25 @@ export interface components {
             /** Rows */
             rows: number;
         };
+        /** ExpectedOut */
+        ExpectedOut: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Amount */
+            amount: string;
+        };
         /** ImportOut */
         ImportOut: {
             /** Id */
@@ -2082,6 +2101,8 @@ export interface components {
              * Format: date
              */
             date: string;
+            /** Month */
+            month: string | null;
         };
         /** PayableInvoice */
         PayableInvoice: {
@@ -2127,13 +2148,17 @@ export interface components {
             /** Description */
             description: string;
             /** Action */
-            action: ("SKIP" | "CREATE" | "MATCH" | "PAY_INVOICE" | "TRANSFER") | "";
+            action: ("SKIP" | "CREATE" | "PLAN" | "JOIN" | "MATCH" | "EXPECTED" | "PAY_INVOICE" | "TRANSFER") | "";
             /** Category Id */
             category_id: number | null;
             /** Matched Movement Id */
             matched_movement_id: number | null;
             /** Matched Transaction Id */
             matched_transaction_id: number | null;
+            /** Matched Month */
+            matched_month: string | null;
+            /** Joined Row Id */
+            joined_row_id: number | null;
             /** Invoice Id */
             invoice_id: number | null;
             /** Counterparty Account Id */
@@ -2147,6 +2172,16 @@ export interface components {
             earlier: "" | "IMPORTED" | "SKIPPED";
             /** Matches */
             matches: components["schemas"]["MatchOut"][];
+            /** Expected */
+            expected: components["schemas"]["ExpectedOut"][];
+            /** Installment */
+            installment: number | null;
+            /** Installments */
+            installments: number | null;
+            /** Bill Month */
+            bill_month: string | null;
+            /** Joins */
+            joins: number | null;
         };
         /** UploadIn */
         UploadIn: {
@@ -2171,13 +2206,17 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "SKIP" | "CREATE" | "MATCH" | "PAY_INVOICE" | "TRANSFER";
+            action: "SKIP" | "CREATE" | "PLAN" | "JOIN" | "MATCH" | "EXPECTED" | "PAY_INVOICE" | "TRANSFER";
             /** Category Id */
             category_id?: number | null;
             /** Matched Movement Id */
             matched_movement_id?: number | null;
             /** Matched Transaction Id */
             matched_transaction_id?: number | null;
+            /** Matched Month */
+            matched_month?: string | null;
+            /** Joined Row Id */
+            joined_row_id?: number | null;
             /** Invoice Id */
             invoice_id?: number | null;
             /** Counterparty Account Id */

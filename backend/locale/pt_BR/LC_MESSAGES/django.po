@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:20-0300\n"
+"POT-Creation-Date: 2026-12-28 17:31-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -574,6 +574,9 @@ msgstr "Somente transações recorrentes mensais têm programação mensal."
 msgid "This month has no amount change."
 msgstr "Este mês não tem mudança de valor."
 
+msgid "This month already has its own values."
+msgstr "Este mês já tem valores próprios."
+
 #
 msgid "This month has no change to undo."
 msgstr "Este mês não tem alteração a desfazer."
@@ -750,6 +753,9 @@ msgstr "Informe o saldo final e sua data."
 msgid "Only an unconfirmed CSV statement can change its mapping."
 msgstr "Apenas um extrato CSV não confirmado pode ter seu mapeamento alterado."
 
+msgid "Choose a purchase of this card with this installment and amount."
+msgstr "Escolha uma compra deste cartão com esta parcela e este valor."
+
 msgid "Choose a movement of this account with the same amount and a near date."
 msgstr "Escolha um movimento desta conta com o mesmo valor e uma data próxima."
 
@@ -783,6 +789,15 @@ msgstr "Escolha uma categoria própria para o novo registro."
 
 msgid "Choose a category compatible with the statement amount direction."
 msgstr "Escolha uma categoria compatível com o sentido do valor do extrato."
+
+msgid "This row does not say that it is an installment."
+msgstr "Esta linha não diz que é uma parcela."
+
+msgid "Choose an earlier installment of the same purchase."
+msgstr "Escolha uma parcela anterior da mesma compra."
+
+msgid "Choose a month that a repeating entry still expects."
+msgstr "Escolha um mês que um lançamento repetido ainda espera."
 
 msgid "An invoice payment must be a debit."
 msgstr "Um pagamento de fatura deve ser um débito."
@@ -939,6 +954,15 @@ msgstr "Ignorar"
 
 msgid "Create income or expense"
 msgstr "Criar receita ou despesa"
+
+msgid "Create purchase in installments"
+msgstr "Criar compra parcelada"
+
+msgid "Another installment of a row of this statement"
+msgstr "Outra parcela de uma linha deste extrato"
+
+msgid "Take the place of an expected month"
+msgstr "Substituir um mês previsto"
 
 msgid "Match an existing record"
 msgstr "Associar a um registro existente"

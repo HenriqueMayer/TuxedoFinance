@@ -167,3 +167,53 @@ test("the bill of a card is read, reviewed and recorded as purchases", async ({ 
   await expect(list.getByText("Cinema")).toBeVisible();
   await expect(list.getByText("Mercado Azul")).toHaveCount(0);
 });
+
+test("installments meet in one purchase, and a row replaces an expected month", async ({
+  page,
+}) => {
+  await freshUser(page);
+  const wallet = await prepareWallet(page);
+  await apiPost(page, "/api/ledger/transactions", {
+    title: "Assinatura",
+    amount: "50.00",
+    date: day(1).iso,
+    category_id: wallet.category,
+    instrument: wallet.card,
+    is_fixed: true,
+  });
+  const csv = [
+    "date,title,amount",
+    `${day(2).iso},Assinatura Stream,52.00`,
+    `${day(2).iso},Loja Azul 2/4,100.00`,
+  ].join("\n");
+  await page.goto("/transactions?month=all&w=import");
+  const window = page.getByRole("dialog", { name: "Statement import" });
+  await chooseValue(window.getByLabel("Account or card"), wallet.card);
+  await window.getByLabel("File").evaluate((input: HTMLInputElement, text) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([text], "fatura.csv", { type: "text/csv" }));
+    input.files = transfer.files;
+  }, csv);
+  await window.getByRole("button", { name: "Read the file" }).click();
+  await window.getByRole("button", { name: "Read the rows" }).click();
+
+  await expect(window.getByLabel("Decision for Assinatura Stream")).toHaveAttribute(
+    "data-value",
+    "EXPECTED",
+  );
+  await expect(window.getByLabel("Expected month: Assinatura Stream")).toContainText("R$ 50,00");
+  await expect(window.getByText(/Installment 2 of 4/)).toBeVisible();
+  await chooseValue(window.getByLabel("Decision for Loja Azul 2/4"), "PLAN");
+  await expect(window.getByText("Records this installment and the 2 that are left.")).toBeVisible();
+  await choose(window.getByLabel("Category: Loja Azul 2/4"), "Services");
+  await window.getByRole("button", { name: "Confirm the import" }).click();
+  await expect(window.getByText("2 rows were imported.")).toBeVisible();
+
+  const entries: { title: string; amount: string; installments: number }[] = await page.evaluate(
+    async () => (await (await fetch("/api/ledger/transactions")).json()).items,
+  );
+  expect(entries.map((item) => [item.title, item.amount, item.installments]).sort()).toEqual([
+    ["Assinatura", "50.00", 1],
+    ["Loja Azul", "300.00", 3],
+  ]);
+});
