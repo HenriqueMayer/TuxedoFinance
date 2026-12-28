@@ -8,7 +8,8 @@ API and two helpers that save typing:
   and its first rows. The owner confirms or changes them.
 - ``apply_suggestions`` gives a first decision to each row that has none. A
   row of an earlier import is skipped, and so is a row that can only be
-  skipped and the payment of an invoice on its card. A row that equals one record of the same day is matched to it, and
+  skipped and the payment of an invoice on its card. A debit of an account with
+  the open value of an invoice pays it. A row that equals one record of the same day is matched to it, and
   on a near day only when the names agree. A row whose description was
   recorded before is created with the category of that entry, if no record
   could be that row. A month that a repeating entry expects is chosen when the
@@ -74,6 +75,9 @@ EMPTY_MAPPING = {
 }
 # How banks name the payment of an invoice on the card, and what is not one.
 PAYMENT_WORDS = ("pagamento", "pagamentos", "pagto", "pgto", "payment")
+INVOICE_WORDS = ("fatura", "invoice")
+# A payment comes near the due date. An invoice can be paid when it closes, or late.
+PAYMENT_DAYS = 31
 REFUND_WORDS = ("estorn", "devolu", "refund", "reembols", "cancel")
 _ACCENTS = str.maketrans("áàâãéêíóôõúç", "aaaaeeiooouc")
 
@@ -196,6 +200,21 @@ def _expected(row, months):
     )
 
 
+def _paid_invoice(row, invoices):
+    """Return the invoice that a debit of an account pays: the same value, near its due date."""
+    words = _plain(row.description).split()
+    if row.amount > ZERO or not any(word in PAYMENT_WORDS + INVOICE_WORDS for word in words):
+        return None
+    return _one(
+        [
+            invoice
+            for invoice in invoices
+            if invoice["remaining"] == -row.amount
+            and abs((invoice["due_date"] - row.date).days) <= PAYMENT_DAYS
+        ]
+    )
+
+
 def apply_suggestions(user, batch):
     """Save a first decision for each row of ``batch`` that has none and a clear answer."""
     rows = list(batch.rows.all())
@@ -259,6 +278,13 @@ def apply_suggestions(user, batch):
                 _decision("EXPECTED", matched_transaction_id=item.id, matched_month=item.month),
             )
 
+    def pay(row):
+        invoice = _paid_invoice(row, invoices)
+        if invoice is not None:
+            invoices.remove(invoice)
+            decide(row, _decision("PAY_INVOICE", invoice_id=invoice["id"]))
+
+    invoices = [] if on_card else _payable_invoices(user, clock.today())
     chosen, waiting = set(), []
     for row in rows:
         if row.action:
@@ -270,6 +296,7 @@ def apply_suggestions(user, batch):
     # The clearest first: a row some days away does not take the record of another row.
     for step in (
         lambda row: match(row, _same_day(row, free(row))),
+        pay,
         lambda row: expect(row, _expected(row, evidence.expected(row))),
         lambda row: match(row, None if row.installments else _near_day(row, free(row))),
     ):
@@ -299,6 +326,7 @@ def _payable_invoices(user, today):
             "card_name": invoice.card.name,
             "month": invoice.reference_month,
             "remaining": invoice.current_state.remaining_amount,
+            "due_date": invoice.due_date,
         }
         for invoice in invoices
         if invoice.current_state.manual_settlement and invoice.current_state.remaining_amount > ZERO

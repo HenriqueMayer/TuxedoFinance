@@ -65,6 +65,8 @@ that the bank did not post yet is counted there and is not in the review.
    - A row at most ten days from the day of a repeating entry with a similar
      name takes the place of that month, with any amount. With another name,
      the amount must be equal and the date at most five days away.
+   - A debit of the account with the open value of an invoice, and with a word such as
+     "pagamento" or "fatura", pays that invoice. It is for a card with confirmed payments.
    - A description that was recorded before gets the category of that entry.
 
    The owner can change it. Two rows can only be skipped: one with a future

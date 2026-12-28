@@ -15,11 +15,11 @@ from django.utils import timezone
 
 from accounts import records
 from accounts.models import SecurityEvent
-from banking.models import Bank, BankAccount, CreditCard
+from banking.models import Bank, BankAccount, CardInvoice, CreditCard
 from config import clock
 from config.testing import PASSWORD
 from connections import adapters, services
-from connections.adapters import BankError, BankState, RemoteAccount, RemoteRow
+from connections.adapters import BankError, BankState, RemoteAccount, RemoteBill, RemoteRow
 from connections.models import Connection, LinkedAccount
 from ledger.bank_rows import BankRow
 from ledger.models import Transaction
@@ -48,6 +48,7 @@ class FakeBank:
             "a": [row("1", 3, "-25.50", "Padaria"), row("2", 5, "5000.00", "Salário")],
             "c": [row("1", 4, "-80.00", "Farmácia")],
         }
+        self.billed = []
         self.failure = {}
 
     def open(self, values):
@@ -69,6 +70,11 @@ class FakeBank:
         if account.id in self.failure:
             raise self.failure[account.id]
         return [item for item in self.found[account.id] if item.row.date >= since]
+
+    def bills(self, account):
+        if isinstance(self.billed, Exception):
+            raise self.billed
+        return self.billed
 
 
 @override_settings(BANK_SERVICES=["invented"])
@@ -613,3 +619,130 @@ class InventedBankTests(ImportTestCase):
         self.assertEqual(Connection.objects.get().problem, "")
         self.assertEqual(ImportedRow.objects.count(), 6)
         self.assertEqual(LinkedAccount.objects.get(kind="CARD").pending, 1)
+
+
+class BillTests(ConnectionTestCase):
+    """The card of the bank is ``manual``, or ``card``: both close on day 24."""
+
+    def setUp(self):
+        super().setUp()
+        self.bank.found["a"] = []
+
+    def bought(self, amount="80.00", card=None, **changes):
+        return self.record(
+            amount=amount,
+            instrument=f"credit:{(card or self.manual).pk}",
+            **{"date": "2026-11-04", **changes},
+        )
+
+    def invoice(self, card=None):
+        found = CardInvoice.objects.filter(card=card or self.manual).order_by("reference_month")
+        return self.get(f"/api/banking/invoices/{found.first().pk}").json()
+
+    def link_card(self, card=None, since="2026-10-01"):
+        return self.linked(target=f"credit:{(card or self.manual).pk}", since=since, kind="CARD")
+
+    def test_a_connected_card_never_pays_its_invoice_by_itself(self):
+        self.bought(card=self.card, date="2026-10-05")
+        self.assertEqual(self.invoice(self.card)["status"], "PAID")
+        self.assertEqual(self.balance(), "920.00")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.link_card(self.card)
+        self.assertEqual(self.invoice(self.card)["status"], "OVERDUE")
+        self.assertEqual(self.balance(), "1000.00")
+
+    def test_the_invoices_before_the_first_day_of_the_connection_stay(self):
+        self.bought(card=self.card, date="2026-09-05")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.link_card(self.card, since="2026-11-02")
+        self.assertEqual(self.invoice(self.card)["status"], "PAID")
+
+    def test_a_connected_card_keeps_the_confirmed_payments(self):
+        self.link_card()
+        url = f"/api/banking/credit-cards/{self.manual.pk}"
+        card = self.get(url).json()
+        self.assertTrue(card["connected"])
+        change = {"name": "Black", "closing_day": 24, "due_day": 5, "confirm_payments": False}
+        self.assert_errors(self.put(url, change), 400, "confirm_payments")
+        self.put(f"{API}/accounts/{LinkedAccount.objects.get(kind='CARD').pk}", {"target": None})
+        self.assertEqual(self.put(url, change).status_code, 200)
+        self.assertFalse(self.get(url).json()["connected"])
+
+    def test_the_total_of_the_bank_is_shown_beside_the_invoice(self):
+        self.bought()
+        self.link_card()
+        self.assertIsNone(self.invoice()["bank_bill"])
+        # A holiday moves the due date by some days.
+        self.bank.billed = [RemoteBill("b1", date(2026, 12, 7), Decimal("95.50"))]
+        self.read()
+        self.assertEqual(
+            self.invoice()["bank_bill"],
+            {"amount": "95.50", "due_date": "2026-12-07", "difference": "15.50"},
+        )
+        self.assertEqual(self.invoice()["amount"], "80.00")
+        self.bank.billed = [RemoteBill("b1", date(2026, 12, 7), Decimal("80.00"))]
+        self.read()
+        self.assertEqual(self.invoice()["bank_bill"]["difference"], "0.00")
+
+    def test_a_failure_of_the_bills_keeps_the_rows_and_the_bills_of_before(self):
+        self.bought()
+        self.link_card()
+        self.bank.billed = [RemoteBill("b1", date(2026, 12, 5), Decimal("80.00"))]
+        self.read()
+        self.bank.billed = BankError(adapters.STRANGE)
+        self.bank.found["c"].append(row("2", 6, "-9.00", "Café"))
+        self.assertEqual(self.read()["problem"], "")
+        self.assertIn("Café", self.texts())
+        self.assertIsNotNone(self.invoice()["bank_bill"])
+
+    def test_the_bills_leave_with_the_link(self):
+        self.bought()
+        linked = self.link_card()
+        self.bank.billed = [RemoteBill("b1", date(2026, 12, 5), Decimal("80.00"))]
+        self.read()
+        self.put(f"{API}/accounts/{linked.pk}", {"target": None})
+        self.assertIsNone(self.invoice()["bank_bill"])
+
+    def test_the_bank_says_the_invoice_of_a_purchase(self):
+        self.link_card()
+        # Bought two days before the closing day here, and billed by the bank a month later.
+        self.bank.billed = [RemoteBill("b1", date(2026, 12, 5), Decimal("80.00"))]
+        self.bank.found["c"] = [row("1", 4, "-80.00", "Farmácia", bill_id="b1")]
+        self.bank.found["c"] += [
+            RemoteRow(BankRow("2", date(2026, 10, 22), Decimal("-30.00"), "Livraria", bill_id="b1"))
+        ]
+        self.read()
+        self.record_all()
+        self.assertEqual(self.invoice()["reference_month"], "2026-11-01")
+        self.assertEqual(self.invoice()["amount"], "110.00")
+
+    def test_a_debit_with_the_value_of_an_open_invoice_is_proposed_as_its_payment(self):
+        self.bought(date="2026-10-05")
+        self.bank.found["a"] = [row("9", 5, "-80.00", "PGTO FATURA CARTAO")]
+        self.linked(since="2026-10-01")
+        self.read()
+        (payment,) = self.review()["rows"]
+        self.assertEqual(payment["action"], "PAY_INVOICE")
+        self.assertEqual(self.confirm(self.review()).status_code, 200)
+        self.assertEqual(self.invoice()["status"], "PAID")
+        self.assertEqual(self.balance(), "920.00")
+
+    def test_a_debit_that_does_not_read_like_a_payment_waits(self):
+        self.bought(date="2026-10-05")
+        self.bank.found["a"] = [row("9", 5, "-80.00", "Restaurante")]
+        self.linked(since="2026-10-01")
+        self.read()
+        self.assertEqual(self.review()["rows"][0]["action"], "")
+
+    def test_the_payment_is_proposed_after_the_purchases_are_recorded(self):
+        self.bank.found["a"] = [row("9", 5, "-80.00", "PGTO FATURA CARTAO")]
+        self.bank.found["c"] = [
+            RemoteRow(BankRow("1", date(2026, 10, 5), Decimal("-80.00"), "Farmácia"))
+        ]
+        self.linked(since="2026-10-01")
+        self.link_card()
+        self.read()
+        card = ImportBatch.objects.get(card=self.manual)
+        batch = self.get(f"{IMPORTS}/{card.pk}").json()
+        self.assertEqual(self.confirm(self.create_all(batch)).status_code, 200)
+        self.assertEqual(self.review()["rows"][0]["action"], "PAY_INVOICE")

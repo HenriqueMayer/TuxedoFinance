@@ -248,6 +248,10 @@ def _identity(batch, external_id):
 def _purchase(row):
     """Return the unsaved purchase or cash entry that ``row`` creates."""
     batch = row.batch
+    day = row.date
+    if batch.card_id is not None and batch.file_format == "BANK":
+        # The bank can say another statement than the closing day here.
+        day = _day_in_bill(batch.card, day, row.bill_month)
     return Transaction(
         user_id=batch.user_id,
         title=row.description[:150],
@@ -258,7 +262,7 @@ def _purchase(row):
         payment_channel="ACCOUNT" if batch.card_id is None else "CREDIT_CARD",
         bank_account=batch.account,
         credit_card=batch.card,
-        date=row.date,
+        date=day,
         notes=row.description,
     )
 

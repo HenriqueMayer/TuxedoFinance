@@ -1688,6 +1688,8 @@ export interface components {
             due_day: number;
             /** Confirm Payments */
             confirm_payments: boolean;
+            /** Connected */
+            connected: boolean;
             /** Version */
             version: string;
             /** Invoices */
@@ -1710,6 +1712,18 @@ export interface components {
         NameChange: {
             /** Name */
             name: string;
+        };
+        /** BankBillOut */
+        BankBillOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Difference */
+            difference: string;
         };
         /** InvoiceLine */
         InvoiceLine: {
@@ -1766,6 +1780,7 @@ export interface components {
             credit_before: string;
             /** Credit */
             credit: string;
+            bank_bill: components["schemas"]["BankBillOut"] | null;
             /** Lines */
             lines: components["schemas"]["InvoiceLine"][];
             /** Payments */

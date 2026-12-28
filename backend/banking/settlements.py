@@ -36,6 +36,16 @@ def is_manual_invoice(invoice):
     )
 
 
+def confirm_payments_from(card, day):
+    """Make the invoices of ``card`` due on or after ``day`` wait for a payment.
+
+    A card of a bank connection never pays by itself: the bank shows the payment.
+    """
+    if card.manual_settlement_from is None or card.manual_settlement_from > day:
+        card.manual_settlement_from = day
+        card.save(update_fields=["manual_settlement_from", "updated_at"])
+
+
 def invoice_projection(invoice, through_date):
     """Return the settlement values of an invoice as of ``through_date``.
 

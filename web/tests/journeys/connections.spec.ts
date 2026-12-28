@@ -3,7 +3,7 @@ import { choose, freshUser, prepareWallet, test } from "./support";
 
 test("a bank is connected, linked, read and reviewed, and then removed", async ({ page }) => {
   await freshUser(page);
-  await prepareWallet(page);
+  const wallet = await prepareWallet(page);
   await page.goto("/?w=settings");
   await page.getByRole("link", { name: "Bank connections" }).click();
   const window = page.getByRole("dialog", { name: "Bank connections" });
@@ -34,6 +34,13 @@ test("a bank is connected, linked, read and reviewed, and then removed", async (
   const review = page.getByRole("dialog", { name: "Statement import" });
   await expect(review.getByText("Padaria São João")).toBeVisible();
   await expect(review.getByText("Café")).toHaveCount(0);
+
+  // A connected card always waits for the payment of its invoice.
+  await page.goto(`/wallet?w=card:${wallet.card.split(":")[1]}`);
+  const card = page.getByRole("dialog", { name: "Card" });
+  await card.getByText("Card settings").click();
+  await expect(card.getByText(/A bank connection reads this card/)).toBeVisible();
+  await expect(card.getByRole("button", { name: "I confirm each invoice payment" })).toHaveCount(0);
 
   // The keys leave after the password; the review stays.
   await page.goto("/?w=connections");

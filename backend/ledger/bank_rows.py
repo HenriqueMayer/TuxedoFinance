@@ -41,6 +41,8 @@ class BankRow:
     installments: int | None = None
     #: The day of the purchase, when the bank says it for an installment.
     purchase_date: date | None = None
+    #: The closed bill of the bank that has the row.
+    bill_id: str | None = None
 
 
 def open_batches(user, **source):
@@ -62,7 +64,7 @@ def _plan(row):
     return found[1:] if found else (None, None)
 
 
-def _values(row, card):
+def _values(row, card, bills):
     """Return the fields of ``ImportedRow`` that the bank gives."""
     values = {
         "date": row.date,
@@ -78,6 +80,7 @@ def _values(row, card):
         if number and number > 1 and row.purchase_date == row.date:
             # This bank dates every installment on the day of the purchase.
             month = schedule.month_at(schedule.month_index(month) + number - 1)
+        month = bills.get(row.bill_id, month)
         values |= {"installment": number, "installments": count, "bill_month": month}
     return values
 
@@ -96,14 +99,25 @@ def _new_batch(user, account, card, name):
 
 @transaction.atomic
 def receive(
-    user, rows, *, name, account_id=None, card_id=None, balance=None, balance_date=None, whole=True
+    user,
+    rows,
+    *,
+    name,
+    account_id=None,
+    card_id=None,
+    balance=None,
+    balance_date=None,
+    bills=None,
+    whole=True,
 ):
     """Put the rows of a bank in the open review. Return how many are new.
 
+    ``bills`` has the statement month of each closed bill of the bank.
     ``whole`` says that the read worked: only then a row that is missing leaves
     the review. ``balance`` is compared with the records at the confirmation.
     """
     account, card = lock_source(user, account_id, card_id)
+    bills = bills or {}
     source = {"account_id": account_id, "card_id": card_id}
     waiting = {
         row.external_id: row
@@ -123,7 +137,7 @@ def receive(
         if row.id in reviewed:
             _note_change(reviewed[row.id], row)
         elif row.id in waiting:
-            if _take_values(waiting[row.id], _values(row, card)):
+            if _take_values(waiting[row.id], _values(row, card, bills)):
                 changed.add(waiting[row.id].batch_id)
         else:
             new.append(row)
@@ -131,7 +145,7 @@ def receive(
         gone = [row for key, row in waiting.items() if key not in seen]
         changed |= {row.batch_id for row in gone}
         ImportedRow.objects.filter(pk__in=[row.pk for row in gone]).delete()
-    changed |= _add(user, account, card, name, source, new)
+    changed |= _add(user, account, card, name, source, new, bills)
     for batch in open_batches(user, **source):
         if not batch.rows.exists():
             batch.delete()
@@ -143,6 +157,12 @@ def receive(
             _decide_again(batch)
             import_review.apply_suggestions(user, batch)
     return len(new)
+
+
+def suggest_again(user):
+    """Decide the rows that still wait: a new record can be what one of them is."""
+    for batch in open_batches(user):
+        import_review.apply_suggestions(user, batch)
 
 
 def _note_change(row, bank_row):
@@ -191,7 +211,7 @@ def accept_change(row):
     row.save(update_fields=["amount", "bank_amount"])
 
 
-def _add(user, account, card, name, source, rows):
+def _add(user, account, card, name, source, rows, bills):
     """Write the new rows in the open review, and in more of them when it is full."""
     touched = set()
     rows = sorted(rows, key=lambda row: (row.date, row.id))
@@ -207,7 +227,9 @@ def _add(user, account, card, name, source, rows):
         part, rows = rows[:room], rows[room:]
         ImportedRow.objects.bulk_create(
             [
-                ImportedRow(batch=batch, number=index, external_id=row.id, **_values(row, card))
+                ImportedRow(
+                    batch=batch, number=index, external_id=row.id, **_values(row, card, bills)
+                )
                 for index, row in enumerate(part, number + 1)
             ]
         )

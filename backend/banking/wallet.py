@@ -137,6 +137,24 @@ def card_invoices(card, today):
     )
 
 
+def bank_link(card):
+    """Return the card of a bank connection that ``card`` is, or None."""
+    return getattr(card, "bank_link", None)
+
+
+def _bank_bill(invoice):
+    """Return what the bank asks for this invoice, and how far the records are from it."""
+    link = bank_link(invoice.card)
+    bill = link and link.bills.filter(reference_month=invoice.reference_month).first()
+    if not bill:
+        return None
+    return {
+        "amount": bill.amount,
+        "due_date": bill.due_date,
+        "difference": bill.amount - invoice.amount,
+    }
+
+
 def invoice_detail(invoice):
     """Return an invoice with its purchases and confirmed payments."""
     # Imported here: ledger imports banking models, so a module-level import is circular.
@@ -175,6 +193,7 @@ def invoice_detail(invoice):
         **_invoice_row(invoice),
         "credit_before": before.credit if before else Decimal("0.00"),
         "credit": invoice.credit,
+        "bank_bill": _bank_bill(invoice),
         "card_id": invoice.card_id,
         "card_name": invoice.card.name,
         "account_id": invoice.card.account_id,

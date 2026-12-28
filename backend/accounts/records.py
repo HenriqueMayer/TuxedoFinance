@@ -24,6 +24,7 @@ NOT_EXPORTED = {
     "accounts.SavedAnswer",
     "auth.User_groups",
     "auth.User_user_permissions",
+    "connections.BankBill",
     "connections.Connection",
     "connections.LinkedAccount",
     "ledger.LedgerSyncState",

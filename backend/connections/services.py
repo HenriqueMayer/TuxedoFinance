@@ -16,12 +16,14 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from banking.card_calendar import month_due_near
 from banking.models import BankAccount, CreditCard
+from banking.settlements import confirm_payments_from
 from config import clock, secret_box
 from config.ownership import owned_choice
 from connections import adapters
 from connections.adapters import BankError
-from connections.models import Connection, LinkedAccount
+from connections.models import BankBill, Connection, LinkedAccount
 from ledger import bank_rows
 
 logger = logging.getLogger(__name__)
@@ -180,12 +182,18 @@ def link(user, linked, target, since):
     with transaction.atomic():
         linked.save()
         after = {"account_id": linked.account_id, "card_id": linked.card_id}
-        if before != after and any(before.values()):
-            bank_rows.forget_open(user, **before)
+        if before != after:
+            linked.bills.all().delete()
+            if any(before.values()):
+                bank_rows.forget_open(user, **before)
+        if linked.card_id:
+            opened = linked.card.account.opening_date
+            # A payment before the opening balance of the account is already in it.
+            confirm_payments_from(linked.card, max(since, opened) if opened else since)
 
 
 def _bring(connection, links):
-    """Call the service. Return ``(state, accounts, {link pk: rows}, problem)``."""
+    """Call the service. Return ``(state, accounts, {link pk: (rows, bills)}, problem)``."""
     bank = _open(connection.service, _values(connection))
     state, accounts = bank.state(), bank.accounts()
     by_id = {item.id: item for item in accounts}
@@ -205,8 +213,34 @@ def _bring(connection, links):
         if linked.rows and not rows:
             problem = problem or adapters.EMPTY
             continue
-        brought[linked.pk] = rows
+        brought[linked.pk] = rows, _bills(bank, account)
     return state, accounts, brought, problem
+
+
+def _bills(bank, account):
+    """Return the closed bills of a card, or None. The rows are good without them."""
+    if account.kind != adapters.CARD:
+        return None
+    try:
+        return bank.bills(account)
+    except Exception as error:
+        _log("bills", error)
+        return None
+
+
+def _store_bills(linked, bills):
+    """Keep the total of each bill. Return ``{bill id: statement month}``."""
+    card, months = linked.card, {}
+    for bill in sorted(bills or (), key=lambda item: item.due_date):
+        months[bill.id] = month_due_near(card.closing_day, card.due_day, bill.due_date)
+        # The bank keeps old bills. Before the first day the rows were not read.
+        if bill.due_date >= linked.since:
+            BankBill.objects.update_or_create(
+                linked=linked,
+                reference_month=months[bill.id],
+                defaults={"due_date": bill.due_date, "amount": bill.amount},
+            )
+    return months
 
 
 def read(connection):
@@ -254,7 +288,7 @@ def _store(connection, links, state, accounts, brought, *, whole):
         )
         if not now.exists():
             continue
-        rows = brought[linked.pk]
+        rows, bills = brought[linked.pk]
         posted = [item.row for item in rows if not item.pending and item.row.date <= today]
         bank_rows.receive(
             connection.user,
@@ -269,6 +303,7 @@ def _store(connection, links, state, accounts, brought, *, whole):
             card_id=linked.card_id,
             balance=balances.get(linked.external_id) if state.read_at else None,
             balance_date=clock.local_date(state.read_at) if state.read_at else None,
+            bills=_store_bills(linked, bills) if linked.card_id else None,
             whole=whole,
         )
         changes = {"pending": len(rows) - len(posted)}

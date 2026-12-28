@@ -32,6 +32,9 @@ does the [analysis of one item](analysis.md#analysis-of-one-item).
   invoice is paid from the account on its due date. Turned on, it holds for
   the invoices due from the first day of that month on. Turned off, it does
   not change an invoice that already uses confirmed payments.
+- A card of a [bank connection](../integrations/open-finance/README.md) always waits
+  for the payment, for the invoices due from the first day of the connection on. Its invoice also
+  shows the total of the bank and how far the records are from it.
 - A debit card belongs to an account too. An entry paid with it leaves the
   account on its date; the card only names how it was paid. The Wallet does
   not list debit cards.

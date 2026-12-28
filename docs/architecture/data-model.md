@@ -137,6 +137,8 @@ Rules:
 | `Connection` | One bank at one service: its encrypted keys, the end of the consent, the last good read and the last problem |
 | `LinkedAccount` | One account or card of that bank, the account or card here that it is, and the first day that is read |
 
+- `BankBill` is the total that the bank asks for one invoice of a linked card. It is
+  compared and never recorded.
 - Each key is encrypted for its user, its connection and its field.
 - `connections.services.read` calls the bank outside a transaction. `good_at`
   moves only with a complete read.
