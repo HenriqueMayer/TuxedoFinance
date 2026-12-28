@@ -32,29 +32,10 @@ class SheetTestCase(ReportsApiTestCase):
         return [total[name] for total in sheet["totals"]]
 
 
-class ForecastTests(SheetTestCase):
-    def test_without_future_entries_the_balance_stays(self):
-        forecast = self.forecast()
-        self.assertEqual(forecast["opening_balance"], "1000.00")
-        self.assertEqual(
-            [total["month"] for total in forecast["months"]],
-            ["2026-11-01", "2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01"],
-        )
-        self.assertEqual(
-            forecast["months"][0],
-            {
-                "month": "2026-11-01",
-                "income": "0.00",
-                "expenses": "0.00",
-                "result": "0.00",
-                "balance": "1000.00",
-                "live_balance": "1000.00",
-            },
-        )
-        self.assertEqual(forecast["months"][-1]["balance"], "1000.00")
-
-    def test_repeating_entries_count_from_tomorrow_on(self):
-        # The salary of November was paid on the 5th: it is in the balance already.
+class SheetReadingTests(SheetTestCase):
+    def test_the_current_month_is_whole(self):
+        # The salary of November was paid on the 5th: it is in the accounts already,
+        # and it stays in the column of its month.
         self.record(
             title="Salário",
             amount="5000.00",
@@ -65,15 +46,15 @@ class ForecastTests(SheetTestCase):
         )
         self.record(title="Aluguel", amount="1500.00", date="2026-11-20", is_fixed=True)
         sheet = self.sheet()
-        self.assertEqual(sheet["opening_balance"], "6000.00")
+        self.assertEqual((sheet["opening_balance"], sheet["start"]), ("6000.00", "1000.00"))
         self.assertEqual(
-            self.values(self.row(sheet, "Salário"))[:3], ["0.00", "5000.00", "5000.00"]
+            self.values(self.row(sheet, "Salário"))[:3], ["5000.00", "5000.00", "5000.00"]
         )
         self.assertEqual(
             self.values(self.row(sheet, "Aluguel"))[:3], ["1500.00", "1500.00", "1500.00"]
         )
-        self.assertEqual(self.column(sheet, "income")[:3], ["0.00", "5000.00", "5000.00"])
-        self.assertEqual(self.column(sheet, "result")[:3], ["-1500.00", "3500.00", "3500.00"])
+        self.assertEqual(self.column(sheet, "income")[:3], ["5000.00", "5000.00", "5000.00"])
+        self.assertEqual(self.column(sheet, "result")[:3], ["3500.00", "3500.00", "3500.00"])
         self.assertEqual(self.column(sheet, "balance")[:3], ["4500.00", "8000.00", "11500.00"])
         salary = self.row(sheet, "Salário")
         self.assertEqual((salary["section"], salary["manual"]), ("income", False))
@@ -104,7 +85,7 @@ class ForecastTests(SheetTestCase):
         self.set_today(date(2026, 12, 2))
         sheet = self.sheet()
         self.assertEqual((sheet["opening_balance"], sheet["earlier"]), ("1000.00", "-200.00"))
-        self.assertEqual([row["label"] for row in sheet["rows"]], [])
+        self.assertEqual({value for row in sheet["rows"] for value in self.values(row)}, {"0.00"})
         self.assertEqual(self.column(sheet, "balance")[0], "800.00")
         self.assertEqual(self.column(sheet, "live_balance")[0], "800.00")
         self.assertEqual(self.forecast()["earlier"], "-200.00")
@@ -126,6 +107,25 @@ class ForecastTests(SheetTestCase):
         )
         self.assertEqual((sheet["opening_balance"], sheet["earlier"]), ("1000.00", "-100.00"))
         self.assertEqual(self.column(sheet, "balance")[0], "800.00")
+
+    def test_past_single_entries_share_one_row(self):
+        self.record(title="Feira", amount="30.00", date="2026-11-03")
+        self.record(title="Padaria", amount="12.00", date="2026-11-04")
+        self.record(title="Imposto", amount="90.00", date="2026-12-15")
+        sheet = self.sheet()
+        other = next(row for row in sheet["rows"] if row["key"] == "other:expense")
+        self.assertEqual(self.values(other)[:2], ["42.00", "0.00"])
+        self.assertEqual(self.values(self.row(sheet, "Imposto"))[:2], ["0.00", "90.00"])
+
+    def test_the_sheet_and_the_first_screen_agree(self):
+        self.record(title="Aluguel", amount="1500.00", date="2026-11-20", is_fixed=True)
+        self.record(amount="200.00", instrument=f"credit:{self.manual.pk}")
+        self.put("/api/plan/saving", {"month": "2026-11-01", "amount": "50.00"})
+        sheet, forecast = self.sheet(months=12), self.forecast()
+        for name in ("income", "saved", "expenses", "result", "balance"):
+            self.assertEqual(
+                self.column(sheet, name), [month[name] for month in forecast["months"]]
+            )
 
     def test_twelve_months(self):
         sheet = self.sheet(months=12)
@@ -172,8 +172,27 @@ class SheetChangeTests(SheetTestCase):
 
     def test_a_change_for_a_row_that_no_longer_exists_has_no_effect(self):
         sheet = self.sheet({"cells": {"transaction:999999": {"2026-12": "50.00"}}})
-        self.assertEqual(len(sheet["rows"]), 1)
+        self.assertNotIn("transaction:999999", [row["key"] for row in sheet["rows"]])
         self.assertEqual(self.column(sheet, "balance")[:2], ["-500.00", "-2000.00"])
+
+    def test_a_typed_invoice_of_a_card_without_purchases_counts(self):
+        # Requirement F3: only totals, and no record.
+        sheet = self.sheet({"cells": {f"card:{self.card.pk}": {"2026-12": "850.00"}}})
+        self.assertEqual(self.values(self.row(sheet, "Platinum"))[:2], ["0.00", "850.00"])
+        self.assertEqual(self.column(sheet, "expenses")[1], "2350.00")
+
+    def test_the_saving_follows_a_changed_income_until_it_is_typed(self):
+        self.put("/api/plan/saving", {"month": "2026-11-01", "percent": "10"})
+        changes = {
+            "manual": [{"id": "a1", "label": "Bônus", "section": "income", "amount": "1000.00"}]
+        }
+        sheet = self.sheet(changes)
+        self.assertEqual(self.column(sheet, "saved")[:2], ["100.00", "100.00"])
+        saving = next(row for row in sheet["rows"] if row["key"] == "saving")
+        self.assertEqual((saving["section"], saving["cells"][0]["live"]), ("saving", "0.00"))
+        self.assertEqual(self.column(sheet, "result")[0], "-600.00")
+        changes["cells"] = {"saving": {"2026-12": "400.00"}}
+        self.assertEqual(self.column(self.sheet(changes), "saved")[:2], ["100.00", "400.00"])
 
     def test_wrong_changes_are_refused(self):
         wrong = (
@@ -239,6 +258,20 @@ class SavedSheetTests(SheetTestCase):
             self.put(f"{SHEETS}/{foreign.pk}", {"name": "x", "changes": {}}).status_code, 404
         )
         self.assertEqual(self.delete(f"{SHEETS}/{foreign.pk}").status_code, 404)
+
+
+class EmptyInstallationTests(ApiTestCase):
+    def test_typed_totals_work_without_a_record(self):
+        changes = {
+            "manual": [
+                {"id": "pay", "label": "Salário", "section": "income", "amount": "1000.00"},
+                {"id": "card", "label": "Fatura", "section": "expense", "amount": "400.00"},
+            ],
+            "cells": {"saving": {"2020-01": "1.00"}},
+        }
+        response = self.post(SHEET, {"months": 12, "changes": changes})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["totals"][-1]["balance"], "7200.00")
 
 
 class SessionTests(ApiTestCase):

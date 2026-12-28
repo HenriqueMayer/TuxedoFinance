@@ -11,6 +11,13 @@ message and changes nothing.
 
 ### Added
 
+- Home starts with twelve months: income, what is saved, each card, the other
+  expenses and the balance at the end of each month. Each value opens what it is
+  made of, down to the purchase.
+- A part of the income, or a fixed amount, can be saved every month, before what
+  is left to spend.
+- A simulation has a row for each card, also without a purchase, and a row for
+  what is saved.
 - A receipt of a recurring income can count in the month before its date: an
   advance on 20 December and the rest on 5 January are both of December.
 - One action makes one record. A second press, or a save after an answer that
@@ -23,6 +30,9 @@ message and changes nothing.
 
 ### Changed
 
+- The sheet is now called a simulation, and the current month is whole in it: it
+  also has what already happened.
+- What is left of a month, on Home, no longer counts what is saved or invested.
 - An address that does not exist, a deleted record and a server that is off
   say what happened and what to do. A refused value has a message in plain
   words, in both languages.

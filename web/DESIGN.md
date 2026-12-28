@@ -229,8 +229,9 @@ name in view.
   browser. A part that keeps its changes outside its fields, such as the sheet,
   marks its element with `data-unsaved`. A calculator does not ask.
 - **Phone.** The window fills the screen. The expand light is hidden.
-- **Wide content.** The sheet, the review of an import and the analysis of a
-  period open at full size. The analysis of one item opens at the usual size.
+- **Wide content.** A simulation, the review of an import and the analysis of a
+  period open at full size. On Home, the table of the months ahead scrolls inside
+  its card, with the names of the rows fixed. The analysis of one item opens at the usual size.
   The green light still restores the size.
 - **A window above a window.** A window can hold one window above it, named
   in the search parameter `w2`. It is for a detail of the window below that

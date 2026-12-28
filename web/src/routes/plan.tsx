@@ -2,21 +2,22 @@ import { useQuery } from "@tanstack/react-query";
 import { type Income, incomesQuery } from "../data/incomes";
 import {
   type Budget,
-  type Forecast,
-  forecastQuery,
   type Goal,
   goalsQuery,
   type MonthPlan,
   planQuery,
+  type Saving,
   savedSheetsQuery,
+  savingQuery,
 } from "../data/plan";
 import { useLanguage, useMessages } from "../i18n";
 import type { Messages } from "../i18n/en";
 import { monthLabel, monthOf, shortMonthLabel } from "../lib/dates";
-import { formatAmount } from "../lib/money";
+import { formatAmount, formatPercent } from "../lib/money";
 import { LoadFailed } from "../ui/Boundary";
 import { ChevronRightIcon, PlusIcon } from "../ui/icons";
 import { Meter } from "../ui/Meter";
+import { savingRule } from "../windows/ahead";
 import { OpenWindow } from "../windows/host";
 
 const CARD = "block rounded-(--radius-window) border border-line bg-surface p-5 card-open";
@@ -27,7 +28,7 @@ export function PlanPage() {
   const language = useLanguage();
   const plan = useQuery(planQuery);
   const goals = useQuery(goalsQuery);
-  const forecast = useQuery(forecastQuery);
+  const saving = useQuery(savingQuery);
   const incomes = useQuery(incomesQuery);
 
   return (
@@ -50,10 +51,11 @@ export function PlanPage() {
         />
       )}
       {plan.data && <MonthLimit plan={plan.data} />}
+      {saving.data && <SavingCard saving={saving.data} />}
       {plan.data && <Budgets plan={plan.data} />}
       {goals.data && <Goals goals={goals.data.goals} />}
       {incomes.data && <Incomes items={incomes.data.items} total={incomes.data.total} />}
-      {forecast.data && <MonthsAhead forecast={forecast.data} />}
+      {plan.data && <Simulations />}
       {plan.data && <Tools />}
     </>
   );
@@ -250,58 +252,55 @@ function GoalCard(props: { goal: Goal }) {
   );
 }
 
-/** The cash of the next months, from the records. The card opens the sheet. */
-function MonthsAhead(props: { forecast: Forecast }) {
+/** What the month saves before what is left to spend. The card opens the rule. */
+function SavingCard(props: { saving: Saving }) {
   const t = useMessages();
-  const language = useLanguage();
+  const { saving } = props;
+  return (
+    <OpenWindow w="saving" className={`${CARD} mt-4`}>
+      <span className="block text-sm font-medium text-muted">{t.plan.saving.title}</span>
+      <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <span className="font-medium">{savingRule(saving, t)}</span>
+        <span className="text-sm text-muted">
+          {t.plan.saving.now(
+            formatAmount(saving.saved),
+            saving.saved_percent === null ? null : formatPercent(saving.saved_percent),
+            formatAmount(saving.to_spend),
+          )}
+        </span>
+      </span>
+    </OpenWindow>
+  );
+}
+
+/** The area of the simulations: each one tries changes on the months ahead and changes no record. */
+function Simulations() {
+  const t = useMessages();
   const sheets = useQuery(savedSheetsQuery);
-  const { forecast } = props;
-  const money = formatAmount;
-  const tone = (amount: string) => (Number(amount) < 0 ? "text-negative" : "");
-  const wide = "max-sm:hidden";
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-2">
-        <h2 className="font-medium">{t.plan.ahead.title}</h2>
-        <p className="text-sm text-muted">
-          {t.plan.ahead.today(money(forecast.opening_balance))}
-          {Number(forecast.earlier) !== 0 && ` · ${t.plan.ahead.earlier(money(forecast.earlier))}`}
-        </p>
+        <h2 className="font-medium">{t.plan.simulations.title}</h2>
+        <OpenWindow w="sheet" className="action">
+          <PlusIcon />
+          {t.plan.simulations.new}
+        </OpenWindow>
       </div>
-      <p className="mt-3 max-w-prose text-sm text-muted">{t.plan.ahead.help}</p>
-      <OpenWindow w="sheet" className={`${CARD} mt-4`}>
-        <span className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm sm:grid-cols-[auto_repeat(4,minmax(0,1fr))] sm:gap-x-6">
-          <span className="text-muted">{t.plan.ahead.month}</span>
-          <span className={`text-right text-muted ${wide}`}>{t.plan.ahead.income}</span>
-          <span className={`text-right text-muted ${wide}`}>{t.plan.ahead.expenses}</span>
-          <span className="text-right text-muted">{t.plan.ahead.result}</span>
-          <span className="text-right text-muted">{t.plan.ahead.balance}</span>
-          {forecast.months.map((row) => (
-            <span key={row.month} className="contents">
-              <span>{shortMonthLabel(monthOf(row.month), language)}</span>
-              <span className={`amount text-right ${wide}`}>{money(row.income)}</span>
-              <span className={`amount text-right ${wide}`}>{money(row.expenses)}</span>
-              <span className={`amount text-right ${tone(row.result)}`}>{money(row.result)}</span>
-              <span className={`amount text-right font-semibold ${tone(row.balance)}`}>
-                {money(row.balance)}
-              </span>
-            </span>
-          ))}
-        </span>
-        <span className="action mt-4 w-fit">
-          {t.plan.ahead.open}
-          <ChevronRightIcon />
-        </span>
-      </OpenWindow>
+      <p className="mt-3 max-w-prose text-sm text-muted">{t.plan.simulations.help}</p>
       {sheets.data && sheets.data.length > 0 && (
-        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <span className="text-muted">{t.plan.ahead.saved}</span>
+        <ul className="mt-2 divide-y divide-line">
           {sheets.data.map((sheet) => (
-            <OpenWindow key={sheet.id} w={`sheet:${sheet.id}`} className="action">
-              {sheet.name}
-            </OpenWindow>
+            <li key={sheet.id}>
+              <OpenWindow
+                w={`sheet:${sheet.id}`}
+                className="-mx-2 flex items-center justify-between gap-3 rounded-(--radius-control) px-2 py-3 font-medium hover:bg-surface"
+              >
+                <span className="truncate">{sheet.name}</span>
+                <ChevronRightIcon />
+              </OpenWindow>
+            </li>
           ))}
-        </p>
+        </ul>
       )}
     </section>
   );

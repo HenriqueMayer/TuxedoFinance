@@ -15,6 +15,7 @@ import { LoadFailed } from "../ui/Boundary";
 import { ChartIcon, ChevronRightIcon, PlusIcon } from "../ui/icons";
 import { Meter } from "../ui/Meter";
 import { OpenWindow } from "../windows/host";
+import { MonthsAhead } from "./ahead";
 import { goalStatus } from "./plan";
 import { StatusLabel } from "./wallet";
 
@@ -46,6 +47,7 @@ export function HomePage() {
         <LoadFailed error={home.error} retry={() => home.refetch()} className="py-10" />
       )}
       {home.data && <CaughtUp days={home.data.days_since_last_entry} />}
+      <MonthsAhead />
       {home.data && blocks.length === 0 && <p className="py-10 text-muted">{t.home.noBlocks}</p>}
       {home.data && (
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -152,6 +154,12 @@ function LeftBlock(props: { home: Home }) {
                 {formatAmount(result.income)}
               </span>
             </span>
+            {Number(result.saved) !== 0 && (
+              <span>
+                <span className="text-muted">{t.home.saved} </span>
+                <span className="amount font-medium">{formatAmount(result.saved)}</span>
+              </span>
+            )}
             <span>
               <span className="text-muted">{t.home.expenses} </span>
               <span className="amount font-medium">{formatAmount(result.expenses)}</span>

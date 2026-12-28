@@ -11,7 +11,7 @@ from banking.models import BankAccount, CreditCard
 from config import clock
 from config.ownership import owned
 from ledger.consultation import requested_billed_month
-from planning import goals, limits
+from planning import goals, limits, saving
 from reports import analysis, home, items, worth
 
 router = Router()
@@ -20,6 +20,9 @@ router = Router()
 class MonthResult(Schema):
     income: Decimal
     expenses: Decimal
+    #: What the month saves (``planning.saving``).
+    saved: Decimal
+    #: The income less what is saved and the expenses.
     left: Decimal
     previous_expenses: Decimal
 
@@ -145,7 +148,7 @@ def read_home(request):
     plan = limits.month_plan(request.user, month, clock.today())
     return {
         "month": month,
-        "result": home.month_result(request.user, month),
+        "result": saving.month_result(request.user, month),
         "limit": None
         if plan["limit"] is None
         else {
@@ -165,7 +168,7 @@ def read_month(request, month: str = ""):
     first = _month(month)
     return {
         "month": first,
-        "result": home.month_result(request.user, first),
+        "result": saving.month_result(request.user, first),
         "spending": home.spending_by_category(request.user, first),
         "trend": home.trend(request.user, first),
     }

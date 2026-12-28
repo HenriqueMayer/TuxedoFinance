@@ -22,6 +22,7 @@ the history.
 | [0012](0012-calculate-only-what-changed.md) | Calculate what changed, in place of a cache or another database | Proposed, postponed |
 | [0013](0013-the-month-of-an-amount.md) | The month of an amount follows the salary that pays it | Accepted |
 | [0014](0014-a-smaller-base-with-a-new-database.md) | A smaller base, with a new database | Accepted |
+| [0015](0015-one-reading-of-whole-months.md) | One reading of whole months, with the saving first | Proposed |
 
 ## Rules
 

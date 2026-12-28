@@ -61,7 +61,7 @@ The routers are mounted in `backend/config/api.py`.
 | `/api/imports` | 8 | Statement import: upload, columns, decisions, confirmation, undo, discard |
 | `/api/incomes` | 5 | Recurring incomes with their receipts |
 | `/api/investments` | 8 | Positions, their value and their operations |
-| `/api/plan` | 17 | The month plan, the limit and budgets, goals, the forecast, the sheet and saved sheets, the calculators |
+| `/api/plan` | 20 | The month plan, the limit and budgets, the saving rule, goals, the forecast and the parts of its values, the sheet and saved sheets, the calculators |
 | `/api/reports` | 8 | `home`, `month`, `net-worth`, `analysis`, `analysis/month`, `items/{investment,account,card}/{id}` |
 | `/api/health` | 1 | Says that the server answers, and its version. The container health check reads it |
 

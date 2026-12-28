@@ -1,7 +1,7 @@
-"""Plan operations of the API: limits, goals, the months ahead and the calculators.
+"""Plan operations of the API: limits, savings, goals, the months ahead and the calculators.
 
-An operation reads a schema and calls ``planning.limits``, ``planning.goals``,
-``planning.sheet`` or ``planning.tools``. The amounts that it returns are
+An operation reads a schema and calls ``planning.limits``, ``planning.saving``,
+``planning.goals``, ``planning.ahead``, ``planning.sheet`` or ``planning.tools``. The amounts that it returns are
 calculated there.
 """
 
@@ -22,7 +22,7 @@ from config.versions import check_version, version_of
 from ledger.categories import Category
 from ledger.consultation import requested_billed_month
 from ledger.services import ensure_ledger_current
-from planning import goals, limits, sheet, tools
+from planning import ahead, goals, limits, saving, sheet, tools
 from planning.models import FinancialGoal, SavedSheet
 
 router = Router()
@@ -159,6 +159,44 @@ def set_limit(request, payload: LimitIn):
     return limits.month_plan(user, month, clock.today())
 
 
+class SavingIn(Schema):
+    #: The first month of the rule. The current month when it is not given.
+    month: dt.date | None = None
+    #: A part of the income of the month. Without it and ``amount``, the rule ends.
+    percent: Decimal | None = None
+    amount: Decimal | None = None
+
+
+class SavingOut(Schema):
+    month: dt.date
+    #: The rule of the month: a percentage, an amount or neither.
+    percent: Decimal | None
+    amount: Decimal | None
+    #: The first month of the rule.
+    since: dt.date | None
+    income: Decimal
+    #: What the month saves: the rule, or what was invested when that is more.
+    saved: Decimal
+    #: ``saved`` as a part of the income. Null without an income.
+    saved_percent: Decimal | None
+    #: What already left an account for an investment, or has a date in the month.
+    invested: Decimal
+    #: The income less what is saved.
+    to_spend: Decimal
+
+
+@router.get("/saving", response=SavingOut, summary="Read what a month saves")
+def read_saving(request, month: str = ""):
+    return saving.month_saving(request.user, _month(month))
+
+
+@router.put("/saving", response=SavingOut, summary="Set or end the saving rule from a month on")
+def set_saving(request, payload: SavingIn):
+    month = payload.month or clock.today().replace(day=1)
+    saving.set_rule(request.user, month, percent=payload.percent, amount=payload.amount)
+    return saving.month_saving(request.user, month)
+
+
 @router.get("/goals", response=GoalsOut, summary="List the goals and the balances they can reserve")
 def list_goals(request):
     return goals.read(request.user, clock.today())
@@ -243,11 +281,12 @@ class SheetCell(Schema):
 
 
 class SheetRow(Schema):
-    #: ``transaction:<id>``, ``card:<id>``, ``other:<section>`` or ``manual:<id>``.
+    #: ``transaction:<id>``, ``card:<id>``, ``other:<section>``, ``saving``,
+    #: ``investments`` or ``manual:<id>``.
     key: str
-    #: Empty for the ``other`` rows; the client names them.
+    #: Empty for ``other``, ``saving`` and ``investments``; the client names them.
     label: str
-    section: Literal["income", "expense"]
+    section: Literal["income", "investments", "saving", "expense"]
     manual: bool
     cells: list[SheetCell]
 
@@ -255,7 +294,9 @@ class SheetRow(Schema):
 class SheetTotal(Schema):
     month: dt.date
     income: Decimal
+    saved: Decimal
     expenses: Decimal
+    #: The income less what is saved and the expenses.
     result: Decimal
     #: What is left after everything that belongs to the month, also when some
     #: of it is paid some days later.
@@ -264,21 +305,77 @@ class SheetTotal(Schema):
     live_balance: Decimal
 
 
-class ForecastOut(Schema):
+class SheetOut(Schema):
     today: dt.date
     #: The balances of the accounts today.
     opening_balance: Decimal
     #: What earlier months still have to receive, less what they have to pay.
     earlier: Decimal
-    months: list[SheetTotal]
+    #: The balance that the first month starts from (``planning.ahead``).
+    start: Decimal
+    rows: list[SheetRow]
+    totals: list[SheetTotal]
 
 
-class SheetOut(Schema):
+class ForecastMonth(Schema):
+    month: dt.date
+    income: Decimal
+    saved: Decimal
+    #: ``saved`` as a part of the income. Null without an income.
+    saved_percent: Decimal | None
+    #: The income less what is saved.
+    to_spend: Decimal
+    #: The invoices of the cards and the expenses outside them.
+    expenses: Decimal
+    outside: Decimal
+    #: What is to spend less the expenses.
+    result: Decimal
+    #: Money that comes back from an investment. It is not income.
+    from_investments: Decimal
+    #: The balance at the end of the month.
+    balance: Decimal
+
+
+class ForecastCard(Schema):
+    id: int
+    name: str
+    #: The invoice of each month, in the order of ``months``.
+    amounts: list[Decimal]
+
+
+class ForecastOut(Schema):
     today: dt.date
     opening_balance: Decimal
     earlier: Decimal
-    rows: list[SheetRow]
-    totals: list[SheetTotal]
+    start: Decimal
+    #: The first month with the lowest balance.
+    lowest: dt.date
+    months: list[ForecastMonth]
+    cards: list[ForecastCard]
+
+
+class ForecastLine(Schema):
+    #: ``entry``, ``investment`` and ``account`` name a record with ``id``.
+    #: ``rule``, ``previous``, ``earlier``, ``to_receive``, ``to_pay``,
+    #: ``to_save`` and ``later`` are amounts that the client names. Any other
+    #: kind is a value of the same month that has parts of its own.
+    kind: str
+    id: int | None
+    label: str
+    date: dt.date | None
+    installment_number: int | None
+    installment_count: int | None
+    amount: Decimal
+
+
+class ForecastParts(Schema):
+    row: str
+    month: dt.date
+    #: The name of the card. Empty for the other values.
+    label: str
+    total: Decimal
+    #: The lines add up to ``total``.
+    lines: list[ForecastLine]
 
 
 class SavedSheetIn(Schema):
@@ -309,8 +406,20 @@ class SavedSheetOut(Schema):
 @router.get("/forecast", response=ForecastOut, summary="Read the cash of the months ahead")
 def read_forecast(request):
     ensure_ledger_current(request.user)
-    composed = sheet.compose(request.user, clock.today())
-    return {**composed, "months": composed["totals"]}
+    return ahead.forecast(request.user, clock.today())
+
+
+@router.get(
+    "/forecast/parts",
+    response=ForecastParts,
+    summary="Read what one value of the months ahead is made of",
+)
+def read_forecast_parts(request, row: str, month: str):
+    ensure_ledger_current(request.user)
+    requested = requested_billed_month(month.strip())
+    if requested is None:
+        raise ValidationError({"month": _("Choose one of the twelve months.")})
+    return ahead.parts(request.user, clock.today(), row, dt.date(*requested, 1))
 
 
 @router.post("/sheet", response=SheetOut, summary="Calculate the sheet with a set of changes")

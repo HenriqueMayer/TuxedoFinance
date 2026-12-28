@@ -54,12 +54,12 @@ test("the demonstration opens in full screen and keeps a window in its address",
   await page.getByRole("link", { name: "Open the demonstration in full screen" }).first().click();
   await expect(page).toHaveURL(/app\/index\.html/);
   await page.getByRole("link", { name: "Plan" }).click();
-  await page.getByRole("link", { name: /Open the sheet/ }).click();
-  await expect(page.getByRole("dialog", { name: "Sheet" })).toBeVisible();
+  await page.getByRole("link", { name: "New simulation" }).click();
+  await expect(page.getByRole("dialog", { name: "Simulation" })).toBeVisible();
   // The address after "#" survives a reload on static hosting.
   await page.reload();
-  await expect(page.getByRole("dialog", { name: "Sheet" })).toBeVisible();
-  await expect(page.getByRole("row", { name: /^What is left R\$/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Simulation" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Balance at the end R\$/ })).toBeVisible();
 });
 
 test("an unknown address answers with the page that says so", async ({ page }) => {

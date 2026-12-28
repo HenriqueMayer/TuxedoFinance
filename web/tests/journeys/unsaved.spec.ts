@@ -71,8 +71,8 @@ test("a change of the sheet asks too, and a saved one does not", async ({ page }
   await page.keyboard.press("Escape");
   await expect(window.getByText("What you typed is not saved.")).toBeVisible();
   await window.getByRole("button", { name: "Keep editing" }).click();
-  await window.getByLabel("Name of the sheet").fill("Teste");
-  await window.getByRole("button", { name: "Save sheet" }).click();
+  await window.getByLabel("Name of the simulation").fill("Teste");
+  await window.getByRole("button", { name: "Save simulation" }).click();
   await expect(page).toHaveURL(/sheet(:|%3A)\d+/);
   await page.keyboard.press("Escape");
   await expect(window).toBeHidden();

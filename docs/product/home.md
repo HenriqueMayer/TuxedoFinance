@@ -2,11 +2,45 @@
 
 [Documentation](../README.md) / [Product](README.md) / Home
 
-The owner shows, hides and orders the blocks.
+Home starts with the months ahead. Below them are the blocks, which the owner
+shows, hides and orders.
+
+## Months ahead
+
+A table shows the current month and the eleven after it, and names the month
+with the lowest balance.
+
+| Row | What it is |
+|---|---|
+| Income | What the month receives |
+| Saved | The [saving](plan.md#saving) of the month, with its part of the income |
+| To spend | Income less saved |
+| Each card | The invoice of the month |
+| Outside the cards | The other expenses |
+| Left of the month | To spend less the cards and the other expenses |
+| Back from investments | Shown only when an investment pays into an account. It is not income |
+| Balance at the end | The balance of the month before, plus what is left of the month |
+
+- An amount counts in [its month](entries.md#months), as on every other
+  screen. Each month is whole: the current one has what already happened and
+  what is still expected.
+- The balance of a month counts everything that belongs to it, also when some of
+  it is paid some days later, such as an invoice that is due in the next month.
+  What earlier months still have open is shown above the table and is in the
+  balance.
+- The balance adds every account, also one that the owner uses to keep savings.
+- The future months have only what the records expect: repeating entries,
+  installments, entries with a later date. They do not guess the purchases that
+  were not made.
+- Each value opens what it is made of, and the parts add up to it: the balance
+  leads to the accounts, a result to its rows, and an invoice to its purchases,
+  with the number of each installment.
+
+## Blocks
 
 | Block | Shows | Opens |
 |---|---|---|
-| Left to spend | With a [limit of the month](plan.md#limit-of-the-month): what is left of the limit. Without one: income minus expenses of the month | The month window |
+| Left to spend | With a [limit of the month](plan.md#limit-of-the-month): what is left of the limit. Without one: income less what is [saved](plan.md#saving) and the expenses of the month | The month window |
 | Where the money went | Expenses by top-level category | The month window |
 | Due soon | Invoices and months of repeating expenses that are overdue (from the last 12 months), waiting for confirmation or due within 45 days. A repeating expense on a credit card is part of its invoice | The invoice or the monthly schedule |
 | Net worth | The net worth of today and its change since the end of the month before | The net worth window |

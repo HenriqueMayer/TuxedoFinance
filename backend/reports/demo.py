@@ -29,6 +29,7 @@ from django.test import Client
 from config import clock
 from ledger import schedule
 from ledger.categories import Category
+from planning import ahead
 
 USERNAME = "demo"
 MONTHS_BACK = 4
@@ -365,6 +366,7 @@ def seed(user, language):
         },
     )["id"]
     api.put(f"/api/plan/goals/{trip}/reservations", {"source": savings, "amount": "2400.00"})
+    api.put("/api/plan/saving", {"percent": "15"})
     api.post(
         "/api/plan/sheets",
         {
@@ -412,6 +414,7 @@ def record(user, language):
         "/api/banking/instruments",
         "/api/plan/month",
         "/api/plan/forecast",
+        "/api/plan/saving",
         "/api/incomes",
         "/api/imports",
         "/api/ledger/transactions/suggestion",
@@ -489,6 +492,12 @@ def record(user, language):
     for position in get("/api/investments/positions")["positions"]:
         get(f"/api/investments/positions/{position['id']}")
     get("/api/plan/goals")
+    # Each value of the months ahead opens its parts.
+    forecast = answers["GET /api/plan/forecast"]
+    rows = [*ahead.ROWS, *(f"card:{card['id']}" for card in forecast["cards"])]
+    for month in forecast["months"]:
+        for row in rows:
+            get("/api/plan/forecast/parts", row=row, month=month["month"][:7])
     for income in answers[_key("GET", "/api/incomes", {})]["items"]:
         get(f"/api/incomes/{income['id']}")
     # The sheet is calculated by a POST. It is recorded for the two periods

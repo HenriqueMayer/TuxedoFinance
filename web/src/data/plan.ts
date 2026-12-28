@@ -87,6 +87,8 @@ export function useReserve(id: number) {
 // The months ahead, the sheet and the calculators
 
 export type Forecast = Schemas["ForecastOut"];
+export type ForecastLine = Schemas["ForecastLine"];
+export type Saving = Schemas["SavingOut"];
 export type Sheet = Schemas["SheetOut"];
 export type SheetChanges = Required<Schemas["SheetChanges"]>;
 export type SheetMonths = 6 | 12;
@@ -97,6 +99,31 @@ export const forecastQuery = queryOptions({
   queryKey: ["home", "plan", "forecast"],
   queryFn: () => unwrap(api.GET("/api/plan/forecast")),
 });
+
+/** What one value of the months ahead is made of. */
+export function forecastPartsQuery(row: string, month: string) {
+  return queryOptions({
+    queryKey: ["home", "plan", "forecast", "parts", row, month],
+    queryFn: () =>
+      unwrap(api.GET("/api/plan/forecast/parts", { params: { query: { row, month } } })),
+  });
+}
+
+/** What the current month saves, and its rule. */
+export const savingQuery = queryOptions({
+  queryKey: ["home", "plan", "saving"],
+  queryFn: () => unwrap(api.GET("/api/plan/saving")),
+});
+
+/** Save a part of the income, or an amount, from the current month on. Without both, the rule ends. */
+export function useSetSaving() {
+  const changed = usePlanChanged();
+  return useSave({
+    send: (headers, body: { percent: string | null; amount: string | null }) =>
+      unwrap(api.PUT("/api/plan/saving", { headers, body })),
+    onSuccess: changed,
+  });
+}
 
 /** The sheet for a set of changes. The server calculates it; nothing is saved. */
 export function sheetQuery(months: SheetMonths, changes: SheetChanges) {

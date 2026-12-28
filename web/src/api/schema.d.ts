@@ -793,6 +793,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/saving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read what a month saves */
+        get: operations["planning_api_read_saving"];
+        /** Set or end the saving rule from a month on */
+        put: operations["planning_api_set_saving"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/goals": {
         parameters: {
             query?: never;
@@ -855,6 +873,23 @@ export interface paths {
         };
         /** Read the cash of the months ahead */
         get: operations["planning_api_read_forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/forecast/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read what one value of the months ahead is made of */
+        get: operations["planning_api_read_forecast_parts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2291,6 +2326,39 @@ export interface components {
             /** Category Id */
             category_id?: number | null;
         };
+        /** SavingOut */
+        SavingOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Percent */
+            percent: string | null;
+            /** Amount */
+            amount: string | null;
+            /** Since */
+            since: string | null;
+            /** Income */
+            income: string;
+            /** Saved */
+            saved: string;
+            /** Saved Percent */
+            saved_percent: string | null;
+            /** Invested */
+            invested: string;
+            /** To Spend */
+            to_spend: string;
+        };
+        /** SavingIn */
+        SavingIn: {
+            /** Month */
+            month?: string | null;
+            /** Percent */
+            percent?: number | string | null;
+            /** Amount */
+            amount?: number | string | null;
+        };
         /** GoalOut */
         GoalOut: {
             /** Id */
@@ -2380,6 +2448,41 @@ export interface components {
             /** Amount */
             amount: number | string;
         };
+        /** ForecastCard */
+        ForecastCard: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Amounts */
+            amounts: string[];
+        };
+        /** ForecastMonth */
+        ForecastMonth: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Income */
+            income: string;
+            /** Saved */
+            saved: string;
+            /** Saved Percent */
+            saved_percent: string | null;
+            /** To Spend */
+            to_spend: string;
+            /** Expenses */
+            expenses: string;
+            /** Outside */
+            outside: string;
+            /** Result */
+            result: string;
+            /** From Investments */
+            from_investments: string;
+            /** Balance */
+            balance: string;
+        };
         /** ForecastOut */
         ForecastOut: {
             /**
@@ -2391,26 +2494,50 @@ export interface components {
             opening_balance: string;
             /** Earlier */
             earlier: string;
+            /** Start */
+            start: string;
+            /**
+             * Lowest
+             * Format: date
+             */
+            lowest: string;
             /** Months */
-            months: components["schemas"]["SheetTotal"][];
+            months: components["schemas"]["ForecastMonth"][];
+            /** Cards */
+            cards: components["schemas"]["ForecastCard"][];
         };
-        /** SheetTotal */
-        SheetTotal: {
+        /** ForecastLine */
+        ForecastLine: {
+            /** Kind */
+            kind: string;
+            /** Id */
+            id: number | null;
+            /** Label */
+            label: string;
+            /** Date */
+            date: string | null;
+            /** Installment Number */
+            installment_number: number | null;
+            /** Installment Count */
+            installment_count: number | null;
+            /** Amount */
+            amount: string;
+        };
+        /** ForecastParts */
+        ForecastParts: {
+            /** Row */
+            row: string;
             /**
              * Month
              * Format: date
              */
             month: string;
-            /** Income */
-            income: string;
-            /** Expenses */
-            expenses: string;
-            /** Result */
-            result: string;
-            /** Balance */
-            balance: string;
-            /** Live Balance */
-            live_balance: string;
+            /** Label */
+            label: string;
+            /** Total */
+            total: string;
+            /** Lines */
+            lines: components["schemas"]["ForecastLine"][];
         };
         /** SheetCell */
         SheetCell: {
@@ -2437,6 +2564,8 @@ export interface components {
             opening_balance: string;
             /** Earlier */
             earlier: string;
+            /** Start */
+            start: string;
             /** Rows */
             rows: components["schemas"]["SheetRow"][];
             /** Totals */
@@ -2452,11 +2581,31 @@ export interface components {
              * Section
              * @enum {string}
              */
-            section: "income" | "expense";
+            section: "income" | "investments" | "saving" | "expense";
             /** Manual */
             manual: boolean;
             /** Cells */
             cells: components["schemas"]["SheetCell"][];
+        };
+        /** SheetTotal */
+        SheetTotal: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Income */
+            income: string;
+            /** Saved */
+            saved: string;
+            /** Expenses */
+            expenses: string;
+            /** Result */
+            result: string;
+            /** Balance */
+            balance: string;
+            /** Live Balance */
+            live_balance: string;
         };
         /** ManualRow */
         ManualRow: {
@@ -2832,6 +2981,8 @@ export interface components {
             income: string;
             /** Expenses */
             expenses: string;
+            /** Saved */
+            saved: string;
             /** Left */
             left: string;
             /** Previous Expenses */
@@ -4810,6 +4961,52 @@ export interface operations {
             };
         };
     };
+    planning_api_read_saving: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingOut"];
+                };
+            };
+        };
+    };
+    planning_api_set_saving: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingOut"];
+                };
+            };
+        };
+    };
     planning_api_list_goals: {
         parameters: {
             query?: never;
@@ -4942,6 +5139,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForecastOut"];
+                };
+            };
+        };
+    };
+    planning_api_read_forecast_parts: {
+        parameters: {
+            query: {
+                row: string;
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastParts"];
                 };
             };
         };
