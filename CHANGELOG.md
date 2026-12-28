@@ -5,7 +5,7 @@ Changes that the owner of an installation can notice. Versions follow
 
 ## Unreleased
 
-## 2.1.0
+## 2.1.0 — 2026-12-28
 
 What was ready since 2.0, with corrections of security. An installation of
 2.0.0 updates to it with its records. Update soon if another device reaches
