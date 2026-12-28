@@ -327,6 +327,19 @@ class CategoryApiTests(LedgerApiTestCase):
         self.assertEqual(self.delete(f"/api/ledger/categories/{category_id}").status_code, 204)
         self.assertNotIn("Cinema", self.names())
 
+    def test_an_income_category_can_change_and_an_expense_with_records_cannot_become_one(self):
+        income = Category.objects.create(user=self.user, name="Bico", transaction_type="INCOME")
+        path = "/api/ledger/categories/{}"
+        changed = self.put(
+            path.format(income.pk), {"name": "Trabalho extra", "transaction_type": "INCOME"}
+        )
+        self.assertEqual(changed.status_code, 200, changed.content)
+        self.record()
+        refused = self.put(
+            path.format(self.food.pk), {"name": "Mercado", "transaction_type": "INCOME"}
+        )
+        self.assert_errors(refused, 400, "transaction_type")
+
     def test_duplicate_name_blank_name_and_circular_parent_are_refused(self):
         self.assertEqual(self.post("/api/ledger/categories", {"name": "Mercado"}).status_code, 400)
         self.assert_errors(self.post("/api/ledger/categories", {"name": " "}), 400, "name")
