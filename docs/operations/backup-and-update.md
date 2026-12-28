@@ -74,4 +74,7 @@ From the source: `git pull`, then the steps of
 **To go back**, write the old version in `TUXEDO_IMAGE` and restore the copy
 of step 2. An older version does not read a database that a newer one changed.
 
-There is no update from 1.x: version 2.0 has a new database and starts empty.
+There is no update from 1.x to 2.x, or from 2.x to 3.0: each has a new database
+and starts empty. Version 3.0 refuses to start on a database of 2.x and does not
+change it. Install it in another folder, and keep the old one to read the
+records.
