@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { USER } from "./support";
+import { expect } from "@playwright/test";
+import { test, USER } from "./support";
 
 test("the owner signs in, reloads and signs out", async ({ page }) => {
   // A protected address sends an anonymous visitor to the sign-in page.

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { apiPost, freshUser, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { apiPost, freshUser, prepareWallet, test } from "./support";
 
 test("the owner chooses how numbers are written, and every amount follows", async ({ page }) => {
   await freshUser(page);

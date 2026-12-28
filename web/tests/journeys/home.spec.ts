@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { apiPost, freshUser, prepareWallet } from "./support";
+import { expect, type Page } from "@playwright/test";
+import { apiPost, freshUser, prepareWallet, test } from "./support";
 
 async function seed(page: Page) {
   const wallet = await prepareWallet(page, { confirmPayments: true });

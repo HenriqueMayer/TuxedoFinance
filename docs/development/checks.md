@@ -20,7 +20,8 @@ each command.
 - The journeys and the site checks need a browser of Playwright once:
   `npx playwright install chromium`, in `web/` and in `site/`.
 - The journeys start their own backend on port 8765 with a temporary data
-  directory. They never use an installation database.
+  directory. They never use an installation database. Every run happens on one
+  day, `web/tests/journeys/day.ts`, in the server and in the browser.
 - A backend test reads the files of `docs/categories/`.
 
 ## What each layer proves

@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
-import { apiPost, freshUser, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { today } from "./day";
+import { apiPost, freshUser, prepareWallet, test } from "./support";
 
 test("an item of the Wallet opens its analysis above its own window", async ({ page }) => {
   await freshUser(page);
@@ -21,8 +22,8 @@ test("an item of the Wallet opens its analysis above its own window", async ({ p
     category_id: category("Hobbies & Entertainment"),
     instrument: wallet.card,
   });
-  const today = new Date();
-  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`;
+  const now = today();
+  const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
   const position = await apiPost<{ id: number }>(page, "/api/investments/positions", {
     name: "ETF global",
     institution_name: "XP",

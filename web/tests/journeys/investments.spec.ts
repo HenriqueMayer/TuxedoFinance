@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { choose, freshUser, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { choose, freshUser, prepareWallet, test } from "./support";
 
 test("the owner updates the value of an investment and the net worth follows", async ({ page }) => {
   await freshUser(page);
