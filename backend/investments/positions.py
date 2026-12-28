@@ -179,7 +179,8 @@ def value_positions(rows, prices, as_of):
 
     Each row receives its ``valuation``, its ``price_observation``, its
     ``unrealized_gain`` and ``market_available``: false for units that are held
-    without a recorded price, whose value is then their cost.
+    without a recorded price, whose value is then their cost. The totals leave
+    out the positions that the owner keeps out of them (``Asset.in_totals``).
     """
     selected = {}
     for observation in prices:
@@ -199,10 +200,11 @@ def value_positions(rows, prices, as_of):
             market_available=market_available,
             unrealized_gain=(value - row["remaining_cost"]) if market_available and units else None,
         )
+    counted = [row for row in rows if row["asset"].in_totals]
     return {
         "positions": rows,
-        "total": sum((row["valuation"] for row in rows), ZERO).quantize(CENTS),
-        "cost_total": sum((row["remaining_cost"] for row in rows), ZERO).quantize(CENTS),
+        "total": sum((row["valuation"] for row in counted), ZERO).quantize(CENTS),
+        "cost_total": sum((row["remaining_cost"] for row in counted), ZERO).quantize(CENTS),
     }
 
 

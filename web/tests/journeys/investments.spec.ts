@@ -143,3 +143,28 @@ test("an investment in units is valued by the price of today", async ({ page }) 
   await expect(page.getByRole("link", { name: "Ações Brasil" })).toBeVisible();
   await expect(page.getByText("2 units")).toBeHidden();
 });
+
+test("an investment out of the totals keeps its value on its card", async ({ page }) => {
+  await freshUser(page);
+  await prepareWallet(page);
+  await page.goto("/wallet?w=new-investment");
+  const create = page.getByRole("dialog", { name: "New investment" });
+  await create.getByLabel("Name", { exact: true }).fill("Trip");
+  await create.getByLabel("Balance today (R$)").fill("300,00");
+  await create.getByRole("button", { name: "Leave out of the totals" }).click();
+  await create.getByRole("button", { name: "Create investment" }).click();
+
+  const card = page.getByRole("link", { name: /Trip/ });
+  await expect(card).toContainText("R$ 300,00");
+  await expect(card).toContainText("Out of the totals");
+  await expect(page.getByText("In investments").locator("..")).toContainText("R$ 0,00");
+
+  // Counted again from its window.
+  await card.click();
+  const window = page.getByRole("dialog", { name: "Investment" });
+  await window.getByText("Edit investment").click();
+  await window.getByRole("button", { name: "Leave out of the totals" }).click();
+  await window.getByRole("button", { name: "Save" }).last().click();
+  await expect(window.getByText("Out of the totals", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("In investments").locator("..")).toContainText("R$ 300,00");
+});

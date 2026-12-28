@@ -47,6 +47,7 @@ def create_position(
     opening_quantity=ZERO,
     opening_unit_price=ZERO,
     opening_date=None,
+    in_totals=True,
 ):
     """Create a position and return its asset.
 
@@ -71,6 +72,7 @@ def create_position(
         opening_quantity=opening_quantity,
         opening_unit_price=opening_unit_price,
         opening_date=opening_date,
+        in_totals=in_totals,
     )
     asset.full_clean()
     asset.save()
@@ -93,6 +95,13 @@ def set_archived(asset, archived):
     """Archive or restore a position. An archived position accepts no new operation."""
     asset.is_archived = archived
     asset.save(update_fields=["is_archived", "updated_at"])
+    return asset
+
+
+def set_in_totals(asset, in_totals):
+    """Count the value of a position in the totals and the net worth, or leave it out."""
+    asset.in_totals = in_totals
+    asset.save(update_fields=["in_totals", "updated_at"])
     return asset
 
 

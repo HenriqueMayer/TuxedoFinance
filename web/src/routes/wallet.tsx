@@ -137,6 +137,9 @@ function Investment(props: { position: Position }) {
           {!position.has_price && ` · ${t.invest.noPriceShort}`}
         </span>
       )}
+      {!position.in_totals && (
+        <span className="mt-1 block truncate text-sm text-muted">{t.invest.outside}</span>
+      )}
     </OpenWindow>
   );
 }

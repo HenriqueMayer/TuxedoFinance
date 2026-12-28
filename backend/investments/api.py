@@ -37,6 +37,8 @@ class PositionOut(Schema):
     #: MONETARY: a balance. UNITS: a quantity with a unit price.
     valuation_mode: ValuationMode
     is_archived: bool
+    #: False: ``value`` is in no total and not in the net worth.
+    in_totals: bool
     #: What the position is worth today.
     value: Decimal
     quantity: Decimal | None
@@ -89,11 +91,13 @@ class PositionIn(Schema):
     opening_quantity: Quantity = Decimal("0")
     opening_unit_price: Quantity = Decimal("0")
     opening_date: Day | None = None
+    in_totals: bool = True
 
 
 class PositionEdit(Schema):
     name: str
     is_archived: bool = False
+    in_totals: bool = True
 
 
 class OperationIn(Schema):
@@ -128,7 +132,7 @@ def _position(user, position_id):
 
 
 def _version(asset):
-    return version_of(asset, fields=("name", "is_archived"))
+    return version_of(asset, fields=("name", "is_archived", "in_totals"))
 
 
 def _name(value, user, bank, *, except_product=None):
@@ -177,6 +181,7 @@ def create_position(request, payload: PositionIn):
             opening_quantity=payload.opening_quantity,
             opening_unit_price=payload.opening_unit_price,
             opening_date=(payload.opening_date or clock.today()) if has_opening else None,
+            in_totals=payload.in_totals,
         )
     except ValidationError as error:
         raise renamed(error, {"opening_product": None}) from None
@@ -189,7 +194,7 @@ def read_position(request, position_id: int):
     return {**portfolio.detail(asset), "version": _version(asset)}
 
 
-@router.put("/positions/{position_id}", response=Created, summary="Rename or archive an investment")
+@router.put("/positions/{position_id}", response=Created, summary="Change an investment")
 def update_position(request, position_id: int, payload: PositionEdit):
     asset = _position(request.user, position_id)
     check_version(request, _version(asset))
@@ -199,6 +204,8 @@ def update_position(request, position_id: int, payload: PositionEdit):
         operations.rename_position(asset, name)
     if payload.is_archived != asset.is_archived:
         operations.set_archived(asset, payload.is_archived)
+    if payload.in_totals != asset.in_totals:
+        operations.set_in_totals(asset, payload.in_totals)
     return {"id": asset.pk}
 
 

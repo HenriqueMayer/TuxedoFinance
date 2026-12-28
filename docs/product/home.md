@@ -54,7 +54,8 @@ categories with their subcategories. Its month changes inside the window.
 **Net worth** is the balances of the accounts, plus the value of the
 investments, plus the credits of the cards, less the card debt. Card debt is
 every card purchase made and not paid yet, with its later installments; a
-repeating purchase counts from its date in each month.
+repeating purchase counts from its date in each month. An investment that
+the owner keeps [out of the totals](investments.md) does not count.
 
 The net worth window shows these parts and the last twelve month ends.
 

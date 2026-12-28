@@ -20,6 +20,8 @@ message and changes nothing.
   what is saved.
 - A receipt of a recurring income can count in the month before its date: an
   advance on 20 December and the rest on 5 January are both of December.
+- An investment can stay out of the totals and of the net worth. Its card still
+  shows its value.
 - One action makes one record. A second press, or a save after an answer that
   was lost, does not repeat it.
 - A window with text that was not saved asks before it closes, and keeps the
