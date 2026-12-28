@@ -33,31 +33,30 @@ function cookie(name: string): string | undefined {
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-const headers: Middleware = {
-  onRequest({ request }) {
-    request.headers.set("Accept-Language", currentLanguage());
-    if (!SAFE_METHODS.has(request.method)) {
-      // Django compares this header with the csrftoken cookie.
-      request.headers.set("X-CSRFToken", cookie("csrftoken") ?? "");
-    }
-    return request;
-  },
-};
+/** Add what every request of the client says: the language, and the CSRF token of a change. */
+export function prepared(request: Request): Request {
+  request.headers.set("Accept-Language", currentLanguage());
+  if (!SAFE_METHODS.has(request.method)) {
+    // Django compares this header with the csrftoken cookie.
+    request.headers.set("X-CSRFToken", cookie("csrftoken") ?? "");
+  }
+  return request;
+}
 
-/**
- * The typed API client. Its `fetch` option is the single seam for data: the
- * public demonstration replaces it with an in-browser implementation.
- */
+const headers: Middleware = { onRequest: ({ request }) => prepared(request) };
+
+/** The single seam for data: the public demonstration answers in the browser. */
+export const send: (request: Request) => Promise<Response> =
+  // The demonstration build answers from recorded data. Another build has no such code.
+  import.meta.env.MODE === "demo"
+    ? (request) => import("../demo/fetch").then((demo) => demo.demoFetch(request))
+    : (request) => fetch(request);
+
+/** The typed API client. */
 export const api = createClient<paths>({
   baseUrl: "",
   credentials: "same-origin",
-  // The demonstration build answers from recorded data. Another build has no such code.
-  ...(import.meta.env.MODE === "demo"
-    ? {
-        fetch: (request: Request) =>
-          import("../demo/fetch").then((demo) => demo.demoFetch(request)),
-      }
-    : {}),
+  fetch: send,
 });
 api.use(headers);
 

@@ -16,6 +16,7 @@ import { InvestmentWindow, NewInvestmentWindow } from "./investment";
 import { OriginWindow } from "./origin";
 import { BudgetWindow, GoalWindow, LimitWindow, NewBudgetWindow, NewGoalWindow } from "./plan";
 import { ScheduleWindow } from "./schedule";
+import { SecurityWindow } from "./security";
 import { SettingsWindow } from "./settings";
 import { SheetWindow } from "./sheet";
 import { GrowthWindow, SalaryWindow } from "./tools";
@@ -35,6 +36,7 @@ import {
  */
 export type WindowId =
   | "settings"
+  | "security"
   | "categories"
   | "import"
   | `import:${number}`
@@ -216,6 +218,9 @@ function Layer(props: { level: Level; w: string | undefined }) {
   if (w === "settings") {
     title = t.settings.title;
     content = <SettingsWindow />;
+  } else if (w === "security") {
+    title = t.security.title;
+    content = <SecurityWindow />;
   } else if (w === "categories") {
     title = t.categories.title;
     content = <CategoriesWindow />;

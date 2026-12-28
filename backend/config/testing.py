@@ -2,12 +2,28 @@
 
 import json
 
-from django.contrib.auth import get_user_model
+from django.conf import settings
+from django.contrib.auth import get_user_model, login
 from django.core.cache import cache
-from django.test import Client, TestCase
+from django.http import HttpRequest
+from django.test import Client as DjangoClient
+from django.test import TestCase
 from django.utils import translation
 
+from config.sessions import SessionStore
+
 PASSWORD = "a-long-test-passphrase-42"
+
+
+class Client(DjangoClient):
+    """The client of Django, with the cookie of ``config.sessions``."""
+
+    def force_login(self, user, backend=None):
+        request = HttpRequest()
+        request.session = SessionStore()
+        login(request, user, backend or settings.AUTHENTICATION_BACKENDS[0])
+        request.session.save()
+        self.cookies[settings.SESSION_COOKIE_NAME] = request.session.token
 
 
 class ApiTestCase(TestCase):

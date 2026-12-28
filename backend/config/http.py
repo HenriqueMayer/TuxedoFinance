@@ -1,7 +1,9 @@
 """How the API reads a request and marks its answers."""
 
 import json
+from functools import wraps
 
+from django.http import HttpResponseBadRequest
 from ninja.parser import Parser
 
 
@@ -16,6 +18,21 @@ class StrictParser(Parser):
         data = json.loads(request.body)
         json.dumps(data, ensure_ascii=False).encode()
         return data
+
+
+def strict_body(view):
+    """Give a view that is not of this API the same rule for the text of a request."""
+
+    @wraps(view)
+    def checked(request, *args, **kwargs):
+        if request.body:
+            try:
+                StrictParser().parse_body(request)
+            except (ValueError, RecursionError):
+                return HttpResponseBadRequest()
+        return view(request, *args, **kwargs)
+
+    return checked
 
 
 def private_answers(get_response):

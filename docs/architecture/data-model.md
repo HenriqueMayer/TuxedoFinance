@@ -23,6 +23,23 @@ write a derived row directly.
 - `manage.py reconcile_ledger` synchronizes after a change that sends no
   signal, for example a direct database edit.
 
+## Access
+
+| Record | Meaning |
+|---|---|
+| `UserPreference` | How dates and numbers are shown, and the blocks of Home |
+| `SecurityEvent` | A sign-in, a wrong password or code, a change of the access. The latest 200 of a user |
+| `Authenticator` (allauth) | The second factor and the recovery codes, encrypted |
+| `UserSession` (allauth) | The device of an open session |
+
+- The cookie of a session holds a random token, and the database only its
+  digest (`config.sessions`). A session ends after 24 hours without a request
+  and 14 days after the sign-in.
+- A secret that the application must read again is encrypted with a key that is
+  not in the data folder (`config.secret_box`). The value is tied to its use:
+  in another field it does not open. allauth does not tell the adapter the user
+  of a value, so the second factor is tied to its use and not to the user.
+
 ## Banking
 
 | Record | Meaning |

@@ -4,7 +4,7 @@ from pathlib import PurePosixPath
 
 from django.conf import settings
 from django.http import Http404, HttpResponse
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -33,6 +33,7 @@ def client(request):
 
 
 urlpatterns = [
+    path("api/auth/", include("accounts.urls")),
     path("api/", api.urls),
     # An unknown API path is an error, not a client route.
     re_path(r"^(?!api/).*$", client, name="client"),

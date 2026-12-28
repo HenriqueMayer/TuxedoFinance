@@ -7,6 +7,7 @@ file named by ``TUXEDO_ENV_FILE`` (default: ``backend/.env``).
 
 import os
 import sys
+import tempfile
 import zoneinfo
 from pathlib import Path
 
@@ -25,12 +26,17 @@ def env_flag(name, default):
 
 
 DEBUG = env_flag("DEBUG", "False")
-ALLOW_SIGNUPS = env_flag("ALLOW_SIGNUPS", "True")
+# Without a value, the first user can be created and then sign-up closes.
+ALLOW_SIGNUPS = (
+    env_flag("ALLOW_SIGNUPS", "") if os.environ.get("ALLOW_SIGNUPS", "").strip() else None
+)
 HTTPS = env_flag("HTTPS", "False")
 # The number of proxies in front of the application. The address of a visitor is
 # read from X-Forwarded-For only behind a proxy: without one, the visitor writes
 # that header.
-NINJA_NUM_PROXIES = int(os.environ.get("TUXEDO_PROXIES", "").strip() or (1 if HTTPS else 0))
+ALLAUTH_TRUSTED_PROXY_COUNT = int(
+    os.environ.get("TUXEDO_PROXIES", "").strip() or (1 if HTTPS else 0)
+)
 # Attempts to sign in or sign up, for each address. The browser journeys raise
 # it, because they create many users from one address.
 AUTH_THROTTLE = os.environ.get("TUXEDO_AUTH_THROTTLE", "10/m").strip()
@@ -51,6 +57,11 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
+    "allauth",
+    "allauth.account",
+    "allauth.headless",
+    "allauth.mfa",
+    "allauth.usersessions",
     "ninja",
     "accounts",
     "banking",
@@ -66,11 +77,13 @@ MIDDLEWARE = [
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     # Serves the built client; security and CSP headers above apply to its files.
     "whitenoise.middleware.WhiteNoiseMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
+    "config.sessions.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "config.sessions.session_limits",
+    "allauth.account.middleware.AccountMiddleware",
     "config.once.one_action",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -98,13 +111,39 @@ DATABASES = {
     }
 }
 
-# The count of the attempts to sign in. Every server process reads the same one.
+# The count of the attempts to sign in, and the codes that were already used.
+# Every server process reads the same table (``accounts.migrations``).
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
-        "LOCATION": DATA_DIR / "cache" / "attempts",
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "accounts_attempts",
     }
 }
+
+# The key of the stored secrets (``config.secret_box``). It is not in the data
+# folder, so a copy of the data does not have it.
+KEY_FILE = Path(os.environ.get("TUXEDO_KEY_FILE", BASE_DIR / "keys" / "secrets.key"))
+
+# Sign-in, second factor and new password: django-allauth, with the operations
+# of ``accounts.urls``. Nothing sends an e-mail.
+HEADLESS_ONLY = True
+HEADLESS_CLIENTS = ("browser",)
+HEADLESS_ADAPTER = "accounts.adapters.HeadlessAdapter"
+ACCOUNT_ADAPTER = "accounts.adapters.AccountAdapter"
+ACCOUNT_LOGIN_METHODS = {"username"}
+ACCOUNT_SIGNUP_FIELDS = ["username*", "email", "password1*"]
+ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_RATE_LIMITS = {
+    "login_failed": f"{AUTH_THROTTLE}/ip,10/5m/key",
+    "signup": f"{AUTH_THROTTLE}/ip",
+}
+MFA_ADAPTER = "accounts.adapters.SecondFactorAdapter"
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_ALLOW_UNVERIFIED_EMAIL = True
+MFA_RECOVERY_CODES_SHOW_ONCE = True
+MFA_TOTP_ISSUER = "Tuxedo Finance"
+MFA_TOTP_TOLERANCE = 1  # The code of before and the next one: clocks differ.
+EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -156,6 +195,7 @@ SECURE_CSP = {
     "frame-ancestors": [CSP.NONE],
 }
 
+SESSION_ENGINE = "config.sessions"
 SESSION_COOKIE_SECURE = HTTPS
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = HTTPS
@@ -176,6 +216,7 @@ TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
 if TESTING:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     CACHES["default"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+    KEY_FILE = Path(tempfile.mkdtemp(prefix="tuxedo-test-")) / "secrets.key"
 
 LOG_LEVEL = "ERROR" if TESTING else os.environ.get("LOG_LEVEL", "INFO").upper()
 LOGGING = {

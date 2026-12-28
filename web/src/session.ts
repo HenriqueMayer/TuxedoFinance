@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import * as auth from "./api/auth";
 import { ApiError, api, unwrap } from "./api/client";
 import type { components } from "./api/schema";
 import { createValue } from "./lib/store";
@@ -55,45 +56,76 @@ export const sessionQuery = queryOptions({
   staleTime: Number.POSITIVE_INFINITY, // Changes only through the mutations below.
 });
 
+/** Read the session after a sign-in, and tell the other tabs. */
+async function entered(queryClient: QueryClient) {
+  const session = await unwrap(api.GET("/api/session"));
+  queryClient.setQueryData(sessionQuery.queryKey, session);
+  sessionEnded.set(false);
+  tabs.postMessage("changed");
+}
+
+/** Sign in with the password. The result says if a code of the second factor is still missing. */
 export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: components["schemas"]["LoginIn"]) =>
-      unwrap(api.POST("/api/session/login", { body })),
-    onSuccess: (session) => {
-      queryClient.setQueryData(sessionQuery.queryKey, session);
-      tabs.postMessage("changed");
+    mutationFn: async (body: { username: string; password: string }) => {
+      const step = await auth.signIn(body);
+      if (step === "in") await entered(queryClient);
+      return step;
     },
   });
 }
 
-/** Sign the same user in again, above a window with text. The window stays as it is. */
-export function useSignInAgain() {
+/** The second step of a sign-in: a code of the application, or a recovery code. */
+export function useSendCode() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: components["schemas"]["LoginIn"]) =>
-      unwrap(api.POST("/api/session/login", { body })),
-    onSuccess: (session) => {
-      queryClient.setQueryData(sessionQuery.queryKey, session);
-      sessionEnded.set(false);
-      tabs.postMessage("changed");
-      return queryClient.invalidateQueries({
-        predicate: (query) => query.queryKey[0] !== sessionQuery.queryKey[0],
-      });
+    mutationFn: async (code: string) => {
+      await auth.sendCode(code);
+      await entered(queryClient);
     },
   });
+}
+
+/** After a sign-in above a window with text: read again what the page shows. */
+export function useReadAgain() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({
+      predicate: (query) => query.queryKey[0] !== sessionQuery.queryKey[0],
+    });
 }
 
 export function useSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: components["schemas"]["SignupIn"]) =>
-      unwrap(api.POST("/api/session/signup", { body })),
-    onSuccess: (session) => {
-      queryClient.setQueryData(sessionQuery.queryKey, session);
-      tabs.postMessage("changed");
+    mutationFn: async (body: { username: string; email: string; password: string }) => {
+      await auth.signUp(body);
+      await entered(queryClient);
     },
   });
+}
+
+/** The second factor, the open sessions and the latest events of the access. */
+export const securityQuery = queryOptions({
+  queryKey: ["session", "security"],
+  queryFn: () => unwrap(api.GET("/api/session/security")),
+});
+
+/** A change of the access. The window reads the state again after it. */
+export function useSecurityChange<Input, Result>(change: (input: Input) => Promise<Result>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: securityQuery.queryKey }),
+  });
+}
+
+/** End one other session, or every other one. */
+export function useEndSessions() {
+  return useSecurityChange((id: number | null) =>
+    unwrap(api.POST("/api/session/security/end-sessions", { body: { session_id: id } })),
+  );
 }
 
 export function useSignOut() {

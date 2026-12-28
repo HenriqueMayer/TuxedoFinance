@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { useMessages } from "../i18n";
-import { formMessage } from "../lib/errors";
-import { sessionEnded, sessionQuery, useSignInAgain } from "../session";
+import { CodeForm, signInMessage } from "../routes/auth";
+import { sessionEnded, sessionQuery, useReadAgain, useSignIn } from "../session";
 import { Field } from "../ui/Field";
 import { autofocus, Window } from "../ui/Window";
 
@@ -15,16 +15,33 @@ export function SignInAgain() {
   const t = useMessages();
   const ended = sessionEnded.use();
   const username = useQuery(sessionQuery).data?.user?.username;
-  const signIn = useSignInAgain();
+  const signIn = useSignIn();
+  const readAgain = useReadAgain();
   if (!ended || !username) return null;
+
+  function finish() {
+    signIn.reset(); // The next time starts with the password.
+    readAgain();
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const password = String(new FormData(event.currentTarget).get("password") ?? "");
-    signIn.mutate({ username: username ?? "", password });
+    signIn.mutate(
+      { username: username ?? "", password },
+      { onSuccess: (step) => (step === "in" ? finish() : undefined) },
+    );
   }
 
-  const message = formMessage(signIn.error, t);
+  if (signIn.data === "code") {
+    return (
+      <Window title={t.ended.title} origin={null} onClose={() => sessionEnded.set(false)}>
+        <CodeForm onDone={finish} />
+      </Window>
+    );
+  }
+
+  const message = signInMessage(signIn.error, t);
   return (
     <Window title={t.ended.title} origin={null} onClose={() => sessionEnded.set(false)}>
       <form onSubmit={submit} className="grid gap-5" noValidate>

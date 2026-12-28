@@ -35,12 +35,12 @@ open http://127.0.0.1:8000.
 
 ## 2. Create your user
 
-1. Under the sign-in form, choose **Create one**, and type a username, an
-   e-mail and a password. The e-mail is not used for anything: the application
-   sends no message. There is no recovery on the screen, so keep the password
-   in a password manager.
-2. In `.env`, set `ALLOW_SIGNUPS=False` and run `docker compose up -d` again.
-   Nobody else can create a user now.
+1. Under the sign-in form, choose **Create one**, and type a username and a
+   password. The e-mail is optional and not used: the application sends no
+   message. There is no recovery by e-mail, so keep the password in a password
+   manager. Sign-up closes after this first user.
+2. Optional: **Settings, Security** turns on the second factor. Keep the
+   recovery codes away from this computer.
 
 ## 3. Set your formats
 

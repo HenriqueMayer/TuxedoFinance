@@ -4,7 +4,9 @@ version = "2.1.0"
 description = "Tuxedo Finance — a self-hosted personal finance application for manual entry."
 requires-python = ">=3.12"
 dependencies = [
+    "cryptography>=51.0.1",
     "django>=6.0.11,<6.1",
+    "django-allauth[mfa]>=65,<66",
     "django-ninja>=1.8,<2",
     "gunicorn>=25.3,<26 ; sys_platform != 'win32'",
     "python-dotenv>=1.1,<2",

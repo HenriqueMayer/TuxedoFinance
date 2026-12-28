@@ -49,9 +49,7 @@ class RefusedValueTests(ApiTestCase):
                 values = {"username": "ana", "password": PASSWORD, "email": "a@example.test"}
                 with self.subTest(path=path, field=field):
                     cache.clear()
-                    self.assert_refused(
-                        self.post(f"/api/session/{path}", {**values, field: "\ud800"})
-                    )
+                    self.assert_refused(self.post(f"/api/auth/{path}", {**values, field: "\ud800"}))
 
     def test_text_of_a_record_that_is_not_unicode(self):
         self.assert_refused(self.post("/api/ledger/transactions", self.entry(title="a\ud800")))
@@ -116,25 +114,26 @@ class RefusedValueTests(ApiTestCase):
 class SignInLimitTests(ApiTestCase):
     signed_in = False
 
-    def attempt(self, forwarded):
+    def attempt(self, forwarded, username):
         token = self.csrf()
         return self.client.post(
-            "/api/session/login",
-            data={"username": "ana", "password": "not-the-password"},
+            "/api/auth/login",
+            data={"username": username, "password": "not-the-password"},
             content_type="application/json",
             headers={"X-CSRFToken": token, "X-Forwarded-For": forwarded},
-        ).status_code
+        ).json()["errors"][0]["code"]
 
     def test_a_header_of_the_visitor_does_not_start_a_new_count(self):
-        answers = [self.attempt(f"198.51.100.{number}") for number in range(11)]
-        self.assertEqual(answers[-1], 429)
+        answers = [self.attempt(f"198.51.100.{n}", f"user-{n}") for n in range(11)]
+        self.assertEqual(answers, ["username_password_mismatch"] * 10 + ["too_many_login_attempts"])
 
-    @override_settings(NINJA_NUM_PROXIES=1)
+    @override_settings(ALLAUTH_TRUSTED_PROXY_COUNT=1)
     def test_behind_a_proxy_only_the_address_that_the_proxy_adds_counts(self):
-        with mock.patch("ninja.conf.settings.NUM_PROXIES", 1):
-            answers = [self.attempt(f"198.51.100.{n}, 203.0.113.7") for n in range(11)]
-            self.assertEqual(answers[-1], 429)
-            self.assertEqual(self.attempt("198.51.100.1, 203.0.113.8"), 400)
+        answers = [self.attempt(f"198.51.100.{n}, 203.0.113.7", f"user-{n}") for n in range(11)]
+        self.assertEqual(answers[-1], "too_many_login_attempts")
+        self.assertEqual(
+            self.attempt("198.51.100.1, 203.0.113.8", "ana"), "username_password_mismatch"
+        )
 
 
 class PrivateAnswerTests(ApiTestCase):
@@ -195,7 +194,7 @@ class InstallationTests(SimpleTestCase):
     def settings_of(self, **environment):
         code = (
             "from config import settings as s;"
-            "print(s.NINJA_NUM_PROXIES, s.SECURE_HSTS_INCLUDE_SUBDOMAINS, s.SECURE_HSTS_PRELOAD,"
+            "print(s.ALLAUTH_TRUSTED_PROXY_COUNT, s.SECURE_HSTS_INCLUDE_SUBDOMAINS, s.SECURE_HSTS_PRELOAD,"
             " s.CACHES['default']['BACKEND'].rsplit('.')[-1])"
         )
         return subprocess.run(
@@ -219,11 +218,11 @@ class InstallationTests(SimpleTestCase):
     def test_the_address_of_a_visitor_comes_from_the_proxy_only_when_there_is_one(self):
         self.assertEqual(
             self.settings_of(SECRET_KEY="k").stdout.split(),
-            ["0", "False", "False", "FileBasedCache"],
+            ["0", "False", "False", "DatabaseCache"],
         )
         self.assertEqual(
             self.settings_of(SECRET_KEY="k", HTTPS="True").stdout.split(),
-            ["1", "False", "False", "FileBasedCache"],
+            ["1", "False", "False", "DatabaseCache"],
         )
 
     def test_the_health_check_passes_the_redirect_to_https(self):

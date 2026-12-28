@@ -19,8 +19,9 @@ result and the observed impact.
   checks a CSRF token.
 - A user reads and changes only their own records. A record of another user
   answers as if it did not exist.
-- Sign in and sign up are limited to 10 attempts per minute for each
-  address (`TUXEDO_AUTH_THROTTLE`).
+- Failed sign-ins and sign-ups are limited to 10 per minute for each address
+  (`TUXEDO_AUTH_THROTTLE`), and failed sign-ins to 10 in five minutes for each
+  username.
 - The content security policy allows scripts from the installation only.
 - The Docker port is published on `127.0.0.1` only.
 
@@ -30,7 +31,7 @@ result and the observed impact.
   with an example key.
 - Protect the data directory and its backups. Git ignore rules are not access
   control.
-- Set `ALLOW_SIGNUPS=False` after creating the intended users.
+- Leave `ALLOW_SIGNUPS` empty, so that sign-up closes after the first user.
 - For access from another computer, put a TLS proxy in front, set
   `HTTPS=True` and set `ALLOWED_HOSTS` to the public name. The proxy must send
   `X-Forwarded-Proto` and `X-Forwarded-For`:

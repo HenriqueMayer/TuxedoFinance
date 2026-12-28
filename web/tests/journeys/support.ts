@@ -48,7 +48,7 @@ export async function freshUser(page: Page, path = "/", numbers = "COMMA") {
     async ([name, numbers]) => {
       await fetch("/api/session");
       const token = document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "";
-      const response = await fetch("/api/session/signup", {
+      const response = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRFToken": token },
         body: JSON.stringify({

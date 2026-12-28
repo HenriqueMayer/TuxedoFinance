@@ -17,13 +17,15 @@ owner makes.
 | Accounts, entries, cards, investments, goals | Until the owner deletes them | Each window |
 | The text of a CSV statement | Until the confirmation | The confirmation, or discarding the review |
 | The rows of an imported statement: date, amount, description, bank identifier | With the import, also after the undo | No screen |
-| Username, e-mail, password | The password only as a hash (PBKDF2) | No screen. The e-mail is not used |
+| Username, e-mail, password | The password only as a hash (PBKDF2). The e-mail is optional and not used | No screen |
+| The key of the second factor and of the recovery codes | Encrypted, with a key that is outside the data | Turning the second factor off |
+| Sign-ins, wrong passwords and changes of the access, with address and browser | The latest 200 of each user | No screen |
 | The answers of the last saves, to not repeat a record | One day | The first save after it |
-| Open sessions | Up to 14 days after the sign-in | Signing out, a new password, or a new `SECRET_KEY` |
+| Open sessions, as a digest that does not sign in | 24 hours without use, at most 14 days | Signing out, ending it in the Security window, a new password, or a new `SECRET_KEY` |
 | Language and theme | In the browser | Clearing the data of the site |
 
-The database and a backup are **not encrypted**. Who can read the file can
-read every record.
+The database and a backup are **not encrypted**, except the secrets above. Who
+can read the file can read every record, and cannot sign in with it.
 
 ## What protects it
 
@@ -35,8 +37,12 @@ read every record.
 - **Browser.** The content security policy allows scripts from the
   installation only, and no other page can embed the application. The browser
   is told to keep no answer with records, and a sign-out closes every tab.
-- **Sign-in.** The number of attempts to sign in and to sign up is limited for
-  each address, in the whole installation.
+- **Sign-in.** Failed attempts are limited for each address and, to 10 in five
+  minutes, for each username. The limit is one for the whole installation.
+- **Second factor.** Optional: a code of an application (TOTP), with ten
+  recovery codes that work once each. A change of it asks for the password.
+- **The key of the secrets.** A file in the volume `keys`, not in the data and
+  not in a backup. Without it only the second factor stops working.
 - **Files.** A statement is read as text, never kept as a file and never
   executed.
 - **Container.** It runs as a user without privileges, without Linux
@@ -49,13 +55,15 @@ read every record.
 | This computer only (the default) | Who uses this computer | Enough for daily use, with an encrypted disk and a screen lock |
 | A private network between your devices | Your devices | The next step for a phone, with [TLS](../operations/README.md#access-from-another-device) |
 | The network of the house | Everybody on it | Only with TLS and with sign-up closed |
-| The internet | Everybody | **Not yet.** It waits for the second factor and the limits of the [roadmap](../planning/roadmap.md) |
+| The internet | Everybody | **Not yet.** It waits for the rest of the [roadmap](../planning/roadmap.md) |
 
 ## What the owner does
 
 - Generate a `SECRET_KEY` and keep it private and stable. The application does
   not start with an example.
-- Set `ALLOW_SIGNUPS=False` after creating the intended users.
+- Leave `ALLOW_SIGNUPS` empty: sign-up closes after the first user. After
+  creating others with `True`, empty it again.
+- Turn on the second factor, and keep the recovery codes away from the computer.
 - Use a long password that no other site has.
 - Encrypt the disk of the computer, and keep backups encrypted.
 - On a computer that other people use, open the application in a private
@@ -66,9 +74,6 @@ read every record.
 
 These are known, and each one is in the [roadmap](../planning/roadmap.md):
 
-- a second factor (a code of an application) and the change of a password on
-  the screen;
-- the list of open sessions, and a limit for a session without use;
+- a second factor that the installation requires from every user;
 - an encrypted backup made by the application;
-- a record of sign-ins and other security events;
 - the export of every record, and the deletion of a user with all records.

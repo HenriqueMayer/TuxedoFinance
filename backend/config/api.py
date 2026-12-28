@@ -1,9 +1,8 @@
 """The JSON API: one ``NinjaAPI`` that mounts one router per application.
 
 Every operation needs the Django session unless it sets ``auth=None``. Cookie
-authentication also checks the CSRF token on unsafe methods. Public operations
-that change state (sign in, sign up) check it themselves with
-``config.security.require_csrf``.
+authentication also checks the CSRF token on unsafe methods. Signing in and
+signing up are operations of django-allauth (``accounts.urls``).
 """
 
 from django.core.exceptions import ValidationError as DjangoValidationError

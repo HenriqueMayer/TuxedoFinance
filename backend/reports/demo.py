@@ -24,9 +24,9 @@ from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client
 
 from config import clock
+from config.testing import Client
 from ledger import schedule
 from ledger.categories import Category
 from planning import ahead
@@ -407,6 +407,7 @@ def record(user, language):
 
     for path in (
         "/api/session",
+        "/api/session/security",
         "/api/reports/home",
         "/api/reports/net-worth",
         "/api/reports/month",

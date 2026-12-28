@@ -27,7 +27,8 @@ sqlite3 backend/var/db.sqlite3 ".backup 'tuxedo-backup.sqlite3'"
 ```
 
 Keep `.env` too. Without the same `SECRET_KEY`, open sessions end; the data is
-not affected.
+not affected. The copy does not have the key of the stored secrets, on purpose:
+on another computer, `remove_second_factor` lets a user in with the password.
 
 ## Restore
 
@@ -42,8 +43,8 @@ docker compose start web
 **From the source.** Stop the server, replace `db.sqlite3` with the copy,
 remove the `-wal` and `-shm` files, and start the server.
 
-A copy brings back the sessions that were open when it was made. If somebody
-else may have a copy, write a new `SECRET_KEY`: it ends every session.
+Nobody signs in with what is in a copy. The sessions that were open when it was
+made work again in their browsers; a new `SECRET_KEY` ends every session.
 
 **Check the result.** The first command must end with `ok`. Then compare the
 balances of the Wallet with the ones that you know.
