@@ -110,9 +110,13 @@ jobs:
       - run: npx vite build
 
   journeys:
-    name: Browser journeys
+    name: Browser journeys ${{ matrix.part }} of 2
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -130,13 +134,14 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - run: npm ci
       - run: npx vite build
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run journeys
+      # The runner has the system libraries of Chromium.
+      - run: npx playwright install --only-shell chromium
+      - run: npm run journeys -- --shard=${{ matrix.part }}/2
       - name: Upload the report of a failed run
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: journeys-report
+          name: journeys-report-${{ matrix.part }}
           path: web/var/journeys/
           if-no-files-found: ignore
 
