@@ -37,3 +37,26 @@ class UserPreference(models.Model):
     def for_user(cls, user):
         preference, _ = cls.objects.get_or_create(user=user)
         return preference
+
+
+class SavedAnswer(models.Model):
+    """The answer of an action that worked, by the key of its form (``config.once``).
+
+    A repeated request gets this answer. It is deleted after one day.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_answers"
+    )
+    key = models.CharField(max_length=64)
+    #: A digest of the method, the address and the body of the request.
+    request = models.CharField(max_length=64)
+    status = models.PositiveSmallIntegerField()
+    content_type = models.CharField(max_length=100, blank=True)
+    body = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "key"], name="accounts_unique_answer_key")
+        ]

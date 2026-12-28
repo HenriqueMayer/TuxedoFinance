@@ -405,7 +405,7 @@ function Reservations(props: { goal: Goal }) {
 function EditGoal(props: { goal: Goal; onDone: () => void }) {
   const t = useMessages();
   const { goal } = props;
-  const change = useChangeGoal(goal.id);
+  const change = useChangeGoal(goal.id, goal.version);
   const remove = useDeleteGoal(goal.id);
   const [invalid, setInvalid] = useState(false);
 

@@ -71,7 +71,7 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
   const [changes, setChanges] = useState<SheetChanges>(saved ? fromSaved(saved) : EMPTY);
   const [months, setMonths] = useState<SheetMonths>(saved?.months === 12 ? 12 : 6);
   const sheet = useQuery(sheetQuery(months, changes));
-  const save = useSaveSheet(saved?.id);
+  const save = useSaveSheet(saved?.id, saved?.version);
   const remove = useDeleteSheet(saved?.id ?? 0);
   const changed = Object.keys(changes.cells).length > 0 || changes.manual.length > 0;
 

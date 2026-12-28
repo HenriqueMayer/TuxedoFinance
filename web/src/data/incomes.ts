@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
+import { refresh, useSave } from "./save";
 
 type Schemas = components["schemas"];
 export type Income = Schemas["IncomeOut"];
@@ -16,33 +17,35 @@ export const incomesQuery = queryOptions({
 /** The parts of an income are entries: balances, lists and Home blocks follow them. */
 function useIncomeChanged() {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all(
-      ["transactions", "wallet", "home"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: [key] }),
-      ),
-    );
+  return () => refresh(queryClient, ["transactions", "wallet", "home"]);
 }
 
 /** Create an income, or change the one with this id. */
-export function useSaveIncome(id?: number) {
+export function useSaveIncome(id?: number, version?: string) {
   const changed = useIncomeChanged();
-  return useMutation({
-    mutationFn: (body: IncomeInput) =>
+  return useSave({
+    send: (headers, body: IncomeInput) =>
       id === undefined
-        ? unwrap(api.POST("/api/incomes", { body }))
+        ? unwrap(api.POST("/api/incomes", { headers, body }))
         : unwrap(
-            api.PUT("/api/incomes/{income_id}", { params: { path: { income_id: id } }, body }),
+            api.PUT("/api/incomes/{income_id}", {
+              headers,
+              params: { path: { income_id: id } },
+              body,
+            }),
           ),
+    version,
     onSuccess: changed,
   });
 }
 
 export function useDeleteIncome(id: number) {
   const changed = useIncomeChanged();
-  return useMutation({
-    mutationFn: () =>
-      unwrap(api.DELETE("/api/incomes/{income_id}", { params: { path: { income_id: id } } })),
+  return useSave({
+    send: (headers) =>
+      unwrap(
+        api.DELETE("/api/incomes/{income_id}", { headers, params: { path: { income_id: id } } }),
+      ),
     onSuccess: changed,
   });
 }

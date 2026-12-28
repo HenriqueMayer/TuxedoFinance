@@ -7,12 +7,14 @@ that change state (sign in, sign up) check it themselves with
 """
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.translation import gettext as _
 from ninja import NinjaAPI
 from ninja.errors import ValidationError as RequestValidationError
 from ninja.security import django_auth
 
 from config import __version__
 from config.http import StrictParser
+from config.versions import OldVersion
 
 api = NinjaAPI(
     title="Tuxedo Finance",
@@ -51,6 +53,16 @@ def request_validation_error(request, error):
             item.get("msg", "Invalid value")
         )
     return api.create_response(request, {"detail": "Invalid request", "errors": errors}, status=422)
+
+
+@api.exception_handler(OldVersion)
+def old_version(request, error):
+    """Refuse a change of an old copy of a record (``config.versions``)."""
+    message = _(
+        "This record changed in another window or on another device. Close this form and open it again."
+    )
+    body = {"detail": message, "errors": {"__all__": [message]}}
+    return api.create_response(request, body, status=409)
 
 
 @api.get("/health", auth=None, tags=["system"], summary="Report that the server answers")

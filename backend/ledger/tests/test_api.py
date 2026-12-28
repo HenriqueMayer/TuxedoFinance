@@ -315,8 +315,10 @@ class CategoryApiTests(LedgerApiTestCase):
         changed = self.put(
             f"/api/ledger/categories/{category_id}", {"name": "Cinema", "parent_id": self.food.pk}
         )
+        body = changed.json()
+        self.assertTrue(body.pop("version"))
         self.assertEqual(
-            changed.json(),
+            body,
             {
                 "id": category_id,
                 "name": "Cinema",

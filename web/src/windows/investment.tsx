@@ -541,7 +541,7 @@ function History(props: { position: PositionDetail }) {
 function EditPosition(props: { position: PositionDetail; onDone: () => void }) {
   const t = useMessages();
   const { position } = props;
-  const change = useChangePosition(position.id);
+  const change = useChangePosition(position.id, position.version);
   const remove = useDeletePosition(position.id);
 
   function submit(event: FormEvent<HTMLFormElement>) {

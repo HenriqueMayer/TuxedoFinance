@@ -1311,6 +1311,8 @@ export interface components {
             opening_balance: string;
             /** Opening Date */
             opening_date: string | null;
+            /** Version */
+            version: string;
             /** Balance */
             balance: string;
             /** Movements */
@@ -1364,6 +1366,8 @@ export interface components {
             due_day: number;
             /** Confirm Payments */
             confirm_payments: boolean;
+            /** Version */
+            version: string;
             /** Invoices */
             invoices: components["schemas"]["InvoiceRow"][];
             /** Later Invoices */
@@ -1495,6 +1499,8 @@ export interface components {
             transaction_type: ("INCOME" | "EXPENSE") | null;
             /** Parent Id */
             parent_id: number | null;
+            /** Version */
+            version: string;
         };
         /** CategoryIn */
         CategoryIn: {
@@ -1593,6 +1599,8 @@ export interface components {
             locked: boolean;
             /** Recurring Income Id */
             recurring_income_id: number | null;
+            /** Version */
+            version: string;
             /** Month Amount */
             month_amount?: string | null;
         };
@@ -1962,6 +1970,8 @@ export interface components {
             gross: string | null;
             /** Advance Percent */
             advance_percent: string | null;
+            /** Version */
+            version: string;
             /** Total */
             total: string;
             /** Parts */
@@ -2178,6 +2188,8 @@ export interface components {
             price_date: string | null;
             /** Has Price */
             has_price: boolean;
+            /** Version */
+            version: string;
             /**
              * Today
              * Format: date
@@ -2291,6 +2303,8 @@ export interface components {
             target_date: string | null;
             /** Is Archived */
             is_archived: boolean;
+            /** Version */
+            version: string;
             /** Saved */
             saved: string;
             /** Remaining */
@@ -2530,6 +2544,8 @@ export interface components {
             /** Months */
             months: number;
             changes: components["schemas"]["SheetChanges"];
+            /** Version */
+            version: string;
         };
         /** PayPeriod */
         PayPeriod: {

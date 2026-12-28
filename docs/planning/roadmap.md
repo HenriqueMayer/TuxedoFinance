@@ -26,7 +26,6 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 
 | Item | Size | Serves |
 |---|---|---|
-| One action, one record: a key for each form, and a version of each record | M | M1, M2 |
 | The number format of the language; an impossible amount is refused; the largest amount opens everywhere | M | M4, M5 |
 | A save works without the internet when the server is on the same computer; a form asks before it closes with text | S | E1, M6 |
 | Extreme values, an unknown address, a server that is off and an ended session have a clear message; long names fit a phone | M | U3, U4 |

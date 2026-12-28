@@ -46,7 +46,7 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
   const t = useMessages();
   const { entry, instruments } = props;
   const { data: categories } = useSuspenseQuery(categoriesQuery);
-  const save = useSaveTransaction(entry?.id);
+  const save = useSaveTransaction(entry?.id, entry?.version);
 
   const [kind, setKind] = useState<Kind>(entry?.transaction_type ?? "EXPENSE");
   const [instrument, setInstrument] = useState(entry?.instrument.id ?? instruments[0]?.id ?? "");

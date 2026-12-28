@@ -20,6 +20,7 @@ from config import clock
 from config.limits import Amount, Day, Quantity
 from config.ownership import owned, owned_choice
 from config.validation import renamed
+from config.versions import check_version, version_of
 from investments import operations, portfolio
 from investments.models import Asset, Investment, InvestmentProduct
 
@@ -70,6 +71,8 @@ class OperationOut(Schema):
 
 
 class PositionDetailOut(PositionOut):
+    #: The value for ``If-Match`` when the record changes (``config.versions``).
+    version: str
     today: dt.date
     opening: OpeningOut | None
     operations: list[OperationOut]
@@ -122,6 +125,10 @@ def _position(user, position_id):
     if asset.opening_product_id is None:
         raise Http404
     return asset
+
+
+def _version(asset):
+    return version_of(asset, fields=("name", "is_archived"))
 
 
 def _name(value, user, bank, *, except_product=None):
@@ -178,12 +185,14 @@ def create_position(request, payload: PositionIn):
 
 @router.get("/positions/{position_id}", response=PositionDetailOut, summary="Read an investment")
 def read_position(request, position_id: int):
-    return portfolio.detail(_position(request.user, position_id))
+    asset = _position(request.user, position_id)
+    return {**portfolio.detail(asset), "version": _version(asset)}
 
 
 @router.put("/positions/{position_id}", response=Created, summary="Rename or archive an investment")
 def update_position(request, position_id: int, payload: PositionEdit):
     asset = _position(request.user, position_id)
+    check_version(request, _version(asset))
     product = asset.opening_product
     name = _name(payload.name, request.user, product.bank, except_product=product)
     if name != asset.name or name != product.name:
