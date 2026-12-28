@@ -40,7 +40,15 @@ class ExportTests(ApiTestCase):
     def test_every_model_of_the_application_has_a_known_owner(self):
         """A new model belongs to a user, or is named here as one that does not."""
         of_nobody = {"backups.DailyWork"}
-        ours = {"accounts", "backups", "banking", "ledger", "investments", "planning"}
+        ours = {
+            "accounts",
+            "backups",
+            "banking",
+            "connections",
+            "ledger",
+            "investments",
+            "planning",
+        }
         owned = {model._meta.label for model in records.owned_models()}
         labels = {model._meta.label for model in apps.get_models() if model._meta.app_label in ours}
         self.assertEqual(labels - owned, of_nobody)

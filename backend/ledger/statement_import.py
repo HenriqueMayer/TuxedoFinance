@@ -33,6 +33,7 @@ from ledger.import_matches import (
     movement_month,
     plan_months,
     purchase_candidates,
+    purchase_name,
     same_purchase,
 )
 from ledger.installments import bill_months, read_installment
@@ -54,6 +55,11 @@ DECISION_FIELDS = (
 )
 
 
+def empty_decision():
+    """Return the fields of a row that waits for the owner."""
+    return {**dict.fromkeys(DECISION_FIELDS), "action": ""}
+
+
 def _account(user, account_id, *, lock=False):
     queryset = BankAccount.objects.filter(user=user)
     if lock:
@@ -62,6 +68,11 @@ def _account(user, account_id, *, lock=False):
         return queryset.get(pk=account_id)
     except BankAccount.DoesNotExist:
         raise ValidationError(_("Choose an account that belongs to you."))
+
+
+def lock_source(user, account_id, card_id):
+    """Return ``(account, card)`` of a statement for a write. One of them is None."""
+    return _source(user, account_id, card_id, lock=True)
 
 
 def _source(user, account_id, card_id, *, lock=False):
@@ -280,7 +291,7 @@ def _plan(row):
     before it are added.
     """
     batch = row.batch
-    name = read_installment(row.description)[0]
+    name = purchase_name(row)
     start = schedule.month_index(row.bill_month)
     count = row.installments - row.installment + 1
     amount = abs(row.amount)

@@ -1,13 +1,15 @@
 """Shared base for API tests."""
 
 import json
+import os
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, login
 from django.core.cache import cache
 from django.http import HttpRequest
 from django.test import Client as DjangoClient
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import translation
 
 from config.sessions import SessionStore
@@ -37,6 +39,12 @@ class ApiTestCase(TestCase):
 
     def setUp(self):
         cache.clear()  # The sign-in throttle counts requests in the cache.
+        # Each process has its own key: a test that replaces it must not close
+        # the secrets of a test that runs at the same time.
+        own_key = Path(settings.KEY_FILE).parent / str(os.getpid()) / "secrets.key"
+        own = override_settings(KEY_FILE=own_key)
+        own.enable()
+        self.addCleanup(own.disable)
         # A request with a language leaves it active in this thread. The next
         # test must not create its user, and the default categories, in it.
         self.addCleanup(translation.deactivate_all)

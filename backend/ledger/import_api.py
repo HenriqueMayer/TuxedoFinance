@@ -164,7 +164,8 @@ class ImportOut(Schema):
     #: The bank, and the account or the card.
     account_name: str
     file_name: str
-    file_format: Literal["CSV", "OFX"]
+    #: BANK: rows of a connection.
+    file_format: Literal["CSV", "OFX", "BANK"]
     status: Status
     created_at: dt.datetime
     #: The column names of a CSV file.

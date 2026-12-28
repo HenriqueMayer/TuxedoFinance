@@ -59,8 +59,7 @@ phone gets back in with a copy and a recovery code.
 
 | Item | Size | Serves |
 |---|---|---|
-| Connections, the read with a button and once a day, and the state on the screen ([0006](../decisions/0006-open-finance-by-exchangeable-adapters.md)) | L | B1, B5, B6 |
-| The first adapter, and an invented one for the tests and for the public page | M | B7 |
+| The adapter of the first service ([0006](../decisions/0006-open-finance-by-exchangeable-adapters.md)), and the invented one on the public page | M | B1, B7 |
 | Bills and payments of a connected card | M | B4 |
 | The guide of activation, with the fields of the application, by price | S | B8 |
 

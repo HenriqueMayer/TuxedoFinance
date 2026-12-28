@@ -19,6 +19,7 @@ computer until the owner takes one away.
 | The rows of an imported statement: date, amount, description, bank identifier | With the import, also after the undo | Deleting the user |
 | Username, e-mail, password | The password only as a hash (PBKDF2). The e-mail is optional and not used | Deleting the user |
 | The key of the second factor and of the recovery codes | Encrypted, with a key that is outside the data | Turning the second factor off |
+| The keys of a bank connection | Encrypted, with the same key, and tied to the user and the connection. Never shown again, exported or logged | Removing the connection |
 | Sign-ins, wrong passwords and changes of the access, with address and browser | The latest 200 of each user | Deleting the user |
 | The answers of the last saves, to not repeat a record | One day | The first save after it |
 | Open sessions, as a digest that does not sign in | 24 hours without use, at most 14 days | Signing out, ending it in the Security window, a new password, or a new `SECRET_KEY` |
@@ -44,11 +45,14 @@ file can read every record, and cannot sign in with it. A backup is encrypted.
   `HTTPS=True`, when other devices reach the installation. A change of it asks
   for the password.
 - **The key of the secrets.** A file in the volume `keys`, not in the data and
-  not in a backup. Without it only the second factor stops working.
+  not in a backup. Without it only the second factor and the bank
+  connections stop working.
 - **Backups.** Encrypted with HPKE (RFC 9180: X25519 and AES-256-GCM) for a code
   that the application shows once and does not keep. The computer makes backups
   and cannot open them. Only the first user sees them, and a new code asks for
   the password.
+- **Bank connections.** None by default. Adding or removing one asks for the
+  password and is in the list of events. A connection only reads.
 - **Files.** A statement is read as text, never kept as a file and never
   executed.
 - **Container.** It runs as a user without privileges, without Linux

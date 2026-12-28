@@ -840,6 +840,45 @@ export const en = {
     signedInAs: "Signed in as",
     saveFailed: "The change was not saved. Try again.",
   },
+  connections: {
+    title: "Bank connections",
+    help: "A service reads your bank, and the rows wait for your review. Nothing is recorded before you confirm, and nothing is ever paid or moved. The data passes through the service.",
+    add: "Connect a bank",
+    service: "Service",
+    sameKeys: (name: string) => `Same keys as ${name}`,
+    keysHelp:
+      "The values are kept encrypted on this computer, and are not shown again. The password is the one of this application.",
+    connect: "Connect",
+    connecting: "Connecting…",
+    goodAt: (when: string) => `Last complete read: ${when}`,
+    neverRead: "No complete read yet",
+    consentUntil: (day: string) => `Consent until ${day}`,
+    noneLinked: "Say which account or card here at least one of them is, to read it.",
+    notRead: "Not read",
+    linkedTo: (name: string) => `Goes to ${name}`,
+    link: "Choose",
+    linkOf: (name: string) => `Choose the account of ${name}`,
+    target: "Account or card here",
+    since: "From",
+    sinceHelp: "Rows before this day are not read. Choose the day after the last one you recorded.",
+    pending: (count: number) =>
+      count === 1
+        ? "1 row waits for the bank to post it"
+        : `${count} rows wait for the bank to post them`,
+    review: (count: number) => (count === 1 ? "Review 1 row" : `Review ${count} rows`),
+    read: "Read now",
+    reading: "Reading…",
+    remove: "Remove",
+    removeHelp:
+      "The keys leave this computer and the reads stop. Your records stay. The consent stays at the bank: end it at the service or in the application of the bank.",
+    confirmRemove: "Remove the connection",
+    changed: "Changed by the bank",
+    changedHelp:
+      "The bank changed these amounts after your review. Your records did not change: edit them if the bank is right.",
+    fromTo: (before: string, after: string) => `${before} → ${after}`,
+    seen: "Done",
+    seenOf: (name: string) => `Done with ${name}`,
+  },
   backup: {
     title: "Backup",
     none: "This installation makes no backups yet. Create the code to start them.",
@@ -925,6 +964,8 @@ export const en = {
       SESSIONS_ENDED: "Sessions ended",
       NEW_BACKUP_CODE: "New code of the backups",
       RECORDS_EXPORTED: "Records downloaded",
+      BANK_CONNECTED: "Bank connected",
+      BANK_REMOVED: "Bank connection removed",
     },
   },
 };

@@ -19,6 +19,8 @@ export TUXEDO_ENV_FILE=/dev/null
 export DEBUG=False
 export TUXEDO_AUTH_THROTTLE=1000/m
 export ALLOW_SIGNUPS=True
+# A bank that does not exist: it calls nothing.
+export TUXEDO_BANK_SERVICES=invented
 export TUXEDO_KEY_FILE="$data/secrets.key"
 export DJANGO_SUPERUSER_USERNAME=journey
 export DJANGO_SUPERUSER_PASSWORD=journey-passphrase-42

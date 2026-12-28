@@ -3,7 +3,8 @@
 [Documentation](../../README.md) / Open Finance
 
 > [!IMPORTANT]
-> **The application has no bank connection.** This page is the study for one:
+> **The application reads no real bank yet.** The [connection](design.md) exists
+> without a service. This page is the study for the first one:
 > what exists for a person in Brazil, what it costs, and what to choose. Prices
 > and limits were read on the pages of each company on **2026-12-27**. They
 > change; open the source before you decide.

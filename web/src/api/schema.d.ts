@@ -440,6 +440,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the bank connections and their state */
+        get: operations["connections_api_read_connections"];
+        put?: never;
+        /**
+         * Connect a bank
+         * @description The password comes just before. The service must accept the values.
+         */
+        post: operations["connections_api_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{connection_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a bank now
+         * @description The state says how it went. Another read of the same bank is not repeated.
+         */
+        post: operations["connections_api_read_bank"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a connection
+         * @description The keys leave. The records, the reviews and the consent at the bank stay.
+         */
+        delete: operations["connections_api_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/accounts/{linked_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say which account here one is */
+        put: operations["connections_api_link"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/changes/{row_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss a change of the bank */
+        post: operations["connections_api_seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/categories": {
         parameters: {
             query?: never;
@@ -1276,6 +1371,8 @@ export interface components {
             second_factor_missing: boolean;
             /** Manages Backups */
             manages_backups: boolean;
+            /** Connects Banks */
+            connects_banks: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -1325,7 +1422,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "SIGN_IN" | "WRONG_PASSWORD" | "WRONG_CODE" | "NEW_PASSWORD" | "SECOND_FACTOR_ON" | "SECOND_FACTOR_OFF" | "NEW_CODES" | "SESSIONS_ENDED" | "NEW_BACKUP_CODE" | "RECORDS_EXPORTED";
+            kind: "SIGN_IN" | "WRONG_PASSWORD" | "WRONG_CODE" | "NEW_PASSWORD" | "SECOND_FACTOR_ON" | "SECOND_FACTOR_OFF" | "NEW_CODES" | "SESSIONS_ENDED" | "NEW_BACKUP_CODE" | "RECORDS_EXPORTED" | "BANK_CONNECTED" | "BANK_REMOVED";
             /**
              * At
              * Format: date-time
@@ -1714,6 +1811,122 @@ export interface components {
              */
             notes: string;
         };
+        /**
+         * ChangedOut
+         * @description A reviewed row whose amount the bank changed later. The record did not change.
+         */
+        ChangedOut: {
+            /** Id */
+            id: number;
+            /** Import Id */
+            import_id: number;
+            /** Account Name */
+            account_name: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
+            /** Bank Amount */
+            bank_amount: string;
+        };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /** Id */
+            id: number;
+            /** Service */
+            service: string;
+            /** Name */
+            name: string;
+            /** Consent Until */
+            consent_until: string | null;
+            /** Good At */
+            good_at: string | null;
+            /** Tried At */
+            tried_at: string | null;
+            /** Problem */
+            problem: string;
+            /** Accounts */
+            accounts: components["schemas"]["LinkedAccountOut"][];
+        };
+        /** ConnectionsOut */
+        ConnectionsOut: {
+            /** Services */
+            services: components["schemas"]["ServiceOut"][];
+            /** Connections */
+            connections: components["schemas"]["ConnectionOut"][];
+            /** Changed */
+            changed: components["schemas"]["ChangedOut"][];
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Shared */
+            shared: boolean;
+            /** Hidden */
+            hidden: boolean;
+        };
+        /** LinkedAccountOut */
+        LinkedAccountOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ACCOUNT" | "CARD";
+            /** Target */
+            target: string | null;
+            /** Since */
+            since: string | null;
+            /** Pending */
+            pending: number;
+            /** Reviews */
+            reviews: components["schemas"]["ReviewOut"][];
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /** Id */
+            id: number;
+            /** Rows */
+            rows: number;
+        };
+        /** ServiceOut */
+        ServiceOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Fields */
+            fields: components["schemas"]["FieldOut"][];
+        };
+        /** ConnectIn */
+        ConnectIn: {
+            /** Service */
+            service: string;
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+            /** Keys Of */
+            keys_of?: number | null;
+        };
+        /** LinkIn */
+        LinkIn: {
+            /** Target */
+            target: string | null;
+            /** Since */
+            since?: string | null;
+        };
         /** CategoryOut */
         CategoryOut: {
             /** Id */
@@ -2017,7 +2230,7 @@ export interface components {
              * File Format
              * @enum {string}
              */
-            file_format: "CSV" | "OFX";
+            file_format: "CSV" | "OFX" | "BANK";
             /**
              * Status
              * @enum {string}
@@ -4439,6 +4652,142 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    connections_api_read_connections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
+                };
+            };
+        };
+    };
+    connections_api_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
+                };
+            };
+        };
+    };
+    connections_api_read_bank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
+                };
+            };
+        };
+    };
+    connections_api_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
+                };
+            };
+        };
+    };
+    connections_api_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linked_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
+                };
+            };
+        };
+    };
+    connections_api_seen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
+                };
             };
         };
     };

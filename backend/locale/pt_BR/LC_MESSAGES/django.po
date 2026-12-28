@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:31-0300\n"
+"POT-Creation-Date: 2026-12-28 18:04-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -225,6 +225,74 @@ msgstr ""
 
 msgid "Choose one of your own records."
 msgstr "Escolha um dos seus registros."
+
+msgid "Key"
+msgstr "Chave"
+
+msgid "Name of the bank"
+msgstr "Nome do banco"
+
+msgid ""
+"The service refused the keys. Remove this connection and add it with new keys."
+msgstr ""
+"O serviço recusou as chaves. Remova esta conexão e conecte de novo com chaves "
+"novas."
+
+msgid "The service does not know this bank. Check its identifier."
+msgstr "O serviço não conhece este banco. Confira o identificador."
+
+msgid ""
+"The consent ended, so new rows do not arrive. Renew it at the service or at "
+"the bank."
+msgstr ""
+"O consentimento terminou, então linhas novas não chegam. Renove no serviço ou "
+"no banco."
+
+msgid "The bank waits for you: open the service and finish the access."
+msgstr "O banco espera por você: abra o serviço e conclua o acesso."
+
+msgid "The service could not read the bank. It tries again by itself."
+msgstr "O serviço não conseguiu ler o banco. Ele tenta de novo sozinho."
+
+msgid "The bank sent only a part. The rows that arrived are in the review."
+msgstr "O banco enviou só uma parte. As linhas que chegaram estão na revisão."
+
+msgid "The bank sent no rows where it had some. Nothing was changed."
+msgstr "O banco não enviou nenhuma linha onde antes havia. Nada foi alterado."
+
+msgid "The service asks to wait. Try again in some minutes."
+msgstr "O serviço pede para esperar. Tente de novo em alguns minutos."
+
+msgid "The service did not answer. Check the internet and try again."
+msgstr "O serviço não respondeu. Confira a internet e tente de novo."
+
+msgid "The service answered something that this version does not understand."
+msgstr "O serviço respondeu algo que esta versão não entende."
+
+msgid ""
+"The key that opens the stored values is missing. Remove this connection and "
+"add it again."
+msgstr ""
+"A chave que abre os valores guardados não foi encontrada. Remova esta conexão "
+"e conecte de novo."
+
+msgid "This installation does not use this service."
+msgstr "Esta instalação não usa este serviço."
+
+msgid "Choose a connection of the same service."
+msgstr "Escolha uma conexão do mesmo serviço."
+
+msgid "This bank is already connected."
+msgstr "Este banco já está conectado."
+
+msgid "Choose an account for an account, and a card for a card."
+msgstr "Escolha uma conta para uma conta, e um cartão para um cartão."
+
+msgid "Choose today or a day before."
+msgstr "Escolha hoje ou um dia anterior."
+
+msgid "Another account of a bank is already this one."
+msgstr "Outra conta de um banco já é esta."
 
 msgid "Enter a name."
 msgstr "Informe um nome."

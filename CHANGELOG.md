@@ -27,6 +27,9 @@ message and changes nothing.
   next file, and a record of a near day is shown as a possible match.
 - In an import, the installments of one purchase meet in one record, and a row
   can take the place of the month that a repeating entry expected.
+- **Settings, Bank connections**, for an installation that turns a bank service on:
+  the rows of a bank wait in the review of the import, read with a button and once
+  a day. This version has no real service yet.
 - The text of an imported statement leaves the database with the confirmation.
 - **Settings, Security**: a new password, a second factor with recovery codes, the
   open sessions with a button to end each one, and what happened to the access.

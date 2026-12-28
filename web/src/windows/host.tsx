@@ -8,6 +8,7 @@ import { AheadWindow, SavingWindow } from "./ahead";
 import { AnalysisWindow } from "./analysis";
 import { BackupWindow } from "./backup";
 import { CategoriesWindow } from "./categories";
+import { ConnectionsWindow } from "./connections";
 import { AddEntry, EditEntry } from "./entry";
 import { DueWindow, HomeBlocksWindow, MonthWindow, WorthWindow } from "./home";
 import { ImportStartWindow, ImportWindow } from "./imports";
@@ -40,6 +41,7 @@ export type WindowId =
   | "settings"
   | "security"
   | "backup"
+  | "connections"
   | "records"
   | "categories"
   | "import"
@@ -228,6 +230,9 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (w === "backup") {
     title = t.backup.title;
     content = <BackupWindow />;
+  } else if (w === "connections") {
+    title = t.connections.title;
+    content = <ConnectionsWindow />;
   } else if (w === "records") {
     title = t.records.title;
     content = <RecordsWindow />;

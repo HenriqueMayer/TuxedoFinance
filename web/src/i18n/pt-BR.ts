@@ -844,6 +844,46 @@ export const ptBR: Messages = {
     signedInAs: "Conectado como",
     saveFailed: "A alteração não foi salva. Tente de novo.",
   },
+  connections: {
+    title: "Conexões com bancos",
+    help: "Um serviço lê o seu banco, e as linhas esperam a sua revisão. Nada é registrado antes de você confirmar, e nada é pago ou movimentado. Os dados passam pelo serviço.",
+    add: "Conectar um banco",
+    service: "Serviço",
+    sameKeys: (name: string) => `As mesmas chaves de ${name}`,
+    keysHelp:
+      "Os valores ficam criptografados neste computador e não aparecem de novo. A senha é a deste aplicativo.",
+    connect: "Conectar",
+    connecting: "Conectando…",
+    goodAt: (when: string) => `Última leitura completa: ${when}`,
+    neverRead: "Nenhuma leitura completa ainda",
+    consentUntil: (day: string) => `Consentimento até ${day}`,
+    noneLinked: "Para ler, diga qual conta ou cartão daqui é pelo menos um deles.",
+    notRead: "Não é lido",
+    linkedTo: (name: string) => `Vai para ${name}`,
+    link: "Escolher",
+    linkOf: (name: string) => `Escolher a conta de ${name}`,
+    target: "Conta ou cartão daqui",
+    since: "Desde",
+    sinceHelp:
+      "Linhas antes deste dia não são lidas. Escolha o dia seguinte ao último que você registrou.",
+    pending: (count: number) =>
+      count === 1
+        ? "1 linha espera o banco confirmar"
+        : `${count} linhas esperam o banco confirmar`,
+    review: (count: number) => (count === 1 ? "Revisar 1 linha" : `Revisar ${count} linhas`),
+    read: "Ler agora",
+    reading: "Lendo…",
+    remove: "Remover",
+    removeHelp:
+      "As chaves saem deste computador e as leituras param. Seus registros ficam. O consentimento continua no banco: encerre no serviço ou no aplicativo do banco.",
+    confirmRemove: "Remover a conexão",
+    changed: "Alterado pelo banco",
+    changedHelp:
+      "O banco alterou estes valores depois da sua revisão. Seus registros não mudaram: edite se o banco estiver certo.",
+    fromTo: (before: string, after: string) => `${before} → ${after}`,
+    seen: "Pronto",
+    seenOf: (name: string) => `Pronto com ${name}`,
+  },
   backup: {
     title: "Backup",
     none: "Esta instalação ainda não faz backup. Crie o código para começar.",
@@ -930,6 +970,8 @@ export const ptBR: Messages = {
       SESSIONS_ENDED: "Sessões encerradas",
       NEW_BACKUP_CODE: "Novo código do backup",
       RECORDS_EXPORTED: "Registros baixados",
+      BANK_CONNECTED: "Banco conectado",
+      BANK_REMOVED: "Conexão com banco removida",
     },
   },
 };
