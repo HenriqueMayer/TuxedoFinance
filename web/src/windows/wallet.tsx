@@ -20,7 +20,7 @@ import {
 import { useLanguage, useMessages } from "../i18n";
 import { formatDate, monthLabel, todayIso } from "../lib/dates";
 import { fieldMessages, formMessage } from "../lib/errors";
-import { editableAmount, formatAmount, parseAmount } from "../lib/money";
+import { amountExample, editableAmount, formatAmount, parseAmount } from "../lib/money";
 import { StatusLabel } from "../routes/wallet";
 import { useDateOrder } from "../session";
 import { AmountInput } from "../ui/AmountInput";
@@ -119,7 +119,7 @@ function AccountFields(props: {
           label={`${t.wallet.openingBalance} (R$)`}
           errors={
             props.balanceInvalid
-              ? [t.entry.amountInvalid]
+              ? [t.entry.amountInvalid(amountExample())]
               : fieldMessages(props.error, "opening_balance")
           }
           className="w-48"
@@ -628,7 +628,11 @@ export function InvoiceWindow(props: { id: number }) {
           <div className="flex flex-wrap items-end gap-4">
             <Field
               label={`${t.entry.amount} (R$)`}
-              errors={amountInvalid ? [t.entry.amountInvalid] : fieldMessages(pay.error, "amount")}
+              errors={
+                amountInvalid
+                  ? [t.entry.amountInvalid(amountExample())]
+                  : fieldMessages(pay.error, "amount")
+              }
               className="w-40"
             >
               {(control) => (
@@ -747,7 +751,11 @@ export function TransferWindow(props: { onDone: () => void }) {
     <form onSubmit={submit} className="grid gap-5" noValidate>
       <Field
         label={`${t.entry.amount} (R$)`}
-        errors={amountInvalid ? [t.entry.amountInvalid] : fieldMessages(transfer.error, "amount")}
+        errors={
+          amountInvalid
+            ? [t.entry.amountInvalid(amountExample())]
+            : fieldMessages(transfer.error, "amount")
+        }
       >
         {(control) => (
           <AmountInput

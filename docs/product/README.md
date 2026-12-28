@@ -40,17 +40,20 @@ percentages and quantities that are shown, and for every amount that is typed.
 Every amount is in Brazilian reais: the symbol and its place are the same in
 both languages.
 
-A new owner starts with 1.234,56, in both languages. In a field for an amount,
-the two separator keys keep the meaning of the choice:
+A new owner starts with the format of the language of the sign-up: 1.234,56 in
+Portuguese and 1,234.56 in English. In a field for an amount, the two separator
+keys keep the meaning of the choice:
 
-| Format | Groups thousands | Starts the decimals | "12.5" typed key by key is |
+| Format | Groups thousands | Starts the decimals | "12.50" is |
 |---|---|---|---|
-| 1.234,56 | the point | the comma | one hundred and twenty-five |
+| 1.234,56 | the point | the comma | refused |
 | 1,234.56 | the comma | the point | twelve and fifty cents |
 
-An owner who types decimals with a point must choose 1,234.56 in Settings
-before the first entry. A typed thousands separator shows at once, and
-Backspace deletes a typed separator alone.
+A text that the format cannot mean stays in the field as it was typed, and the
+form refuses it with an example of the format. It is never read as another
+amount. A pasted amount is read with either separator, unless it can be two
+amounts. A typed thousands separator shows at once, and Backspace deletes a
+typed separator alone.
 
 ## The public page
 

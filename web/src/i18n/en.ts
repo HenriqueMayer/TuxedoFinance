@@ -45,7 +45,7 @@ export const en = {
     income: "Income",
     type: "Type",
     amount: "Amount",
-    amountInvalid: "Type an amount greater than zero, with at most two decimals.",
+    amountInvalid: (example: string) => `Type an amount greater than zero, like ${example}.`,
     title: "Description",
     instrument: "Account or card",
     category: "Category",

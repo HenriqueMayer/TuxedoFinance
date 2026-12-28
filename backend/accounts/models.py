@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import translation
 
 DATE_FORMAT_CHOICES = [("DMY", "DD/MM/YYYY"), ("MDY", "MM/DD/YYYY")]
 # The decimal separator names the format: a comma with a point for thousands,
@@ -8,6 +9,11 @@ NUMBER_FORMAT_CHOICES = [("COMMA", "1.234,56"), ("POINT", "1,234.56")]
 
 # The blocks that Home can show. The owner chooses which ones and their order.
 HOME_BLOCKS = ("left", "spending", "due", "worth", "goals")
+
+
+def default_number_format():
+    """Return the number format of the active language: a new owner reads and types it."""
+    return "COMMA" if (translation.get_language() or "").startswith("pt") else "POINT"
 
 
 def default_home_blocks():
@@ -26,7 +32,9 @@ class UserPreference(models.Model):
     )
     date_format = models.CharField(max_length=3, choices=DATE_FORMAT_CHOICES, default="DMY")
     #: How numbers are written and read: 1.234,56 (COMMA) or 1,234.56 (POINT).
-    number_format = models.CharField(max_length=5, choices=NUMBER_FORMAT_CHOICES, default="COMMA")
+    number_format = models.CharField(
+        max_length=5, choices=NUMBER_FORMAT_CHOICES, default=default_number_format
+    )
     #: The shown blocks of Home, in order. A block that is not listed is hidden.
     home_blocks = models.JSONField(default=default_home_blocks)
 

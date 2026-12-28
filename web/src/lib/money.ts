@@ -38,19 +38,30 @@ export function formatAmount(amount: string): string {
  * not a positive amount with at most two decimals.
  *
  * The separators have the meaning that the owner chose: the thousands
- * separator only groups, and the decimal separator comes once, before two
- * digits at most. "1,00" with a comma for thousands is one hundred.
+ * separator groups three digits, and the decimal separator comes once, before
+ * two digits at most. "12.50" with a point for thousands is refused: it can
+ * be neither.
  */
 export function parseAmount(text: string): string | null {
+  const value = readAmount(text);
+  return value !== null && Number(value) > 0 ? value : null;
+}
+
+/** The decimal string of a typed text, zero too, or null when the format cannot mean it. */
+function readAmount(text: string): string | null {
   const { decimal, group } = amountSeparators();
-  const cleaned = text
-    .replace(/[^\d.,]/g, "")
-    .split(group)
-    .join("");
-  const [whole = "", cents = "", ...more] = cleaned.split(decimal);
-  if (more.length > 0 || cents.length > 2 || (whole === "" && cents === "")) return null;
-  const value = `${whole.replace(/^0+(?=\d)/, "") || "0"}.${cents.padEnd(2, "0")}`;
-  return Number(value) > 0 ? value : null;
+  const [typed = "", cents = "", ...more] = text.replace(/[^\d.,]/g, "").split(decimal);
+  // A thousands separator at the end started no group yet.
+  const whole = typed.endsWith(group) ? typed.slice(0, -1) : typed;
+  const digits = whole.split(group).join("");
+  if (whole.includes(group) && whole !== grouped(digits, group)) return null;
+  if (more.length > 0 || !/^\d{0,2}$/.test(cents) || (digits === "" && cents === "")) return null;
+  return `${digits.replace(/^0+(?=\d)/, "") || "0"}.${cents.padEnd(2, "0")}`;
+}
+
+/** Whether a text has digits and is not an amount: the field keeps it as typed. */
+export function isUnreadable(text: string): boolean {
+  return /\d/.test(text) && readAmount(text) === null;
 }
 
 /**
@@ -186,12 +197,13 @@ export function typedAmount(
 
 /**
  * Write a typed amount in full when the owner leaves the field: "2000"
- * becomes "2.000,00". The text is read by the meaning of its keys, so a
- * number left in the middle of a group is still the digits that were typed.
- * An empty field stays empty.
+ * becomes "2.000,00". A text that is not an amount in the format of the
+ * owner stays as typed, so the form can refuse what the owner sees. An empty
+ * field stays empty.
  */
 export function finishedAmount(text: string, signed = false): string {
   const { decimal } = amountSeparators();
+  if (isUnreadable(text)) return text;
   const sign = signed && text.trim().startsWith("-") ? "-" : "";
   const typed = typedAmount(text, text.length).text;
   if (typed === "") return "";
@@ -202,7 +214,8 @@ export function finishedAmount(text: string, signed = false): string {
 /**
  * Write in full an amount that was pasted, dropped or set by a script. It
  * is read with either separator: "1234.56" and "1.234,56" are the same
- * amount. A text that is not an amount gives an empty text.
+ * amount. A text without a digit gives an empty text, and one that can be two
+ * amounts stays as it is.
  */
 export function pastedAmount(text: string, signed = false): string {
   const { decimal, group } = amountSeparators();
@@ -211,6 +224,11 @@ export function pastedAmount(text: string, signed = false): string {
   const sign = signed && text.trim().startsWith("-") ? "-" : "";
   const [whole = "0", cents = "00"] = read.split(".");
   return `${sign}${grouped(whole, group)}${decimal}${cents}`;
+}
+
+/** An amount in the format of the owner, for a message that says how to type one. */
+export function amountExample(): string {
+  return editableAmount("1234.56");
 }
 
 /** Show a stored amount the way its field writes it: "1.234,50". */

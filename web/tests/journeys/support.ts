@@ -39,24 +39,38 @@ let counter = 0;
  * Create a new user and sign in as it, so a journey starts with no records
  * and does not depend on another journey.
  */
-export async function freshUser(page: Page, path = "/") {
+/** Create an owner and sign in. The journeys type 1.234,56, and an owner in English starts with 1,234.56. */
+export async function freshUser(page: Page, path = "/", numbers = "COMMA") {
   counter += 1;
   const username = `owner-${Date.now()}-${counter}`;
   await page.goto("/login");
-  const status = await page.evaluate(async (name) => {
-    await fetch("/api/session");
-    const token = document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "";
-    const response = await fetch("/api/session/signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CSRFToken": token },
-      body: JSON.stringify({
-        username: name,
-        email: `${name}@example.test`,
-        password: "journey-passphrase-42",
-      }),
-    });
-    return response.status;
-  }, username);
+  const status = await page.evaluate(
+    async ([name, numbers]) => {
+      await fetch("/api/session");
+      const token = document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "";
+      const response = await fetch("/api/session/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": token },
+        body: JSON.stringify({
+          username: name,
+          email: `${name}@example.test`,
+          password: "journey-passphrase-42",
+        }),
+      });
+      // Without a format, the owner keeps the one of the language.
+      if (!numbers) return response.status;
+      await fetch("/api/session/preferences", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "",
+        },
+        body: JSON.stringify({ number_format: numbers }),
+      });
+      return response.status;
+    },
+    [username, numbers] as const,
+  );
   expect(status).toBe(200);
   await page.goto(path);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
