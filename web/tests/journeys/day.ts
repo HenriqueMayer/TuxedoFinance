@@ -13,3 +13,8 @@ export function today(): Date {
   const [year = 1970, month = 1, day = 1] = TODAY.split("-").map(Number);
   return new Date(year, month - 1, day, 12);
 }
+
+export const FIRST_PORT = 8765;
+
+/** The address of the server of a worker: each one has its own database. */
+export const serverAddress = (worker: number) => `http://127.0.0.1:${FIRST_PORT + worker}`;

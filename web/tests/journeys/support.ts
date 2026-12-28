@@ -1,8 +1,15 @@
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
-import { NOON } from "./day";
+import { NOON, serverAddress } from "./day";
 
-/** A journey whose browser is on the day of `day.ts`. Timers keep running. */
+/**
+ * A journey whose browser is on the day of `day.ts` and uses the server of its
+ * worker. Timers keep running.
+ */
 export const test = base.extend({
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures from this pattern.
+  baseURL: async ({}, use, info) => {
+    await use(serverAddress(info.parallelIndex));
+  },
   page: async ({ page }, use) => {
     await page.clock.setFixedTime(NOON);
     await use(page);

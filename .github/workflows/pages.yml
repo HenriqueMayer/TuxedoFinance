@@ -56,7 +56,7 @@ jobs:
         working-directory: site
       - name: The site runs from its static files
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --only-shell chromium
           npm test
         working-directory: site
       - name: Configure GitHub Pages

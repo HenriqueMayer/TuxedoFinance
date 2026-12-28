@@ -15,8 +15,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request that changes only pages of the documentation runs no test of
+  # the code. The files of docs/categories are data that a backend test reads.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          code=true
+          if test -n "$NUMBER"; then
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename')
+            echo "$files"
+            if ! grep --quiet --invert-match --extended-regexp '^(docs/.*|[^/]+)\.md$' <<< "$files"; then code=false; fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   backend:
     name: Lint, checks and tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -50,11 +76,14 @@ jobs:
       # redemption, invoice credits.
       - name: Tests with branch coverage
         run: |
-          uv run coverage run manage.py test
+          uv run coverage run manage.py test --parallel
+          uv run coverage combine --quiet
           uv run coverage report --fail-under=84
 
   web:
     name: Types, lint, unit tests and build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -81,7 +110,13 @@ jobs:
       - run: npx vite build
 
   journeys:
-    name: Browser journeys
+    name: Browser journeys ${{ matrix.part }} of 2
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -99,29 +134,36 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - run: npm ci
       - run: npx vite build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run journeys
+      # The runner has the system libraries of Chromium.
+      - run: npx playwright install --only-shell chromium
+      - run: npm run journeys -- --shard=${{ matrix.part }}/2
       - name: Upload the report of a failed run
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: journeys-report
+          name: journeys-report-${{ matrix.part }}
           path: web/var/journeys/
           if-no-files-found: ignore
 
   # A required check that was skipped counts as passed. This job always runs
-  # and fails when a job before it did not pass.
+  # and fails when a job before it did not pass. A skipped job is right only
+  # when no code changed.
   required:
     name: Application and tooling checks
     if: always()
-    needs: [backend, web, journeys]
+    needs: [changes, backend, web, journeys]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ needs.backend.result }} ${{ needs.web.result }} ${{ needs.journeys.result }}
         run: |
-          echo "$RESULTS"
+          echo "changes: $CHANGES, code: $CODE, jobs: $RESULTS"
+          test "$CHANGES" = success
+          expected=success
+          if test "$CODE" = false; then expected=skipped; fi
           for result in $RESULTS; do
-            test "$result" = success
+            test "$result" = "$expected"
           done

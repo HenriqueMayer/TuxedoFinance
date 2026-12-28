@@ -18,7 +18,7 @@ screen. The [roadmap](docs/planning/roadmap.md) says what is wanted now.
 
 | Workflow | Runs | Jobs |
 |---|---|---|
-| `ci.yml` | For every pull request | The backend checks, the client checks and the browser journeys, then `Application and tooling checks`, which passes when the three passed |
+| `ci.yml` | For every pull request. The jobs of the code are skipped when only pages (`.md`) change | The backend checks, the client checks and the browser journeys, then `Application and tooling checks`, which passes when the three passed, or when no code changed |
 | `docker.yml` | For every pull request | `Validate Linux amd64` and `Validate Linux arm64`: each builds the image and starts it |
 | `pages.yml` | For a change in `site/`, `web/` or `backend/` | It builds and checks the public site, and does not publish it |
 
@@ -27,6 +27,9 @@ names: `Application and tooling checks`, `Validate Linux amd64` and
 `Validate Linux arm64`. Do not rename these jobs, and do not add a path
 filter to their workflows: a required check that does not run blocks the
 merge.
+
+A pull request can merge by itself when its checks pass:
+`gh pr merge --auto --merge`.
 
 ## Rules that the checks cannot enforce
 
