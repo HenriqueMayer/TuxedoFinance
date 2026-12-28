@@ -2,14 +2,13 @@
 
 [Documentation](../README.md) / Planning / Roadmap
 
-The order of the work from 2.0 to 3.0. This is a plan, **not what the
+The order of the work from 2.1 to 3.0. This is a plan, **not what the
 application does today**, and it has no dates. What each item must be is in the
 [requirements](prd-3.0.md); the letters and numbers point there and to the
 [readiness checklist](../development/readiness-checklist.md).
 
 | Phase | In one line |
 |---|---|
-| [0. Release 2.1](#phase-0-release-21) | What is ready, with the security corrections |
 | [1. Clean base](#phase-1-clean-base) | Less code, a new database, the month of the owner, right amounts |
 | [2. The months ahead](#phase-2-the-months-ahead) | The drawing of the owner, the first screen, the simulation |
 | [3. Protected](#phase-3-protected) | Password, second factor, backups, and a computer at home that stays on |
@@ -23,16 +22,6 @@ nothing is released between 2.1 and 3.0 except a security correction.
 
 Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 
-## Phase 0. Release 2.1
-
-| Item | Size | Serves |
-|---|---|---|
-| The browser journeys pass on every day of the month: they run on one fixed day | S | I6 |
-| Security corrections, and the image with a corrected SQLite library ([0007](../decisions/0007-keep-sqlite-with-a-fixed-library.md)). The [changelog](../../CHANGELOG.md) names them with the version | M | S4, S6, C4 |
-| On GitHub, by the owner: private reports on, the text of the About box, the empty wiki off | S | G1, G3 |
-
-**Done when** 2.1.0 is published and an installation of 2.0.0 updated to it.
-
 ## Phase 1. Clean base
 
 | Item | Size | Serves |
@@ -45,6 +34,7 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 | A save works without the internet when the server is on the same computer; a form asks before it closes with text | S | E1, M6 |
 | Extreme values, an unknown address, a server that is off and an ended session have a clear message; long names fit a phone | M | U3, U4 |
 | Compressed files of the client, compiled Python | S | P1 |
+| On GitHub, by the owner: private reports on, the text of the About box, the empty wiki off | S | G1, G3 |
 | Pinned actions, updates by pull request, a check of links, the rule file equal to the real rule | S | G2, G4 |
 
 **Done when** the checks I1, A3, E1 and I2 pass, and the application has no
