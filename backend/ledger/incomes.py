@@ -231,7 +231,6 @@ def describe(income, today):
         "name": income.name,
         "category": first.category if first else None,
         "account": first.bank_account if first else None,
-        "currency": first.bank_account.currency if first else "",
         "until": first.fixed_until if first else None,
         "confirm": bool(first and first.requires_confirmation),
         "gross": income.gross,
@@ -242,17 +241,12 @@ def describe(income, today):
 
 
 def listing(user, today):
-    """Return the incomes of ``user`` that still repeat, and their total of a month by currency."""
+    """Return the incomes of ``user`` that still repeat, and their total of a month."""
     incomes = RecurringIncome.objects.filter(user=user).prefetch_related(
         "parts__bank_account__bank", "parts__category"
     )
     items = [row for row in (describe(income, today) for income in incomes) if row["parts"]]
-    totals = {}
-    for item in items:
-        totals[item["currency"]] = totals.get(item["currency"], ZERO) + item["total"]
     return {
         "items": items,
-        "totals": [
-            {"currency": currency, "amount": amount} for currency, amount in sorted(totals.items())
-        ],
+        "total": sum((item["total"] for item in items), ZERO),
     }

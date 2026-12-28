@@ -8,9 +8,6 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from config.currencies import CURRENCIES, DEFAULT_CURRENCY
-
-CURRENCY_CHOICES = [(code, code) for code in CURRENCIES]
 POSITIVE = MinValueValidator(Decimal("0.01"))
 
 
@@ -20,7 +17,7 @@ class SpendingLimit(models.Model):
     Without a category, it is the limit of the month. With a category, it is
     the budget of that category and of its subcategories. A row holds until a
     later row of the same category. An empty ``amount`` ends the limit from
-    ``start_month`` on. The amount is in the currency of totals.
+    ``start_month`` on.
     """
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
@@ -76,7 +73,6 @@ class FinancialGoal(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     name = models.CharField(max_length=120)
     target_amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[POSITIVE])
-    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default=DEFAULT_CURRENCY)
     target_date = models.DateField(null=True, blank=True)
     is_archived = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -97,7 +93,7 @@ class GoalAllocation(models.Model):
     """A part of one balance that the owner reserves for a goal.
 
     The source is a bank account or a balance investment (an asset valued in
-    money). The amount is in the currency of the source. A goal has one
+    money). A goal has one
     reservation for each source.
     """
 

@@ -2,9 +2,8 @@
 
 [Documentation](../README.md) / [Product](README.md) / Wallet
 
-Accounts, cards, transfers and other currencies. Investments have
-their [own page](investments.md), and so does the
-[analysis of one item](analysis.md#analysis-of-one-item).
+Accounts, cards and transfers. Investments have their [own page](investments.md), and so
+does the [analysis of one item](analysis.md#analysis-of-one-item).
 
 ## Accounts
 
@@ -39,19 +38,5 @@ their [own page](investments.md), and so does the
 
 ## Transfers
 
-A transfer moves an amount between two accounts. Between two currencies, the
-owner types the amount that left and the amount that arrived. A transfer is
-undone and recorded again; it is not changed.
-
-## Other currencies
-
-- An account has a currency, chosen when it is created: BRL, USD, EUR, GBP,
-  JPY or CHF. It does not change after that. Entries and balances stay in the
-  currency of their account.
-- An exchange rate is typed by the owner in Settings: one unit of a currency
-  in the currency of totals, for a date. A new rate for the same date replaces
-  the old one. The application calls no outside service.
-- A total in the currency of totals uses the latest rate on or before its
-  date. Without a rate, the amount is left out and the screen says so. The
-  Wallet, the net worth and the analysis also name the currency and link to
-  the rates.
+A transfer moves an amount between two accounts. It is undone and recorded
+again; it is not changed.

@@ -17,9 +17,7 @@ class AnalysisTestCase(ReportsApiTestCase):
         return response.json()
 
     def flow(self, **query):
-        flows = self.analysis(**query)["flows"]
-        self.assertEqual(len(flows), 1, flows)
-        return flows[0]
+        return self.analysis(**query)["flows"]
 
     def records(self):
         self.record(
@@ -34,7 +32,6 @@ class AnalysisTestCase(ReportsApiTestCase):
         payload = {
             "name": "Reserva",
             "institution_id": self.account.bank_id,
-            "currency": "BRL",
             "opening_balance": "2000.00",
             "opening_date": "2026-09-15",
             **changes,
@@ -106,8 +103,8 @@ class FlowTests(AnalysisTestCase):
         self.records()
         flow = self.flow(start="2026-10", end="2026-11")
         self.assertEqual(
-            {name: flow[name] for name in ("currency", "income", "expenses", "result")},
-            {"currency": "BRL", "income": "5000.00", "expenses": "220.50", "result": "4779.50"},
+            {name: flow[name] for name in ("income", "expenses", "result")},
+            {"income": "5000.00", "expenses": "220.50", "result": "4779.50"},
         )
         # August and September.
         self.assertEqual(
@@ -136,7 +133,7 @@ class FlowTests(AnalysisTestCase):
     def test_the_months_add_up_to_the_totals_and_agree_with_the_month_read(self):
         self.records()
         flow = self.flow(start="2026-09", end="2026-11")
-        month = self.get("/api/reports/month", month="2026-11").json()["result"][0]
+        month = self.get("/api/reports/month", month="2026-11").json()["result"]
         self.assertEqual(
             (flow["months"][-1]["income"], flow["months"][-1]["expenses"]),
             (month["income"], month["expenses"]),
@@ -144,7 +141,7 @@ class FlowTests(AnalysisTestCase):
         self.assertEqual(flow["expenses"], "220.50")
 
     def test_a_period_without_records_has_no_flow(self):
-        self.assertEqual(self.analysis()["flows"], [])
+        self.assertIsNone(self.analysis()["flows"])
 
 
 class CategoryTests(AnalysisTestCase):
@@ -205,14 +202,13 @@ class WorthTests(AnalysisTestCase):
         self.invest()
         worth = self.analysis(start="2026-09", end="2026-11")["worth"]
         series = self.get("/api/reports/net-worth").json()["months"]
-        shared = ("month", "accounts", "investments", "card_debt", "net_worth", "complete")
+        shared = ("month", "accounts", "investments", "card_debt", "net_worth")
         self.assertEqual(
             [{name: row[name] for name in shared} for row in worth["months"]],
             [{name: row[name] for name in shared} for row in series[-3:]],
         )
         # The value at the end of the month before the period, for the change.
         self.assertEqual(worth["before"], series[-4]["net_worth"])
-        self.assertEqual((worth["currency"], worth["complete"]), ("BRL", True))
 
     def test_the_investments_of_a_month_come_with_their_cost(self):
         self.invest()
@@ -277,13 +273,10 @@ class CardsTests(AnalysisTestCase):
         self.record(title="Feira", amount="100.00")
 
     def cards(self, **query):
-        rows = self.analysis(**query)["cards"]
-        self.assertEqual(len(rows), 1, rows)
-        return rows[0]
+        return self.analysis(**query)["cards"]
 
     def test_the_statements_of_each_month_add_up_to_the_total(self):
         row = self.cards()
-        self.assertEqual(row["currency"], "BRL")
         self.assertEqual(row["months"], ["0.00", "0.00", "0.00", "0.00", "50.00", "400.00"])
         self.assertEqual((row["total"], row["average"]), ("450.00", "75.00"))
 
@@ -367,7 +360,7 @@ class CardsTests(AnalysisTestCase):
 
     def test_the_cards_are_the_owners_only(self):
         self.client.force_login(self.other)
-        self.assertEqual(self.analysis()["cards"], [])
+        self.assertIsNone(self.analysis()["cards"])
 
     def test_an_entry_of_the_origin_names_its_card(self):
         response = self.get("/api/reports/analysis/month", month="2026-11")
@@ -389,7 +382,7 @@ class AccessTests(AnalysisTestCase):
         self.invest()
         self.client.force_login(self.other)
         body = self.analysis()
-        self.assertEqual((body["flows"], body["positions"]), ([], []))
+        self.assertEqual((body["flows"], body["positions"]), (None, []))
         self.assertEqual(body["first"], date(2026, 11, 1).isoformat())
         self.assertEqual({row["net_worth"] for row in body["worth"]["months"]}, {"0.00"})
 
@@ -432,8 +425,8 @@ class MonthOriginTests(AnalysisTestCase):
         self.records()
         feira = next(row for row in self.origin("2026-11")["entries"] if row["title"] == "Feira")
         self.assertEqual(
-            (feira["category_id"], feira["category_name"], feira["currency"], feira["date"]),
-            (self.food.pk, "Alimentação", "BRL", "2026-11-10"),
+            (feira["category_id"], feira["category_name"], feira["date"]),
+            (self.food.pk, "Alimentação", "2026-11-10"),
         )
         listed = self.get("/api/ledger/transactions", month="2026-11").json()["items"]
         self.assertIn(feira["transaction_id"], [item["id"] for item in listed])
@@ -464,7 +457,7 @@ class MonthOriginTests(AnalysisTestCase):
         self.record(title="Cinema", amount="60.00", instrument=f"credit:{self.manual.pk}")
         self.invest()
         worth = self.origin("2026-11")["worth"]
-        self.assertEqual((worth["as_of"], worth["currency"]), ("2026-11-10", "BRL"))
+        self.assertEqual(worth["as_of"], "2026-11-10")
         self.assertEqual(
             [(row["name"], row["bank_name"], row["amount"]) for row in worth["accounts"]],
             [("Conta", "Nubank", "1000.00")],

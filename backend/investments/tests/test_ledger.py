@@ -6,14 +6,12 @@ from django.test import TestCase
 
 from banking.models import BankMovement
 from investments.models import Asset, Investment
-from investments.positions import get_portfolio_valuation
+from investments.positions import portfolio_valuation
 from investments.services import (
     cleanup_investment_ledger,
     sync_investment_ledger,
 )
 from investments.tests.fixtures import InvestmentFixtureMixin
-
-BASE = "BRL"
 
 
 class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
@@ -96,7 +94,6 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
             name="Savings pot",
             code="POT",
             asset_class=Asset.AssetClass.LIQUIDITY,
-            currency=BASE,
             valuation_mode=Asset.ValuationMode.MONETARY,
             opening_balance=Decimal("1653.10"),
             opening_product=self.product,
@@ -112,7 +109,7 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
                 cash_amount=Decimal("500.00"),
             )
         )
-        group = get_portfolio_valuation(self.user)["positions"][0]
+        group = portfolio_valuation(self.user)["positions"][0]
         self.assertEqual(withdrawal.bank_movement.amount, Decimal("500.00"))
         self.assertEqual(group["balance"], Decimal("1153.10"))
 
@@ -122,7 +119,6 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
             name="Bitcoin",
             code="BTC",
             asset_class=Asset.AssetClass.CRYPTO,
-            currency=BASE,
             valuation_mode=Asset.ValuationMode.UNITS,
             opening_quantity=Decimal("0.25000000"),
             opening_unit_price=Decimal("60000.00000000"),
@@ -140,7 +136,7 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
         )
 
         self.assertIsNotNone(withdrawal.bank_movement)
-        group = get_portfolio_valuation(self.user)["positions"][0]
+        group = portfolio_valuation(self.user)["positions"][0]
         self.assertEqual(group["quantity"], Decimal("0.15000000"))
         self.assertEqual(group["balance"], Decimal("9000"))
         self.assertEqual(group["realized_gain"], Decimal("200"))

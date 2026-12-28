@@ -59,7 +59,6 @@ export function TransactionsPage(props: {
   }, [text, search.q, onChange]);
 
   const filtered = Boolean(search.q || search.type);
-  const currency = data?.items[0]?.currency ?? "BRL";
 
   return (
     <>
@@ -117,8 +116,8 @@ export function TransactionsPage(props: {
 
       {data && (
         <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-3" aria-live="polite">
-          <Total label={t.transactions.income} amount={data.income} currency={currency} positive />
-          <Total label={t.transactions.expenses} amount={data.expense} currency={currency} />
+          <Total label={t.transactions.income} amount={data.income} positive />
+          <Total label={t.transactions.expenses} amount={data.expense} />
           <div className="ml-auto self-end text-sm text-muted">
             {t.transactions.count(data.count)}
           </div>
@@ -190,12 +189,12 @@ export function TransactionsPage(props: {
   );
 }
 
-function Total(props: { label: string; amount: string; currency: string; positive?: boolean }) {
+function Total(props: { label: string; amount: string; positive?: boolean }) {
   return (
     <div>
       <dt className="text-sm text-muted">{props.label}</dt>
       <dd className={`amount text-2xl font-semibold ${props.positive ? "text-positive" : ""}`}>
-        {formatAmount(props.amount, props.currency)}
+        {formatAmount(props.amount)}
       </dd>
     </div>
   );
@@ -247,11 +246,11 @@ function Row(props: { item: Transaction }) {
         <span className="text-right">
           <span className={`amount block font-semibold ${income ? "text-positive" : ""}`}>
             {income ? "+" : "−"}
-            {formatAmount(shown, item.currency)}
+            {formatAmount(shown)}
           </span>
           {partial && (
             <span className="amount block text-sm text-muted">
-              {t.transactions.ofTotal(formatAmount(item.amount, item.currency))}
+              {t.transactions.ofTotal(formatAmount(item.amount))}
             </span>
           )}
         </span>

@@ -63,7 +63,6 @@ EMPTY_MAPPING = {
     "debit_column": "",
     "credit_column": "",
     "id_column": "",
-    "currency_column": "",
     "date_format": "%Y-%m-%d",
     "decimal_mark": ".",
 }
@@ -134,7 +133,6 @@ def _empty_decision(action):
         "matched_movement_id": None,
         "invoice_id": None,
         "counterparty_account_id": None,
-        "counterparty_amount": None,
     }
 
 
@@ -224,7 +222,6 @@ def detail(batch):
                 "matched_movement_id": row.matched_movement_id,
                 "invoice_id": row.invoice_id,
                 "counterparty_account_id": row.counterparty_account_id,
-                "counterparty_amount": row.counterparty_amount,
                 "duplicate": bool(suggestions and suggestions["strong_duplicate"]),
                 "matches": [
                     {"id": movement.pk, "label": movement.label}
@@ -236,7 +233,6 @@ def detail(batch):
         **brief(batch),
         "rows": rows,
         "account_id": account.pk,
-        "currency": account.currency,
         "file_format": batch.file_format,
         "headers": batch.headers,
         "mapping": batch.mapping or (guess_mapping(batch) if staged else None),

@@ -106,10 +106,9 @@ function Title(props: { children: ReactNode }) {
  */
 function LeftBlock(props: { home: Home }) {
   const t = useMessages();
-  const results = props.home.result;
-  const { limit } = props.home;
+  const { limit, result } = props.home;
   if (limit) {
-    const money = (amount: string) => formatAmount(amount, limit.currency);
+    const money = formatAmount;
     const over = Number(limit.left) < 0;
     return (
       <OpenWindow w="month" className={`${BLOCK} block card-open lg:col-span-2`}>
@@ -142,36 +141,32 @@ function LeftBlock(props: { home: Home }) {
   return (
     <OpenWindow w="month" className={`${BLOCK} block card-open lg:col-span-2`}>
       <Title>{t.home.blocks.left}</Title>
-      {results.length === 0 && <span className="mt-3 block text-muted">{t.home.noEntries}</span>}
-      {results.map((result) => (
-        <span key={result.currency} className="mt-2 block">
+      {!result && <span className="mt-3 block text-muted">{t.home.noEntries}</span>}
+      {result && (
+        <span className="mt-2 block">
           <span
             className={`amount block text-4xl font-semibold tracking-tight ${Number(result.left) < 0 ? "text-negative" : ""}`}
           >
-            {formatAmount(result.left, result.currency)}
+            {formatAmount(result.left)}
           </span>
           <span className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
             <span>
               <span className="text-muted">{t.home.income} </span>
               <span className="amount font-medium text-positive">
-                {formatAmount(result.income, result.currency)}
+                {formatAmount(result.income)}
               </span>
             </span>
             <span>
               <span className="text-muted">{t.home.expenses} </span>
-              <span className="amount font-medium">
-                {formatAmount(result.expenses, result.currency)}
-              </span>
+              <span className="amount font-medium">{formatAmount(result.expenses)}</span>
             </span>
             <span>
               <span className="text-muted">{t.home.lastMonth} </span>
-              <span className="amount font-medium">
-                {formatAmount(result.previous_expenses, result.currency)}
-              </span>
+              <span className="amount font-medium">{formatAmount(result.previous_expenses)}</span>
             </span>
           </span>
         </span>
-      ))}
+      )}
     </OpenWindow>
   );
 }
@@ -187,10 +182,10 @@ export function CategoryBars(props: {
   return (
     <span className="grid gap-3">
       {shown.map((row) => (
-        <span key={`${row.currency}-${row.category_id}`} className="block">
+        <span key={`${row.category_id}`} className="block">
           <span className="flex items-baseline justify-between gap-3">
             <span className="truncate">{row.name}</span>
-            <span className="amount font-medium">{formatAmount(row.amount, row.currency)}</span>
+            <span className="amount font-medium">{formatAmount(row.amount)}</span>
           </span>
           <span className="mt-1.5 block h-2 rounded-full bg-line" aria-hidden="true">
             <span
@@ -205,7 +200,7 @@ export function CategoryBars(props: {
                 className="mt-1.5 flex items-baseline justify-between gap-3 pl-4 text-sm text-muted"
               >
                 <span className="truncate">{child.name}</span>
-                <span className="amount">{formatAmount(child.amount, row.currency)}</span>
+                <span className="amount">{formatAmount(child.amount)}</span>
               </span>
             ))}
         </span>
@@ -262,7 +257,7 @@ export function DueRows(props: { rows: DueRow[] }) {
                 <StatusLabel invoice={row} t={t} />
               </span>
             </span>
-            <span className="amount font-semibold">{formatAmount(row.amount, row.currency)}</span>
+            <span className="amount font-semibold">{formatAmount(row.amount)}</span>
           </OpenWindow>
         </li>
       ))}
@@ -301,14 +296,14 @@ function WorthBlock(props: { worth: Home["worth"] }) {
   const { worth } = props;
   // The server gives the change; here it only loses its sign for the sentence.
   const change = Number(worth.change);
-  const amount = formatAmount(worth.change.replace("-", ""), worth.currency);
+  const amount = formatAmount(worth.change.replace("-", ""));
   return (
     <OpenWindow w="worth" className={`${BLOCK} block card-open`}>
       <Title>{t.home.blocks.worth}</Title>
       <span
         className={`amount mt-2 block text-3xl font-semibold tracking-tight ${Number(worth.net_worth) < 0 ? "text-negative" : ""}`}
       >
-        {formatAmount(worth.net_worth, worth.currency)}
+        {formatAmount(worth.net_worth)}
       </span>
       <span className="mt-2 block text-sm text-muted">
         {change === 0
@@ -317,9 +312,6 @@ function WorthBlock(props: { worth: Home["worth"] }) {
             ? t.home.worth.more(amount)
             : t.home.worth.less(amount)}
       </span>
-      {!worth.complete && (
-        <span className="mt-2 block text-sm text-muted">{t.home.worth.incompleteShort}</span>
-      )}
     </OpenWindow>
   );
 }
@@ -352,9 +344,7 @@ function GoalsBlock(props: { goals: Home["goals"] }) {
             >
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate font-medium">{goal.name}</span>
-                <span className="amount font-semibold">
-                  {formatAmount(goal.saved, goal.currency)}
-                </span>
+                <span className="amount font-semibold">{formatAmount(goal.saved)}</span>
               </span>
               <span className="mt-1.5 block">
                 <Meter value={goal.saved} total={goal.target_amount} />

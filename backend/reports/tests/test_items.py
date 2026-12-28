@@ -15,7 +15,6 @@ class ItemTestCase(ReportsApiTestCase):
         payload = {
             "name": "Reserva",
             "institution_id": self.account.bank_id,
-            "currency": "BRL",
             "opening_balance": "2000.00",
             "opening_date": "2026-09-15",
             **changes,
@@ -40,9 +39,7 @@ class InvestmentItemTests(ItemTestCase):
 
     def test_the_months_have_the_value_the_cost_and_what_moved(self):
         body = self.item("investment", self.reserva)
-        self.assertEqual(
-            (body["name"], body["institution_name"], body["currency"]), ("Reserva", "Nubank", "BRL")
-        )
+        self.assertEqual((body["name"], body["institution_name"]), ("Reserva", "Nubank"))
         months = body["months"]
         self.assertEqual(
             (len(months), months[0]["month"], months[-1]["month"]), (12, "2025-12-01", "2026-11-01")
@@ -104,9 +101,7 @@ class AccountItemTests(ItemTestCase):
 
     def test_the_months_have_the_balance_and_what_entered_and_left(self):
         body = self.item("account", self.account.pk)
-        self.assertEqual(
-            (body["name"], body["bank_name"], body["currency"]), ("Conta", "Nubank", "BRL")
-        )
+        self.assertEqual((body["name"], body["bank_name"]), ("Conta", "Nubank"))
         rows = [
             (row["month"][:7], row["balance"], row["inflow"], row["outflow"])
             for row in body["months"][-3:]
@@ -155,9 +150,7 @@ class CardItemTests(ItemTestCase):
 
     def test_the_months_have_the_statement_of_each_month(self):
         body = self.item("card", self.card.pk)
-        self.assertEqual(
-            (body["name"], body["account_name"], body["currency"]), ("Platinum", "Conta", "BRL")
-        )
+        self.assertEqual((body["name"], body["account_name"]), ("Platinum", "Conta"))
         months = body["months"]
         self.assertEqual((len(months), months[-1]["month"]), (12, "2026-11-01"))
         # One installment of three counts in the month; the others are in later months.

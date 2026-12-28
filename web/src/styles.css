@@ -204,19 +204,6 @@ input[type="search"]::-webkit-search-cancel-button {
   outline: none;
 }
 
-/* A short mark before the choice, with a line after it. */
-.select-lead {
-  align-self: stretch;
-  display: grid;
-  place-items: center;
-  min-width: 1.75rem;
-  margin: -0.25rem 0.125rem -0.25rem -0.625rem;
-  border-right: 1px solid var(--color-line);
-  padding-inline: 0.5rem;
-  color: var(--color-muted);
-  font-weight: 500;
-}
-
 /* One choice of a list. The arrows and the pointer light the same one. */
 .select-option {
   display: flex;

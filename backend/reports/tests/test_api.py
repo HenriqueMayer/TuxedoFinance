@@ -22,7 +22,6 @@ class ReportsApiTestCase(ApiTestCase):
             user=self.user,
             bank=bank,
             name="Conta",
-            currency="BRL",
             opening_balance=Decimal("1000.00"),
         )
         # This card settles from the account on the due date.
@@ -90,15 +89,12 @@ class MonthResultTests(ReportsApiTestCase):
         result = self.get("/api/reports/home").json()["result"]
         self.assertEqual(
             result,
-            [
-                {
-                    "currency": "BRL",
-                    "income": "5000.00",
-                    "expenses": "260.50",
-                    "left": "4739.50",
-                    "previous_expenses": "40.00",
-                }
-            ],
+            {
+                "income": "5000.00",
+                "expenses": "260.50",
+                "left": "4739.50",
+                "previous_expenses": "40.00",
+            },
         )
 
     def test_an_installment_plan_counts_one_installment_in_each_month(self):
@@ -108,8 +104,8 @@ class MonthResultTests(ReportsApiTestCase):
         for month in ("2026-11", "2026-12", "2027-01"):
             with self.subTest(month=month):
                 result = self.get("/api/reports/month", month=month).json()["result"]
-                self.assertEqual(result[0]["expenses"], "300.00")
-        self.assertEqual(self.get("/api/reports/month", month="2027-02").json()["result"], [])
+                self.assertEqual(result["expenses"], "300.00")
+        self.assertEqual(self.get("/api/reports/month", month="2027-02").json()["result"], None)
 
     def test_home_and_the_transactions_list_give_the_same_month_totals(self):
         self.record(
@@ -119,19 +115,21 @@ class MonthResultTests(ReportsApiTestCase):
         self.record(
             title="Notebook", amount="900.00", instrument=f"credit:{self.card.pk}", installments=3
         )
-        home = self.get("/api/reports/home").json()["result"][0]
+        home = self.get("/api/reports/home").json()["result"]
         listed = self.get("/api/ledger/transactions", month="2026-11").json()
         self.assertEqual((home["income"], home["expenses"]), (listed["income"], listed["expense"]))
 
     def test_a_month_without_records_is_empty_and_an_invalid_month_is_the_current_one(self):
         body = self.get("/api/reports/month", month="nonsense").json()
-        self.assertEqual((body["month"], body["result"], body["spending"]), ("2026-11-01", [], []))
+        self.assertEqual(
+            (body["month"], body["result"], body["spending"]), ("2026-11-01", None, [])
+        )
 
     def test_reads_are_the_owners_only_and_need_a_session(self):
         self.record()
         self.client.force_login(self.other)
         body = self.get("/api/reports/home").json()
-        self.assertEqual((body["result"], body["spending"], body["due"]), ([], [], []))
+        self.assertEqual((body["result"], body["spending"], body["due"]), (None, [], []))
         self.client.logout()
         self.assertEqual(self.get("/api/reports/home").status_code, 401)
         self.assertEqual(self.get("/api/reports/month").status_code, 401)
@@ -189,7 +187,7 @@ class SpendingTests(ReportsApiTestCase):
         )
         body = self.get("/api/reports/home").json()
         total = sum(Decimal(row["amount"]) for row in body["spending"])
-        self.assertEqual(total, Decimal(body["result"][0]["expenses"]))
+        self.assertEqual(total, Decimal(body["result"]["expenses"]))
 
 
 class TrendTests(ReportsApiTestCase):
@@ -350,9 +348,9 @@ class WindowTests(ReportsApiTestCase):
         self.record(title="Internet", amount="110.00", date="2025-11-20", is_fixed=True)
 
     def test_a_month_counts_old_sources_that_still_bill_in_it(self):
-        (result,) = self.get("/api/reports/home").json()["result"]
+        result = self.get("/api/reports/home").json()["result"]
         self.assertEqual((result["expenses"], result["previous_expenses"]), ("302.50", "222.50"))
-        (month,) = self.get("/api/reports/month", month="2025-01").json()["result"]
+        month = self.get("/api/reports/month", month="2025-01").json()["result"]
         self.assertEqual(month["expenses"], "999.00")
 
     def test_the_list_of_a_month_has_the_same_entries(self):

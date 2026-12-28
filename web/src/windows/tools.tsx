@@ -1,10 +1,8 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { type Growth, type Salary, useGrowth, useSalary } from "../data/plan";
 import { useLanguage, useMessages } from "../i18n";
 import { fieldMessages, formMessage } from "../lib/errors";
 import { formatAmount, parseAmount } from "../lib/money";
-import { sessionQuery } from "../session";
 import { AmountInput } from "../ui/AmountInput";
 import { Field } from "../ui/Field";
 import { Segmented } from "../ui/Segmented";
@@ -12,16 +10,14 @@ import { autofocus } from "../ui/Window";
 import { Alert, values } from "./wallet";
 
 /** Read an optional amount: an empty field is zero. Null when the text is not an amount. */
-function optionalAmount(text: string | undefined, currency: string): string | null {
+function optionalAmount(text: string | undefined): string | null {
   const typed = (text ?? "").trim();
   if (typed === "" || /^0+([.,]0*)?$/.test(typed)) return "0";
-  return parseAmount(typed, currency);
+  return parseAmount(typed);
 }
 
 function AmountField(props: {
   name: string;
-  /** The currency of the amount. Without it, the real. */
-  currency?: string;
   label: string;
   errors: string[];
   first?: boolean;
@@ -31,7 +27,6 @@ function AmountField(props: {
     <Field label={props.label} errors={props.errors} className={props.className ?? "w-48"}>
       {(control) => (
         <AmountInput
-          currency={props.currency ?? "BRL"}
           {...control}
           {...(props.first ? autofocus : {})}
           name={props.name}
@@ -64,10 +59,7 @@ export function SalaryWindow() {
     const wrong: string[] = [];
     const amounts = {} as Record<(typeof SALARY_FIELDS)[number], string>;
     for (const name of SALARY_FIELDS) {
-      const value =
-        name === "gross"
-          ? parseAmount(typed.gross ?? "", "BRL")
-          : optionalAmount(typed[name], "BRL");
+      const value = name === "gross" ? parseAmount(typed.gross ?? "") : optionalAmount(typed[name]);
       if (value === null) wrong.push(name);
       amounts[name] = value ?? "0";
     }
@@ -89,7 +81,7 @@ export function SalaryWindow() {
         <div className="flex flex-wrap gap-4">
           <AmountField
             name="gross"
-            label={`${t.plan.tools.gross} (BRL)`}
+            label={`${t.plan.tools.gross} (R$)`}
             errors={errors("gross")}
             first
           />
@@ -134,7 +126,7 @@ export function SalaryWindow() {
 function SalaryResult(props: { result: Salary }) {
   const t = useMessages();
   const { result } = props;
-  const money = (amount: string) => formatAmount(amount, "BRL");
+  const money = formatAmount;
   return (
     <section aria-live="polite">
       <p className="text-sm text-muted">{t.plan.tools.net}</p>
@@ -165,8 +157,6 @@ function SalaryResult(props: { result: Salary }) {
 /** A balance that grows with a contribution and a yield each month. */
 export function GrowthWindow() {
   const t = useMessages();
-  const { data: session } = useSuspenseQuery(sessionQuery);
-  const currency = session.preferences?.base_currency ?? "BRL";
   const calculate = useGrowth();
   const [period, setPeriod] = useState<"monthly" | "annual">("annual");
   const [invalid, setInvalid] = useState<string[]>([]);
@@ -174,8 +164,8 @@ export function GrowthWindow() {
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
     const wrong: string[] = [];
-    const initial = optionalAmount(typed.initial, currency);
-    const contribution = optionalAmount(typed.contribution, currency);
+    const initial = optionalAmount(typed.initial);
+    const contribution = optionalAmount(typed.contribution);
     const rate = (typed.rate ?? "").trim().replace(",", ".");
     const months = Number(typed.months);
     if (initial === null) wrong.push("initial");
@@ -202,14 +192,12 @@ export function GrowthWindow() {
         <div className="flex flex-wrap gap-4">
           <AmountField
             name="initial"
-            currency={currency}
-            label={`${t.plan.tools.initial} (${currency})`}
+            label={`${t.plan.tools.initial} (R$)`}
             errors={errors("initial")}
             first
           />
           <AmountField
             name="contribution"
-            currency={currency}
             label={t.plan.tools.contribution}
             errors={errors("contribution")}
             className="w-52"
@@ -255,16 +243,16 @@ export function GrowthWindow() {
           {t.plan.tools.calculate}
         </button>
       </form>
-      {calculate.data && <GrowthResult result={calculate.data} currency={currency} />}
+      {calculate.data && <GrowthResult result={calculate.data} />}
     </div>
   );
 }
 
-function GrowthResult(props: { result: Growth; currency: string }) {
+function GrowthResult(props: { result: Growth }) {
   const t = useMessages();
   const language = useLanguage();
   const { result } = props;
-  const money = (amount: string) => formatAmount(amount, props.currency);
+  const money = formatAmount;
   const last = result.rows.length;
   // A long period shows one row for each year, and the last month.
   const rows =

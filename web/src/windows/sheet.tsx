@@ -46,11 +46,11 @@ function fromSaved(saved: Saved): SheetChanges {
  * Read a typed cell. An empty cell returns "" and means the recorded value.
  * Zero is a value. Null means that the text is not an amount.
  */
-function readCell(text: string, currency: string): string | null {
+function readCell(text: string): string | null {
   const typed = text.trim();
   if (typed === "") return "";
   if (/^0+([.,]0*)?$/.test(typed)) return "0.00";
-  return parseAmount(typed, currency);
+  return parseAmount(typed);
 }
 
 /** The sheet of the months ahead: the live one, or a saved set of changes. */
@@ -91,7 +91,7 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
   function addRow(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
     const label = (typed.label ?? "").trim();
-    const amount = readCell(typed.amount ?? "", sheet.data?.currency ?? "BRL");
+    const amount = readCell(typed.amount ?? "");
     if (!label || amount === null) return;
     const id = Math.random().toString(36).slice(2, 10);
     const section = typed.section === "income" ? "income" : "expense";
@@ -149,15 +149,8 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
       {sheet.isError && <Alert message={formMessage(sheet.error, t)} />}
       {sheet.data && (
         <>
-          <p className="text-sm">
-            {t.plan.ahead.today(formatAmount(sheet.data.opening_balance, sheet.data.currency))}
-          </p>
+          <p className="text-sm">{t.plan.ahead.today(formatAmount(sheet.data.opening_balance))}</p>
           <Table sheet={sheet.data} changed={changed} onCell={setCell} onRemove={removeRow} />
-          {!sheet.data.complete && (
-            <p className="text-sm text-muted">
-              {t.plan.ahead.incomplete(sheet.data.missing_currencies.join(", "))}
-            </p>
-          )}
         </>
       )}
 
@@ -192,14 +185,7 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
           )}
         </Field>
         <Field label={t.plan.sheet.rowAmount} className="w-44">
-          {(control) => (
-            <AmountInput
-              currency={sheet.data?.currency ?? "BRL"}
-              {...control}
-              name="amount"
-              className="field amount"
-            />
-          )}
+          {(control) => <AmountInput {...control} name="amount" className="field amount" />}
         </Field>
         <button type="submit" className="button-quiet">
           {t.plan.sheet.addRow}
@@ -275,7 +261,7 @@ function Table(props: {
   const t = useMessages();
   const language = useLanguage();
   const { sheet } = props;
-  const money = (amount: string) => formatAmount(amount, sheet.currency);
+  const money = formatAmount;
   const label = (month: string) => shortMonthLabel(monthOf(month), language);
   const sections = [
     {
@@ -354,7 +340,6 @@ function Table(props: {
                             // The key shows the calculated value after each change.
                             key={`${cell.value}-${cell.changed}`}
                             cell={cell}
-                            currency={sheet.currency}
                             label={t.plan.sheet.cell(name, label(cell.month))}
                             onChange={(value) => props.onCell(row, cell, value)}
                           />
@@ -395,30 +380,24 @@ function Table(props: {
 }
 
 /** One cell. Typing a value changes the sheet when the cell loses focus or on Enter. */
-function CellInput(props: {
-  cell: Cell;
-  currency: string;
-  label: string;
-  onChange: (value: string) => void;
-}) {
+function CellInput(props: { cell: Cell; label: string; onChange: (value: string) => void }) {
   const t = useMessages();
   const { cell } = props;
   const [invalid, setInvalid] = useState(false);
   const shown = cell.changed || cell.value !== "0.00";
   return (
     <AmountInput
-      currency={props.currency}
       aria-label={props.label}
       aria-invalid={invalid}
       title={
         invalid
           ? t.plan.sheet.invalid
           : cell.changed
-            ? t.plan.sheet.recorded(formatAmount(cell.live, props.currency))
+            ? t.plan.sheet.recorded(formatAmount(cell.live))
             : undefined
       }
       placeholder="–"
-      defaultValue={shown ? editableAmount(cell.value, props.currency) : ""}
+      defaultValue={shown ? editableAmount(cell.value) : ""}
       className={`amount w-full min-w-24 rounded-(--radius-control) border bg-transparent px-2 py-1.5 text-right ${
         invalid
           ? "border-negative"
@@ -430,7 +409,7 @@ function CellInput(props: {
         if (event.key === "Enter") event.currentTarget.blur();
       }}
       onBlur={(event) => {
-        const value = readCell(event.currentTarget.value, props.currency);
+        const value = readCell(event.currentTarget.value);
         setInvalid(value === null);
         if (value !== null) props.onChange(value);
       }}

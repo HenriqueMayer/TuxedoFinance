@@ -28,7 +28,6 @@ DECISION_FIELDS = (
     "matched_movement_id",
     "invoice_id",
     "counterparty_account_id",
-    "counterparty_amount",
 )
 
 
@@ -57,8 +56,6 @@ def _validate_parsed(account, rows):
     if not rows or len(rows) > MAX_ROWS:
         raise ValidationError(_("Import between 1 and 500 entries."))
     for row in rows:
-        if row["currency"] and row["currency"] != account.currency:
-            raise ValidationError(_("The statement currency does not match the selected account."))
         _baseline(account, date.fromisoformat(row["date"]))
 
 
@@ -73,7 +70,6 @@ def _populate(batch, rows):
                 date=date.fromisoformat(row["date"]),
                 amount=Decimal(row["amount"]),
                 description=row["description"],
-                currency=row["currency"] or batch.account.currency,
                 external_id=row["external_id"],
                 raw=row["raw"],
             )
@@ -129,8 +125,10 @@ def _store_statement(
     )
     if existing:
         return existing, False
-    if file_format == "OFX" and parsed["currency"] != account.currency:
-        raise ValidationError(_("The statement currency does not match the selected account."))
+    if file_format == "OFX" and parsed["currency"] != "BRL":
+        raise ValidationError(
+            _("This statement is in another currency. The records are in Brazilian reais.")
+        )
     if bool(closing_balance is not None) != bool(closing_date is not None):
         raise ValidationError(_("Enter both the closing balance and its date."))
     batch = ImportBatch.objects.create(
@@ -232,12 +230,6 @@ def validate_decision(row):
     if row.action == "SKIP":
         return
     _baseline(account, row.date, require_known=True)
-    if row.currency != account.currency:
-        raise ValidationError(
-            _(
-                "The account currency changed after staging. Upload the statement for the correct account."
-            )
-        )
     if row.date > clock.today():
         raise ValidationError(_("Statement cash entries cannot be dated in the future."))
     if (
@@ -299,28 +291,16 @@ def validate_decision(row):
     elif row.action == "TRANSFER":
         counterparty = _account(row.batch.user, row.counterparty_account_id)
         _baseline(counterparty, row.date, require_known=True)
-        if (
-            counterparty.pk == account.pk
-            or not row.counterparty_amount
-            or row.counterparty_amount <= ZERO
-        ):
-            raise ValidationError(
-                _("Choose another owned account and enter its actual positive amount.")
-            )
+        if counterparty.pk == account.pk:
+            raise ValidationError(_("Choose another of your accounts."))
         source, destination = (
             (account, counterparty) if row.amount < ZERO else (counterparty, account)
-        )
-        source_amount, destination_amount = (
-            (abs(row.amount), row.counterparty_amount)
-            if row.amount < ZERO
-            else (row.counterparty_amount, row.amount)
         )
         BankTransfer(
             user_id=user_id,
             source_account=source,
             destination_account=destination,
-            source_amount=source_amount,
-            destination_amount=destination_amount,
+            amount=abs(row.amount),
             date=row.date,
             notes=row.description,
         ).full_clean()
@@ -329,7 +309,7 @@ def validate_decision(row):
 def decision_digest(batch):
     values = list(
         batch.rows.order_by("number").values(
-            "pk", "date", "amount", "description", "currency", "external_id", *DECISION_FIELDS
+            "pk", "date", "amount", "description", "external_id", *DECISION_FIELDS
         )
     )
     payload = {
@@ -531,17 +511,11 @@ def confirm_batch(user, batch_id, expected_digest):
                 if row.amount < ZERO
                 else (counterparty, batch.account)
             )
-            source_amount, destination_amount = (
-                (abs(row.amount), row.counterparty_amount)
-                if row.amount < ZERO
-                else (row.counterparty_amount, row.amount)
-            )
             row.created_transfer = create_transfer(
                 user=user,
                 source_account=source,
                 destination_account=destination,
-                source_amount=source_amount,
-                destination_amount=destination_amount,
+                amount=abs(row.amount),
                 date=row.date,
                 notes=row.description,
             )

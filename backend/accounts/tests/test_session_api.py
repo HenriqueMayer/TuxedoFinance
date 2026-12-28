@@ -27,7 +27,6 @@ class ReadSessionTests(SessionApiTestCase):
         self.assertEqual(
             body["preferences"],
             {
-                "base_currency": "BRL",
                 "date_format": "DMY",
                 "number_format": "COMMA",
                 "home_blocks": ["left", "spending", "due", "worth", "goals"],
@@ -108,10 +107,10 @@ class SignUpTests(SessionApiTestCase):
 class PreferencesTests(SessionApiTestCase):
     def test_owner_changes_one_preference_and_keeps_the_other(self):
         self.sign_in()
-        response = self.patch("/api/session/preferences", {"base_currency": "USD"})
+        response = self.patch("/api/session/preferences", {"date_format": "MDY"})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["base_currency"], "USD")
-        self.assertEqual(response.json()["date_format"], "DMY")
+        self.assertEqual(response.json()["date_format"], "MDY")
+        self.assertEqual(response.json()["number_format"], "COMMA")
 
     def test_owner_chooses_how_numbers_are_written(self):
         self.sign_in()
@@ -122,7 +121,7 @@ class PreferencesTests(SessionApiTestCase):
         self.assertEqual(
             self.client.get("/api/session").json()["preferences"]["number_format"], "POINT"
         )
-        self.assertEqual(self.user.preferences.base_currency, "BRL")
+        self.assertEqual(self.user.preferences.date_format, "DMY")
 
     def test_an_unknown_number_format_is_refused(self):
         self.sign_in()
@@ -131,14 +130,8 @@ class PreferencesTests(SessionApiTestCase):
         self.user.preferences.refresh_from_db()
         self.assertEqual(self.user.preferences.number_format, "COMMA")
 
-    def test_unsupported_currency_is_refused(self):
-        self.sign_in()
-        response = self.patch("/api/session/preferences", {"base_currency": "XXX"})
-        self.assertEqual(response.status_code, 422)
-        self.assertEqual(self.user.preferences.base_currency, "BRL")
-
     def test_preferences_need_a_session(self):
-        response = self.patch("/api/session/preferences", {"base_currency": "USD"})
+        response = self.patch("/api/session/preferences", {"date_format": "MDY"})
         self.assertEqual(response.status_code, 401)
 
 

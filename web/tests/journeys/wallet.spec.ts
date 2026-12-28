@@ -111,7 +111,7 @@ test("the owner transfers between accounts and undoes it", async ({ page }) => {
 
   await page.getByRole("link", { name: "Transfer" }).click();
   const window = page.getByRole("dialog", { name: "Transfer" });
-  await window.getByLabel("Amount (BRL)").fill("250");
+  await window.getByLabel("Amount (R$)").fill("250");
   await choose(window.getByLabel("From", { exact: true }), "Nubank · Conta");
   await choose(window.getByLabel("To", { exact: true }), "Nubank · Reserva");
   await window.getByRole("button", { name: "Transfer" }).click();

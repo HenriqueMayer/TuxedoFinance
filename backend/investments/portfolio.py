@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from config import clock
 from investments.models import Asset, Investment
-from investments.positions import get_portfolio_valuation
+from investments.positions import portfolio_valuation
 
 ZERO = Decimal("0.00")
 CENTS = Decimal("0.01")
@@ -33,12 +33,10 @@ def _row(asset, valued):
         "name": asset.name,
         "institution_id": product.bank_id,
         "institution_name": product.bank.name,
-        "currency": asset.currency,
         "valuation_mode": asset.valuation_mode,
         "purpose": product.purpose,
         "is_archived": asset.is_archived,
         "value": _cents(valued["valuation"]) if valued else ZERO,
-        "base_value": _cents(valued["base_value"]) if valued else ZERO,
         "quantity": (valued["quantity"] if valued else Decimal("0")) if units else None,
         "cost": _cents(valued["remaining_cost"]) if valued else ZERO,
         # The gain of units that are still held, at the last recorded price.
@@ -52,12 +50,8 @@ def _row(asset, valued):
 
 
 def overview(user):
-    """Return the positions of ``user`` as of today and their total in the base currency.
-
-    ``complete`` is false when a value could not be converted to the base
-    currency; ``missing_currencies`` names the currencies without a rate.
-    """
-    valuation = get_portfolio_valuation(user)
+    """Return the positions of ``user`` as of today and their total."""
+    valuation = portfolio_valuation(user)
     valued = {(row["product"].pk, row["asset"].pk): row for row in valuation["positions"]}
     assets = (
         Asset.objects.filter(user=user, opening_product__isnull=False)
@@ -68,16 +62,13 @@ def overview(user):
         "positions": [
             _row(asset, valued.get((asset.opening_product_id, asset.pk))) for asset in assets
         ],
-        "currency": valuation["base_currency"],
         "total": valuation["total"],
-        "complete": not valuation["missing_currencies"],
-        "missing_currencies": valuation["missing_currencies"],
     }
 
 
 def detail(asset):
     """Return one position with its latest operations, newest first."""
-    valuation = get_portfolio_valuation(asset.user)
+    valuation = portfolio_valuation(asset.user)
     valued = next(
         (
             row

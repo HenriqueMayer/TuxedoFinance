@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { chooseValue, settled, signIn, test } from "./support";
+import { settled, signIn, test } from "./support";
 
 test("the four destinations are reachable and show which one is current", async ({ page }) => {
   await signIn(page);
@@ -73,7 +73,7 @@ test("the window expands to full size and restores", async ({ page }) => {
   await expect.poll(async () => (await window.boundingBox())?.width).toBe(before?.width);
 });
 
-test("language and theme change at once and survive a reload; currency is saved on the server", async ({
+test("language and theme change at once and survive a reload; the number format is saved on the server", async ({
   page,
 }) => {
   await signIn(page);
@@ -88,15 +88,16 @@ test("language and theme change at once and survive a reload; currency is saved 
   await window.getByText("Escuro").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
-  await chooseValue(window.getByLabel("Moeda dos totais"), "USD");
+  await window.getByText("1,234.56").click();
+  await expect(window.getByRole("radio", { name: "1,234.56" })).toBeChecked();
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Ajustes" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByLabel("Moeda dos totais")).toHaveAttribute("data-value", "USD");
+  await expect(page.getByRole("radio", { name: "1,234.56" })).toBeChecked();
 
   // Leave the shared server state as the other journeys expect it.
-  await chooseValue(page.getByLabel("Moeda dos totais"), "BRL");
-  await expect(page.getByLabel("Moeda dos totais")).toHaveAttribute("data-value", "BRL");
+  await page.getByText("1.234,56").click();
+  await expect(page.getByRole("radio", { name: "1.234,56" })).toBeChecked();
 });
 
 test.describe("with reduced motion", () => {

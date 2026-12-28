@@ -39,7 +39,6 @@ a record.
 | | `invoice:n` | Reads an invoice; confirms or undoes a payment |
 | | `transfer` | Moves an amount between two accounts |
 | | `new-investment`, `investment:n` | Creates an investment; records its value, deposits, withdrawals and yields; archives or deletes it |
-| | `rates` | Records and deletes exchange rates |
 | Plan | `limit`, `new-budget`, `budget:n` | Sets or ends the limit of the month or of a category |
 | | `new-goal`, `goal:n` | Creates, changes, archives or deletes a goal; reserves balances |
 | | `new-income`, `income:n` | Creates, changes or deletes a recurring income; calculates a CLT salary |
@@ -49,7 +48,7 @@ a record.
 | | `analysis` | Reads a period in five sections |
 | | `origin:…` (above the analysis) | Reads what one month is made of, and opens a record |
 | | `insight:…` (above an item) | Reads twelve months of one account, card or investment |
-| Installation | `settings` | Changes language, theme, formats and currency of totals; signs out |
+| Installation | `settings` | Changes language, theme and formats; signs out |
 | | `home-blocks` | Shows, hides and orders the blocks of Home |
 
 The sheet, the review of an import and the analysis open at full size.

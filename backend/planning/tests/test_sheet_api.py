@@ -1,7 +1,5 @@
 from datetime import date
-from decimal import Decimal
 
-from banking.models import BankAccount, ExchangeRate
 from config.testing import ApiTestCase
 from planning.models import SavedSheet
 from reports.tests.test_api import TODAY, ReportsApiTestCase
@@ -37,8 +35,7 @@ class SheetTestCase(ReportsApiTestCase):
 class ForecastTests(SheetTestCase):
     def test_without_future_entries_the_balance_stays(self):
         forecast = self.forecast()
-        self.assertEqual((forecast["currency"], forecast["opening_balance"]), ("BRL", "1000.00"))
-        self.assertTrue(forecast["complete"])
+        self.assertEqual(forecast["opening_balance"], "1000.00")
         self.assertEqual(
             [total["month"] for total in forecast["months"]],
             ["2026-11-01", "2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01"],
@@ -116,32 +113,6 @@ class ForecastTests(SheetTestCase):
             self.values(self.row(sheet, "Academia"))[:3], ["200.00", "100.00", "100.00"]
         )
         self.assertEqual(sheet["opening_balance"], "1000.00")
-
-    def test_another_currency_needs_an_exchange_rate(self):
-        dollars = BankAccount.objects.create(
-            user=self.user,
-            bank=self.account.bank,
-            name="Dollars",
-            currency="USD",
-            opening_balance=Decimal("100.00"),
-        )
-        self.record(
-            title="Hosting", amount="10.00", date="2026-11-20", instrument=f"account:{dollars.pk}"
-        )
-        forecast = self.forecast()
-        self.assertEqual((forecast["complete"], forecast["missing_currencies"]), (False, ["USD"]))
-        self.assertEqual(forecast["opening_balance"], "1000.00")
-        ExchangeRate.objects.create(
-            user=self.user,
-            from_currency="USD",
-            to_currency="BRL",
-            rate=Decimal("5"),
-            effective_date=date(2026, 11, 1),
-        )
-        forecast = self.forecast()
-        self.assertTrue(forecast["complete"])
-        self.assertEqual(forecast["opening_balance"], "1500.00")
-        self.assertEqual(forecast["months"][0]["expenses"], "50.00")
 
     def test_twelve_months(self):
         sheet = self.sheet(months=12)

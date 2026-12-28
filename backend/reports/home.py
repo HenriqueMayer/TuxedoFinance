@@ -5,9 +5,6 @@ Each read expands the owner's transactions with the occurrence engine
 as the Transactions list: the billed month, which is the statement month of a
 credit-card purchase and the occurrence month otherwise. An installment plan
 counts one installment in each month.
-
-Amounts are added by currency and never converted. A second currency is a
-second row.
 """
 
 from collections import defaultdict
@@ -54,56 +51,44 @@ def occurrences(user, first, last):
 
 
 def flow_totals(items):
-    """Return ``{(month, currency): {"INCOME": total, "EXPENSE": total}}`` for occurrences."""
+    """Return ``{month: {"INCOME": total, "EXPENSE": total}}`` for occurrences."""
     totals = defaultdict(lambda: {"INCOME": ZERO, "EXPENSE": ZERO})
     for occurrence in items:
-        totals[occurrence.reference_month, occurrence.currency][occurrence.flow] += (
-            occurrence.amount
-        )
+        totals[occurrence.reference_month][occurrence.flow] += occurrence.amount
     return totals
 
 
 def month_result(user, month):
-    """Return the income, the expenses and their difference for ``month``, by currency.
+    """Return the income, the expenses and their difference for ``month``, or None without any.
 
     ``previous_expenses`` is the expense total of the month before, for comparison.
     """
     previous = schedule.offset_month(month, -1)
     flows = flow_totals(occurrences(user, previous, month))
-    currencies = sorted({currency for (when, currency) in flows if when == month})
-    return [
-        {
-            "currency": currency,
-            "income": flows[month, currency]["INCOME"],
-            "expenses": flows[month, currency]["EXPENSE"],
-            "left": flows[month, currency]["INCOME"] - flows[month, currency]["EXPENSE"],
-            "previous_expenses": flows[previous, currency]["EXPENSE"]
-            if (previous, currency) in flows
-            else ZERO,
-        }
-        for currency in currencies
-    ]
+    if month not in flows:
+        return None
+    income, expenses = flows[month]["INCOME"], flows[month]["EXPENSE"]
+    return {
+        "income": income,
+        "expenses": expenses,
+        "left": income - expenses,
+        "previous_expenses": flows[previous]["EXPENSE"],
+    }
 
 
 def trend(user, month, months=TREND_MONTHS):
-    """Return the income and the expenses of the ``months`` months that end with ``month``."""
+    """Return the income and the expenses of the ``months`` months that end with ``month``.
+
+    Without an entry in these months, the list is empty.
+    """
     first = schedule.offset_month(month, -(months - 1))
     flows = flow_totals(occurrences(user, first, month))
-    currencies = sorted({currency for (_when, currency) in flows})
-    rows = []
-    for offset in range(months):
-        when = schedule.offset_month(first, offset)
-        for currency in currencies:
-            values = flows.get((when, currency), {"INCOME": ZERO, "EXPENSE": ZERO})
-            rows.append(
-                {
-                    "month": when,
-                    "currency": currency,
-                    "income": values["INCOME"],
-                    "expenses": values["EXPENSE"],
-                }
-            )
-    return rows
+    if not flows:
+        return []
+    return [
+        {"month": when, "income": flows[when]["INCOME"], "expenses": flows[when]["EXPENSE"]}
+        for when in (schedule.offset_month(first, offset) for offset in range(months))
+    ]
 
 
 def category_tops(user):
@@ -142,13 +127,12 @@ def spending_by_category(user, month):
         if occurrence.flow != "EXPENSE":
             continue
         for category_id, amount in occurrence.allocations:
-            totals[occurrence.currency, top_of(category_id)][category_id] += amount
+            totals[top_of(category_id)][category_id] += amount
 
     rows = []
-    for (currency, top_id), parts in totals.items():
+    for top_id, parts in totals.items():
         rows.append(
             {
-                "currency": currency,
                 "category_id": top_id,
                 "name": names.get(top_id, ""),
                 "amount": sum(parts.values(), ZERO),
@@ -166,7 +150,7 @@ def spending_by_category(user, month):
                 ),
             }
         )
-    return sorted(rows, key=lambda row: (row["currency"], -row["amount"], row["name"]))
+    return sorted(rows, key=lambda row: (-row["amount"], row["name"]))
 
 
 def _due_invoices(user, today, limit):
@@ -195,7 +179,6 @@ def _due_invoices(user, today, limit):
                 "title": invoice.card.name,
                 "due_date": invoice.due_date,
                 "amount": state.remaining_amount,
-                "currency": invoice.card.account.currency,
                 "status": state.status,
             }
         )
@@ -241,7 +224,6 @@ def _due_bills(user, today, limit):
                     "title": item.title,
                     "due_date": month.cash_date,
                     "amount": month.amount,
-                    "currency": item.native_currency,
                     "status": "AWAITING" if month.awaiting else "SCHEDULED",
                 }
             )

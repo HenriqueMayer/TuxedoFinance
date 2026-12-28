@@ -249,11 +249,6 @@ class Transaction(models.Model):
     def display_title(self):
         return self.title
 
-    @property
-    def native_currency(self):
-        account = self.payment_account
-        return account.currency if account else ""
-
     def clean(self):
         errors = {}
         instruments = {
@@ -590,7 +585,6 @@ class Transaction(models.Model):
                 self.id,
                 self.date,
                 self.amount,
-                account.currency if account is not None else "",
                 self.transaction_type,
                 instrument,
                 self.is_fixed,
@@ -609,7 +603,6 @@ class Transaction(models.Model):
             self.id,
             self.date,
             self.amount,
-            account.currency if account is not None else "",
             self.transaction_type,
             instrument,
             self.is_fixed,

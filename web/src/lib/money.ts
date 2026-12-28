@@ -3,94 +3,46 @@
  * the client. This module only shows them and reads what the owner types.
  */
 
-const formatters = new Map<string, Intl.NumberFormat>();
+const formatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 /** How numbers are written: 1.234,56 (COMMA) or 1,234.56 (POINT). */
 export type NumberFormat = "COMMA" | "POINT";
 
-// The owner's choice. Null before the session is known: the currency of an
-// amount then gives its separators.
-let chosen: NumberFormat | null = null;
+let chosen: NumberFormat = "COMMA";
 
-/**
- * Set how every number is written and read. The shell sets the owner's
- * preference before its pages render; null returns to the rule of the
- * currency.
- */
-export function setNumberFormat(format: NumberFormat | null): void {
+/** Set how every number is written and read. The shell sets it before its pages render. */
+export function setNumberFormat(format: NumberFormat): void {
   chosen = format;
 }
 
-/** The locale that writes a plain number as the owner chose, or the given one without a choice. */
-function numberLocale(fallback: string): string {
-  return chosen === null ? fallback : chosen === "COMMA" ? "pt-BR" : "en-US";
+/** The locale that writes a plain number as the owner chose. */
+function numberLocale(): string {
+  return chosen === "COMMA" ? "pt-BR" : "en-US";
 }
 
 /**
- * Show an amount in its currency, for example "R$ 1.234,50". The currency
- * gives the symbol and its place. The separators are the owner's choice, or
- * the ones of the currency without a choice.
+ * Show an amount in reais, for example "R$ 1.234,50". The symbol and its
+ * place are the same in every interface language; the separators are the
+ * owner's choice.
  */
-export function formatAmount(amount: string, currency: string): string {
-  let formatter = formatters.get(currency);
-  if (!formatter) {
-    // The locale follows the currency, not the interface language: a BRL
-    // amount keeps its "R$" before the number in English too.
-    formatter = new Intl.NumberFormat(LOCALE_OF[currency] ?? "en-US", {
-      style: "currency",
-      currency,
-    });
-    formatters.set(currency, formatter);
-  }
-  if (chosen === null) return formatter.format(Number(amount));
-  const { decimal, group } = separators(currency);
+export function formatAmount(amount: string): string {
+  const { decimal, group } = amountSeparators();
   return formatter
     .formatToParts(Number(amount))
     .map((part) => (part.type === "group" ? group : part.type === "decimal" ? decimal : part.value))
     .join("");
 }
 
-const LOCALE_OF: Record<string, string> = {
-  BRL: "pt-BR",
-  USD: "en-US",
-  EUR: "de-DE",
-  GBP: "en-GB",
-  JPY: "ja-JP",
-  CHF: "de-CH",
-};
-
-/**
- * True when amounts have their decimals after a comma: the owner's choice,
- * or the way of the currency without a choice.
- */
-export function usesDecimalComma(currency: string): boolean {
-  if (chosen !== null) return chosen === "COMMA";
-  return currency === "BRL" || currency === "EUR";
-}
-
 /**
  * Read a typed amount and return it as a decimal string, or null when it is
  * not a positive amount with at most two decimals.
  *
- * Both separators are accepted, because a phone keypad may offer only one:
- * - "12,5" and "12.5" are twelve and a half in every currency.
- * - With both kinds, the last one is the decimal separator: "1.234,56".
- * - One separator before exactly three digits is ambiguous ("1.234"). It is a
- *   thousands separator only if the currency uses it as one; otherwise the
- *   text is refused instead of guessed.
+ * The separators have the meaning that the owner chose: the thousands
+ * separator only groups, and the decimal separator comes once, before two
+ * digits at most. "1,00" with a comma for thousands is one hundred.
  */
-export function parseAmount(text: string, currency: string): string | null {
-  // With a format chosen, a field writes its text by that format: read it the same way.
-  return chosen === null ? looseAmount(text, currency) : strictAmount(text, currency);
-}
-
-/**
- * Read an amount by the meaning of its separators: the thousands separator
- * only groups, and the decimal separator comes once, before two digits at
- * most. "1,00" with a comma for thousands is one hundred.
- */
-function strictAmount(text: string, currency: string): string | null {
-  const { decimal, group } = separators(currency);
+export function parseAmount(text: string): string | null {
+  const { decimal, group } = amountSeparators();
   const cleaned = text
     .replace(/[^\d.,]/g, "")
     .split(group)
@@ -101,12 +53,18 @@ function strictAmount(text: string, currency: string): string | null {
   return Number(value) > 0 ? value : null;
 }
 
-/** Read an amount that was not typed in a field: a paste, or a text before the session is known. */
-function looseAmount(text: string, currency: string): string | null {
+/**
+ * Read a pasted amount, which can come with either separator:
+ * - "12,5" and "12.5" are twelve and a half.
+ * - With both kinds, the last one is the decimal separator: "1.234,56".
+ * - One separator before exactly three digits is ambiguous ("1.234"). It is a
+ *   thousands separator only if the owner chose it as one; otherwise the text
+ *   is refused instead of guessed.
+ */
+function looseAmount(text: string): string | null {
   const cleaned = text.replace(/[^\d.,]/g, "");
   if (!/\d/.test(cleaned)) return null;
 
-  const decimalComma = usesDecimalComma(currency);
   const lastComma = cleaned.lastIndexOf(",");
   const lastDot = cleaned.lastIndexOf(".");
   let decimalAt = -1;
@@ -121,7 +79,7 @@ function looseAmount(text: string, currency: string): string | null {
     if (repeated) {
       decimalAt = -1; // "1.234.567": the same separator twice groups thousands.
     } else if (digitsAfter === 3) {
-      const isThousands = separator === (decimalComma ? "." : ",");
+      const isThousands = separator === amountSeparators().group;
       if (!isThousands) return null;
     } else {
       decimalAt = at;
@@ -139,19 +97,14 @@ function looseAmount(text: string, currency: string): string | null {
   return Number(value) > 0 ? value : null;
 }
 
-/** The decimal separator of a currency and the one that groups its thousands. */
-function separators(currency: string): { decimal: string; group: string } {
-  return usesDecimalComma(currency) ? { decimal: ",", group: "." } : { decimal: ".", group: "," };
+/** The decimal separator that the owner chose and the one that groups the thousands. */
+export function amountSeparators(): { decimal: string; group: string } {
+  return chosen === "COMMA" ? { decimal: ",", group: "." } : { decimal: ".", group: "," };
 }
 
 /** "1234567" as "1.234.567". */
 function grouped(whole: string, group: string): string {
   return whole.replace(/\B(?=(\d{3})+(?!\d))/g, group);
-}
-
-/** The two separators of an amount field: the owner's choice, or the ones of the currency. */
-export function amountSeparators(currency: string): { decimal: string; group: string } {
-  return separators(currency);
 }
 
 /**
@@ -171,11 +124,10 @@ export function amountSeparators(currency: string): { decimal: string; group: st
 export function typedAmount(
   text: string,
   caret: number,
-  currency: string,
   signed = false,
   manual = false,
 ): { text: string; caret: number; manual: boolean } {
-  const { decimal, group } = separators(currency);
+  const { decimal, group } = amountSeparators();
   const minusAt = text.trimStart().startsWith("-") ? text.indexOf("-") : -1;
   const negative = signed && minusAt >= 0;
 
@@ -238,10 +190,10 @@ export function typedAmount(
  * number left in the middle of a group is still the digits that were typed.
  * An empty field stays empty.
  */
-export function finishedAmount(text: string, currency: string, signed = false): string {
-  const { decimal } = separators(currency);
+export function finishedAmount(text: string, signed = false): string {
+  const { decimal } = amountSeparators();
   const sign = signed && text.trim().startsWith("-") ? "-" : "";
-  const typed = typedAmount(text, text.length, currency).text;
+  const typed = typedAmount(text, text.length).text;
   if (typed === "") return "";
   const [whole = "0", cents = ""] = typed.split(decimal);
   return `${sign}${whole || "0"}${decimal}${cents.padEnd(2, "0")}`;
@@ -252,18 +204,18 @@ export function finishedAmount(text: string, currency: string, signed = false): 
  * is read with either separator: "1234.56" and "1.234,56" are the same
  * amount. A text that is not an amount gives an empty text.
  */
-export function pastedAmount(text: string, currency: string, signed = false): string {
-  const { decimal, group } = separators(currency);
-  const read = looseAmount(text, currency);
-  if (read === null) return finishedAmount(text, currency, signed);
+export function pastedAmount(text: string, signed = false): string {
+  const { decimal, group } = amountSeparators();
+  const read = looseAmount(text);
+  if (read === null) return finishedAmount(text, signed);
   const sign = signed && text.trim().startsWith("-") ? "-" : "";
   const [whole = "0", cents = "00"] = read.split(".");
   return `${sign}${grouped(whole, group)}${decimal}${cents}`;
 }
 
-/** Show a stored amount the way its field writes it in this currency: "1.234,50". */
-export function editableAmount(amount: string, currency: string): string {
-  const { decimal, group } = separators(currency);
+/** Show a stored amount the way its field writes it: "1.234,50". */
+export function editableAmount(amount: string): string {
+  const { decimal, group } = amountSeparators();
   const negative = amount.startsWith("-");
   const [whole = "0", cents = "00"] = amount.replace("-", "").split(".");
   return `${negative ? "-" : ""}${grouped(whole, group)}${decimal}${cents.padEnd(2, "0")}`;
@@ -282,34 +234,19 @@ export function parseDecimal(text: string): string | null {
 }
 
 /** Show a stored quantity or unit price the way the owner types it: no trailing zeros. */
-export function editableDecimal(value: string, currency: string): string {
+export function editableDecimal(value: string): string {
   const trimmed = value.includes(".") ? value.replace(/0+$/, "").replace(/\.$/, "") : value;
-  return usesDecimalComma(currency) ? trimmed.replace(".", ",") : trimmed;
+  return chosen === "COMMA" ? trimmed.replace(".", ",") : trimmed;
 }
 
-/** Show a quantity in the interface language, with the decimals that it has. */
-export function formatQuantity(value: string, language: string): string {
-  return Number(value).toLocaleString(numberLocale(language), { maximumFractionDigits: 8 });
-}
-
-const SYMBOL_OF: Record<string, string> = { CHF: "Fr" };
-
-/** The short symbol of a currency, for example "R$" or "€". */
-export function currencySymbol(currency: string): string {
-  const known = SYMBOL_OF[currency];
-  if (known) return known;
-  // One locale for every currency: the Japanese locale gives a full-width yen sign.
-  const parts = new Intl.NumberFormat("en", {
-    style: "currency",
-    currency,
-    currencyDisplay: "narrowSymbol",
-  }).formatToParts(0);
-  return parts.find((part) => part.type === "currency")?.value ?? currency;
+/** Show a quantity with the decimals that it has. */
+export function formatQuantity(value: string): string {
+  return Number(value).toLocaleString(numberLocale(), { maximumFractionDigits: 8 });
 }
 
 /** "12,5%": a percentage that the server calculated, with one decimal. */
-export function formatPercent(value: string, language: string): string {
-  const text = Number(value).toLocaleString(numberLocale(language), {
+export function formatPercent(value: string): string {
+  const text = Number(value).toLocaleString(numberLocale(), {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 09:22-0300\n"
+"POT-Creation-Date: 2026-12-28 09:32-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -41,10 +41,6 @@ msgid "This card has entries. Delete or move them first."
 msgstr ""
 "Este cartão tem lançamentos. Exclua ou mova esses lançamentos primeiro."
 
-#
-msgid "Enter the amount that the destination account receives."
-msgstr "Informe o valor que a conta de destino recebe."
-
 msgid "This invoice credit must belong to you."
 msgstr "Este crédito de fatura deve pertencer a você."
 
@@ -64,36 +60,14 @@ msgstr "Salve o crédito de fatura antes de excluí-lo."
 msgid "Choose one of your accounts or cards."
 msgstr "Escolha uma das suas contas ou um dos seus cartões."
 
-msgid "Brazilian Real"
-msgstr "Real brasileiro"
-
-msgid "US Dollar"
-msgstr "Dólar americano"
-
-msgid "Euro"
-msgstr "Euro"
-
-msgid "British Pound"
-msgstr "Libra esterlina"
-
-msgid "Japanese Yen"
-msgstr "Iene japonês"
-
-msgid "Swiss Franc"
-msgstr "Franco suíço"
-
 msgid "Enter a color in #RRGGBB format."
 msgstr "Informe uma cor no formato #RRGGBB."
 
-msgid "Money to keep outside monthly planning, in this account currency."
-msgstr "Dinheiro a manter fora do planejamento mensal, na moeda desta conta."
+msgid "Money to keep outside monthly planning."
+msgstr "Dinheiro a manter fora do planejamento mensal."
 
 msgid "The bank must belong to the account owner."
 msgstr "O banco deve pertencer ao titular da conta."
-
-msgid "Currency cannot change while this account has goal reservations."
-msgstr ""
-"A moeda não pode ser alterada enquanto esta conta tiver reservas para metas."
 
 msgid "The account must belong to the card owner."
 msgstr "A conta deve pertencer ao titular do cartão."
@@ -143,15 +117,6 @@ msgstr ""
 "Escolha uma categoria de despesa ou sem tipo exclusivo para o crédito de "
 "fatura."
 
-msgid "Unknown"
-msgstr "Desconhecida"
-
-msgid "Reconstructed"
-msgstr "Reconstruída"
-
-msgid "Captured"
-msgstr "Capturada"
-
 #, python-format
 msgid "%(source)s to %(destination)s"
 msgstr "%(source)s para %(destination)s"
@@ -164,11 +129,6 @@ msgstr "As duas contas devem ter o mesmo titular."
 
 msgid "The account must belong to the transfer owner."
 msgstr "A conta deve pertencer ao titular da transferência."
-
-msgid ""
-"Transfers in the same currency require equal source and destination amounts."
-msgstr ""
-"Transferências na mesma moeda exigem valores iguais na origem e no destino."
 
 msgid "Credit"
 msgstr "Crédito"
@@ -218,9 +178,6 @@ msgstr ""
 msgid "This selection must belong to the payment owner."
 msgstr "Esta seleção deve pertencer ao titular do pagamento."
 
-msgid "Choose an account in the invoice currency."
-msgstr "Escolha uma conta na moeda da fatura."
-
 msgid "This invoice uses automatic settlement."
 msgstr "Esta fatura usa liquidação automática."
 
@@ -229,9 +186,6 @@ msgstr "Pagamentos confirmados não podem ter data futura."
 
 msgid "The payment cannot precede the account opening balance date."
 msgstr "O pagamento não pode ser anterior à data do saldo inicial da conta."
-
-msgid "Currencies must differ."
-msgstr "As moedas devem ser diferentes."
 
 msgid "One or more transfer accounts no longer exist."
 msgstr "Uma ou mais contas da transferência não existem mais."
@@ -249,14 +203,6 @@ msgid ""
 msgstr ""
 "O par de movimentações da transferência está inconsistente. Revise suas "
 "fontes antes de corrigi-lo."
-
-#, python-format
-msgid ""
-"No %(from_currency)s/%(to_currency)s exchange rate is available as of "
-"%(date)s."
-msgstr ""
-"Não há taxa de câmbio %(from_currency)s/%(to_currency)s disponível até "
-"%(date)s."
 
 msgid ""
 "This confirmation was already used. Reload the invoice before submitting "
@@ -321,9 +267,6 @@ msgstr "Unidades e preço"
 msgid "Liquidity"
 msgstr "Liquidez"
 
-msgid "Currency"
-msgstr "Moeda"
-
 msgid "Crypto"
 msgstr "Cripto"
 
@@ -360,20 +303,11 @@ msgstr "Este ativo possui uma posição inicial e não pode ser excluído."
 msgid "This asset has investment history and cannot be deleted."
 msgstr "Este ativo possui histórico de investimentos e não pode ser excluído."
 
-msgid "Currency cannot be changed while this asset has goal reservations."
-msgstr ""
-"A moeda não pode ser alterada enquanto este ativo tiver reservas para metas."
-
 msgid ""
 "Valuation mode cannot be changed while this asset has goal reservations."
 msgstr ""
 "O modo de avaliação não pode ser alterado enquanto este ativo tiver reservas "
 "para metas."
-
-msgid "Currency cannot be changed after this asset has price observations."
-msgstr ""
-"A moeda não pode ser alterada depois que este ativo tiver cotações "
-"registradas."
 
 msgid ""
 "Valuation mode cannot be changed after this asset has price observations."
@@ -447,8 +381,8 @@ msgstr ""
 "desmarcado quando a moeda delas for desconhecida. Isso nunca altera o valor "
 "bancário."
 
-msgid "Native amount debited from or credited to the selected account."
-msgstr "Valor nativo debitado ou creditado na conta selecionada."
+msgid "Amount debited from or credited to the selected account."
+msgstr "Valor debitado ou creditado na conta selecionada."
 
 msgid "This selection must belong to the operation owner."
 msgstr "Esta seleção deve pertencer ao titular da operação."
@@ -573,9 +507,6 @@ msgstr "Informe um valor de rendimento positivo."
 
 msgid "Choose how to enter the yield."
 msgstr "Escolha como informar o rendimento."
-
-msgid "This cash position is unavailable."
-msgstr "Esta aplicação de saldo está indisponível."
 
 msgid "The file has no category."
 msgstr "O arquivo não tem nenhuma categoria."
@@ -910,14 +841,15 @@ msgstr ""
 msgid "Import between 1 and 500 entries."
 msgstr "Importe de 1 a 500 registros."
 
-msgid "The statement currency does not match the selected account."
-msgstr "A moeda do extrato não corresponde à conta selecionada."
-
 msgid "Choose CSV or OFX and a supported encoding."
 msgstr "Escolha CSV ou OFX e uma codificação compatível."
 
 msgid "The statement must be no larger than 2 MiB."
 msgstr "O extrato deve ter no máximo 2 MiB."
+
+msgid ""
+"This statement is in another currency. The records are in Brazilian reais."
+msgstr "Este extrato está em outra moeda. Os registros são em reais."
 
 msgid "Enter both the closing balance and its date."
 msgstr "Informe o saldo final e sua data."
@@ -928,13 +860,6 @@ msgstr "Apenas um extrato CSV não confirmado pode ter seu mapeamento alterado."
 msgid "Choose an action for every entry, including entries to skip."
 msgstr ""
 "Escolha uma ação para cada registro, incluindo os que devem ser ignorados."
-
-msgid ""
-"The account currency changed after staging. Upload the statement for the "
-"correct account."
-msgstr ""
-"A moeda da conta mudou após a preparação. Envie o extrato para a conta "
-"correta."
 
 msgid "Statement cash entries cannot be dated in the future."
 msgstr "Os registros de caixa do extrato não podem ter data futura."
@@ -964,8 +889,8 @@ msgstr "Um pagamento de fatura deve ser um débito."
 msgid "Choose an owned manual invoice."
 msgstr "Escolha uma fatura própria de confirmação manual."
 
-msgid "Choose another owned account and enter its actual positive amount."
-msgstr "Escolha outra conta própria e informe seu valor positivo efetivo."
+msgid "Choose another of your accounts."
+msgstr "Escolha outra das suas contas."
 
 msgid "Only an unconfirmed mapped statement can be reviewed."
 msgstr "Apenas um extrato mapeado e não confirmado pode ser revisado."

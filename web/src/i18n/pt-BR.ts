@@ -134,9 +134,6 @@ export const ptBR: Messages = {
     balance: "Saldo",
     account: "Conta",
     openingBalance: "Saldo inicial",
-    currency: "Moeda",
-    received: (currency: string) => `Valor recebido (${currency})`,
-    receivedHelp: "As contas têm moedas diferentes. Digite o que chegou.",
     openingDate: "Data inicial",
     openingDateHelp: "Opcional. Lançamentos anteriores a esta data são recusados.",
     editAccount: "Editar conta",
@@ -205,7 +202,6 @@ export const ptBR: Messages = {
       MONETARY: "Um valor que cresce: poupança, CDB, fundo.",
       UNITS: "Uma quantidade com preço: ações, cripto.",
     },
-    currency: "Moeda",
     balanceToday: "Saldo hoje",
     openingHelp: "Opcional. O que já existe nele. Nenhum dinheiro sai de uma conta.",
     quantity: "Quantidade",
@@ -229,8 +225,7 @@ export const ptBR: Messages = {
     priceToday: "Preço unitário hoje",
     fromAccount: "Da conta",
     toAccount: "Para a conta",
-    needAccount: (currency: string) =>
-      `Um aporte ou resgate precisa de uma conta em ${currency}. Adicione uma na Carteira.`,
+    needAccount: "Um aporte ou resgate precisa de uma conta. Adicione uma na Carteira.",
     history: "Operações",
     noHistory: "Nenhuma operação ainda.",
     opening: "Saldo inicial",
@@ -304,9 +299,6 @@ export const ptBR: Messages = {
       more: (amount: string) => `${amount} a mais que no fim do mês passado`,
       less: (amount: string) => `${amount} a menos que no fim do mês passado`,
       same: "Igual ao fim do mês passado",
-      incomplete: (currencies: string) =>
-        `Valores em ${currencies} não têm taxa de câmbio e não são contados.`,
-      incompleteShort: "Um valor sem taxa de câmbio não é contado.",
       trend: "Últimos doze meses",
     },
     leftHelp: "Receitas menos despesas deste mês.",
@@ -378,7 +370,6 @@ export const ptBR: Messages = {
       target: "Valor da meta",
       date: "Data da meta",
       dateHelp: "Opcional. Com data, a meta mostra quanto cada mês precisa acrescentar.",
-      currency: "Moeda",
       create: "Criar meta",
       savedOf: (saved: string, target: string) => `${saved} de ${target}`,
       status: {
@@ -387,8 +378,6 @@ export const ptBR: Messages = {
         open: (remaining: string) => `faltam ${remaining}`,
         dated: (monthly: string, month: string) => `${monthly} por mês até ${month}`,
       },
-      incomplete: (currencies: string) =>
-        `Saldos em ${currencies} estão sem taxa de câmbio e não foram contados.`,
       reservations: "Saldos reservados",
       noReservations: "Nenhum saldo está reservado para esta meta ainda.",
       partly: (amount: string) => `o saldo cobre ${amount}`,
@@ -418,8 +407,6 @@ export const ptBR: Messages = {
       result: "Resultado",
       balance: "Saldo no fim",
       today: (amount: string) => `Contas hoje: ${amount}`,
-      incomplete: (currencies: string) =>
-        `Valores em ${currencies} estão sem taxa de câmbio e não foram contados.`,
       saved: "Planilhas salvas",
     },
     sheet: {
@@ -544,20 +531,6 @@ export const ptBR: Messages = {
       numberInvalid: "Informe um número.",
     },
   },
-  rates: {
-    title: "Taxas de câmbio",
-    help: (base: string) =>
-      `Uma taxa converte um valor em outra moeda para ${base} nos totais. Vale a taxa mais recente até a data. Os registros mantêm a própria moeda.`,
-    missing: (currencies: string) => `Sem taxa: ${currencies}.`,
-    from: "Moeda",
-    rate: (base: string) => `1 unidade em ${base}`,
-    record: "Registrar taxa",
-    recorded: "Taxas registradas",
-    empty: "Nenhuma taxa de câmbio ainda.",
-    invalid: "Informe uma taxa maior que zero.",
-    row: (from: string, rate: string, to: string) => `1 ${from} = ${rate} ${to}`,
-    add: "Registrar uma taxa",
-  },
   imports: {
     start: "Importar extrato",
     title: "Importação de extrato",
@@ -613,7 +586,6 @@ export const ptBR: Messages = {
     invoiceOption: (card: string, month: string, remaining: string) =>
       `${card} · ${month} · ${remaining} em aberto`,
     otherAccount: "A outra conta",
-    otherAmount: (currency: string) => `Valor do lado dela (${currency})`,
     duplicate: "Este identificador do banco já foi importado.",
     undecided: (count: number) =>
       count === 1 ? "1 linha aguarda decisão." : `${count} linhas aguardam decisão.`,
@@ -669,7 +641,6 @@ export const ptBR: Messages = {
     split: "parte de um lançamento dividido",
     asOf: (date: string) => `Os saldos em ${date}.`,
     statementOf: (month: string) => `fatura de ${month}`,
-    noRate: "sem taxa de câmbio",
     nothing: "Nada nesta data.",
     operations: "Operações do mês",
     noOperations: "Nenhuma operação neste mês.",
@@ -760,8 +731,6 @@ export const ptBR: Messages = {
     theme: "Tema",
     light: "Claro",
     dark: "Escuro",
-    currency: "Moeda dos totais",
-    currencyHelp: "Usada só nos totais consolidados. Cada registro mantém a própria moeda.",
     numberFormat: "Números",
     dateFormat: "Ordem da data",
     signedInAs: "Conectado como",

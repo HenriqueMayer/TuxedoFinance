@@ -14,7 +14,7 @@ PAYLOAD_FIELDS = ("card_id", "category_id", "title", "amount", "date", "referenc
 
 
 def invoice_credit_totals(user, *, card_id=None, reference_month=None, as_of=None):
-    """Read a native-currency total; callers must group cards/currencies."""
+    """Read the total of the credits."""
     credits = CardInvoiceCredit.objects.filter(user=user)
     if card_id is not None:
         credits = credits.filter(card_id=card_id)

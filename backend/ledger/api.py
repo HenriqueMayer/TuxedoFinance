@@ -161,7 +161,6 @@ class TransactionOut(Schema):
     id: int
     title: str
     amount: Decimal
-    currency: str
     transaction_type: TransactionType
     date: dt.date
     category: CategoryRef
@@ -184,10 +183,6 @@ class TransactionOut(Schema):
     @staticmethod
     def resolve_title(item):
         return item.display_title
-
-    @staticmethod
-    def resolve_currency(item):
-        return item.native_currency
 
     @staticmethod
     def resolve_instrument(item):
@@ -478,7 +473,6 @@ class AmountChange(Schema):
 class ScheduleOut(Schema):
     transaction_id: int
     title: str
-    currency: str
     transaction_type: TransactionType
     requires_confirmation: bool
     months: list[ScheduleMonth]
@@ -520,7 +514,6 @@ def _schedule_out(user, transaction_id):
     return {
         "transaction_id": item.pk,
         "title": item.display_title,
-        "currency": item.native_currency,
         "transaction_type": item.transaction_type,
         "requires_confirmation": item.requires_confirmation,
         "months": commitments.schedule_months(item, first, last, today=today),

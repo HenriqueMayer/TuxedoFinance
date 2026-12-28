@@ -5,9 +5,8 @@ it. Each figure comes with the same figure of the period before, which has
 the same length and ends where the period starts.
 
 The flows use the rule of the Home blocks (``reports.home``): the billed
-month of each occurrence, added by currency and never converted. The net
-worth uses ``reports.worth``: the month end of each month, or today for the
-current month, in the base currency.
+month of each occurrence. The net worth uses ``reports.worth``: the month end
+of each month, or today for the current month.
 
 The cards use the same billed month: the statement of a month is the card
 expenses that the month bills. What the cards owe and their later statements
@@ -80,84 +79,75 @@ def first_month(user, today):
 
 
 def flows(user, months):
-    """Return the income, the expenses and the categories of ``months``, by currency.
+    """Return the income, the expenses and the categories of ``months``, or None without any.
 
-    Each row has the totals of the period, the totals of the period before,
+    The result has the totals of the period, the totals of the period before,
     one row for each month and the top-level expense categories. A category
     has its amount in the period, in the period before and in each month. A
     category with an amount in the period before alone is listed with zero.
     """
     before = [schedule.offset_month(months[0], offset) for offset in range(-len(months), 0)]
     names, top_of = home.category_tops(user)
-    totals = defaultdict(lambda: defaultdict(lambda: {"INCOME": ZERO, "EXPENSE": ZERO}))
-    categories = defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: ZERO)))
+    by_month = defaultdict(lambda: {"INCOME": ZERO, "EXPENSE": ZERO})
+    categories = defaultdict(lambda: defaultdict(lambda: ZERO))
     for occurrence in home.occurrences(user, before[0], months[-1]):
-        month, currency = occurrence.reference_month, occurrence.currency
-        totals[currency][month][occurrence.flow] += occurrence.amount
+        month = occurrence.reference_month
+        by_month[month][occurrence.flow] += occurrence.amount
         if occurrence.flow == "EXPENSE":
             for category_id, amount in occurrence.allocations:
-                categories[currency][top_of(category_id)][month] += amount
+                categories[top_of(category_id)][month] += amount
 
-    def total(by_month, span, flow):
-        return sum((by_month[month][flow] for month in span if month in by_month), ZERO)
+    def total(span, flow):
+        return sum((by_month[month][flow] for month in span), ZERO)
 
-    rows = []
-    for currency in sorted(totals):
-        by_month = totals[currency]
-        income, expenses = total(by_month, months, "INCOME"), total(by_month, months, "EXPENSE")
-        previous_income = total(by_month, before, "INCOME")
-        previous_expenses = total(by_month, before, "EXPENSE")
-        if not any((income, expenses, previous_income, previous_expenses)):
-            continue
-        parts = []
-        for category_id, amounts in categories[currency].items():
-            amount = sum((amounts[month] for month in months), ZERO)
-            previous = sum((amounts[month] for month in before), ZERO)
-            parts.append(
-                {
-                    "category_id": category_id,
-                    "name": names.get(category_id, ""),
-                    "amount": amount,
-                    "previous": previous,
-                    "change": amount - previous,
-                    "share": _percent(amount, expenses),
-                    "average": (amount / len(months)).quantize(CENTS),
-                    "months": [amounts[month] for month in months],
-                }
-            )
-        rows.append(
+    income, expenses = total(months, "INCOME"), total(months, "EXPENSE")
+    previous_income = total(before, "INCOME")
+    previous_expenses = total(before, "EXPENSE")
+    if not any((income, expenses, previous_income, previous_expenses)):
+        return None
+    parts = []
+    for category_id, amounts in categories.items():
+        amount = sum((amounts[month] for month in months), ZERO)
+        previous = sum((amounts[month] for month in before), ZERO)
+        parts.append(
             {
-                "currency": currency,
-                "income": income,
-                "expenses": expenses,
-                "result": income - expenses,
-                "previous_income": previous_income,
-                "previous_expenses": previous_expenses,
-                "previous_result": previous_income - previous_expenses,
-                "income_change": income - previous_income,
-                "expenses_change": expenses - previous_expenses,
-                "result_change": (income - expenses) - (previous_income - previous_expenses),
-                "income_change_percent": _percent(income - previous_income, previous_income),
-                "expenses_change_percent": _percent(
-                    expenses - previous_expenses, previous_expenses
-                ),
-                "average_income": (income / len(months)).quantize(CENTS),
-                "average_expenses": (expenses / len(months)).quantize(CENTS),
-                "months": [
-                    {
-                        "month": month,
-                        "income": by_month[month]["INCOME"] if month in by_month else ZERO,
-                        "expenses": by_month[month]["EXPENSE"] if month in by_month else ZERO,
-                    }
-                    for month in months
-                ],
-                "categories": sorted(
-                    (part for part in parts if part["amount"] or part["previous"]),
-                    key=lambda part: (-part["amount"], -part["previous"], part["name"]),
-                ),
+                "category_id": category_id,
+                "name": names.get(category_id, ""),
+                "amount": amount,
+                "previous": previous,
+                "change": amount - previous,
+                "share": _percent(amount, expenses),
+                "average": (amount / len(months)).quantize(CENTS),
+                "months": [amounts[month] for month in months],
             }
         )
-    return rows
+    return {
+        "income": income,
+        "expenses": expenses,
+        "result": income - expenses,
+        "previous_income": previous_income,
+        "previous_expenses": previous_expenses,
+        "previous_result": previous_income - previous_expenses,
+        "income_change": income - previous_income,
+        "expenses_change": expenses - previous_expenses,
+        "result_change": (income - expenses) - (previous_income - previous_expenses),
+        "income_change_percent": _percent(income - previous_income, previous_income),
+        "expenses_change_percent": _percent(expenses - previous_expenses, previous_expenses),
+        "average_income": (income / len(months)).quantize(CENTS),
+        "average_expenses": (expenses / len(months)).quantize(CENTS),
+        "months": [
+            {
+                "month": month,
+                "income": by_month[month]["INCOME"],
+                "expenses": by_month[month]["EXPENSE"],
+            }
+            for month in months
+        ],
+        "categories": sorted(
+            (part for part in parts if part["amount"] or part["previous"]),
+            key=lambda part: (-part["amount"], -part["previous"], part["name"]),
+        ),
+    }
 
 
 def _card_categories(amounts, names, total):
@@ -178,16 +168,16 @@ def _card_categories(amounts, names, total):
 
 
 def cards(user, months, today):
-    """Return the credit cards in ``months``, by currency of their account.
+    """Return the credit cards in ``months``, or None without any.
 
-    Each row has the statements of the period added over the cards, and one
+    The result has the statements of the period added over the cards, and one
     row for each card. A statement is the card expenses that its month bills,
     with one installment of a plan in each month. The totals come with the
     period before. ``owed`` is what the cards owe today, with the later
     installments. ``upcoming`` has the statements after the current month, up
     to the last one that already has an amount. The categories are the
     top-level categories of the statements of the period. A card without any
-    of these amounts is not listed, and a currency without a card has no row.
+    of these amounts is not listed.
     """
     before = [schedule.offset_month(months[0], offset) for offset in range(-len(months), 0)]
     current = today.replace(day=1)
@@ -208,7 +198,7 @@ def cards(user, months, today):
     for row in worth.card_debt(worth.Sources(user), today):
         owed[row["card_id"]] += row["amount"]
 
-    by_currency = defaultdict(list)
+    listed = []
     for card in CreditCard.objects.filter(user=user).select_related("account").order_by("pk"):
         by_month = statements[card.pk]
         total = sum((by_month[month] for month in months), ZERO)
@@ -217,7 +207,7 @@ def cards(user, months, today):
         debt = owed[card.pk].quantize(CENTS)
         if not (total or previous or debt or any(upcoming)):
             continue
-        by_currency[card.account.currency].append(
+        listed.append(
             {
                 "id": card.pk,
                 "name": card.name,
@@ -234,52 +224,39 @@ def cards(user, months, today):
             }
         )
 
-    rows = []
-    for currency in sorted(by_currency):
-        listed = by_currency[currency]
-        total = sum((card["total"] for card in listed), ZERO)
-        previous = sum((card["previous"] for card in listed), ZERO)
-        # The later statements end at the last month with an amount on any card.
-        count = max(
-            (
-                index + 1
-                for card in listed
-                for index, amount in enumerate(card["upcoming"])
-                if amount
-            ),
-            default=0,
-        )
-        parts = defaultdict(lambda: ZERO)
-        for card in listed:
-            card["upcoming"] = card["upcoming"][:count]
-            card["upcoming_total"] = sum(card["upcoming"], ZERO)
-            card["share"] = _percent(card["total"], total)
-            for part in card["categories"]:
-                parts[part["category_id"]] += part["amount"]
-        upcoming = [
-            sum((card["upcoming"][index] for card in listed), ZERO) for index in range(count)
-        ]
-        rows.append(
-            {
-                "currency": currency,
-                "months": [
-                    sum((card["months"][index] for card in listed), ZERO)
-                    for index in range(len(months))
-                ],
-                "total": total,
-                "previous": previous,
-                "change": total - previous,
-                "change_percent": _percent(total - previous, previous),
-                "average": (total / len(months)).quantize(CENTS),
-                "owed": sum((card["owed"] for card in listed), ZERO),
-                "upcoming_months": ahead[:count],
-                "upcoming": upcoming,
-                "upcoming_total": sum(upcoming, ZERO),
-                "categories": _card_categories(parts, names, total),
-                "cards": sorted(listed, key=lambda card: (-card["total"], card["name"])),
-            }
-        )
-    return rows
+    if not listed:
+        return None
+    total = sum((card["total"] for card in listed), ZERO)
+    previous = sum((card["previous"] for card in listed), ZERO)
+    # The later statements end at the last month with an amount on any card.
+    count = max(
+        (index + 1 for card in listed for index, amount in enumerate(card["upcoming"]) if amount),
+        default=0,
+    )
+    parts = defaultdict(lambda: ZERO)
+    for card in listed:
+        card["upcoming"] = card["upcoming"][:count]
+        card["upcoming_total"] = sum(card["upcoming"], ZERO)
+        card["share"] = _percent(card["total"], total)
+        for part in card["categories"]:
+            parts[part["category_id"]] += part["amount"]
+    upcoming = [sum((card["upcoming"][index] for card in listed), ZERO) for index in range(count)]
+    return {
+        "months": [
+            sum((card["months"][index] for card in listed), ZERO) for index in range(len(months))
+        ],
+        "total": total,
+        "previous": previous,
+        "change": total - previous,
+        "change_percent": _percent(total - previous, previous),
+        "average": (total / len(months)).quantize(CENTS),
+        "owed": sum((card["owed"] for card in listed), ZERO),
+        "upcoming_months": ahead[:count],
+        "upcoming": upcoming,
+        "upcoming_total": sum(upcoming, ZERO),
+        "categories": _card_categories(parts, names, total),
+        "cards": sorted(listed, key=lambda card: (-card["total"], card["name"])),
+    }
 
 
 def _as_of(month, today):
@@ -293,17 +270,15 @@ def wealth(user, months, today):
     """Return the net worth of each month and the positions at the end of the period.
 
     ``before`` is the net worth at the end of the month before the period.
-    A position is listed with its value in the base currency, largest first.
+    A position is listed with its value, largest first.
     """
     sources = worth.Sources(user)
     points = [worth.net_worth(sources, _as_of(month, today)) for month in months]
     before = worth.net_worth(sources, months[0] - timedelta(days=1))
     positions = worth.positions(sources, _as_of(months[-1], today))
     last = points[-1]
-    missing = sorted({code for point in points for code in point["missing_currencies"]})
     return {
         "worth": {
-            "currency": sources.conversion.base_currency,
             "before": before["net_worth"],
             "change": last["net_worth"] - before["net_worth"],
             "change_percent": _percent(
@@ -311,8 +286,6 @@ def wealth(user, months, today):
             ),
             "investments_before": before["investments"],
             "investments_change": last["investments"] - before["investments"],
-            "complete": all(point["complete"] for point in points) and before["complete"],
-            "missing_currencies": missing,
             "months": [
                 {
                     "month": month,
@@ -325,7 +298,6 @@ def wealth(user, months, today):
                             "investments_cost",
                             "card_debt",
                             "net_worth",
-                            "complete",
                         )
                     },
                 }
@@ -389,7 +361,6 @@ def entries(user, month):
                     "title": titles.get(occurrence.source_id, ""),
                     "date": occurrence.economic_date,
                     "flow": occurrence.flow,
-                    "currency": occurrence.currency,
                     "category_id": category_id,
                     "category_name": names.get(category_id, ""),
                     "card_id": (
@@ -412,7 +383,7 @@ def operations(user, first, last):
     """Return the investment operations dated from ``first`` to ``last``, oldest first.
 
     The opening position of an investment is listed on its date, with the
-    kind ``OPENING``. Each value is in the currency of its investment.
+    kind ``OPENING``.
     """
     rows = [
         {
@@ -425,7 +396,6 @@ def operations(user, first, last):
             "value": (
                 asset.opening_balance + asset.opening_quantity * asset.opening_unit_price
             ).quantize(CENTS),
-            "currency": asset.currency,
         }
         for asset in Asset.objects.filter(
             user=user,
@@ -446,7 +416,6 @@ def operations(user, first, last):
                 "kind": operation.kind,
                 "date": operation.date,
                 "value": operation.gross_value.quantize(CENTS),
-                "currency": operation.asset.currency,
             }
         )
     return sorted(rows, key=lambda row: (row["date"], row["id"] or 0))
@@ -468,7 +437,6 @@ def origin(user, text, today):
         "entries": entries(user, month),
         "worth": {
             "as_of": as_of,
-            "currency": sources.conversion.base_currency,
             **worth.composition(sources, as_of),
         },
         "operations": operations(user, month, as_of),

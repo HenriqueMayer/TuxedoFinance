@@ -27,7 +27,6 @@ from investments.services import (
     cleanup_investment_ledger,
     create_guided_investment,
     monetary_position_before,
-    refresh_fx_snapshot,
     sync_investment_ledger,
 )
 
@@ -39,7 +38,6 @@ def create_position(
     user,
     *,
     name,
-    currency,
     valuation_mode,
     institution=None,
     institution_name="",
@@ -64,7 +62,6 @@ def create_position(
             "name": name,
             "code": "",
             "purpose": purpose,
-            "currency": currency,
             "valuation_mode": valuation_mode,
             "opening_balance": opening_balance,
             "opening_quantity": opening_quantity,
@@ -179,7 +176,6 @@ def record_operation(
         _check_available(operation, monetary)
     operation.full_clean()
     operation.save()
-    refresh_fx_snapshot(operation)
     sync_investment_ledger(operation)
     return operation
 

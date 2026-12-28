@@ -49,7 +49,7 @@ export const COPY = {
       {
         name: "Wallet",
         question: "What do I have and what do I owe?",
-        text: "Accounts by bank, cards and their invoices, transfers, investments, and accounts in other currencies.",
+        text: "Accounts by bank, cards and their invoices, transfers and investments.",
       },
       {
         name: "Plan",
@@ -106,7 +106,7 @@ export const COPY = {
       {
         name: "Carteira",
         question: "O que eu tenho e o que eu devo?",
-        text: "Contas por banco, cartões e faturas, transferências, investimentos, e contas em outras moedas.",
+        text: "Contas por banco, cartões e faturas, transferências e investimentos.",
       },
       {
         name: "Planejar",

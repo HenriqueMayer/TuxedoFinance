@@ -4,6 +4,8 @@ These functions only read. Amounts come from the services that own them
 (``account_balances``, ``invoice_state``); nothing is calculated again here.
 """
 
+from decimal import Decimal
+
 from banking.models import BankMovement, CardInvoice, CreditCard, DebitCard
 from banking.services import account_balances
 from banking.settlements import attach_invoice_states
@@ -60,7 +62,7 @@ def overview(user):
     for card in DebitCard.objects.filter(user=user).order_by("name"):
         debit_by_account.setdefault(card.account_id, []).append({"id": card.pk, "name": card.name})
 
-    banks, totals = {}, {}
+    banks, total = {}, Decimal("0.00")
     for row in account_balances(user):
         account = row["account"]
         bank = banks.setdefault(
@@ -76,16 +78,15 @@ def overview(user):
             {
                 "id": account.pk,
                 "name": account.name,
-                "currency": account.currency,
                 "balance": row["balance"],
                 "credit_cards": credit_by_account.get(account.pk, []),
                 "debit_cards": debit_by_account.get(account.pk, []),
             }
         )
-        totals[account.currency] = totals.get(account.currency, 0) + row["balance"]
+        total += row["balance"]
     return {
         "banks": sorted(banks.values(), key=lambda bank: bank["name"].casefold()),
-        "totals": [{"currency": code, "balance": totals[code]} for code in sorted(totals)],
+        "total": total,
     }
 
 
@@ -170,7 +171,6 @@ def invoice_detail(invoice):
         "card_id": invoice.card_id,
         "card_name": invoice.card.name,
         "account_id": invoice.card.account_id,
-        "currency": invoice.card.account.currency,
         "gross_amount": invoice.gross_amount,
         "credits_amount": invoice.credits_amount,
         "confirmed_amount": state.confirmed_amount,

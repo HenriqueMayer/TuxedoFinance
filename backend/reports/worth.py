@@ -12,9 +12,6 @@ Terms:
   account, on or before the date.
 - A statement owes ``incurred - paid``. A negative result is a card credit:
   money that the card owes to the owner.
-
-Every amount is converted to the base currency with the rate of the date. An
-amount without a rate adds nothing, and its currency is named.
 """
 
 from collections import defaultdict
@@ -22,7 +19,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from banking.models import CardInvoice, CardInvoiceCredit
-from banking.services import ConversionContext, MissingExchangeRate, account_balances
+from banking.services import account_balances
 from investments.positions import load_position_sources, replay_positions, value_positions
 from ledger import schedule
 from ledger.models import Transaction, attach_schedule_rows
@@ -40,7 +37,6 @@ class Sources:
 
     def __init__(self, user):
         self.user = user
-        self.conversion = ConversionContext(user)
         purchases = attach_schedule_rows(
             Transaction.objects.filter(user=user, payment_channel="CREDIT_CARD")
             .select_related("credit_card__account")
@@ -116,10 +112,10 @@ def _settlement(invoice):
 
 
 def card_debt(sources, as_of):
-    """Return what each card statement owes on ``as_of``, in the currency of its account.
+    """Return what each card statement owes on ``as_of``.
 
     Each row has ``card_id``, ``card_name``, ``invoice_id`` (None without a
-    stored invoice), ``month``, ``amount`` and ``currency``. A statement that
+    stored invoice), ``month`` and ``amount``. A statement that
     owes nothing has no row. A negative amount is a card credit.
     """
     amounts, cards = _incurred(sources, as_of)
@@ -168,87 +164,49 @@ def card_debt(sources, as_of):
                     "invoice_id": invoice.pk if invoice else None,
                     "month": month,
                     "amount": owed,
-                    "currency": card.account.currency,
                 }
             )
     return rows
 
 
+def _valued(sources, as_of):
+    rows = replay_positions(sources.assets, sources.operations, as_of)
+    return value_positions(rows, sources.prices, as_of)
+
+
 def net_worth(sources, as_of):
-    """Return the net worth of the owner on ``as_of``, in the base currency."""
-    conversion = sources.conversion
-    missing = set()
-
-    def in_base(amount, currency):
-        if not amount:
-            return ZERO
-        try:
-            return conversion.convert(amount, currency, as_of=as_of)
-        except MissingExchangeRate:
-            missing.add(currency)
-            return ZERO
-
-    accounts = sum(
-        (
-            in_base(row["balance"], row["account"].currency)
-            for row in account_balances(sources.user, as_of)
-        ),
-        ZERO,
-    )
-    valuation = value_positions(
-        sources.user,
-        replay_positions(sources.assets, sources.operations, as_of),
-        sources.prices,
-        conversion.base_currency,
-        as_of,
-        historical=True,
-        conversion=conversion,
-    )
-    missing.update(valuation["missing_currencies"])
+    """Return the net worth of the owner on ``as_of``."""
+    accounts = sum((row["balance"] for row in account_balances(sources.user, as_of)), ZERO)
+    valuation = _valued(sources, as_of)
     debt = credits = ZERO
     for row in card_debt(sources, as_of):
-        value = in_base(row["amount"], row["currency"])
-        if value > ZERO:
-            debt += value
+        if row["amount"] > ZERO:
+            debt += row["amount"]
         else:
-            credits -= value
-    assets = accounts + valuation["total"] + credits
+            credits -= row["amount"]
     return {
         "as_of": as_of,
-        "currency": conversion.base_currency,
         "accounts": accounts.quantize(CENTS),
         "investments": valuation["total"],
         # What the positions cost. The value less the cost is what they earned.
         "investments_cost": valuation["cost_total"],
         "card_credits": credits.quantize(CENTS),
         "card_debt": debt.quantize(CENTS),
-        "net_worth": (assets - debt).quantize(CENTS),
-        "complete": not missing,
-        "missing_currencies": sorted(missing),
+        "net_worth": (accounts + valuation["total"] + credits - debt).quantize(CENTS),
     }
 
 
 def positions(sources, as_of):
     """Return the positions that hold a value on ``as_of``, largest first.
 
-    Each row has the value in the base currency and its part of the total,
-    in percent. A position without an exchange rate is not listed.
+    Each row has the value and its part of the total, in percent.
     """
-    valuation = value_positions(
-        sources.user,
-        replay_positions(sources.assets, sources.operations, as_of),
-        sources.prices,
-        sources.conversion.base_currency,
-        as_of,
-        historical=True,
-        conversion=sources.conversion,
-    )
     values = defaultdict(lambda: ZERO)
     assets = {}
-    for row in valuation["positions"]:
-        if row["base_value"]:
+    for row in _valued(sources, as_of)["positions"]:
+        if row["valuation"]:
             assets[row["asset"].pk] = (row["asset"], row["product"])
-            values[row["asset"].pk] += row["base_value"]
+            values[row["asset"].pk] += row["valuation"]
     held = sum(values.values(), ZERO)
     return sorted(
         (
@@ -268,27 +226,18 @@ def positions(sources, as_of):
 
 
 def composition(sources, as_of):
-    """Return what the net worth of ``as_of`` is made of, in the base currency.
+    """Return what the net worth of ``as_of`` is made of.
 
     ``accounts`` are the accounts with a balance, ``positions`` the
     investments with a value, and ``cards`` the statements that owe an
-    amount; a negative card amount is a card credit. An amount without an
-    exchange rate is None.
+    amount; a negative card amount is a card credit.
     """
-    conversion = sources.conversion
-
-    def in_base(amount, currency):
-        try:
-            return conversion.convert(amount, currency, as_of=as_of).quantize(CENTS)
-        except MissingExchangeRate:
-            return None
-
     accounts = [
         {
             "id": row["account"].pk,
             "name": row["account"].name,
             "bank_name": row["account"].bank.name,
-            "amount": in_base(row["balance"], row["account"].currency),
+            "amount": row["balance"],
         }
         for row in account_balances(sources.user, as_of)
         if row["balance"]
@@ -298,12 +247,12 @@ def composition(sources, as_of):
             "card_id": row["card_id"],
             "card_name": row["card_name"],
             "month": row["month"],
-            "amount": in_base(row["amount"], row["currency"]),
+            "amount": row["amount"].quantize(CENTS),
         }
         for row in card_debt(sources, as_of)
     ]
     return {
-        "accounts": sorted(accounts, key=lambda row: (-(row["amount"] or ZERO), row["name"])),
+        "accounts": sorted(accounts, key=lambda row: (-row["amount"], row["name"])),
         "positions": positions(sources, as_of),
         "cards": sorted(cards, key=lambda row: (row["month"], row["card_name"])),
     }
@@ -315,11 +264,9 @@ def summary(user, today):
     current = net_worth(sources, today)
     previous = net_worth(sources, today.replace(day=1) - timedelta(days=1))
     return {
-        "currency": current["currency"],
         "net_worth": current["net_worth"],
         "previous": previous["net_worth"],
         "change": current["net_worth"] - previous["net_worth"],
-        "complete": current["complete"] and previous["complete"],
     }
 
 
@@ -344,7 +291,6 @@ def series(user, today, months=SERIES_MONTHS):
                 "investments": point["investments"],
                 "card_debt": point["card_debt"],
                 "net_worth": point["net_worth"],
-                "complete": point["complete"],
             }
         )
     return {"today": current, "months": rows}

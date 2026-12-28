@@ -9,10 +9,8 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext as _
 
-from accounts.models import UserPreference
 from banking.models import BankMovement
-from banking.services import MissingExchangeRate, convert, create_movement, latest_exchange_rate
-from config import clock
+from banking.services import create_movement
 from investments.models import Asset, Investment, InvestmentProduct, PositionPlanningSetting
 
 ZERO = Decimal("0.00")
@@ -45,7 +43,6 @@ def create_guided_investment(user, values):
         name=values["name"],
         code=values["code"] or f"APP-{uuid4().hex[:12].upper()}",
         asset_class=values.get("asset_class") or Asset.AssetClass.OTHER,
-        currency=values["currency"],
         valuation_mode=values["valuation_mode"],
         opening_product=product,
         opening_balance=values["opening_balance"],
@@ -69,52 +66,6 @@ class MonetaryYieldCalculation:
     previous_balance: Decimal
     yield_amount: Decimal
     ending_balance: Decimal
-
-
-def refresh_fx_snapshot(operation):
-    """Persist the rate used for an investment's base-currency presentation.
-
-    Native amounts remain untouched. Missing rates are recorded explicitly.
-    """
-    source = operation.currency
-    target = UserPreference.for_user(operation.user).base_currency
-    operation.fx_source_currency = source
-    operation.fx_target_currency = target
-    if source == target:
-        operation.fx_rate = Decimal("1")
-        operation.fx_effective_date = operation.date
-        operation.fx_source_rate = None
-        operation.fx_snapshot_status = Investment.FxSnapshotStatus.CAPTURED
-    else:
-        rate = latest_exchange_rate(operation.user, source, target, operation.date)
-        if rate is None:
-            inverse = latest_exchange_rate(operation.user, target, source, operation.date)
-            if inverse is None:
-                operation.fx_rate = None
-                operation.fx_effective_date = None
-                operation.fx_source_rate = None
-                operation.fx_snapshot_status = Investment.FxSnapshotStatus.UNKNOWN
-            else:
-                operation.fx_rate = (Decimal("1") / inverse.rate).quantize(Decimal("0.00000001"))
-                operation.fx_effective_date = inverse.effective_date
-                operation.fx_source_rate = inverse
-                operation.fx_snapshot_status = Investment.FxSnapshotStatus.CAPTURED
-        else:
-            operation.fx_rate = rate.rate
-            operation.fx_effective_date = rate.effective_date
-            operation.fx_source_rate = rate
-            operation.fx_snapshot_status = Investment.FxSnapshotStatus.CAPTURED
-    operation.save(
-        update_fields=[
-            "fx_source_currency",
-            "fx_target_currency",
-            "fx_rate",
-            "fx_effective_date",
-            "fx_source_rate",
-            "fx_snapshot_status",
-        ]
-    )
-    return operation
 
 
 def _description(operation):
@@ -334,114 +285,3 @@ def available_quantity(operation):
     for item in queryset.select_for_update():
         total += item.signed_quantity
     return total
-
-
-def get_monthly_cash_positions(user, as_of=None):
-    """Native monetary balances by product and asset, including openings once."""
-    as_of = as_of or clock.today()
-    rows = {}
-
-    def position(product, asset):
-        return rows.setdefault(
-            (product.pk, asset.pk),
-            {
-                "product": product,
-                "asset": asset,
-                "currency": asset.currency,
-                "balance": ZERO,
-            },
-        )
-
-    for asset in (
-        Asset.objects.filter(
-            user=user,
-            valuation_mode=Asset.ValuationMode.MONETARY,
-            opening_product__purpose=InvestmentProduct.Purpose.MONTHLY_CASH,
-            opening_product__user=user,
-        )
-        .filter(Q(opening_date__isnull=True) | Q(opening_date__lte=as_of))
-        .select_related("opening_product__bank")
-    ):
-        position(asset.opening_product, asset)["balance"] += asset.opening_balance
-    for operation in Investment.objects.filter(
-        user=user,
-        product__purpose=InvestmentProduct.Purpose.MONTHLY_CASH,
-        product__user=user,
-        asset__user=user,
-        asset__valuation_mode=Asset.ValuationMode.MONETARY,
-        date__lte=as_of,
-    ).select_related("product__bank", "asset"):
-        position(operation.product, operation.asset)["balance"] += operation.signed_value
-    return sorted(
-        rows.values(),
-        key=lambda row: (
-            row["product"].bank.name,
-            row["product"].name,
-            row["asset"].name,
-        ),
-    )
-
-
-@transaction.atomic
-def set_position_planning(user, product_id, asset_id, enabled):
-    """Set aside a known owned cash position; never post or rewrite money."""
-    from django.contrib.auth import get_user_model
-
-    get_user_model().objects.select_for_update().get(pk=user.pk)
-    source = next(
-        (
-            row
-            for row in get_monthly_cash_positions(user)
-            if row["product"].pk == product_id and row["asset"].pk == asset_id
-        ),
-        None,
-    )
-    if source is None:
-        raise ValidationError(_("This cash position is unavailable."))
-    setting = PositionPlanningSetting.objects.filter(
-        user=user, product_id=product_id, asset_id=asset_id
-    ).first()
-    setting = setting or PositionPlanningSetting(
-        user=user, product=source["product"], asset=source["asset"]
-    )
-    setting.planning_enabled = enabled
-    setting.full_clean()
-    setting.save()
-    return setting
-
-
-def historical_value_in_base(user, operation, base_currency, on_date=None, *, conversion=None):
-    # Native values need no conversion, even after changing the reporting
-    # currency away from the target retained in an older FX snapshot.
-    if operation.currency == base_currency:
-        return operation.gross_value
-    if operation.fx_snapshot_status in {
-        Investment.FxSnapshotStatus.CAPTURED,
-        Investment.FxSnapshotStatus.RECONSTRUCTED,
-    }:
-        if operation.fx_source_currency != operation.currency or not operation.fx_rate:
-            return None
-        historical = operation.gross_value * operation.fx_rate
-        if operation.fx_target_currency == base_currency:
-            return historical
-        return None
-    if (
-        operation.fx_snapshot_status == Investment.FxSnapshotStatus.UNKNOWN
-        and operation.fx_source_currency
-        and operation.fx_target_currency
-    ):
-        return None
-    try:
-        if conversion is not None:
-            return conversion.check_user(user).convert(
-                operation.gross_value, operation.currency, base_currency, on_date or operation.date
-            )
-        return convert(
-            user,
-            operation.gross_value,
-            operation.currency,
-            base_currency,
-            as_of=on_date or operation.date,
-        )
-    except MissingExchangeRate:
-        return None

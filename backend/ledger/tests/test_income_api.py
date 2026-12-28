@@ -72,9 +72,7 @@ class CreateIncomeTests(IncomeTestCase):
 
     def test_the_answer_lists_the_parts_by_day_with_the_next_date_and_the_total(self):
         body = self.create()
-        self.assertEqual(
-            (body["name"], body["currency"], body["total"]), ("Salário", "BRL", "4800.00")
-        )
+        self.assertEqual((body["name"], body["total"]), ("Salário", "4800.00"))
         self.assertEqual(body["category"], {"id": self.salary.pk, "name": "Salário"})
         self.assertEqual(body["account"]["name"], "Conta")
         self.assertEqual(
@@ -120,7 +118,7 @@ class CreateIncomeTests(IncomeTestCase):
     def test_the_account_and_the_category_are_the_owners_and_the_category_takes_income(self):
         bank = Bank.objects.create(user=self.other, name="Outro")
         foreign = BankAccount.objects.create(
-            user=self.other, bank=bank, name="Alheia", currency="BRL", opening_balance=0
+            user=self.other, bank=bank, name="Alheia", opening_balance=0
         )
         self.assert_errors(self.post(URL, self.payload(account_id=foreign.pk)), 400, "account_id")
         self.assert_errors(
@@ -130,17 +128,17 @@ class CreateIncomeTests(IncomeTestCase):
 
 
 class ListIncomeTests(IncomeTestCase):
-    def test_the_list_has_each_income_and_the_total_of_a_month_by_currency(self):
+    def test_the_list_has_each_income_and_the_total_of_a_month(self):
         self.create()
         self.create(name="Aluguel", parts=[{"day": 12, "amount": "900.00"}])
         body = self.get(URL).json()
         self.assertEqual([item["name"] for item in body["items"]], ["Aluguel", "Salário"])
-        self.assertEqual(body["totals"], [{"currency": "BRL", "amount": "5700.00"}])
+        self.assertEqual(body["total"], "5700.00")
 
     def test_the_list_is_the_owners_only_and_needs_a_session(self):
         body = self.create()
         self.client.force_login(self.other)
-        self.assertEqual(self.get(URL).json(), {"items": [], "totals": []})
+        self.assertEqual(self.get(URL).json(), {"items": [], "total": "0.00"})
         self.assertEqual(self.get(f"{URL}/{body['id']}").status_code, 404)
         self.assertEqual(self.change(body).status_code, 404)
         self.assertEqual(self.delete(f"{URL}/{body['id']}").status_code, 404)

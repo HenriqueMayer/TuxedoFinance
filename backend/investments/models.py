@@ -9,23 +9,10 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from config.currencies import CURRENCIES
-
 POSITIVE_8DP = MinValueValidator(Decimal("0.00000001"))
 POSITIVE_CENTS = MinValueValidator(Decimal("0.01"))
 NON_NEGATIVE = MinValueValidator(Decimal("0.00"))
 ZERO = Decimal("0.00")
-CURRENCY_NAMES = {
-    "BRL": _("Brazilian Real"),
-    "USD": _("US Dollar"),
-    "EUR": _("Euro"),
-    "GBP": _("British Pound"),
-    "JPY": _("Japanese Yen"),
-    "CHF": _("Swiss Franc"),
-}
-CURRENCY_CHOICES = [
-    (code, CURRENCY_NAMES.get(code, currency.name)) for code, currency in CURRENCIES.items()
-]
 
 
 class InvestmentProduct(models.Model):
@@ -99,7 +86,6 @@ class Asset(models.Model):
 
     class AssetClass(models.TextChoices):
         LIQUIDITY = "LIQUIDITY", _("Liquidity")
-        CURRENCY = "CURRENCY", _("Currency")
         CRYPTO = "CRYPTO", _("Crypto")
         FIXED_INCOME = "FIXED_INCOME", _("Fixed income")
         EQUITY = "EQUITY", _("Equity")
@@ -113,7 +99,6 @@ class Asset(models.Model):
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20)
     asset_class = models.CharField(max_length=20, choices=AssetClass.choices)
-    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES)
     valuation_mode = models.CharField(
         max_length=10, choices=ValuationMode.choices, default=ValuationMode.UNITS
     )
@@ -185,32 +170,21 @@ class Asset(models.Model):
     def clean(self):
         errors = {}
         original = (
-            type(self).objects.filter(pk=self.pk).values("currency", "valuation_mode").first()
+            type(self).objects.filter(pk=self.pk).values("valuation_mode").first()
             if self.pk
             else None
         )
-        currency_changed = bool(original) and self.currency != original["currency"]
         mode_changed = bool(original) and self.valuation_mode != original["valuation_mode"]
-        # A goal reserves an amount in the currency of this balance, and an
-        # archived goal keeps its reservation. So both values stay.
-        if (currency_changed or mode_changed) and self.goal_allocations.exists():
-            if currency_changed:
-                errors["currency"] = _(
-                    "Currency cannot be changed while this asset has goal reservations."
-                )
-            if mode_changed:
-                errors["valuation_mode"] = _(
-                    "Valuation mode cannot be changed while this asset has goal reservations."
-                )
-        if (currency_changed or mode_changed) and self.price_observations.exists():
-            if currency_changed:
-                errors["currency"] = _(
-                    "Currency cannot be changed after this asset has price observations."
-                )
-            if mode_changed:
-                errors["valuation_mode"] = _(
-                    "Valuation mode cannot be changed after this asset has price observations."
-                )
+        # A goal reserves a part of this balance, and an archived goal keeps
+        # its reservation. So the mode stays.
+        if mode_changed and self.goal_allocations.exists():
+            errors["valuation_mode"] = _(
+                "Valuation mode cannot be changed while this asset has goal reservations."
+            )
+        if mode_changed and self.price_observations.exists():
+            errors["valuation_mode"] = _(
+                "Valuation mode cannot be changed after this asset has price observations."
+            )
         if self.has_opening_position and not self.pk and not self.opening_date:
             errors["opening_date"] = _("Enter the date of the opening position.")
         if self.opening_date and not self.has_opening_position:
@@ -317,11 +291,6 @@ class Investment(models.Model):
         WITHDRAWAL = "WITHDRAWAL", _("Withdrawal")
         YIELD = "YIELD", _("Yield")
 
-    class FxSnapshotStatus(models.TextChoices):
-        UNKNOWN = "UNKNOWN", _("Unknown")
-        RECONSTRUCTED = "RECONSTRUCTED", _("Reconstructed")
-        CAPTURED = "CAPTURED", _("Captured")
-
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -371,21 +340,7 @@ class Investment(models.Model):
         null=True,
         blank=True,
         validators=[POSITIVE_CENTS],
-        help_text=_("Native amount debited from or credited to the selected account."),
-    )
-    fx_rate = models.DecimalField(max_digits=20, decimal_places=8, null=True, blank=True)
-    fx_source_currency = models.CharField(max_length=3, blank=True)
-    fx_target_currency = models.CharField(max_length=3, blank=True)
-    fx_effective_date = models.DateField(null=True, blank=True)
-    fx_source_rate = models.ForeignKey(
-        "banking.ExchangeRate",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="investment_snapshots",
-    )
-    fx_snapshot_status = models.CharField(
-        max_length=15, choices=FxSnapshotStatus.choices, default=FxSnapshotStatus.UNKNOWN
+        help_text=_("Amount debited from or credited to the selected account."),
     )
     source_account = models.ForeignKey(
         "banking.BankAccount",
@@ -442,10 +397,6 @@ class Investment(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.asset.code}"
-
-    @property
-    def currency(self):
-        return self.asset.currency
 
     @property
     def gross_value(self):

@@ -45,7 +45,6 @@ class Mapping(Schema):
     debit_column: str = ""
     credit_column: str = ""
     id_column: str = ""
-    currency_column: str = ""
     #: A ``strptime`` format, for example ``%d/%m/%Y``.
     date_format: str = "%Y-%m-%d"
     decimal_mark: Literal[".", ","] = "."
@@ -60,9 +59,8 @@ class Decision(Schema):
     matched_movement_id: int | None = None
     #: For PAY_INVOICE: an invoice of ``invoices``.
     invoice_id: int | None = None
-    #: For TRANSFER: the other account and the amount on its side.
+    #: For TRANSFER: the other account.
     counterparty_account_id: int | None = None
-    counterparty_amount: Amount | None = None
 
 
 class DecisionsIn(Schema):
@@ -92,7 +90,6 @@ class RowOut(Schema):
     matched_movement_id: int | None
     invoice_id: int | None
     counterparty_account_id: int | None
-    counterparty_amount: Decimal | None
     #: The bank identifier of this row was confirmed in an earlier import.
     duplicate: bool
     #: Recorded movements with the same account, date, direction and amount.
@@ -128,7 +125,6 @@ class ImportOut(Schema):
     id: int
     account_id: int
     account_name: str
-    currency: str
     file_name: str
     file_format: Literal["CSV", "OFX"]
     status: Status

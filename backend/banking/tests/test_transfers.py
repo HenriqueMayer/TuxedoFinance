@@ -26,8 +26,7 @@ class TransferTests(TestCase):
             user=self.user,
             source_account=self.source,
             destination_account=self.destination,
-            source_amount=Decimal("30.00"),
-            destination_amount=Decimal("30.00"),
+            amount=Decimal("30.00"),
             date=timezone.localdate(),
             notes="Own transfer",
         )
@@ -41,27 +40,12 @@ class TransferTests(TestCase):
             Decimal("120.00"),
         )
 
-    def test_cross_currency_transfer_preserves_two_native_amounts(self):
-        usd = make_account(self.user, name="USD", currency="USD")
-        transfer = create_transfer(
-            user=self.user,
-            source_account=self.source,
-            destination_account=usd,
-            source_amount=Decimal("50.00"),
-            destination_amount=Decimal("10.00"),
-            date=timezone.localdate(),
-        )
-        self.assertEqual(transfer.source_amount, Decimal("50.00"))
-        self.assertEqual(transfer.destination_amount, Decimal("10.00"))
-        self.assertEqual(usd.current_balance(), Decimal("10.00"))
-
     def test_transfer_rejects_same_account_and_different_owner(self):
         same = BankTransfer(
             user=self.user,
             source_account=self.source,
             destination_account=self.source,
-            source_amount=1,
-            destination_amount=1,
+            amount=1,
             date=date.today(),
         )
         with self.assertRaises(ValidationError):
@@ -73,7 +57,6 @@ class TransferTests(TestCase):
                 user=self.user,
                 source_account=self.source,
                 destination_account=foreign,
-                source_amount=1,
-                destination_amount=1,
+                amount=1,
                 date=date.today(),
             )

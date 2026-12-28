@@ -24,7 +24,6 @@ class LedgerApiTestCase(ApiTestCase):
             user=self.user,
             bank=bank,
             name="Conta",
-            currency="BRL",
             opening_balance=Decimal("1000.00"),
         )
         self.card = CreditCard.objects.create(
@@ -60,7 +59,6 @@ class RecordTransactionTests(LedgerApiTestCase):
         self.assertEqual(body["date"], "2026-11-10")
         self.assertEqual(body["transaction_type"], "EXPENSE")
         self.assertEqual(body["amount"], "120.50")
-        self.assertEqual(body["currency"], "BRL")
         self.assertEqual(body["category"], {"id": self.food.pk, "name": "Mercado"})
         self.assertEqual(body["instrument"]["id"], f"account:{self.account.pk}")
         self.assertFalse(body["locked"])
@@ -122,9 +120,7 @@ class RecordTransactionTests(LedgerApiTestCase):
 
     def test_another_owners_records_cannot_be_used(self):
         bank = Bank.objects.create(user=self.other, name="Itaú")
-        account = BankAccount.objects.create(
-            user=self.other, bank=bank, name="Alheia", currency="BRL"
-        )
+        account = BankAccount.objects.create(user=self.other, bank=bank, name="Alheia")
         category = Category.objects.create(user=self.other, name="Alheia")
         self.assert_errors(
             self.post("/api/ledger/transactions", self.entry(instrument=f"account:{account.pk}")),

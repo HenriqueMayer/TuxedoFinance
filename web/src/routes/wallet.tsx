@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Position, positionsQuery } from "../data/investments";
 import { type AccountRow, type CreditCardRow, type InvoiceRow, walletQuery } from "../data/wallet";
-import { useLanguage, useMessages } from "../i18n";
+import { useMessages } from "../i18n";
 import type { Messages } from "../i18n/en";
 import { formatDate } from "../lib/dates";
 import { formatAmount, formatQuantity } from "../lib/money";
 import { useDateOrder } from "../session";
-import { ExchangeIcon } from "../ui/icons";
 import { OpenWindow } from "../windows/host";
 
 /** What the owner has and owes: accounts by bank, each with its cards. Every card opens a window. */
@@ -54,17 +53,7 @@ export function WalletPage() {
         <>
           <dl className="mt-6">
             <dt className="text-sm text-muted">{t.wallet.total}</dt>
-            {/* One amount for each currency: they are not added together. */}
-            <div className="flex flex-wrap items-baseline gap-x-8 gap-y-1">
-              {data.totals.map((total, index) => (
-                <dd
-                  key={total.currency}
-                  className={`amount font-semibold ${index === 0 ? "text-3xl" : "text-xl text-muted"}`}
-                >
-                  {formatAmount(total.balance, total.currency)}
-                </dd>
-              ))}
-            </div>
+            <dd className="amount text-3xl font-semibold">{formatAmount(data.total)}</dd>
           </dl>
           {data.banks.map((bank) => (
             <section key={bank.id} className="mt-8">
@@ -104,19 +93,10 @@ function Investments() {
         {data.positions.length > 0 && (
           <p className="text-sm">
             <span className="text-muted">{t.invest.total} </span>
-            <span className="amount font-semibold">{formatAmount(data.total, data.currency)}</span>
+            <span className="amount font-semibold">{formatAmount(data.total)}</span>
           </p>
         )}
       </div>
-      {!data.complete && (
-        <p className="mt-3 text-sm text-muted">
-          {t.home.worth.incomplete(data.missing_currencies.join(", "))}{" "}
-          <OpenWindow w="rates" className="action">
-            <ExchangeIcon />
-            {t.rates.add}
-          </OpenWindow>
-        </p>
-      )}
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {active.map((position) => (
           <li key={position.id}>
@@ -148,7 +128,6 @@ function Investments() {
 
 function Investment(props: { position: Position }) {
   const t = useMessages();
-  const language = useLanguage();
   const { position } = props;
   const units = position.valuation_mode === "UNITS";
   return (
@@ -156,11 +135,11 @@ function Investment(props: { position: Position }) {
       <span className="block truncate text-sm text-muted">{position.institution_name}</span>
       <span className="block truncate font-medium">{position.name}</span>
       <span className="amount mt-3 block text-xl font-semibold">
-        {formatAmount(position.value, position.currency)}
+        {formatAmount(position.value)}
       </span>
       {units && (
         <span className="mt-1 block truncate text-sm text-muted">
-          {t.invest.units(formatQuantity(position.quantity ?? "0", language))}
+          {t.invest.units(formatQuantity(position.quantity ?? "0"))}
           {!position.has_price && ` · ${t.invest.noPriceShort}`}
         </span>
       )}
@@ -183,20 +162,20 @@ function Account(props: { account: AccountRow }) {
           <span
             className={`amount mt-3 block text-xl font-semibold ${Number(account.balance) < 0 ? "text-negative" : ""}`}
           >
-            {formatAmount(account.balance, account.currency)}
+            {formatAmount(account.balance)}
           </span>
         </OpenWindow>
       </li>
       {account.credit_cards.map((card) => (
         <li key={`credit-${card.id}`}>
-          <CreditCard card={card} currency={account.currency} accountName={account.name} />
+          <CreditCard card={card} accountName={account.name} />
         </li>
       ))}
     </>
   );
 }
 
-function CreditCard(props: { card: CreditCardRow; currency: string; accountName: string }) {
+function CreditCard(props: { card: CreditCardRow; accountName: string }) {
   const t = useMessages();
   const order = useDateOrder();
   const invoice = props.card.next_invoice;
@@ -209,7 +188,7 @@ function CreditCard(props: { card: CreditCardRow; currency: string; accountName:
       {invoice ? (
         <>
           <span className="amount mt-3 block text-xl font-semibold">
-            {formatAmount(invoice.remaining, props.currency)}
+            {formatAmount(invoice.remaining)}
           </span>
           <span className="mt-1 flex items-center justify-between gap-2 text-sm">
             <span className="text-muted">{t.wallet.due(formatDate(invoice.due_date, order))}</span>

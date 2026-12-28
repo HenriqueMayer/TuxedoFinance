@@ -52,14 +52,12 @@ class DemoExportTests(TransactionTestCase):
         for bank in answers["GET /api/banking/wallet"]["banks"]:
             for account in bank["accounts"]:
                 self.assertRegex(account["balance"], r"^-?\d+\.\d{2}$")
-        worth = answers["GET /api/reports/net-worth"]["today"]
-        self.assertTrue(worth["complete"])
+        self.assertIn("net_worth", answers["GET /api/reports/net-worth"]["today"])
         # The analysis has an answer for every period that its controls can reach.
         default = answers["GET /api/reports/analysis"]
         self.assertEqual(default["end"][:7], month)
-        self.assertTrue(default["flows"][0]["categories"])
+        self.assertTrue(default["flows"]["categories"])
         self.assertTrue(default["positions"])
-        self.assertTrue(default["worth"]["complete"])
         first, year = default["first"][:7], f"{month[:4]}-01"
         for start, end in ((month, month), (first, month), (year, month), (first, first)):
             self.assertIn(f"GET /api/reports/analysis?end={end}&start={start}", answers)

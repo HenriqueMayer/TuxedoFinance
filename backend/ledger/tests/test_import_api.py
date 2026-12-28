@@ -77,9 +77,7 @@ class ImportTestCase(ReportsApiTestCase):
 class StagingTests(ImportTestCase):
     def test_an_ofx_file_is_ready_for_review_and_creates_nothing(self):
         batch = self.staged()
-        self.assertEqual(
-            (batch["status"], batch["file_format"], batch["currency"]), ("READY", "OFX", "BRL")
-        )
+        self.assertEqual((batch["status"], batch["file_format"]), ("READY", "OFX"))
         self.assertEqual(batch["account_name"], "Nubank · Conta")
         self.assertEqual(
             [(row["date"], row["amount"], row["description"]) for row in batch["rows"]],
@@ -246,7 +244,6 @@ class ConfirmationTests(ImportTestCase):
             user=self.user,
             bank=self.account.bank,
             name="Reserva",
-            currency="BRL",
             opening_date=date(2026, 1, 1),
         )
         batch = self.staged(
@@ -262,7 +259,6 @@ class ConfirmationTests(ImportTestCase):
                 "row_id": transfer["id"],
                 "action": "TRANSFER",
                 "counterparty_account_id": savings.pk,
-                "counterparty_amount": "300.00",
             },
         )
         self.assertEqual(self.confirm(decided).status_code, 200)

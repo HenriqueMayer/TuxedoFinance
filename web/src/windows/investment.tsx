@@ -14,7 +14,7 @@ import {
 } from "../data/investments";
 import { instrumentsQuery } from "../data/ledger";
 import { walletQuery } from "../data/wallet";
-import { useLanguage, useMessages } from "../i18n";
+import { useMessages } from "../i18n";
 import { formatDate, todayIso } from "../lib/dates";
 import { fieldMessages, formMessage } from "../lib/errors";
 import {
@@ -25,32 +25,26 @@ import {
   parseAmount,
   parseDecimal,
 } from "../lib/money";
-import { sessionQuery, useDateOrder } from "../session";
+import { useDateOrder } from "../session";
 import { AmountInput } from "../ui/AmountInput";
 import { DateField } from "../ui/DateField";
 import { Field } from "../ui/Field";
 import { NameChoice } from "../ui/NameChoice";
 import { OptionChip } from "../ui/OptionChip";
 import { Segmented } from "../ui/Segmented";
-import { Select } from "../ui/Select";
 import { autofocus } from "../ui/Window";
 import { AnalyzeButton } from "./insight";
-import { type CURRENCIES, useCurrencyChoices } from "./settings";
 import { AccountSelect, Alert, ConfirmButton, values } from "./wallet";
 
 type Mode = PositionDetail["valuation_mode"];
-type Currency = (typeof CURRENCIES)[number];
 
 /** Create an investment: where it is, how it is valued, and what it already holds. */
 export function NewInvestmentWindow(props: { onDone: () => void }) {
   const t = useMessages();
-  const currencies = useCurrencyChoices();
-  const { data: session } = useSuspenseQuery(sessionQuery);
   const { data: wallet } = useSuspenseQuery(walletQuery);
   const { data: portfolio } = useSuspenseQuery(positionsQuery);
   const create = useCreatePosition();
   const [mode, setMode] = useState<Mode>("MONETARY");
-  const [currency, setCurrency] = useState<Currency>(session.preferences?.base_currency ?? "BRL");
   const [invalid, setInvalid] = useState<string[]>([]);
   // The banks and the institutions that the owner already has.
   const institutions = [
@@ -71,7 +65,7 @@ export function NewInvestmentWindow(props: { onDone: () => void }) {
       if (value === null) wrong.push(name);
       return value ?? "0";
     };
-    const balance = mode === "MONETARY" ? read("balance", (x) => parseAmount(x, currency)) : "0";
+    const balance = mode === "MONETARY" ? read("balance", (x) => parseAmount(x)) : "0";
     const quantity = mode === "UNITS" ? read("quantity", parseDecimal) : "0";
     const price = mode === "UNITS" ? read("price", parseDecimal) : "0";
     setInvalid(wrong);
@@ -80,7 +74,6 @@ export function NewInvestmentWindow(props: { onDone: () => void }) {
       {
         name: typed.name ?? "",
         institution_name: typed.institution ?? "",
-        currency,
         valuation_mode: mode,
         opening_balance: balance,
         opening_quantity: quantity,
@@ -138,34 +131,17 @@ export function NewInvestmentWindow(props: { onDone: () => void }) {
         />
         <p className="text-sm text-muted">{t.invest.kindHelp[mode]}</p>
       </div>
-      <Field label={t.invest.currency} className="w-fit">
-        {(control) => (
-          <Select
-            {...control}
-            value={currency}
-            options={currencies}
-            onChange={(value) => setCurrency(value as Currency)}
-          />
-        )}
-      </Field>
       <fieldset className="grid gap-4 rounded-(--radius-control) bg-sheet p-4">
         <legend className="sr-only">{t.invest.opening}</legend>
         <p className="text-sm text-muted">{t.invest.openingHelp}</p>
         <div className="flex flex-wrap gap-4">
           {mode === "MONETARY" ? (
             <Field
-              label={`${t.invest.balanceToday} (${currency})`}
+              label={`${t.invest.balanceToday} (R$)`}
               errors={numberError("balance", "opening_balance")}
               className="w-48"
             >
-              {(control) => (
-                <AmountInput
-                  currency={currency}
-                  {...control}
-                  name="balance"
-                  className="field amount"
-                />
-              )}
+              {(control) => <AmountInput {...control} name="balance" className="field amount" />}
             </Field>
           ) : (
             <>
@@ -185,7 +161,7 @@ export function NewInvestmentWindow(props: { onDone: () => void }) {
                 )}
               </Field>
               <Field
-                label={`${t.invest.paidPrice} (${currency})`}
+                label={`${t.invest.paidPrice} (R$)`}
                 errors={numberError("price", "opening_unit_price")}
                 className="w-48"
               >
@@ -225,12 +201,11 @@ type Action = "value" | "DEPOSIT" | "WITHDRAWAL";
 /** One investment: what it is worth, the forms that change it, and its operations. */
 export function InvestmentWindow(props: { id: number; onDone: () => void }) {
   const t = useMessages();
-  const language = useLanguage();
   const order = useDateOrder();
   const { data: position } = useSuspenseQuery(positionQuery(props.id));
   const [action, setAction] = useState<Action>("value");
   const units = position.valuation_mode === "UNITS";
-  const money = (amount: string) => formatAmount(amount, position.currency);
+  const money = formatAmount;
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -244,7 +219,7 @@ export function InvestmentWindow(props: { id: number; onDone: () => void }) {
         <p className="amount text-3xl font-semibold">{money(position.value)}</p>
         {units && (
           <p className="mt-1 text-sm text-muted">
-            {t.invest.units(formatQuantity(position.quantity ?? "0", language))}
+            {t.invest.units(formatQuantity(position.quantity ?? "0"))}
             {" · "}
             {position.unit_price && position.price_date
               ? t.invest.priceOn(money(position.unit_price), formatDate(position.price_date, order))
@@ -322,7 +297,7 @@ function ValueForm(props: { position: PositionDetail }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event).value ?? "";
-    const value = units ? parseDecimal(typed) : parseAmount(typed, position.currency);
+    const value = units ? parseDecimal(typed) : parseAmount(typed);
     setInvalid(value === null);
     if (value !== null) save.mutate(value);
   }
@@ -331,7 +306,7 @@ function ValueForm(props: { position: PositionDetail }) {
     <form onSubmit={submit} className="grid gap-3" noValidate>
       <div className="flex flex-wrap items-end gap-3">
         <Field
-          label={`${units ? t.invest.priceToday : t.invest.balanceToday} (${position.currency})`}
+          label={`${units ? t.invest.priceToday : t.invest.balanceToday} (R$)`}
           errors={invalid ? [t.invest.numberInvalid] : fieldMessages(save.error, "value")}
           className="w-48"
         >
@@ -344,9 +319,7 @@ function ValueForm(props: { position: PositionDetail }) {
                 name="value"
                 inputMode="decimal"
                 className="field amount"
-                defaultValue={
-                  position.unit_price ? editableDecimal(position.unit_price, position.currency) : ""
-                }
+                defaultValue={position.unit_price ? editableDecimal(position.unit_price) : ""}
                 autoComplete="off"
               />
             ) : (
@@ -355,8 +328,7 @@ function ValueForm(props: { position: PositionDetail }) {
                 {...autofocus}
                 name="value"
                 className="field amount"
-                currency={position.currency}
-                defaultValue={editableAmount(position.value, position.currency)}
+                defaultValue={editableAmount(position.value)}
               />
             )
           }
@@ -381,20 +353,17 @@ function OperationForm(props: {
   const { position, kind } = props;
   const units = position.valuation_mode === "UNITS";
   const { data: instruments } = useSuspenseQuery(instrumentsQuery);
-  // The money moves at its face value, so the account has the currency of the investment.
-  const accounts = instruments.filter(
-    (item) => item.kind === "account" && item.currency === position.currency,
-  );
+  const accounts = instruments.filter((item) => item.kind === "account");
   const record = useRecordOperation(position.id);
   const [invalid, setInvalid] = useState<string[]>([]);
 
   if (accounts.length === 0) {
-    return <p className="text-sm text-muted">{t.invest.needAccount(position.currency)}</p>;
+    return <p className="text-sm text-muted">{t.invest.needAccount}</p>;
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    const amount = units ? null : parseAmount(typed.amount ?? "", position.currency);
+    const amount = units ? null : parseAmount(typed.amount ?? "");
     const quantity = units ? parseDecimal(typed.quantity ?? "") : null;
     const price = units ? parseDecimal(typed.price ?? "") : null;
     const wrong = [
@@ -443,7 +412,7 @@ function OperationForm(props: {
               )}
             </Field>
             <Field
-              label={`${t.invest.unitPrice} (${position.currency})`}
+              label={`${t.invest.unitPrice} (R$)`}
               errors={numberError("price", "unit_price")}
               className="w-40"
             >
@@ -453,11 +422,7 @@ function OperationForm(props: {
                   name="price"
                   inputMode="decimal"
                   className="field amount"
-                  defaultValue={
-                    position.unit_price
-                      ? editableDecimal(position.unit_price, position.currency)
-                      : ""
-                  }
+                  defaultValue={position.unit_price ? editableDecimal(position.unit_price) : ""}
                   autoComplete="off"
                 />
               )}
@@ -465,7 +430,7 @@ function OperationForm(props: {
           </>
         ) : (
           <Field
-            label={`${t.entry.amount} (${position.currency})`}
+            label={`${t.entry.amount} (R$)`}
             errors={
               invalid.includes("amount")
                 ? [t.entry.amountInvalid]
@@ -474,13 +439,7 @@ function OperationForm(props: {
             className="w-40"
           >
             {(control) => (
-              <AmountInput
-                currency={position.currency}
-                {...control}
-                {...autofocus}
-                name="amount"
-                className="field amount"
-              />
+              <AmountInput {...control} {...autofocus} name="amount" className="field amount" />
             )}
           </Field>
         )}
@@ -509,17 +468,16 @@ function OperationForm(props: {
 
 function History(props: { position: PositionDetail }) {
   const t = useMessages();
-  const language = useLanguage();
   const order = useDateOrder();
   const undo = useDeleteOperation();
   const { position } = props;
-  const money = (amount: string) => formatAmount(amount, position.currency);
+  const money = formatAmount;
 
   function detail(row: Operation) {
     const parts = [formatDate(row.date, order)];
     if (row.account_name) parts.push(row.account_name);
     if (row.quantity && row.unit_price) {
-      parts.push(`${formatQuantity(row.quantity, language)} × ${money(row.unit_price)}`);
+      parts.push(`${formatQuantity(row.quantity)} × ${money(row.unit_price)}`);
     }
     return parts.join(" · ");
   }

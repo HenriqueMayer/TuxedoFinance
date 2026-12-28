@@ -22,7 +22,7 @@ import { formatDate, monthLabel, todayIso } from "../lib/dates";
 import { fieldMessages, formMessage } from "../lib/errors";
 import { editableAmount, formatAmount, parseAmount } from "../lib/money";
 import { StatusLabel } from "../routes/wallet";
-import { sessionQuery, useDateOrder } from "../session";
+import { useDateOrder } from "../session";
 import { AmountInput } from "../ui/AmountInput";
 import { DateField } from "../ui/DateField";
 import { Field } from "../ui/Field";
@@ -33,9 +33,6 @@ import { Select } from "../ui/Select";
 import { autofocus } from "../ui/Window";
 import { OpenWindow } from "./host";
 import { AnalyzeButton } from "./insight";
-import { type CURRENCIES, useCurrencyChoices } from "./settings";
-
-type Currency = (typeof CURRENCIES)[number];
 
 export function values(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -43,11 +40,11 @@ export function values(event: FormEvent<HTMLFormElement>) {
 }
 
 /** Read a typed balance, which may be zero or negative. Null when it is not a number. */
-function parseBalance(text: string, currency: string): string | null {
+function parseBalance(text: string): string | null {
   const typed = text.trim();
   if (typed === "" || /^-?0+([.,]0*)?$/.test(typed)) return "0";
   const negative = typed.startsWith("-");
-  const parsed = parseAmount(typed.replace(/^-/, ""), currency);
+  const parsed = parseAmount(typed.replace(/^-/, ""));
   return parsed === null ? null : `${negative ? "-" : ""}${parsed}`;
 }
 
@@ -87,12 +84,8 @@ function AccountFields(props: {
   openingDate?: string | null;
   balanceInvalid: boolean;
   withDate?: boolean;
-  currency: string;
-  /** Given for a new account only: the currency of an account does not change. */
-  onCurrency?: (currency: Currency) => void;
 }) {
   const t = useMessages();
-  const currencies = useCurrencyChoices();
   const { data: wallet } = useSuspenseQuery(walletQuery);
   return (
     <>
@@ -122,20 +115,8 @@ function AccountFields(props: {
         )}
       </Field>
       <div className="flex flex-wrap gap-5">
-        {props.onCurrency && (
-          <Field label={t.wallet.currency}>
-            {(control) => (
-              <Select
-                {...control}
-                value={props.currency}
-                options={currencies}
-                onChange={(value) => props.onCurrency?.(value as Currency)}
-              />
-            )}
-          </Field>
-        )}
         <Field
-          label={`${t.wallet.openingBalance} (${props.currency})`}
+          label={`${t.wallet.openingBalance} (R$)`}
           errors={
             props.balanceInvalid
               ? [t.entry.amountInvalid]
@@ -145,7 +126,6 @@ function AccountFields(props: {
         >
           {(control) => (
             <AmountInput
-              currency={props.currency}
               signed
               {...control}
               name="balance"
@@ -178,20 +158,17 @@ function AccountFields(props: {
 export function NewAccountWindow(props: { onDone: () => void }) {
   const t = useMessages();
   const create = useCreateAccount();
-  const { data: session } = useSuspenseQuery(sessionQuery);
-  const [currency, setCurrency] = useState<Currency>(session.preferences?.base_currency ?? "BRL");
   const [balanceInvalid, setBalanceInvalid] = useState(false);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    const balance = parseBalance(typed.balance ?? "", currency);
+    const balance = parseBalance(typed.balance ?? "");
     setBalanceInvalid(balance === null);
     if (balance === null) return;
     create.mutate(
       {
         bank_name: typed.bank ?? "",
         name: typed.name ?? "",
-        currency,
         opening_balance: balance,
         opening_date: null,
       },
@@ -201,12 +178,7 @@ export function NewAccountWindow(props: { onDone: () => void }) {
 
   return (
     <form onSubmit={submit} className="grid gap-5" noValidate>
-      <AccountFields
-        error={create.error}
-        balanceInvalid={balanceInvalid}
-        currency={currency}
-        onCurrency={setCurrency}
-      />
+      <AccountFields error={create.error} balanceInvalid={balanceInvalid} />
       <Alert message={formMessage(create.error, t)} />
       <button
         type="submit"
@@ -230,7 +202,7 @@ export function AccountWindow(props: { id: number; onDone: () => void }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    const balance = parseBalance(typed.balance ?? "", account.currency);
+    const balance = parseBalance(typed.balance ?? "");
     setBalanceInvalid(balance === null);
     if (balance === null) return;
     change.mutate({
@@ -251,7 +223,7 @@ export function AccountWindow(props: { id: number; onDone: () => void }) {
           <p
             className={`amount text-3xl font-semibold ${Number(account.balance) < 0 ? "text-negative" : ""}`}
           >
-            {formatAmount(account.balance, account.currency)}
+            {formatAmount(account.balance)}
           </p>
         </div>
         <AnalyzeButton kind="account" id={account.id} />
@@ -285,7 +257,7 @@ export function AccountWindow(props: { id: number; onDone: () => void }) {
                 className={`amount font-semibold ${row.direction === "CREDIT" ? "text-positive" : ""}`}
               >
                 {row.direction === "CREDIT" ? "+" : "−"}
-                {formatAmount(row.amount, account.currency)}
+                {formatAmount(row.amount)}
               </span>
             </li>
           ))}
@@ -300,10 +272,9 @@ export function AccountWindow(props: { id: number; onDone: () => void }) {
             error={change.error}
             bank={account.bank_name}
             name={account.name}
-            balance={editableAmount(account.opening_balance, account.currency)}
+            balance={editableAmount(account.opening_balance)}
             openingDate={account.opening_date}
             balanceInvalid={balanceInvalid}
-            currency={account.currency}
             withDate
           />
           <Alert message={formMessage(change.error, t) ?? formMessage(remove.error, t)} />
@@ -406,7 +377,6 @@ export function AccountSelect(props: {
   errors?: string[];
   defaultValue?: string;
   /** Called with the id of the account when the owner chooses another one. */
-  onChange?: (id: string) => void;
 }) {
   return (
     <Field label={props.label} errors={props.errors}>
@@ -415,7 +385,6 @@ export function AccountSelect(props: {
           {...control}
           name={props.name}
           defaultValue={props.defaultValue}
-          onChange={props.onChange}
           options={props.accounts.map((account) => ({
             value: account.id,
             label: `${account.bank_name} · ${account.name}`,
@@ -518,9 +487,7 @@ export function CardWindow(props: { id: number; onDone: () => void }) {
               </span>
             </span>
             <span className="text-right">
-              <span className="amount block font-semibold">
-                {formatAmount(invoice.amount, card.currency)}
-              </span>
+              <span className="amount block font-semibold">{formatAmount(invoice.amount)}</span>
               <span className="block text-sm">
                 <StatusLabel invoice={invoice} t={t} />
               </span>
@@ -589,21 +556,19 @@ export function InvoiceWindow(props: { id: number }) {
   const language = useLanguage();
   const { data: invoice } = useSuspenseQuery(invoiceQuery(props.id));
   const { data: instruments } = useSuspenseQuery(instrumentsQuery);
-  const accounts = instruments.filter(
-    (item) => item.kind === "account" && item.currency === invoice.currency,
-  );
+  const accounts = instruments.filter((item) => item.kind === "account");
   const pay = usePayInvoice(props.id);
   const undo = useUndoPayment();
   const [amountInvalid, setAmountInvalid] = useState(false);
   // One key for each payment form: a repeated request records one payment.
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const money = (amount: string) => formatAmount(amount, invoice.currency);
+  const money = formatAmount;
   const open = invoice.confirm_payments && Number(invoice.remaining) > 0;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const form = event.currentTarget;
     const typed = values(event);
-    const amount = parseAmount(typed.amount ?? "", invoice.currency);
+    const amount = parseAmount(typed.amount ?? "");
     setAmountInvalid(amount === null);
     if (amount === null) return;
     pay.mutate(
@@ -662,17 +627,16 @@ export function InvoiceWindow(props: { id: number }) {
         >
           <div className="flex flex-wrap items-end gap-4">
             <Field
-              label={`${t.entry.amount} (${invoice.currency})`}
+              label={`${t.entry.amount} (R$)`}
               errors={amountInvalid ? [t.entry.amountInvalid] : fieldMessages(pay.error, "amount")}
               className="w-40"
             >
               {(control) => (
                 <AmountInput
-                  currency={invoice.currency}
                   {...control}
                   name="amount"
                   className="field amount"
-                  defaultValue={editableAmount(invoice.remaining, invoice.currency)}
+                  defaultValue={editableAmount(invoice.remaining)}
                 />
               )}
             </Field>
@@ -767,30 +731,19 @@ export function TransferWindow(props: { onDone: () => void }) {
   const accounts = instruments.filter((item) => item.kind === "account");
   const transfer = useTransfer();
   const [amountInvalid, setAmountInvalid] = useState(false);
-  const [receivedInvalid, setReceivedInvalid] = useState(false);
-  // The chosen accounts. Two currencies need the amount that arrives.
-  const [pair, setPair] = useState([accounts[0]?.id, accounts[1]?.id]);
-  const currencyOf = (id: string | undefined) =>
-    accounts.find((item) => item.id === id)?.currency ?? "BRL";
-  const sent = currencyOf(pair[0]);
-  const received = currencyOf(pair[1]);
-  const exchange = sent !== received;
 
   if (accounts.length < 2) return <p className="text-muted">{t.wallet.needTwoAccounts}</p>;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    const amount = parseAmount(typed.amount ?? "", sent);
-    const arrives = exchange ? parseAmount(typed.received ?? "", received) : null;
+    const amount = parseAmount(typed.amount ?? "");
     setAmountInvalid(amount === null);
-    setReceivedInvalid(exchange && arrives === null);
-    if (amount === null || (exchange && arrives === null)) return;
+    if (amount === null) return;
     transfer.mutate(
       {
         source_account_id: Number((typed.source ?? "").split(":")[1]),
         destination_account_id: Number((typed.destination ?? "").split(":")[1]),
         amount,
-        destination_amount: arrives,
         date: typed.date || null,
         notes: "",
       },
@@ -799,22 +752,13 @@ export function TransferWindow(props: { onDone: () => void }) {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      onChange={(event) => {
-        const chosen = new FormData(event.currentTarget);
-        setPair([String(chosen.get("source")), String(chosen.get("destination"))]);
-      }}
-      className="grid gap-5"
-      noValidate
-    >
+    <form onSubmit={submit} className="grid gap-5" noValidate>
       <Field
-        label={`${t.entry.amount} (${sent})`}
+        label={`${t.entry.amount} (R$)`}
         errors={amountInvalid ? [t.entry.amountInvalid] : fieldMessages(transfer.error, "amount")}
       >
         {(control) => (
           <AmountInput
-            currency={sent}
             {...control}
             {...autofocus}
             name="amount"
@@ -838,27 +782,6 @@ export function TransferWindow(props: { onDone: () => void }) {
           defaultValue={accounts[1]?.id}
         />
       </div>
-      {exchange && (
-        <Field
-          label={t.wallet.received(received)}
-          help={t.wallet.receivedHelp}
-          errors={
-            receivedInvalid
-              ? [t.entry.amountInvalid]
-              : fieldMessages(transfer.error, "destination_amount")
-          }
-          className="w-56"
-        >
-          {(control) => (
-            <AmountInput
-              currency={received}
-              {...control}
-              name="received"
-              className="field amount"
-            />
-          )}
-        </Field>
-      )}
       <Field label={t.entry.date} errors={fieldMessages(transfer.error, "date")} className="w-fit">
         {(control) => <DateField {...control} name="date" defaultValue={todayIso()} />}
       </Field>

@@ -3,7 +3,7 @@
 A limit holds from its month on (``planning.models.SpendingLimit``). The read
 compares it with the expenses of the month, by the rule of the Home blocks
 (``reports.home``): the billed month, with the repeating entries that the
-month still expects. Only entries in the currency of totals count.
+month still expects.
 """
 
 import calendar
@@ -14,7 +14,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext as _
 
-from accounts.models import UserPreference
 from ledger import schedule
 from ledger.categories import Category
 from planning.models import SpendingLimit
@@ -74,11 +73,11 @@ def _families(user):
     return rows, {category_id: chain(category_id) for category_id in rows}
 
 
-def _spent_by_category(occurrences, currency, chains):
+def _spent_by_category(occurrences, chains):
     """Return ``{(month, category_id): expenses}``; a category includes its subcategories."""
     spent = defaultdict(lambda: ZERO)
     for occurrence in occurrences:
-        if occurrence.flow != "EXPENSE" or occurrence.currency != currency:
+        if occurrence.flow != "EXPENSE":
             continue
         for category_id, amount in occurrence.allocations:
             for ancestor in chains.get(category_id, ()):
@@ -87,7 +86,7 @@ def _spent_by_category(occurrences, currency, chains):
 
 
 def month_plan(user, month, today):
-    """Return the limit, the budgets and the flows of ``month``, in the currency of totals.
+    """Return the limit, the budgets and the flows of ``month``.
 
     - ``left``: the limit minus the expenses of the month. None without a limit.
     - ``per_day``: for the current month, ``left`` over the days from today
@@ -97,12 +96,11 @@ def month_plan(user, month, today):
       has expenses in ``month`` or in the three months before, with the
       average of those three months.
     """
-    currency = UserPreference.for_user(user).base_currency
     first = schedule.offset_month(month, -AVERAGE_MONTHS)
     occurrences = home.occurrences(user, first, month)
     categories, chains = _families(user)
-    spent = _spent_by_category(occurrences, currency, chains)
-    flows = home.flow_totals(occurrences).get((month, currency), {"INCOME": ZERO, "EXPENSE": ZERO})
+    spent = _spent_by_category(occurrences, chains)
+    flows = home.flow_totals(occurrences)[month]
     limits = effective(user, month)
     limit = limits.pop(None, None)
     left = None if limit is None else limit - flows["EXPENSE"]
@@ -142,7 +140,6 @@ def month_plan(user, month, today):
             )
     return {
         "month": month,
-        "currency": currency,
         "is_current": is_current,
         "income": flows["INCOME"],
         "expenses": flows["EXPENSE"],

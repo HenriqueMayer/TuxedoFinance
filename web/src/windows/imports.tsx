@@ -42,8 +42,6 @@ export function ImportStartWindow() {
   const { data: imports } = useSuspenseQuery(importsQuery);
   const accounts = instruments.filter((item) => item.kind === "account");
   const upload = useUpload();
-  // The account of the form: its currency writes the balance of the statement.
-  const [chosen, setChosen] = useState(accounts[0]?.id ?? "");
   const [missing, setMissing] = useState(false);
   const [balanceInvalid, setBalanceInvalid] = useState(false);
 
@@ -56,7 +54,7 @@ export function ImportStartWindow() {
     const account = accounts.find((item) => item.id === form.get("account"));
     const typed = String(form.get("balance") ?? "").trim();
     // The balance of a statement can be negative.
-    const balance = typed === "" ? null : parseAmount(typed, account?.currency ?? "BRL");
+    const balance = typed === "" ? null : parseAmount(typed);
     const sign = typed.startsWith("-") ? "-" : "";
     const noFile = !(file instanceof File) || file.size === 0;
     setMissing(noFile);
@@ -92,7 +90,6 @@ export function ImportStartWindow() {
           label={t.imports.account}
           name="account"
           accounts={accounts}
-          onChange={setChosen}
           errors={fieldMessages(upload.error, "account_id")}
           defaultValue={accounts[0]?.id}
         />
@@ -110,14 +107,7 @@ export function ImportStartWindow() {
               errors={balanceInvalid ? [t.entry.amountInvalid] : []}
               className="w-48"
             >
-              {(control) => (
-                <AmountInput
-                  {...control}
-                  name="balance"
-                  className="field amount"
-                  currency={accounts.find((item) => item.id === chosen)?.currency ?? "BRL"}
-                />
-              )}
+              {(control) => <AmountInput {...control} name="balance" className="field amount" />}
             </Field>
             <Field label={t.imports.closingDate}>
               {(control) => (
@@ -219,7 +209,6 @@ function Columns(props: { batch: ImportDetail }) {
       debit_column: two ? (typed.debit ?? "") : "",
       credit_column: two ? (typed.credit ?? "") : "",
       id_column: typed.id ?? "",
-      currency_column: "",
       date_format: typed.format ?? "%Y-%m-%d",
       decimal_mark: typed.mark === "," ? "," : ".",
     };
@@ -424,15 +413,12 @@ function RowDecision(props: {
   const [account, setAccount] = useState(
     row.counterparty_account_id ? `account:${row.counterparty_account_id}` : "",
   );
-  const [amountInvalid, setAmountInvalid] = useState(false);
   const income = !row.amount.startsWith("-");
   const absolute = row.amount.replace("-", "");
   const kind = income ? "INCOME" : "EXPENSE";
   const choices = props.categories.filter(
     (item) => item.transaction_type === null || item.transaction_type === kind,
   );
-  const other = props.others.find((item) => item.id === account);
-  const exchange = Boolean(other && other.currency !== batch.currency);
 
   const offered: Action[] = ["CREATE"];
   if (row.matches.length > 0) offered.push("MATCH");
@@ -453,23 +439,6 @@ function RowDecision(props: {
     if (next === "MATCH" && only) send({ action: "MATCH", matched_movement_id: only.id });
   }
 
-  function transfer(accountId: string, typed?: string) {
-    const target = props.others.find((item) => item.id === accountId);
-    if (!target) return;
-    const id = Number(accountId.split(":")[1]);
-    if (target.currency === batch.currency) {
-      // In one currency both sides have the amount of the row.
-      send({ action: "TRANSFER", counterparty_account_id: id, counterparty_amount: absolute });
-      return;
-    }
-    if (typed === undefined) return; // The amount of the other side is still to type.
-    const amount = parseAmount(typed, target.currency);
-    setAmountInvalid(amount === null);
-    if (amount !== null) {
-      send({ action: "TRANSFER", counterparty_account_id: id, counterparty_amount: amount });
-    }
-  }
-
   const label = t.imports.action(row.description);
   return (
     <div className="grid gap-2">
@@ -480,7 +449,7 @@ function RowDecision(props: {
         </span>
         <span className={`amount font-semibold ${income ? "text-positive" : ""}`}>
           {income ? "+" : "−"}
-          {formatAmount(absolute, batch.currency)}
+          {formatAmount(absolute)}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -527,7 +496,7 @@ function RowDecision(props: {
               label: t.imports.invoiceOption(
                 item.card_name,
                 monthLabel(monthOf(item.month), language),
-                formatAmount(item.remaining, batch.currency),
+                formatAmount(item.remaining),
               ),
             }))}
             onChange={(value) => send({ action: "PAY_INVOICE", invoice_id: Number(value) })}
@@ -546,19 +515,11 @@ function RowDecision(props: {
             }))}
             onChange={(value) => {
               setAccount(value);
-              transfer(value);
+              send({
+                action: "TRANSFER",
+                counterparty_account_id: Number(value.split(":")[1]),
+              });
             }}
-          />
-        )}
-        {action === "TRANSFER" && exchange && other && (
-          <AmountInput
-            currency={other.currency}
-            aria-label={t.imports.otherAmount(other.currency)}
-            aria-invalid={amountInvalid}
-            placeholder={t.imports.otherAmount(other.currency)}
-            className="field amount w-56"
-            defaultValue={row.counterparty_amount ?? ""}
-            onBlur={(event) => transfer(account, event.currentTarget.value)}
           />
         )}
       </div>
@@ -576,7 +537,7 @@ function Result(props: { batch: ImportDetail }) {
   const undo = useUndoImport(batch.id);
   const skipped = batch.rows.filter((row) => row.action === "SKIP").length;
   const check = batch.reconciliation;
-  const money = (amount: string) => formatAmount(amount, batch.currency);
+  const money = formatAmount;
   return (
     <>
       <div className="grid gap-1">

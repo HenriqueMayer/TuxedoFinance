@@ -105,7 +105,6 @@ def financial_effect(item, *, pending_change=None):
         # the submitted amount on the instance after this call.
         "item": item,
         "amount": source.amount,
-        "currency": source.currency,
         "account": item.payment_account,
         "billed_month": billed_month,
         "payment_date": payment_date,

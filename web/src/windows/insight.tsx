@@ -111,12 +111,10 @@ function Comparison(props: {
   /** For example "of R$ 12.250,37 invested". */
   of: (total: string) => string;
   share: ItemShare;
-  currency: string;
 }) {
   const t = useMessages();
-  const language = useLanguage();
   const { share } = props;
-  const money = (amount: string) => formatAmount(amount, props.currency);
+  const money = formatAmount;
   return (
     <Part title={props.title}>
       <div className="grid gap-2">
@@ -125,7 +123,7 @@ function Comparison(props: {
           <span className="text-muted">{props.of(money(share.total))}</span>
           {share.percent !== null && (
             <span className="amount ml-auto rounded-full bg-ink px-2.5 py-0.5 text-sm font-semibold text-sheet">
-              {formatPercent(share.percent, language)}
+              {formatPercent(share.percent)}
             </span>
           )}
         </p>
@@ -160,7 +158,7 @@ function Comparison(props: {
                 </span>
                 {item.share !== null && (
                   <span className="amount block text-sm text-muted">
-                    {formatPercent(item.share, language)}
+                    {formatPercent(item.share)}
                   </span>
                 )}
               </span>
@@ -177,7 +175,7 @@ function InvestmentInsight(props: { id: number }) {
   const { data } = useSuspenseQuery(investmentItemQuery(props.id));
   const axisText = useAxisText();
   const labels = useMonthLabels(data.months);
-  const money = (amount: string) => formatAmount(amount, data.currency);
+  const money = formatAmount;
   const bars = (
     name: string,
     color: string,
@@ -225,12 +223,7 @@ function InvestmentInsight(props: { id: number }) {
           ]}
         />
       </Part>
-      <Comparison
-        title={t.insight.amongInvestments}
-        of={t.insight.ofInvested}
-        share={data.share}
-        currency={data.base_currency}
-      />
+      <Comparison title={t.insight.amongInvestments} of={t.insight.ofInvested} share={data.share} />
     </div>
   );
 }
@@ -240,7 +233,7 @@ function AccountInsight(props: { id: number }) {
   const { data } = useSuspenseQuery(accountItemQuery(props.id));
   const axisText = useAxisText();
   const labels = useMonthLabels(data.months);
-  const money = (amount: string) => formatAmount(amount, data.currency);
+  const money = formatAmount;
   const change = Number(data.change);
   return (
     <div className="grid grid-cols-1 gap-7">
@@ -300,23 +293,17 @@ function AccountInsight(props: { id: number }) {
           ]}
         />
       </Part>
-      <Comparison
-        title={t.insight.amongAccounts}
-        of={t.insight.ofAccounts}
-        share={data.share}
-        currency={data.base_currency}
-      />
+      <Comparison title={t.insight.amongAccounts} of={t.insight.ofAccounts} share={data.share} />
     </div>
   );
 }
 
 function CardInsight(props: { id: number }) {
   const t = useMessages();
-  const language = useLanguage();
   const { data } = useSuspenseQuery(cardItemQuery(props.id));
   const axisText = useAxisText();
   const labels = useMonthLabels(data.months);
-  const money = (amount: string) => formatAmount(amount, data.currency);
+  const money = formatAmount;
   return (
     <div className="grid grid-cols-1 gap-7">
       <Head name={data.name} detail={data.account_name}>
@@ -353,21 +340,14 @@ function CardInsight(props: { id: number }) {
                 </span>
                 <Meter value={row.amount} total={data.total} />
                 {row.share !== null && (
-                  <span className="amount text-sm text-muted">
-                    {formatPercent(row.share, language)}
-                  </span>
+                  <span className="amount text-sm text-muted">{formatPercent(row.share)}</span>
                 )}
               </li>
             ))}
           </ul>
         </Part>
       )}
-      <Comparison
-        title={t.insight.amongCards}
-        of={t.insight.ofCards}
-        share={data.share}
-        currency={data.base_currency}
-      />
+      <Comparison title={t.insight.amongCards} of={t.insight.ofCards} share={data.share} />
     </div>
   );
 }

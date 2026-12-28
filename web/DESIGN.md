@@ -45,8 +45,8 @@ chevron that means "more"). A section that opens in place ("Edit goal") is an
 
 The action that completes a window (save, create, transfer) is at the end
 of the form, on the right; a deletion, when there is one, is on the left of
-the same row. A form inside a window that adds one row (reserve a balance,
-record a rate) keeps its button beside its fields, and a
+the same row. A form inside a window that adds one row (reserve a
+balance) keeps its button beside its fields, and a
 calculator keeps its button under its fields. An action of a row of a list
 (undo, skip, remove) is an `action`, not a full button.
 
@@ -59,8 +59,7 @@ the page allows it, "All months". A page or a window that changes a month
 uses this control; `max` stops it at the last month that has a meaning.
 
 A window of settings is a list of rows: the name on the left and a small
-control on the right (a segmented choice, or a 32 px select). A currency
-select shows the symbol of the chosen currency before its code.
+control on the right (a segmented choice, or a 32 px select).
 
 A card that opens a window lifts under the pointer (`card-open`). Cards in one
 row have one height.
@@ -118,8 +117,7 @@ comma for decimals, or the reverse.
   `setNumberFormat` holds.
 - A balance can start with a minus sign (`signed`).
 
-A quantity, a unit price and an exchange rate are not amounts of money, and
-keep a plain field with up to eight decimals.
+A quantity and a unit price are not amounts of money, and keep a plain field with up to eight decimals.
 
 The rules are `typedAmount`, `finishedAmount`, `pastedAmount` and
 `editableAmount` in

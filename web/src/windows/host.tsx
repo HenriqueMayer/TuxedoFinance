@@ -13,7 +13,6 @@ import { InsightWindow } from "./insight";
 import { InvestmentWindow, NewInvestmentWindow } from "./investment";
 import { OriginWindow } from "./origin";
 import { BudgetWindow, GoalWindow, LimitWindow, NewBudgetWindow, NewGoalWindow } from "./plan";
-import { RatesWindow } from "./rates";
 import { ScheduleWindow } from "./schedule";
 import { SettingsWindow } from "./settings";
 import { SheetWindow } from "./sheet";
@@ -35,7 +34,6 @@ import {
 export type WindowId =
   | "settings"
   | "categories"
-  | "rates"
   | "import"
   | `import:${number}`
   | "add"
@@ -211,9 +209,6 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (w === "categories") {
     title = t.categories.title;
     content = <CategoriesWindow />;
-  } else if (w === "rates") {
-    title = t.rates.title;
-    content = <RatesWindow />;
   } else if (w === "import") {
     title = t.imports.title;
     content = <ImportStartWindow />;

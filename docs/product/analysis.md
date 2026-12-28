@@ -37,8 +37,7 @@ A statement is the card expenses that its month bills, as in the invoices.
 "Owed today" counts the later installments, and "Later statements" shows what
 the statements after the current month already have, for up to twelve months;
 these two follow today and not the period. A click on a month opens the card
-entries of its statement. Cards of accounts in two currencies are not added:
-the owner chooses the currency.
+entries of its statement.
 
 ### The period
 
@@ -74,17 +73,14 @@ In each chart of a period, except "Later statements":
   the selected months, the label shows the same figures. Escape, a click in
   the chart or a press outside it ends the selection.
 
-### Changes and currencies
+### Changes
 
 Each total comes with its change against the period before, which has the
 same length. When the period before starts before the oldest record, no
 change is shown, and the window says so. The current month is not over: its
 bars are lighter and have a dashed edge.
 
-Income, expenses and categories are in one currency; with records in two
-currencies the owner chooses one. Net worth and investments are in the
-currency of totals. The month ends use the same rules as the
-[net worth](home.md#net-worth) window.
+The month ends use the same rules as the [net worth](home.md#net-worth) window.
 
 ## Analysis of one item
 
@@ -102,5 +98,4 @@ current one.
 
 Each analysis ends with the item beside every item of its kind: its value
 of the total (for example R$ 100 of R$ 1,000 invested), one bar that compares
-the two, and the list of the items with the part of each. The comparison is
-in the currency of totals.
+the two, and the list of the items with the part of each.

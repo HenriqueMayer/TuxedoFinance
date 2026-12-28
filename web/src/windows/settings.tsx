@@ -1,39 +1,14 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useId } from "react";
-import type { components } from "../api/schema";
 import { setLanguage, useLanguage, useMessages } from "../i18n";
-import { currencySymbol } from "../lib/money";
 import { setTheme, useTheme } from "../lib/theme";
 import { sessionQuery, useSavePreferences, useSignOut } from "../session";
-import { ChevronRightIcon, ExchangeIcon, TagIcon } from "../ui/icons";
+import { ChevronRightIcon, TagIcon } from "../ui/icons";
 import { Segmented } from "../ui/Segmented";
-import { type Choice, Select } from "../ui/Select";
 import { OpenWindow } from "./host";
-
-type Preferences = components["schemas"]["PreferencesOut"];
-
-export const CURRENCIES: Preferences["base_currency"][] = [
-  "BRL",
-  "USD",
-  "EUR",
-  "GBP",
-  "JPY",
-  "CHF",
-];
 
 const ROW_LINK =
   "flex items-center gap-2.5 text-sm font-medium transition-colors duration-150 hover:text-accent-ink";
-
-/** The currencies as the choices of a select: the code, and the name in the interface language. */
-export function useCurrencyChoices(codes: readonly string[] = CURRENCIES): Choice[] {
-  const language = useLanguage();
-  const names = new Intl.DisplayNames([language], { type: "currency" });
-  return codes.map((code) => {
-    const name = names.of(code) ?? "";
-    return { value: code, label: code, hint: name.charAt(0).toUpperCase() + name.slice(1) };
-  });
-}
 
 export function SettingsWindow() {
   const t = useMessages();
@@ -42,10 +17,8 @@ export function SettingsWindow() {
   const navigate = useNavigate();
   const { data: session } = useSuspenseQuery(sessionQuery);
   const signOut = useSignOut();
-  const currencyId = useId();
 
   const save = useSavePreferences();
-  const currencies = useCurrencyChoices();
 
   const preferences = session.preferences;
   if (!session.user || !preferences) return null;
@@ -74,29 +47,6 @@ export function SettingsWindow() {
             { value: "dark", label: t.settings.dark },
           ]}
         />
-        <div className="flex items-start justify-between gap-4">
-          <div className="grid gap-0.5">
-            <label htmlFor={currencyId} className="text-sm font-medium">
-              {t.settings.currency}
-            </label>
-            <p id={`${currencyId}-help`} className="max-w-sm text-sm text-muted">
-              {t.settings.currencyHelp}
-            </p>
-          </div>
-          {/* One control: the symbol of the chosen currency, then its code. */}
-          <Select
-            compact
-            id={currencyId}
-            aria-describedby={`${currencyId}-help`}
-            className="shrink-0"
-            lead={currencySymbol(preferences.base_currency)}
-            value={preferences.base_currency}
-            options={currencies}
-            onChange={(value) =>
-              save.mutate({ base_currency: value as Preferences["base_currency"] })
-            }
-          />
-        </div>
         <Segmented
           inline
           label={t.settings.numberFormat}
@@ -122,13 +72,6 @@ export function SettingsWindow() {
         <OpenWindow w="categories" className={ROW_LINK}>
           <TagIcon />
           {t.categories.manage}
-          <span className="ml-auto text-muted">
-            <ChevronRightIcon />
-          </span>
-        </OpenWindow>
-        <OpenWindow w="rates" className={ROW_LINK}>
-          <ExchangeIcon />
-          {t.rates.title}
           <span className="ml-auto text-muted">
             <ChevronRightIcon />
           </span>

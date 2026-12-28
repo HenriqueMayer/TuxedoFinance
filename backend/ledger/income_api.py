@@ -67,7 +67,6 @@ class IncomeOut(Schema):
     name: str
     category: Named
     account: IncomeAccount
-    currency: str
     until: dt.date | None
     confirm: bool
     gross: Decimal | None
@@ -77,15 +76,10 @@ class IncomeOut(Schema):
     parts: list[PartOut]
 
 
-class CurrencyAmount(Schema):
-    currency: str
-    amount: Decimal
-
-
 class IncomesOut(Schema):
     items: list[IncomeOut]
-    #: What the incomes add in one month, by currency of their account.
-    totals: list[CurrencyAmount]
+    #: What the incomes add in one month.
+    total: Decimal
 
 
 def _values(user, payload: IncomeIn):

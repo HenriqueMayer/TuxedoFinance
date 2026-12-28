@@ -55,7 +55,6 @@ class ImportedRow(models.Model):
     date = models.DateField()
     amount = models.DecimalField(max_digits=16, decimal_places=2)
     description = models.CharField(max_length=1000)
-    currency = models.CharField(max_length=3)
     external_id = models.CharField(max_length=255, blank=True)
     raw = models.JSONField(default=dict)
     action = models.CharField(max_length=11, choices=Action.choices, blank=True)
@@ -74,9 +73,6 @@ class ImportedRow(models.Model):
     )
     counterparty_account = models.ForeignKey(
         "banking.BankAccount", on_delete=models.SET_NULL, null=True, blank=True
-    )
-    counterparty_amount = models.DecimalField(
-        max_digits=16, decimal_places=2, null=True, blank=True
     )
     created_transaction = models.ForeignKey(
         "ledger.Transaction",

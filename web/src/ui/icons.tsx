@@ -180,12 +180,6 @@ export const CheckIcon = () => (
   </Icon>
 );
 
-export const ExchangeIcon = () => (
-  <Icon size={16}>
-    <path d="M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19" />
-  </Icon>
-);
-
 export const TagIcon = () => (
   <Icon size={16}>
     <path d="M4.5 12.5V5.5a1 1 0 0 1 1-1h7l7 7.5-7.5 7.5z" />

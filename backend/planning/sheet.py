@@ -22,9 +22,6 @@ opening balance: the account balances of today.
 
 A changed cell replaces the recorded value in the sheet only. A manual row
 has its amount in each month. Nothing here writes a financial record.
-
-Amounts are in the currency of totals, converted with the exchange rate of
-today. An amount without a rate is left out and its currency is listed.
 """
 
 from collections import defaultdict
@@ -34,9 +31,8 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
-from accounts.models import UserPreference
 from banking.models import BankMovement, CardInvoice
-from banking.services import MissingExchangeRate, account_balances, convert
+from banking.services import account_balances
 from banking.settlements import attach_invoice_states
 from ledger import schedule
 from ledger.models import Transaction, attach_schedule_rows
@@ -50,7 +46,7 @@ MAX_AMOUNT = Decimal("999999999999.99")
 
 
 def _events(user, today, end):
-    """Yield ``(row_key, label, section, date, amount, currency)`` for the cash after today."""
+    """Yield ``(row_key, label, section, date, amount)`` for the cash after today."""
     movements = (
         BankMovement.objects.filter(user=user, effective_date__gt=today, effective_date__lte=end)
         .exclude(kind=BankMovement.Kind.TRANSFER)
@@ -71,7 +67,6 @@ def _events(user, today, end):
             section,
             movement.effective_date,
             movement.amount,
-            movement.account.currency,
         )
 
     # An invoice that waits for a confirmed payment has no movement yet.
@@ -90,7 +85,6 @@ def _events(user, today, end):
                 EXPENSE,
                 max(invoice.due_date, today),
                 state.remaining_amount,
-                invoice.card.account.currency,
             )
 
     # A month that waits for confirmation never becomes a movement by itself.
@@ -112,7 +106,6 @@ def _events(user, today, end):
             INCOME if occurrence.flow == "INCOME" else EXPENSE,
             max(occurrence.cash_date, today),
             occurrence.amount,
-            occurrence.currency,
         )
 
 
@@ -149,33 +142,16 @@ def clean_changes(changes):
 def compose(user, today, months=6, changes=None):
     """Return the sheet of the ``months`` months that start with the month of ``today``."""
     changes = clean_changes(changes or {})
-    base = UserPreference.for_user(user).base_currency
     first = today.replace(day=1)
     columns = [schedule.offset_month(first, offset) for offset in range(months)]
     last_day = schedule.offset_month(first, months) - timedelta(days=1)
 
-    rates, missing = {}, set()
-
-    def in_base(amount, currency):
-        if currency not in rates:
-            try:
-                rates[currency] = convert(user, Decimal("1"), currency, base, as_of=today)
-            except MissingExchangeRate:
-                rates[currency] = None
-                missing.add(currency)
-        return None if rates[currency] is None else amount * rates[currency]
-
-    opening = ZERO
-    for row in account_balances(user, as_of=today):
-        opening += in_base(row["balance"], row["account"].currency) or ZERO
+    opening = sum((row["balance"] for row in account_balances(user, as_of=today)), ZERO)
 
     live = defaultdict(lambda: defaultdict(lambda: ZERO))
     meta = {}
-    for key, label, section, when, amount, currency in _events(user, today, last_day):
-        value = in_base(amount, currency)
-        if value is None:
-            continue
-        live[key][when.replace(day=1)] += value
+    for key, label, section, when, amount in _events(user, today, last_day):
+        live[key][when.replace(day=1)] += amount
         meta.setdefault(key, (label, section))
 
     rows = [
@@ -233,12 +209,9 @@ def compose(user, today, months=6, changes=None):
         )
     return {
         "today": today,
-        "currency": base,
         "opening_balance": opening.quantize(CENTS),
         "rows": rows,
         "totals": summary,
-        "complete": not missing,
-        "missing_currencies": sorted(missing),
     }
 
 

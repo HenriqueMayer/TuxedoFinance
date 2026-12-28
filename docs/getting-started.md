@@ -44,8 +44,7 @@ open http://127.0.0.1:8000.
 
 ## 3. Set your formats
 
-Open **Settings** and choose the language, the currency of totals, the date
-order and the number format. Do it before the first entry: a new user starts
+Open **Settings** and choose the language, the date order and the number format. Do it before the first entry: a new user starts
 with `1.234,56`, where a typed point groups thousands. With `1,234.56` the
 point starts the decimals.
 

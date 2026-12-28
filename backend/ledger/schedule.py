@@ -343,8 +343,7 @@ class ScheduleSource:
 
     ``source_id`` is None for an unsaved source, for example in the effect
     preview of a form. ``flow`` is the transaction type (``INCOME`` or
-    ``EXPENSE``). ``currency`` is the currency of the settlement account, or
-    an empty text when the caller did not load it. ``splits`` contains the
+    ``EXPENSE``). ``splits`` contains the
     ``(category_id, amount)`` capacities of the category split in split order:
     an empty tuple for a source without a split, and None when the caller did
     not load the split rows. ``expand(..., allocations=True)`` needs them.
@@ -367,7 +366,6 @@ class ScheduleSource:
     source_id: int | None
     date: date
     amount: Decimal
-    currency: str
     flow: str
     instrument: Instrument
     is_fixed: bool = False
@@ -432,7 +430,6 @@ class Occurrence:
     reference_month: date
     cash_date: date | None
     amount: Decimal
-    currency: str
     flow: str
     instrument: Instrument
     allocations: tuple | None
@@ -653,7 +650,6 @@ def _expand_source(source, window, allocations, occurrences):
                 reference,
                 cash,
                 value,
-                source.currency,
                 source.flow,
                 instrument,
                 allocated,
@@ -835,7 +831,6 @@ def _expand_commitments(source, window, allocations, include_skipped, occurrence
                 reference,
                 cash,
                 value,
-                source.currency,
                 source.flow,
                 instrument,
                 allocated,

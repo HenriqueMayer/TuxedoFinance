@@ -14,7 +14,6 @@ import { formatAmount } from "../lib/money";
 import { CategoryBars, DueRows } from "../routes/home";
 import { sessionQuery, useSavePreferences } from "../session";
 import { MonthPicker } from "../ui/MonthPicker";
-import { OpenWindow } from "./host";
 
 /** The analysis of one month. Its month lives in the address, so Back and a link keep it. */
 export function MonthWindow(props: {
@@ -44,31 +43,29 @@ export function MonthWindow(props: {
         <MonthPicker month={month} onChange={props.onMonth} align="center" />
       </div>
 
-      {data.result.length === 0 && <p className="text-muted">{t.home.noEntries}</p>}
-      {data.result.map((result) => (
-        <dl key={result.currency} className="flex flex-wrap gap-x-10 gap-y-3">
+      {!data.result && <p className="text-muted">{t.home.noEntries}</p>}
+      {data.result && (
+        <dl className="flex flex-wrap gap-x-10 gap-y-3">
           <div>
             <dt className="text-sm text-muted">{t.home.result}</dt>
             <dd
-              className={`amount text-2xl font-semibold ${Number(result.left) < 0 ? "text-negative" : ""}`}
+              className={`amount text-2xl font-semibold ${Number(data.result.left) < 0 ? "text-negative" : ""}`}
             >
-              {formatAmount(result.left, result.currency)}
+              {formatAmount(data.result.left)}
             </dd>
           </div>
           <div>
             <dt className="text-sm text-muted">{t.home.income}</dt>
             <dd className="amount text-2xl font-semibold text-positive">
-              {formatAmount(result.income, result.currency)}
+              {formatAmount(data.result.income)}
             </dd>
           </div>
           <div>
             <dt className="text-sm text-muted">{t.home.expenses}</dt>
-            <dd className="amount text-2xl font-semibold">
-              {formatAmount(result.expenses, result.currency)}
-            </dd>
+            <dd className="amount text-2xl font-semibold">{formatAmount(data.result.expenses)}</dd>
           </div>
         </dl>
-      ))}
+      )}
 
       <section>
         <h3 className="border-b border-line pb-2 text-sm font-medium text-muted">{t.home.trend}</h3>
@@ -109,18 +106,13 @@ function Trend(props: { rows: TrendRow[]; language: string }) {
       </thead>
       <tbody>
         {props.rows.map((row) => (
-          <tr key={`${row.month}-${row.currency}`} className="border-b border-line last:border-0">
+          <tr key={`${row.month}`} className="border-b border-line last:border-0">
             <th scope="row" className="w-28 py-2 pr-3 text-left font-normal text-muted">
               {monthLabel(row.month.slice(0, 7), props.language).replace(/ (de )?\d{4}$/, "")}
             </th>
             <td className="py-2">
-              <Bar
-                amount={row.income}
-                largest={largest}
-                currency={row.currency}
-                tone="bg-positive"
-              />
-              <Bar amount={row.expenses} largest={largest} currency={row.currency} tone="bg-ink" />
+              <Bar amount={row.income} largest={largest} tone="bg-positive" />
+              <Bar amount={row.expenses} largest={largest} tone="bg-ink" />
             </td>
           </tr>
         ))}
@@ -129,7 +121,7 @@ function Trend(props: { rows: TrendRow[]; language: string }) {
   );
 }
 
-function Bar(props: { amount: string; largest: number; currency: string; tone: string }) {
+function Bar(props: { amount: string; largest: number; tone: string }) {
   const value = Number(props.amount);
   return (
     <span className="flex items-center gap-2 py-0.5">
@@ -138,7 +130,7 @@ function Bar(props: { amount: string; largest: number; currency: string; tone: s
         className={`block h-2 rounded-full ${props.tone}`}
         style={{ width: `${value <= 0 ? 0 : Math.max(1, (value / props.largest) * 70)}%` }}
       />
-      <span className="amount">{formatAmount(props.amount, props.currency)}</span>
+      <span className="amount">{formatAmount(props.amount)}</span>
     </span>
   );
 }
@@ -233,7 +225,7 @@ export function WorthWindow() {
   const language = useLanguage();
   const { data } = useSuspenseQuery(worthQuery);
   const { today } = data;
-  const money = (amount: string) => formatAmount(amount, today.currency);
+  const money = formatAmount;
   const parts = [
     { label: t.home.worth.accounts, amount: today.accounts, sign: "" },
     { label: t.home.worth.investments, amount: today.investments, sign: "" },
@@ -264,26 +256,18 @@ export function WorthWindow() {
           </div>
         ))}
       </dl>
-      {!today.complete && (
-        <p className="text-sm text-muted">
-          {t.home.worth.incomplete(today.missing_currencies.join(", "))}{" "}
-          <OpenWindow w="rates" className="action">
-            {t.rates.add}
-          </OpenWindow>
-        </p>
-      )}
       <section>
         <h3 className="border-b border-line pb-2 text-sm font-medium text-muted">
           {t.home.worth.trend}
         </h3>
-        <WorthTrend rows={data.months} currency={today.currency} language={language} />
+        <WorthTrend rows={data.months} language={language} />
       </section>
     </div>
   );
 }
 
 /** The net worth of each month end as a table with bars. Each value is text. */
-function WorthTrend(props: { rows: WorthMonth[]; currency: string; language: string }) {
+function WorthTrend(props: { rows: WorthMonth[]; language: string }) {
   const t = useMessages();
   const largest = Math.max(...props.rows.map((row) => Number(row.net_worth)), 1);
   return (
@@ -301,12 +285,7 @@ function WorthTrend(props: { rows: WorthMonth[]; currency: string; language: str
               {shortMonthLabel(row.month.slice(0, 7), props.language)}
             </th>
             <td className={`py-2 ${Number(row.net_worth) < 0 ? "text-negative" : ""}`}>
-              <Bar
-                amount={row.net_worth}
-                largest={largest}
-                currency={props.currency}
-                tone="bg-ink"
-              />
+              <Bar amount={row.net_worth} largest={largest} tone="bg-ink" />
             </td>
           </tr>
         ))}

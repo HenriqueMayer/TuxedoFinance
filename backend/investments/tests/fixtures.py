@@ -11,17 +11,12 @@ from investments.models import Asset, Investment, InvestmentProduct
 User = get_user_model()
 
 
-BASE = "BRL"
-
-
 class InvestmentFixtureMixin:
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user("investor", password="test")
         cls.bank = Bank.objects.create(user=cls.user, name="Portfolio Bank")
-        cls.account = BankAccount.objects.create(
-            user=cls.user, bank=cls.bank, name="Cash", currency=BASE
-        )
+        cls.account = BankAccount.objects.create(user=cls.user, bank=cls.bank, name="Cash")
         cls.product = InvestmentProduct.objects.create(
             user=cls.user, bank=cls.bank, name="Brokerage"
         )
@@ -30,7 +25,6 @@ class InvestmentFixtureMixin:
             name="Treasury fund",
             code="FUND",
             asset_class=Asset.AssetClass.FIXED_INCOME,
-            currency=BASE,
         )
 
     def operation(self, kind=Investment.Kind.YIELD, **overrides):

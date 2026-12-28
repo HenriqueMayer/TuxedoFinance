@@ -133,9 +133,6 @@ export const en = {
     balance: "Balance",
     account: "Account",
     openingBalance: "Opening balance",
-    currency: "Currency",
-    received: (currency: string) => `Amount received (${currency})`,
-    receivedHelp: "The accounts have different currencies. Type what arrived.",
     openingDate: "Opening date",
     openingDateHelp: "Optional. Entries before this date are refused.",
     editAccount: "Edit account",
@@ -204,7 +201,6 @@ export const en = {
       MONETARY: "One amount that grows: savings, a CDB, a fund.",
       UNITS: "A quantity with a price: shares, crypto.",
     },
-    currency: "Currency",
     balanceToday: "Balance today",
     openingHelp: "Optional. What it already holds. No money leaves an account.",
     quantity: "Quantity",
@@ -228,8 +224,7 @@ export const en = {
     priceToday: "Unit price today",
     fromAccount: "From the account",
     toAccount: "To the account",
-    needAccount: (currency: string) =>
-      `A deposit or a withdrawal needs an account in ${currency}. Add one in the Wallet.`,
+    needAccount: "A deposit or a withdrawal needs an account. Add one in the Wallet.",
     history: "Operations",
     noHistory: "No operations yet.",
     opening: "Opening balance",
@@ -303,9 +298,6 @@ export const en = {
       more: (amount: string) => `${amount} more than at the end of last month`,
       less: (amount: string) => `${amount} less than at the end of last month`,
       same: "The same as at the end of last month",
-      incomplete: (currencies: string) =>
-        `Amounts in ${currencies} have no exchange rate and are not counted.`,
-      incompleteShort: "An amount without an exchange rate is not counted.",
       trend: "Last twelve months",
     },
     leftHelp: "Income minus expenses of this month.",
@@ -375,7 +367,6 @@ export const en = {
       target: "Target amount",
       date: "Target date",
       dateHelp: "Optional. With a date, the goal shows what each month must add.",
-      currency: "Currency",
       create: "Create goal",
       savedOf: (saved: string, target: string) => `${saved} of ${target}`,
       status: {
@@ -384,8 +375,6 @@ export const en = {
         open: (remaining: string) => `${remaining} to go`,
         dated: (monthly: string, month: string) => `${monthly} a month until ${month}`,
       },
-      incomplete: (currencies: string) =>
-        `Balances in ${currencies} have no exchange rate and are not counted.`,
       reservations: "Reserved balances",
       noReservations: "No balance is reserved for this goal yet.",
       partly: (amount: string) => `the balance covers ${amount}`,
@@ -415,8 +404,6 @@ export const en = {
       result: "Result",
       balance: "Balance at the end",
       today: (amount: string) => `Accounts today: ${amount}`,
-      incomplete: (currencies: string) =>
-        `Amounts in ${currencies} have no exchange rate and are not counted.`,
       saved: "Saved sheets",
     },
     sheet: {
@@ -540,20 +527,6 @@ export const en = {
       numberInvalid: "Enter a number.",
     },
   },
-  rates: {
-    title: "Exchange rates",
-    help: (base: string) =>
-      `A rate converts an amount in another currency into ${base} for the totals. The latest rate on or before a date is used. Records keep their own currency.`,
-    missing: (currencies: string) => `Without a rate: ${currencies}.`,
-    from: "Currency",
-    rate: (base: string) => `1 unit in ${base}`,
-    record: "Record rate",
-    recorded: "Recorded rates",
-    empty: "No exchange rate yet.",
-    invalid: "Enter a rate greater than zero.",
-    row: (from: string, rate: string, to: string) => `1 ${from} = ${rate} ${to}`,
-    add: "Record a rate",
-  },
   imports: {
     start: "Import statement",
     title: "Statement import",
@@ -610,7 +583,6 @@ export const en = {
     invoiceOption: (card: string, month: string, remaining: string) =>
       `${card} · ${month} · ${remaining} open`,
     otherAccount: "The other account",
-    otherAmount: (currency: string) => `Amount on its side (${currency})`,
     duplicate: "This bank identifier was imported before.",
     undecided: (count: number) =>
       count === 1 ? "1 row waits for a decision." : `${count} rows wait for a decision.`,
@@ -666,7 +638,6 @@ export const en = {
     split: "part of a split entry",
     asOf: (date: string) => `The balances on ${date}.`,
     statementOf: (month: string) => `statement of ${month}`,
-    noRate: "no exchange rate",
     nothing: "Nothing on this date.",
     operations: "Operations of the month",
     noOperations: "No operation in this month.",
@@ -757,8 +728,6 @@ export const en = {
     theme: "Theme",
     light: "Light",
     dark: "Dark",
-    currency: "Currency of totals",
-    currencyHelp: "Used for consolidated totals only. Each record keeps its own currency.",
     numberFormat: "Numbers",
     dateFormat: "Date order",
     signedInAs: "Signed in as",
