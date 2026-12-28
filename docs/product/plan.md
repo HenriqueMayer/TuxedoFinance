@@ -78,31 +78,36 @@ Plan is one page for what the owner intends. It shows the current month.
 - The page lists the incomes that still repeat, with their receipts and the
   total of a month.
 
-## Months ahead
+## Saving
 
-- The page shows the current month and the five months after it: income,
-  expenses, their result and what is left after each month.
-- An amount counts in [its month](entries.md#months), as on every other
-  screen. What is left after a month counts everything that belongs to it,
-  also when some of it is paid some days later, such as an invoice that is
-  due in the next month.
-- It counts what the records already expect after today: repeating entries,
-  entries with a later date, card invoices, and months that wait for
-  confirmation. A transfer between accounts does not count.
-- It starts from the balance of the accounts today. What earlier months still
-  have to receive or to pay is shown beside it and is in what is left.
+- The owner can save a percentage of the income or a fixed amount every month.
+  The rule holds from the current month until it changes or ends. The months
+  before keep the rule that they had.
+- What is saved leaves the income first. The rest is **to spend**: with an
+  income of 1,000 and 250 saved, 25% is saved and 750 is to spend.
+- Money that goes from an account to an investment in the month is part of what
+  is saved. When more is invested than the rule asks, the month saves what was
+  invested. A transfer between accounts does not count.
+- The rule is a plan. It moves no money and creates no record.
 
-## Sheet
+## Simulations
 
-- The sheet is the same reading as a table: one row for each source, one
-  column for each month, for 6 or 12 months.
-- A typed value replaces the recorded value of a cell in the sheet only. An
+- A simulation is a table to try changes on the [months ahead](home.md#months-ahead).
+  It has one row for each source and one column for each month, for 6 or 12
+  months. Without a change, it gives the amounts of Home.
+- Each repeating entry, each later entry and each card has a row. The other
+  entries of the current month share one. A card without a purchase has a row
+  too, so the total of its invoice can be typed.
+- A typed value replaces the recorded value of a cell in the simulation only. An
   emptied cell returns to the recorded value. The owner can add up to 40
-  rows; an added row has one amount for each month.
-- The sheet shows the balance with the changes and the balance without them.
-- A sheet can be saved under a name. A saved sheet stores the changes only,
-  so it follows the records when it opens again.
-- Nothing in the sheet creates or changes a financial record.
+  rows; an added row has one amount for each month. So a simulation with only
+  typed totals works in an empty installation.
+- A percentage that is saved follows the income of the simulation, until the
+  owner types the saving of a month.
+- It shows the balance with the changes and the balance without them.
+- It can be saved under a name. It stores the changes only, so it follows the
+  records when it opens again.
+- Nothing in a simulation creates or changes a financial record.
 
 ## Calculators
 

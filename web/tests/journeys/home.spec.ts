@@ -50,7 +50,7 @@ test("Home answers the questions of the month", async ({ page }) => {
   await expect(spending).toContainText("R$ 120,00");
   await expect(spending).toContainText("R$ 60,00");
 
-  await expect(page.getByRole("link", { name: /Platinum/ })).toContainText("R$ 60,00");
+  await expect(page.getByRole("link", { name: /Platinum.*Due/ })).toContainText("R$ 60,00");
 });
 
 test("the owner chooses the Home blocks and their order", async ({ page }) => {
@@ -143,7 +143,7 @@ test("a due invoice opens from Home and leaves the block when it is paid", async
   await seed(page);
   await page.reload();
 
-  await page.getByRole("link", { name: /Platinum/ }).click();
+  await page.getByRole("link", { name: /Platinum.*Due/ }).click();
   const invoice = page.getByRole("dialog", { name: "Invoice" });
   await expect(invoice.getByRole("link", { name: /Cinema/ })).toBeVisible();
   await invoice.getByRole("button", { name: "Record payment" }).click();

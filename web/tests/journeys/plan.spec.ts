@@ -153,7 +153,7 @@ test("the owner creates a goal and reserves a balance for it", async ({ page }) 
   await expect(page.getByRole("link", { name: "Japão" })).toBeVisible();
 });
 
-test("the months ahead follow the records and the sheet tries a change", async ({ page }) => {
+test("a simulation tries a change on the months ahead", async ({ page }) => {
   await freshUser(page);
   const wallet = await prepareWallet(page);
   const categories: { id: number; name: string }[] = await page.evaluate(async () =>
@@ -173,24 +173,25 @@ test("the months ahead follow the records and the sheet tries a change", async (
     is_fixed: true,
   });
   await page.goto("/plan");
-  await expect(page.getByText("Accounts today: R$ 1.000,00")).toBeVisible();
-  const card = page.getByRole("link", { name: /Open the sheet/ });
-  await expect(card).toContainText("R$ 700,00");
-  await expect(card).toContainText("R$ 400,00");
+  const card = page.getByRole("link", { name: "New simulation" });
 
-  // The sheet opens at full size with one row for the repeating expense.
+  // The simulation opens at full size with one row for the repeating expense.
   await card.click();
-  const window = page.getByRole("dialog", { name: "Sheet" });
+  const window = page.getByRole("dialog", { name: "Simulation" });
   const cells = window.getByRole("textbox", { name: /^Aluguel, / });
   await expect(cells).toHaveCount(6);
   await expect(cells.nth(1)).toHaveValue("300,00");
-  await expect(window.getByRole("row", { name: /^What is left R\$/ })).toContainText("R$ 700,00");
+  await expect(window.getByRole("row", { name: /^Balance at the end R\$/ })).toContainText(
+    "R$ 700,00",
+  );
 
   // A changed cell changes the balance in the sheet, and the recorded balance stays in view.
   await cells.nth(1).fill("500");
   await cells.nth(1).press("Enter");
-  await expect(window.getByRole("row", { name: /^What is left R\$/ })).toContainText("R$ 500,00");
-  await expect(window.getByRole("row", { name: /What is left without the changes/ })).toContainText(
+  await expect(window.getByRole("row", { name: /^Balance at the end R\$/ })).toContainText(
+    "R$ 500,00",
+  );
+  await expect(window.getByRole("row", { name: /Balance without the changes/ })).toContainText(
     "R$ 700,00",
   );
   // Letters do not enter a cell, and an amount is written with its separators.
@@ -210,21 +211,78 @@ test("the months ahead follow the records and the sheet tries a change", async (
   await expect(window.getByRole("row", { name: /^Income R\$/ })).toContainText("R$ 1.000,00");
 
   // The sheet is saved under a name and opens again with its changes. No record changed.
-  await window.getByLabel("Name of the sheet").fill("Plano B");
-  await window.getByRole("button", { name: "Save sheet" }).click();
-  await expect(window.getByRole("button", { name: "Delete sheet" })).toBeVisible();
+  await window.getByLabel("Name of the simulation").fill("Plano B");
+  await window.getByRole("button", { name: "Save simulation" }).click();
+  await expect(window.getByRole("button", { name: "Delete simulation" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(window).toBeHidden();
-  await expect(card).toContainText("R$ 700,00");
   await page.getByRole("link", { name: "Plano B" }).click();
   await expect(window.getByRole("textbox", { name: /^Aluguel, / }).nth(1)).toHaveValue("500,00");
   await expect(window.getByRole("textbox", { name: /^Freela, / })).toHaveCount(6);
   await window.getByText("12 months").click();
   await expect(window.getByRole("textbox", { name: /^Aluguel, / })).toHaveCount(12);
-  await window.getByRole("button", { name: "Delete sheet" }).click();
+  await window.getByRole("button", { name: "Delete simulation" }).click();
   await window.getByRole("button", { name: "Delete for good" }).click();
   await expect(window).toBeHidden();
   await expect(page.getByRole("link", { name: "Plano B" })).toBeHidden();
+});
+
+test("the first screen shows twelve months and each value opens its parts", async ({ page }) => {
+  await freshUser(page);
+  const wallet = await prepareWallet(page);
+  const categories: { id: number; name: string }[] = await page.evaluate(async () =>
+    (await fetch("/api/ledger/categories")).json(),
+  );
+  const category = categories.find((item) => item.name === "Services")?.id;
+  await apiPost(page, "/api/ledger/transactions", {
+    title: "Salário",
+    amount: "1000.00",
+    transaction_type: "INCOME",
+    category_id: category,
+    instrument: wallet.account,
+  });
+  await apiPost(page, "/api/ledger/transactions", {
+    title: "Notebook",
+    amount: "300.00",
+    category_id: category,
+    instrument: wallet.card,
+    installments: 3,
+  });
+
+  // A quarter of the income is saved before what is left to spend.
+  await page.goto("/plan");
+  await page.getByRole("link", { name: /Set how much to save/ }).click();
+  const saving = page.getByRole("dialog", { name: "Save every month" });
+  await saving.getByLabel("Percent of the income (%)").fill("0");
+  await saving.getByRole("button", { name: "Save" }).click();
+  await expect(saving.getByText("Enter a number greater than zero.")).toBeVisible();
+  await saving.getByLabel("Percent of the income (%)").fill("25");
+  await saving.getByRole("button", { name: "Save" }).click();
+  await expect(saving).toBeHidden();
+  const rule = page.getByRole("link", { name: /Save every month/ });
+  await expect(rule).toContainText("25,0% of the income");
+  await expect(rule).toContainText("R$ 250,00 saved (25,0%), R$ 750,00 to spend");
+
+  await page.goto("/");
+  const table = page.getByRole("region", { name: "Months ahead" }).last();
+  const row = (name: string) =>
+    table.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+  await expect(row("Saved").getByRole("link")).toHaveCount(12);
+  await expect(row("Saved").getByRole("link").first()).toContainText("250,00");
+  await expect(row("To spend").getByRole("link").first()).toHaveText("750,00");
+  await expect(row("Platinum").getByRole("link").nth(1)).toHaveText("100,00");
+  // 1,000 in the account before the month, and 1,000 less 250 and 100 in it.
+  await expect(row("Balance at the end").getByRole("link").first()).toHaveText("1.650,00");
+  await expect(page.getByRole("link", { name: /Left to spend/ })).toContainText("R$ 650,00");
+
+  // From the balance down to the purchase.
+  await row("Left of the month").getByRole("link").nth(1).click();
+  const parts = page.getByRole("dialog", { name: "What it is made of" });
+  await expect(parts.getByRole("link", { name: /Platinum/ })).toContainText("-R$ 100,00");
+  await parts.getByRole("link", { name: /Platinum/ }).click();
+  await expect(parts.getByRole("link", { name: /Notebook/ })).toContainText("installment 2 of 3");
+  await parts.getByRole("link", { name: /Notebook/ }).click();
+  await expect(page.getByRole("dialog", { name: "Edit entry" })).toBeVisible();
 });
 
 test("the calculators answer without saving", async ({ page }) => {

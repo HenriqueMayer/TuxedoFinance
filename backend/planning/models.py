@@ -1,10 +1,10 @@
-"""What the owner intends: spending limits and goals. These records never move money."""
+"""What the owner intends: limits, savings and goals. These records never move money."""
 
 from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -65,6 +65,56 @@ class SpendingLimit(models.Model):
                 errors["category"] = _("A budget cannot use an income category.")
         if errors:
             raise ValidationError(errors)
+
+
+class SavingRule(models.Model):
+    """What the owner saves in each month, from ``start_month`` on.
+
+    It is a percentage of the income of the month or a fixed amount, never
+    both. A row holds until a later row. Without a percentage and an amount,
+    the rule ends in ``start_month``.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    start_month = models.DateField()
+    percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[POSITIVE, MaxValueValidator(Decimal("100"))],
+    )
+    amount = models.DecimalField(
+        max_digits=16, decimal_places=2, null=True, blank=True, validators=[POSITIVE]
+    )
+
+    class Meta:
+        ordering = ["start_month", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "start_month"], name="planning_one_saving_rule"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(percent__isnull=True) | models.Q(amount__isnull=True),
+                name="planning_saving_one_kind",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(percent__isnull=True)
+                | models.Q(percent__gt=0, percent__lte=100),
+                name="planning_saving_percent",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(amount__isnull=True) | models.Q(amount__gt=0),
+                name="planning_saving_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(start_month__day=1), name="planning_saving_first_day"
+            ),
+        ]
+
+    def __str__(self):
+        value = f"{self.percent}%" if self.percent else self.amount
+        return f"{self.start_month:%Y-%m} · {value}"
 
 
 class FinancialGoal(models.Model):

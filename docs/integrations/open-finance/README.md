@@ -122,7 +122,7 @@ A reading of public texts on 2026-12-27, not legal advice.
 To ask the services, before any code depends on the answer:
 
 1. **Pluggy**: is the access by API open to every account? Its help says "not
-   available to every account yet". May two people of one home, each with their
+   available to every account yet". One account was tested, and it is open there. May two people of one home, each with their
    own keys, use one installation?
 2. **Pluggy**: how long does the consent last, and does a new consent change
    the identifiers of the transactions?

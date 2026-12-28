@@ -40,9 +40,7 @@ the first line of code: each screen is compared with the
 
 | Item | Size | Serves |
 |---|---|---|
-| The first screen: twelve months, the rows, the balance, and the way down to a purchase | L | F1, F2 |
-| Saving as a row of the plan | M | F4 |
-| The simulation as an area of its own, with typed totals for each card | M | F3 |
+| The drawing of the first screen, the saving and the simulations. Their rules are done, with a plain interface | M | F1 to F4 |
 | The other screens on the new language, screen by screen, with the journeys as the proof | L | U1 to U4 |
 
 **Done when** the owner stops using the spreadsheet for one month.

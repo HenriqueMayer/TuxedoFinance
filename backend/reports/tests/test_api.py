@@ -92,6 +92,7 @@ class MonthResultTests(ReportsApiTestCase):
             {
                 "income": "5000.00",
                 "expenses": "260.50",
+                "saved": "0.00",
                 "left": "4739.50",
                 "previous_expenses": "40.00",
             },

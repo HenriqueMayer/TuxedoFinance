@@ -26,20 +26,24 @@ DUE_WINDOW_DAYS = 45
 AWAITING_MONTHS = 12
 
 
-def sources(user, first, last):
-    """Return the engine sources of ``user`` that can have an amount from ``first`` to ``last``.
+def transactions(user, first, last):
+    """Return the transactions of ``user`` that can have an amount from ``first`` to ``last``.
 
     The months before and after are not loaded, so a read costs the same
     with years of records as with months of them.
     """
-    items = attach_schedule_rows(
+    return attach_schedule_rows(
         Transaction.objects.filter(user=user)
         .filter(may_bill_between(first, last))
         .select_related("bank_account", "debit_card__account", "credit_card__account")
         .with_schedule_flags()
         .order_by("pk")
     )
-    return tuple(item.schedule_source() for item in items)
+
+
+def sources(user, first, last):
+    """Return the engine sources of ``transactions``."""
+    return tuple(item.schedule_source() for item in transactions(user, first, last))
 
 
 def occurrences(user, first, last):

@@ -54,6 +54,12 @@ export function MonthWindow(props: {
               {formatAmount(data.result.income)}
             </dd>
           </div>
+          {Number(data.result.saved) !== 0 && (
+            <div>
+              <dt className="text-sm text-muted">{t.home.saved}</dt>
+              <dd className="amount text-2xl font-semibold">{formatAmount(data.result.saved)}</dd>
+            </div>
+          )}
           <div>
             <dt className="text-sm text-muted">{t.home.expenses}</dt>
             <dd className="amount text-2xl font-semibold">{formatAmount(data.result.expenses)}</dd>

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 10:26-0300\n"
+"POT-Creation-Date: 2026-12-28 15:06-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -931,6 +931,12 @@ msgstr "Confirmar pagamento de fatura"
 msgid "Transfer between my accounts"
 msgstr "Transferência entre minhas contas"
 
+msgid "Choose a value of the table."
+msgstr "Escolha um valor da tabela."
+
+msgid "Choose one of the twelve months."
+msgstr "Escolha um dos doze meses."
+
 msgid "The advance takes the whole net pay. Choose a smaller part."
 msgstr ""
 "O adiantamento consome todo o salário líquido. Escolha uma parte menor."
@@ -964,11 +970,17 @@ msgstr "Escolha uma conta ou um investimento de saldo."
 msgid "A goal can reserve a balance, not units."
 msgstr "Uma meta pode reservar um saldo, não unidades."
 
-msgid "A sheet has at most 40 added rows."
-msgstr "Uma planilha tem no máximo 40 linhas adicionadas."
+msgid "Choose a percentage or an amount, not both."
+msgstr "Escolha uma porcentagem ou um valor, não os dois."
 
-msgid "A saved sheet with this name already exists."
-msgstr "Já existe uma planilha salva com este nome."
+msgid "Enter a percentage above 0, up to 100."
+msgstr "Informe uma porcentagem acima de 0, até 100."
+
+msgid "A simulation has at most 40 added rows."
+msgstr "Uma simulação tem no máximo 40 linhas adicionadas."
+
+msgid "A simulation with this name already exists."
+msgstr "Já existe uma simulação com este nome."
 
 msgid "Enter from 1 to 600 months."
 msgstr "Informe de 1 a 600 meses."

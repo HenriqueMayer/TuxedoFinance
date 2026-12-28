@@ -16,10 +16,10 @@ Defined in `web/src/router.tsx`.
 |---|---|---|
 | `/login`, `/signup` | `src/routes/auth.tsx` | Signs in, or creates a user while sign-up is open |
 | every page below | `src/routes/shell.tsx` | The frame: rail or dock, Add (key N), Settings |
-| `/` | `src/routes/home.tsx` | Reads the blocks of Home |
+| `/` | `src/routes/home.tsx` | Reads the months ahead and the blocks of Home |
 | `/transactions` | `src/routes/transactions.tsx` | Finds entries. The address keeps `month`, `q`, `type` and `page` |
 | `/wallet` | `src/routes/wallet.tsx` | Reads accounts, credit cards and investments |
-| `/plan` | `src/routes/plan.tsx` | Reads the limit, budgets, goals, incomes, months ahead and sheets |
+| `/plan` | `src/routes/plan.tsx` | Reads the limit, budgets, goals, the saving, incomes and simulations |
 
 ## Windows
 
@@ -42,9 +42,11 @@ a record.
 | Plan | `limit`, `new-budget`, `budget:n` | Sets or ends the limit of the month or of a category |
 | | `new-goal`, `goal:n` | Creates, changes, archives or deletes a goal; reserves balances |
 | | `new-income`, `income:n` | Creates, changes or deletes a recurring income; calculates a CLT salary |
-| | `sheet`, `sheet:n` | Tries changes on the months ahead; saves them under a name |
+| | `saving` | Sets or ends what is saved each month |
+| | `sheet`, `sheet:n` | A simulation: tries changes on the months ahead; saves them under a name |
 | | `salary`, `growth` | Uses a calculator |
-| Reading | `month`, `due`, `worth` | Reads a month, what is due, and the net worth |
+| Reading | `ahead:month:row` | Reads what one value of the months ahead is made of, down to a record |
+| | `month`, `due`, `worth` | Reads a month, what is due, and the net worth |
 | | `analysis` | Reads a period in five sections |
 | | `origin:…` (above the analysis) | Reads what one month is made of, and opens a record |
 | | `insight:…` (above an item) | Reads twelve months of one account, card or investment |

@@ -20,7 +20,7 @@ and the Add action. Settings opens from the rail or from the phone header.
 | Home | How is this month? | Blocks that the owner chooses and orders | [Home](home.md), [Analysis](analysis.md) |
 | Transactions | What did I record? | The entries of a month, with search and filters | [Entries](entries.md), [Statement import](statement-import.md) |
 | Wallet | What do I have and what do I owe? | Accounts by bank, credit cards, invoices, transfers, investments | [Wallet](wallet.md), [Investments](investments.md) |
-| Plan | What do I intend? | The limit of the month, category budgets, goals, recurring income, the months ahead, the sheet and calculators | [Plan](plan.md) |
+| Plan | What do I intend? | The limit of the month, category budgets, goals, saving, recurring income, simulations and calculators | [Plan](plan.md) |
 
 ## The window
 

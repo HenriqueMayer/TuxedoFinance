@@ -156,11 +156,7 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
       {sheet.isError && <Alert message={formMessage(sheet.error, t)} />}
       {sheet.data && (
         <>
-          <p className="text-sm">
-            {t.plan.ahead.today(formatAmount(sheet.data.opening_balance))}
-            {Number(sheet.data.earlier) !== 0 &&
-              ` · ${t.plan.ahead.earlier(formatAmount(sheet.data.earlier))}`}
-          </p>
+          <p className="text-sm">{t.plan.sheet.start(formatAmount(sheet.data.start))}</p>
           <Table sheet={sheet.data} changed={changed} onCell={setCell} onRemove={removeRow} />
         </>
       )}
@@ -280,8 +276,12 @@ function Table(props: {
       rows: sheet.rows.filter((row) => row.section === "income"),
     },
     {
+      name: t.plan.sheet.savingSection,
+      rows: sheet.rows.filter((row) => row.section === "investments" || row.section === "saving"),
+    },
+    {
       name: t.plan.sheet.expenseSection,
-      rows: sheet.rows.filter((row) => row.section !== "income"),
+      rows: sheet.rows.filter((row) => row.section === "expense"),
     },
   ];
   const totals: {
@@ -289,10 +289,11 @@ function Table(props: {
     value: (total: Sheet["totals"][number]) => string;
     strong?: boolean;
   }[] = [
-    { name: t.plan.ahead.income, value: (total) => total.income },
-    { name: t.plan.ahead.expenses, value: (total) => total.expenses },
-    { name: t.plan.ahead.result, value: (total) => total.result },
-    { name: t.plan.ahead.balance, value: (total) => total.balance, strong: true },
+    { name: t.plan.ahead.rows.income, value: (total) => total.income },
+    { name: t.plan.ahead.rows.saved, value: (total) => total.saved },
+    { name: t.plan.ahead.rows.expenses, value: (total) => total.expenses },
+    { name: t.plan.ahead.rows.result, value: (total) => total.result },
+    { name: t.plan.ahead.rows.balance, value: (total) => total.balance, strong: true },
   ];
   if (props.changed) {
     totals.push({ name: t.plan.sheet.withoutChanges, value: (total) => total.live_balance });
@@ -327,7 +328,13 @@ function Table(props: {
                   </th>
                 </tr>
                 {section.rows.map((row) => {
-                  const name = row.label || t.plan.sheet.other;
+                  const name =
+                    row.label ||
+                    (row.section === "saving"
+                      ? t.plan.ahead.rows.saved
+                      : row.section === "investments"
+                        ? t.plan.ahead.rows.from_investments
+                        : t.plan.sheet.other);
                   return (
                     <tr key={row.key} className="border-b border-line">
                       <th scope="row" className={LABEL}>

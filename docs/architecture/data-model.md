@@ -126,6 +126,7 @@ Rules:
 | Model | Purpose |
 |---|---|
 | `planning.SpendingLimit` | An amount for each month from `start_month` on. Without a category it is the limit of the month; with one it is the budget of that category |
+| `planning.SavingRule` | What each month saves from `start_month` on: a percentage of the income or an amount, never both |
 | `planning.FinancialGoal` | A target amount, with an optional date |
 | `planning.GoalAllocation` | The part of one balance that a goal reserves: of a bank account or of a monetary asset |
 
@@ -137,6 +138,9 @@ Rules:
   keep their value.
 - `limits.month_plan` compares the limits with the expenses of the month. It
   reads the occurrences of `reports.home`. A budget adds the expenses of its category and of every descendant.
+- A saving rule holds in the same way. `saving` gives what a month saves: its
+  rule, or the investment movements that left an account when they are more.
+  Home and the months ahead use it, so both have the same rest.
 - `goals.read` is the only reader of goal progress. The backed amount of a
   reservation is limited by the positive balance of its source; reservations
   of one source that ask for more than the balance share it in proportion.
@@ -150,13 +154,18 @@ Rules:
 `planning.SavedSheet` holds a name, a count of months and the changes of a
 sheet as JSON: changed cells by row key and month, and the added rows.
 
-`sheet.compose` reads the months ahead from rows that the ledger already
-derived: the bank movements dated after today, the invoices that wait for a
-confirmed payment, and the expected months of repeating entries. Each amount
-is in its reference month; what belongs to a month before the current one is in
-`earlier`. It applies
-the changes to a copy in memory and returns the rows and the totals. The API
-calls `ensure_ledger_current` first, so the derived rows cover the months.
+`ahead.read` is the one reading of the months ahead. `ahead.forecast` (Home),
+`ahead.parts` (what a value is made of) and `sheet.compose` (a simulation) use
+it, so they cannot disagree.
+
+- Each month is whole: it adds the occurrences of `reports.home`, by reference
+  month. The accounts today already hold a part of them, so the first month
+  starts from `start`: the accounts, plus what earlier months still have open
+  (`earlier`), less what these months already moved. An invoice that was paid
+  early then stays in its own month.
+- `sheet.compose` applies the changes to a copy in memory and returns the rows
+  and the totals.
+- The API calls `ensure_ledger_current` first, so the balances are of today.
 
 `planning.tools` holds the calculators. `planning.tax_rules` holds one
 payroll table for each year, with its review date and sources.

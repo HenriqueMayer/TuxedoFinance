@@ -4,6 +4,7 @@ import { useMessages } from "../i18n";
 import { releaseAll } from "../lib/unsaved";
 import { Boundary } from "../ui/Boundary";
 import { Window } from "../ui/Window";
+import { AheadWindow, SavingWindow } from "./ahead";
 import { AnalysisWindow } from "./analysis";
 import { CategoriesWindow } from "./categories";
 import { AddEntry, EditEntry } from "./entry";
@@ -51,6 +52,7 @@ export type WindowId =
   | "new-budget"
   | "new-goal"
   | "new-income"
+  | "saving"
   | "sheet"
   | "salary"
   | "growth"
@@ -65,6 +67,7 @@ export type WindowId =
   | `investment:${number}`
   | `schedule:${number}`
   | `origin:${string}`
+  | `ahead:${string}`
   | `insight:${"investment" | "account" | "card"}:${number}`;
 
 /**
@@ -270,6 +273,12 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (kind === "origin") {
     title = t.analysis.originTitle;
     content = <OriginWindow id={w ?? ""} />;
+  } else if (kind === "ahead") {
+    title = t.plan.ahead.partsTitle;
+    content = <AheadWindow id={w ?? ""} />;
+  } else if (w === "saving") {
+    title = t.plan.saving.title;
+    content = <SavingWindow onDone={done} />;
   } else if (w === "analysis") {
     title = t.analysis.title;
     content = <AnalysisWindow period={wp} onPeriod={setPeriod} />;
