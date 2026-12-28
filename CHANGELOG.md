@@ -6,7 +6,8 @@ Changes that the owner of an installation can notice. Versions follow
 ## Unreleased
 
 The next version is 3.0. It starts with an empty database: an installation of
-2.x does not update to it with its records.
+2.x does not update to it with its records. On a database of 2.x it stops with a
+message and changes nothing.
 
 ### Removed
 
