@@ -19,5 +19,16 @@
 - An investment without operations can be deleted. One with operations can be
   archived: it leaves the Wallet grid, accepts no new operation and still
   counts in the net worth.
+- An investment can stay **out of the totals**. Its card and its window show
+  the value, and the total of the Wallet, the net worth and the analysis do
+  not count it. A deposit to it still leaves the account and still counts as
+  saved.
+
+## Money set aside in a bank
+
+Some banks keep money apart inside an account, for example a "caixinha", a
+"cofrinho" or a "porquinho". Each one is an investment of the kind *balance* at
+that bank: putting money in is a deposit, taking it out is a withdrawal, and
+the increase is a yield. The balance of the account does not include it.
 
 An investment held in another currency is recorded by its value in reais.

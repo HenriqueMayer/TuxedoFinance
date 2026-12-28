@@ -117,6 +117,8 @@ Rules:
   before the date. Without a price, the value is the remaining cost.
 - A monetary yield can be given as the balance after it; the yield is the
   difference from the balance before (`calculate_monetary_yield`).
+- `Asset.in_totals` says if the value counts. `value_positions` gives every
+  position with its value, and leaves the others out of the totals.
 - An asset with an opening position is not deleted by the ORM
   (`investments.signals`). `delete_position` removes a position that has no
   operation.

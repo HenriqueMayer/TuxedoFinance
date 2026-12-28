@@ -62,6 +62,8 @@ class Asset(models.Model):
         max_length=10, choices=ValuationMode.choices, default=ValuationMode.UNITS
     )
     is_archived = models.BooleanField(default=False, verbose_name=_("Archived"))
+    #: False: the owner sees the value, and no total or net worth counts it.
+    in_totals = models.BooleanField(default=True)
     opening_balance = models.DecimalField(
         max_digits=16,
         decimal_places=2,

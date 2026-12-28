@@ -178,15 +178,16 @@ def net_worth(sources, as_of):
     }
 
 
-def positions(sources, as_of):
+def positions(sources, as_of, also=None):
     """Return the positions that hold a value on ``as_of``, largest first.
 
-    Each row has the value and its part of the total, in percent.
+    Each row has the value and its part of the total, in percent. A position
+    out of the totals is not listed, unless it is ``also``.
     """
     values = defaultdict(lambda: ZERO)
     assets = {}
     for row in _valued(sources, as_of)["positions"]:
-        if row["valuation"]:
+        if row["valuation"] and (row["asset"].in_totals or row["asset"] == also):
             assets[row["asset"].pk] = (row["asset"], row["product"])
             values[row["asset"].pk] += row["valuation"]
     held = sum(values.values(), ZERO)

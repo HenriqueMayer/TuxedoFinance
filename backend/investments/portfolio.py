@@ -35,6 +35,7 @@ def _row(asset, valued):
         "institution_name": product.bank.name,
         "valuation_mode": asset.valuation_mode,
         "is_archived": asset.is_archived,
+        "in_totals": asset.in_totals,
         "value": _cents(valued["valuation"]) if valued else ZERO,
         "quantity": (valued["quantity"] if valued else Decimal("0")) if units else None,
         "cost": _cents(valued["remaining_cost"]) if valued else ZERO,

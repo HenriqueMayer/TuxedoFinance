@@ -110,7 +110,7 @@ def investment(asset, today):
     now = valued(today)
     units = asset.valuation_mode == Asset.ValuationMode.UNITS
     gains = [row["unrealized_gain"] for row in now if row["unrealized_gain"] is not None]
-    positions = worth.positions(sources, today)
+    positions = worth.positions(sources, today, also=asset)
     return {
         "id": asset.pk,
         "name": asset.name,

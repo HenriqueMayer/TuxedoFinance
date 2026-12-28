@@ -698,7 +698,7 @@ export interface paths {
         };
         /** Read an investment */
         get: operations["investments_api_read_position"];
-        /** Rename or archive an investment */
+        /** Change an investment */
         put: operations["investments_api_update_position"];
         post?: never;
         /** Delete an investment that has no operation */
@@ -2101,6 +2101,8 @@ export interface components {
             valuation_mode: "MONETARY" | "UNITS";
             /** Is Archived */
             is_archived: boolean;
+            /** In Totals */
+            in_totals: boolean;
             /** Value */
             value: string;
             /** Quantity */
@@ -2157,6 +2159,11 @@ export interface components {
             opening_unit_price: number | string;
             /** Opening Date */
             opening_date?: string | null;
+            /**
+             * In Totals
+             * @default true
+             */
+            in_totals: boolean;
         };
         /** OpeningOut */
         OpeningOut: {
@@ -2207,6 +2214,8 @@ export interface components {
             valuation_mode: "MONETARY" | "UNITS";
             /** Is Archived */
             is_archived: boolean;
+            /** In Totals */
+            in_totals: boolean;
             /** Value */
             value: string;
             /** Quantity */
@@ -2243,6 +2252,11 @@ export interface components {
              * @default false
              */
             is_archived: boolean;
+            /**
+             * In Totals
+             * @default true
+             */
+            in_totals: boolean;
         };
         /** ValueIn */
         ValueIn: {

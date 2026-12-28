@@ -233,6 +233,21 @@ class PositionMaintenanceTests(InvestmentApiTestCase):
         self.assertEqual(InvestmentProduct.objects.get().name, "Caixinha")
         self.assert_errors(self.put(f"{URL}/positions/{position}", {"name": ""}), 400, "name")
 
+    def test_a_position_can_stay_out_of_the_total_and_keeps_its_value(self):
+        self.position(name="Fundo", opening_balance="500.00")
+        position = self.position(opening_balance="300.00", in_totals=False)
+        self.assertEqual(self.overview()["total"], "500.00")
+        row = self.read(position)
+        self.assertEqual((row["value"], row["in_totals"]), ("300.00", False))
+        self.put(f"{URL}/positions/{position}", {"name": "Reserva", "in_totals": True})
+        self.assertEqual(self.overview()["total"], "800.00")
+
+    def test_a_change_of_the_total_makes_an_older_form_old(self):
+        position = self.position()
+        version = self.read(position)["version"]
+        self.put(f"{URL}/positions/{position}", {"name": "Reserva", "in_totals": False})
+        self.assertNotEqual(self.read(position)["version"], version)
+
     def test_a_position_without_operations_is_deleted_with_its_product(self):
         position = self.position(opening_balance="500.00")
         self.assertEqual(self.delete(f"{URL}/positions/{position}").status_code, 204)

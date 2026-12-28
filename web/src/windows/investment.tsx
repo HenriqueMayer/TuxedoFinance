@@ -80,6 +80,7 @@ export function NewInvestmentWindow(props: { onDone: () => void }) {
         opening_quantity: quantity,
         opening_unit_price: price,
         opening_date: typed.date || null,
+        in_totals: typed.outside !== "on",
       },
       { onSuccess: props.onDone },
     );
@@ -185,6 +186,7 @@ export function NewInvestmentWindow(props: { onDone: () => void }) {
           </Field>
         </div>
       </fieldset>
+      <OptionChip name="outside" label={t.invest.outsideOption} help={t.invest.outsideHelp} />
       <Alert message={formMessage(create.error, t)} />
       <button
         type="submit"
@@ -218,6 +220,7 @@ export function InvestmentWindow(props: { id: number; onDone: () => void }) {
           {position.institution_name} · {position.name}
         </p>
         <p className="amount text-3xl font-semibold">{money(position.value)}</p>
+        {!position.in_totals && <p className="mt-1 text-sm text-muted">{t.invest.outside}</p>}
         {units && (
           <p className="mt-1 text-sm text-muted">
             {t.invest.units(formatQuantity(position.quantity ?? "0"))}
@@ -547,7 +550,11 @@ function EditPosition(props: { position: PositionDetail; onDone: () => void }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
-    change.mutate({ name: typed.name ?? "", is_archived: typed.archived === "on" });
+    change.mutate({
+      name: typed.name ?? "",
+      is_archived: typed.archived === "on",
+      in_totals: typed.outside !== "on",
+    });
   }
 
   return (
@@ -565,6 +572,12 @@ function EditPosition(props: { position: PositionDetail; onDone: () => void }) {
             />
           )}
         </Field>
+        <OptionChip
+          name="outside"
+          label={t.invest.outsideOption}
+          defaultOn={!position.in_totals}
+          help={t.invest.outsideHelp}
+        />
         <OptionChip
           name="archived"
           label={t.invest.archiveOption}

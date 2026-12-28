@@ -99,6 +99,39 @@ class NetWorthTests(WorthTestCase):
         self.assertEqual(self.parts(), ("1000.00", "530.00", "0.00", "1530.00"))
 
 
+class OutOfTotalsTests(WorthTestCase):
+    def setUp(self):
+        super().setUp()
+        self.invest(name="Fundo", opening_balance="500.00", opening_date="2026-01-01")
+        self.hidden = self.invest(
+            opening_balance="300.00", opening_date="2026-01-01", in_totals=False
+        )
+
+    def test_it_is_in_no_net_worth(self):
+        self.assertEqual(self.parts(), ("1000.00", "500.00", "0.00", "1500.00"))
+        self.assertEqual({row["investments"] for row in self.worth()["months"][2:]}, {"500.00"})
+        self.assertEqual(self.get("/api/reports/home").json()["worth"]["net_worth"], "1500.00")
+
+    def test_a_deposit_leaves_the_account_and_the_net_worth(self):
+        response = self.post(
+            f"/api/investments/positions/{self.hidden}/operations",
+            {"kind": "DEPOSIT", "account_id": self.account.pk, "amount": "200.00"},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.parts(), ("800.00", "500.00", "0.00", "1300.00"))
+
+    def test_the_analysis_does_not_list_it(self):
+        names = [row["name"] for row in self.get("/api/reports/analysis").json()["positions"]]
+        self.assertEqual(names, ["Fundo"])
+        month = self.get("/api/reports/analysis/month").json()["worth"]
+        self.assertEqual([row["name"] for row in month["positions"]], ["Fundo"])
+
+    def test_its_own_reading_compares_it_with_the_others(self):
+        body = self.get(f"/api/reports/items/investment/{self.hidden}").json()
+        self.assertEqual(body["value"], "300.00")
+        self.assertEqual((body["share"]["value"], body["share"]["total"]), ("300.00", "800.00"))
+
+
 class SeriesTests(WorthTestCase):
     def test_twelve_month_ends_and_the_last_one_is_today(self):
         self.account.opening_date = date(2026, 9, 15)
