@@ -22,6 +22,7 @@ message and changes nothing.
   advance on 20 December and the rest on 5 January are both of December.
 - An investment can stay out of the totals and of the net worth. Its card still
   shows its value.
+- The text of an imported statement leaves the database with the confirmation.
 - One action makes one record. A second press, or a save after an answer that
   was lost, does not repeat it.
 - A window with text that was not saved asks before it closes, and keeps the

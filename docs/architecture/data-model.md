@@ -85,9 +85,9 @@ Rules:
   confirmation in one database transaction and keeps a snapshot of each
   created record; the undo is refused when a snapshot no longer equals its
   record. The confirmation compares a digest of the review, so a review that
-  changed in another window is not confirmed. The text of the file
-  (`ImportBatch.raw_text`) and the values of each row (`ImportedRow.raw`)
-  stay after the confirmation and after the undo. `ledger.import_review` proposes
+  changed in another window is not confirmed. The text of a CSV file
+  (`ImportBatch.raw_text`) is kept until the confirmation, to read its columns
+  again; the text of an OFX file is not kept. `ledger.import_review` proposes
   the columns and the first decisions; it creates no financial record.
 
 ## Investments

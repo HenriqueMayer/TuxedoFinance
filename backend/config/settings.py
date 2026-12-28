@@ -88,7 +88,10 @@ DATABASES = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": DATA_DIR / "db.sqlite3",
         "OPTIONS": {
-            "init_command": "PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;",
+            # ``secure_delete`` writes over what is deleted, so a copy of the
+            # file does not have it.
+            "init_command": "PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;"
+            "PRAGMA secure_delete=ON;",
             "timeout": 20,
             "transaction_mode": "IMMEDIATE",
         },

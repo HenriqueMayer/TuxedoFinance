@@ -18,10 +18,10 @@ class ImportBatch(models.Model):
     file_hash = models.CharField(max_length=64)
     file_format = models.CharField(max_length=3, choices=[("CSV", "CSV"), ("OFX", "OFX")])
     encoding = models.CharField(max_length=20, default="utf-8-sig")
-    raw_text = models.TextField()
+    #: The text of a CSV file, to read its columns again. It leaves with the confirmation.
+    raw_text = models.TextField(blank=True)
     headers = models.JSONField(default=list)
     mapping = models.JSONField(default=dict)
-    metadata = models.JSONField(default=dict)
     closing_balance = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     closing_date = models.DateField(null=True, blank=True)
     reconciliation_at_confirmation = models.JSONField(default=dict)
@@ -56,7 +56,6 @@ class ImportedRow(models.Model):
     amount = models.DecimalField(max_digits=16, decimal_places=2)
     description = models.CharField(max_length=1000)
     external_id = models.CharField(max_length=255, blank=True)
-    raw = models.JSONField(default=dict)
     action = models.CharField(max_length=11, choices=Action.choices, blank=True)
     category = models.ForeignKey(
         "ledger.Category", on_delete=models.SET_NULL, null=True, blank=True

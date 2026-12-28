@@ -15,7 +15,8 @@ owner makes.
 | Data | Kept | Removed by |
 |---|---|---|
 | Accounts, entries, cards, investments, goals | Until the owner deletes them | Each window |
-| The text of an imported statement, with its rows | Also after the confirmation and the undo | Discarding a review that was not confirmed |
+| The text of a CSV statement | Until the confirmation | The confirmation, or discarding the review |
+| The rows of an imported statement: date, amount, description, bank identifier | With the import, also after the undo | No screen |
 | Username, e-mail, password | The password only as a hash (PBKDF2) | No screen. The e-mail is not used |
 | The answers of the last saves, to not repeat a record | One day | The first save after it |
 | Open sessions | Up to 14 days after the sign-in | Signing out, a new password, or a new `SECRET_KEY` |

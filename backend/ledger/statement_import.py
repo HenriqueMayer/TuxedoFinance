@@ -71,7 +71,6 @@ def _populate(batch, rows):
                 amount=Decimal(row["amount"]),
                 description=row["description"],
                 external_id=row["external_id"],
-                raw=row["raw"],
             )
             for index, row in enumerate(rows, 1)
         ]
@@ -138,11 +137,8 @@ def _store_statement(
         file_hash=file_hash,
         file_format=file_format,
         encoding=encoding,
-        raw_text=blob.decode(encoding),
+        raw_text=blob.decode(encoding) if file_format == "CSV" else "",
         headers=parsed["headers"] if file_format == "CSV" else [],
-        metadata={"account_hint": parsed["account_hint"]}
-        if file_format == "OFX"
-        else {"delimiter": parsed["delimiter"]},
         closing_balance=closing_balance
         if closing_balance is not None
         else parsed.get("closing_balance"),
@@ -155,10 +151,10 @@ def _store_statement(
 
 
 def map_csv_batch(user, batch_id, mapping):
-    # The text of a batch never changes, so it is read before the transaction.
+    # The text is the same until the confirmation, so it is read before the transaction.
     batch = ImportBatch.objects.get(pk=batch_id, user=user)
     rows = None
-    if batch.file_format == "CSV":
+    if batch.file_format == "CSV" and batch.raw_text:
         rows = parse_csv(batch.raw_text.encode(batch.encoding), encoding=batch.encoding, **mapping)
     with transaction.atomic():
         return _store_mapping(user, batch_id, mapping, rows)
@@ -530,8 +526,15 @@ def confirm_batch(user, batch_id, expected_digest):
     batch.status = "CONFIRMED"
     batch.confirmed_at = timezone.now()
     batch.reconciliation_at_confirmation = reconciliation(batch) or {}
+    batch.raw_text = ""
     batch.save(
-        update_fields=["status", "confirmed_at", "reconciliation_at_confirmation", "updated_at"]
+        update_fields=[
+            "status",
+            "confirmed_at",
+            "reconciliation_at_confirmation",
+            "raw_text",
+            "updated_at",
+        ]
     )
     return batch
 

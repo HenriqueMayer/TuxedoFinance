@@ -51,6 +51,8 @@ typed in "Edit account".
 
 ## What stays
 
-The application keeps the text of the file and the data of each row with the
-import, also after the confirmation and after the undo. A review that was not
-confirmed can be discarded, and its text goes with it.
+The text of a file does not stay. An OFX file is read once. The text of a CSV
+file is kept while its columns can change, and leaves with the confirmation or
+when the review is discarded. The import keeps the date, the amount, the
+description and the bank identifier of each row, with the decision: they show
+what was imported, find a repeated row and make the undo possible.
