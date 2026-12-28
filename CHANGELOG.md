@@ -26,6 +26,7 @@ message and changes nothing.
 - An address that does not exist, a deleted record and a server that is off
   say what happened and what to do. A refused value has a message in plain
   words, in both languages.
+- The image starts faster, and the browser downloads about a third of the size.
 - A long name or a very large amount no longer makes the page wider than a
   phone.
 - A new owner starts with the number format of the language: 1,234.56 in

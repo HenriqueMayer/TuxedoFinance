@@ -68,6 +68,11 @@ jobs:
           curl --fail --silent http://127.0.0.1:8000/api/health | grep --quiet '"status": "ok"'
           curl --fail --silent http://127.0.0.1:8000/ | grep --quiet '<div id="root">'
           curl --fail --silent http://127.0.0.1:8000/transactions | grep --quiet '<div id="root">'
+      - name: The client is compressed and the code is compiled
+        run: |
+          script=$(curl --silent http://127.0.0.1:8000/ | grep --only-matching '/assets/index-[^"]*\.js')
+          curl --silent --head --header 'Accept-Encoding: gzip' "http://127.0.0.1:8000$script" | grep --quiet --ignore-case '^content-encoding: gzip'
+          docker exec tuxedo sh -c 'test -n "$(ls config/__pycache__/settings.*.pyc)"'
       - name: The data survives a restart
         run: |
           docker restart tuxedo

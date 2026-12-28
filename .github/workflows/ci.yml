@@ -39,6 +39,14 @@ jobs:
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
+  # Also for a change of the documentation only: no page may lose a link.
+  links:
+    name: Links between the pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: python3 .github/check_links.py
+
   backend:
     name: Lint, checks and tests
     needs: changes
@@ -51,8 +59,8 @@ jobs:
       SECRET_KEY: ci-only-not-a-real-secret
       TUXEDO_ENV_FILE: /dev/null
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -71,13 +79,12 @@ jobs:
         run: |
           uv run python manage.py check
           uv run python manage.py makemigrations --check --dry-run
-      # The limit is two points under the measured value. The uncovered code is
-      # mostly 1.x rules without a screen, for example invoice credits.
+      # The limit is two points under the measured value.
       - name: Tests with branch coverage
         run: |
           uv run coverage run manage.py test --parallel
           uv run coverage combine --quiet
-          uv run coverage report --fail-under=84
+          uv run coverage report --fail-under=91
 
   web:
     name: Types, lint, unit tests and build
@@ -88,13 +95,13 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -121,13 +128,13 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -138,7 +145,7 @@ jobs:
       - run: npm run journeys -- --shard=${{ matrix.part }}/2
       - name: Upload the report of a failed run
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: journeys-report-${{ matrix.part }}
           path: web/var/journeys/
@@ -150,17 +157,19 @@ jobs:
   required:
     name: Application and tooling checks
     if: always()
-    needs: [changes, backend, web, journeys]
+    needs: [changes, links, backend, web, journeys]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
         env:
           CHANGES: ${{ needs.changes.result }}
+          LINKS: ${{ needs.links.result }}
           CODE: ${{ needs.changes.outputs.code }}
           RESULTS: ${{ needs.backend.result }} ${{ needs.web.result }} ${{ needs.journeys.result }}
         run: |
-          echo "changes: $CHANGES, code: $CODE, jobs: $RESULTS"
+          echo "changes: $CHANGES, links: $LINKS, code: $CODE, jobs: $RESULTS"
           test "$CHANGES" = success
+          test "$LINKS" = success
           expected=success
           if test "$CODE" = false; then expected=skipped; fi
           for result in $RESULTS; do
