@@ -1987,7 +1987,9 @@ export interface components {
             /** Id */
             id: number;
             /** Account Id */
-            account_id: number;
+            account_id: number | null;
+            /** Card Id */
+            card_id: number | null;
             /** Account Name */
             account_name: string;
             /** File Name */
@@ -2063,6 +2065,11 @@ export interface components {
              * @enum {string}
              */
             decimal_mark: "." | ",";
+            /**
+             * Purchases Positive
+             * @default false
+             */
+            purchases_positive: boolean;
         };
         /** MatchOut */
         MatchOut: {
@@ -2070,6 +2077,11 @@ export interface components {
             id: number;
             /** Label */
             label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
         };
         /** PayableInvoice */
         PayableInvoice: {
@@ -2120,19 +2132,28 @@ export interface components {
             category_id: number | null;
             /** Matched Movement Id */
             matched_movement_id: number | null;
+            /** Matched Transaction Id */
+            matched_transaction_id: number | null;
             /** Invoice Id */
             invoice_id: number | null;
             /** Counterparty Account Id */
             counterparty_account_id: number | null;
-            /** Duplicate */
-            duplicate: boolean;
+            /** Only Skip */
+            only_skip: boolean;
+            /**
+             * Earlier
+             * @enum {string}
+             */
+            earlier: "" | "IMPORTED" | "SKIPPED";
             /** Matches */
             matches: components["schemas"]["MatchOut"][];
         };
         /** UploadIn */
         UploadIn: {
             /** Account Id */
-            account_id: number;
+            account_id?: number | null;
+            /** Card Id */
+            card_id?: number | null;
             /** File Name */
             file_name: string;
             /** Content */
@@ -2155,6 +2176,8 @@ export interface components {
             category_id?: number | null;
             /** Matched Movement Id */
             matched_movement_id?: number | null;
+            /** Matched Transaction Id */
+            matched_transaction_id?: number | null;
             /** Invoice Id */
             invoice_id?: number | null;
             /** Counterparty Account Id */

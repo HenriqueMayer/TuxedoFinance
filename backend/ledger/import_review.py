@@ -7,10 +7,11 @@ API and two helpers that save typing:
 - ``guess_mapping`` proposes the columns of a CSV file from its header names
   and its first rows. The owner confirms or changes them.
 - ``apply_suggestions`` gives a first decision to each row that has none. A
-  row with a bank identifier that was confirmed before is skipped. A row that
-  equals one recorded movement (account, date, direction and amount) is
-  matched to it. A row whose description was recorded before is created with
-  the category of that entry. Any other row waits for the owner.
+  row of an earlier import is skipped, and so is a row that can only be
+  skipped. A row that equals one record of the same day is matched to it, and
+  on a near day only when the names agree. A row whose description was
+  recorded before is created with the category of that entry, if no record
+  could be that row. Any other row waits for the owner.
 
 A suggestion is a saved decision like any other: the owner sees it and can
 change it before the confirmation. Nothing here creates a financial record.
@@ -24,18 +25,18 @@ from django.core.exceptions import ValidationError
 from banking.models import CardInvoice
 from banking.settlements import attach_invoice_states
 from config import clock
+from ledger.import_matches import Evidence, record_date, record_label
 from ledger.models import Transaction
 from ledger.statement_import import (
+    DECISION_FIELDS,
     decision_digest,
-    row_suggestions,
     save_review,
     validate_decision,
 )
-from ledger.statement_parsers import inspect_csv
+from ledger.statement_parsers import DATE_FORMATS, inspect_csv
 
 ZERO = Decimal("0.00")
 SAMPLE_ROWS = 3
-DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y/%m/%d")
 # Header names that statements of banks use, without letter case and accents.
 COLUMN_NAMES = {
     "date_column": ("date", "data", "dt", "posted", "data lancamento", "data do lancamento"),
@@ -65,6 +66,7 @@ EMPTY_MAPPING = {
     "id_column": "",
     "date_format": "%Y-%m-%d",
     "decimal_mark": ".",
+    "purchases_positive": False,
 }
 _ACCENTS = str.maketrans("áàâãéêíóôõúç", "aaaaeeiooouc")
 
@@ -105,6 +107,10 @@ def guess_mapping(batch):
     # "1.234,56" and "12,5" use a decimal comma; "1,234.56" and "12.5" a point.
     if any(value.rfind(",") > value.rfind(".") for value in amounts):
         mapping["decimal_mark"] = ","
+    if batch.card_id is not None and mapping["amount_column"]:
+        # A bill has more purchases than payments, so most rows show the sign of a purchase.
+        negative = sum(1 for value in amounts if value.startswith("-"))
+        mapping["purchases_positive"] = negative * 2 < len(amounts)
     return mapping
 
 
@@ -126,47 +132,76 @@ def _remembered_category(user, row):
     return latest.category_id
 
 
-def _empty_decision(action):
-    return {
-        "action": action,
-        "category_id": None,
-        "matched_movement_id": None,
-        "invoice_id": None,
-        "counterparty_account_id": None,
-    }
+def _decision(action, **values):
+    return {**dict.fromkeys(DECISION_FIELDS), "action": action, **values}
+
+
+def _only_skip(batch, row):
+    """Return whether a row has no decision but to skip it."""
+    account = batch.cash_account
+    return (
+        row.date > clock.today()
+        or bool(account.opening_date and row.date < account.opening_date)
+        or (batch.card_id is not None and row.amount > ZERO)
+    )
+
+
+def _first_match(row, records, *, near):
+    """Return the one record that a row is, or None when it is not clear."""
+    if near:
+        name = row.description.casefold().strip()
+        records = [item for item in records if record_label(item).casefold().strip() == name]
+    else:
+        records = [item for item in records if record_date(item) == row.date]
+    return records[0] if len(records) == 1 else None
 
 
 def apply_suggestions(user, batch):
     """Save a first decision for each row of ``batch`` that has none and a clear answer."""
-    decisions, skips, taken = {}, [], set()
-    for row in batch.rows.filter(action=""):
+    rows = list(batch.rows.all())
+    evidence = Evidence(batch, rows)
+    field = "matched_movement_id" if batch.card_id is None else "matched_transaction_id"
+    decisions, taken = {}, set()
+
+    def decide(row, decision):
+        for name, value in decision.items():
+            setattr(row, name, value)
         row.batch = batch
-        suggestions = row_suggestions(row)
-        free = [
-            movement
-            for movement in suggestions["matches"]
-            if movement.pk not in taken and not movement.statement_matches.exists()
-        ]
-        if suggestions["strong_duplicate"]:
-            decision = _empty_decision("SKIP")
-            skips.append(row.pk)
-        elif len(free) == 1:
-            decision = {**_empty_decision("MATCH"), "matched_movement_id": free[0].pk}
-            taken.add(free[0].pk)
-        else:
-            category_id = _remembered_category(user, row)
-            if category_id is None or suggestions["matches"]:
-                continue
-            decision = {**_empty_decision("CREATE"), "category_id": category_id}
-        for field, value in decision.items():
-            setattr(row, field, value)
         try:
             validate_decision(row)
         except ValidationError:
-            continue  # The owner decides this row and sees the reason then.
+            # The owner decides this row and sees the reason then.
+            for name, value in _decision("").items():
+                setattr(row, name, value)
+            return False
         decisions[row.pk] = decision
+        return True
+
+    waiting = []
+    for row in rows:
+        if row.action:
+            continue
+        if evidence.earlier(row) or _only_skip(batch, row):
+            decide(row, _decision("SKIP"))
+        else:
+            waiting.append(row)
+    # The same day first: a row some days away does not take the record of another row.
+    for near in (False, True):
+        for row in [item for item in waiting if not item.action]:
+            free = [
+                item
+                for item in evidence.matches(row)
+                if item.pk not in taken and item.pk not in evidence.tied
+            ]
+            record = _first_match(row, free, near=near)
+            if record is not None and decide(row, _decision("MATCH", **{field: record.pk})):
+                taken.add(record.pk)
+    for row in [item for item in waiting if not item.action]:
+        category_id = _remembered_category(user, row)
+        if category_id is not None and not evidence.matches(row):
+            decide(row, _decision("CREATE", category_id=category_id))
     if decisions:
-        save_review(user, batch.pk, decisions, partial=True, confirmed_skips=skips)
+        save_review(user, batch.pk, decisions, partial=True)
 
 
 def _payable_invoices(user, today):
@@ -193,7 +228,7 @@ def _payable_invoices(user, today):
 def brief(batch):
     return {
         "id": batch.pk,
-        "account_name": f"{batch.account.bank.name} · {batch.account.name}",
+        "account_name": batch.source_name,
         "file_name": batch.file_name,
         "status": batch.status,
         "created_at": batch.created_at,
@@ -205,11 +240,10 @@ def detail(batch):
     """Return a batch with its rows, what each row can match, and what is left to decide."""
     staged = batch.status == "STAGED"
     ready = batch.status == "READY"
-    account = batch.account
+    stored = list(batch.rows.all())
+    evidence = Evidence(batch, stored) if ready else None
     rows = []
-    for row in batch.rows.all():
-        row.batch = batch
-        suggestions = row_suggestions(row) if ready else None
+    for row in stored:
         rows.append(
             {
                 "id": row.pk,
@@ -220,19 +254,23 @@ def detail(batch):
                 "action": row.action,
                 "category_id": row.category_id,
                 "matched_movement_id": row.matched_movement_id,
+                "matched_transaction_id": row.matched_transaction_id,
                 "invoice_id": row.invoice_id,
                 "counterparty_account_id": row.counterparty_account_id,
-                "duplicate": bool(suggestions and suggestions["strong_duplicate"]),
+                "only_skip": ready and _only_skip(batch, row),
+                "earlier": evidence.earlier(row) if evidence else "",
                 "matches": [
-                    {"id": movement.pk, "label": movement.label}
-                    for movement in (suggestions["matches"] if suggestions else ())
+                    {"id": item.pk, "label": record_label(item), "date": record_date(item)}
+                    for item in (evidence.matches(row) if evidence else ())
                 ],
             }
         )
+    account = batch.account
     return {
         **brief(batch),
         "rows": rows,
-        "account_id": account.pk,
+        "account_id": batch.account_id,
+        "card_id": batch.card_id,
         "file_format": batch.file_format,
         "headers": batch.headers,
         "mapping": batch.mapping or (guess_mapping(batch) if staged else None),
@@ -240,7 +278,9 @@ def detail(batch):
         "undecided": sum(1 for row in rows if not row["action"]),
         "digest": decision_digest(batch) if ready else "",
         # Confirmation needs a dated opening balance: no date is inferred.
-        "needs_opening_date": bool(account.opening_balance and account.opening_date is None),
-        "invoices": _payable_invoices(batch.user, clock.today()) if ready else [],
+        "needs_opening_date": bool(
+            account and account.opening_balance and account.opening_date is None
+        ),
+        "invoices": _payable_invoices(batch.user, clock.today()) if ready and account else [],
         "reconciliation": batch.reconciliation_at_confirmation or None,
     }

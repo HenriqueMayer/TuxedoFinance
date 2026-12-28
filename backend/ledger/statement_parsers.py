@@ -16,6 +16,7 @@ from config.limits import FIRST_DAY, LAST_DAY, MAX_AMOUNT
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 500
 CENT = Decimal("0.01")
+DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y/%m/%d")
 
 
 def _text(blob, encoding="utf-8-sig"):
@@ -137,8 +138,14 @@ def parse_csv(
     id_column="",
     date_format="%Y-%m-%d",
     decimal_mark=".",
+    purchases_positive=False,
     encoding="utf-8-sig",
 ):
+    """Read the rows of a CSV file. A negative amount leaves the account or is a purchase.
+
+    ``purchases_positive`` is for the bill of a card that writes a purchase
+    without a sign and a payment as negative.
+    """
     inspected = inspect_csv(blob, encoding)
     headers = inspected["headers"]
     selected = [date_column, description_column] + (
@@ -147,7 +154,7 @@ def parse_csv(
     selected += [id_column] if id_column else []
     if any(column not in headers for column in selected):
         raise ValidationError(_("Select valid date, description and amount columns."))
-    if date_format not in {"%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y"}:
+    if date_format not in DATE_FORMATS:
         raise ValidationError(_("Choose a supported date format."))
     result = []
     for index, raw in enumerate(inspected["rows"], 2):
@@ -176,7 +183,7 @@ def parse_csv(
             result.append(
                 {
                     "date": day.isoformat(),
-                    "amount": str(amount),
+                    "amount": str(-amount if purchases_positive else amount),
                     "description": description,
                     "external_id": external_id,
                 }

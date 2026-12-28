@@ -29,7 +29,7 @@ import { FileField } from "../ui/FileField";
 import { Select } from "../ui/Select";
 import { categoryChoices } from "./entry";
 import { OpenWindow } from "./host";
-import { AccountSelect, Alert, ConfirmButton, values } from "./wallet";
+import { Alert, ConfirmButton, values } from "./wallet";
 
 type Action = ImportDecision["action"];
 
@@ -40,18 +40,20 @@ export function ImportStartWindow() {
   const navigate = useNavigate();
   const { data: instruments } = useSuspenseQuery(instrumentsQuery);
   const { data: imports } = useSuspenseQuery(importsQuery);
-  const accounts = instruments.filter((item) => item.kind === "account");
+  const sources = instruments.filter((item) => item.kind === "account" || item.kind === "credit");
   const upload = useUpload();
+  const [chosen, setChosen] = useState<string>();
+  const onCard = (chosen ?? sources[0]?.id)?.startsWith("credit:") ?? false;
   const [missing, setMissing] = useState(false);
   const [balanceInvalid, setBalanceInvalid] = useState(false);
 
-  if (accounts.length === 0) return <p className="text-muted">{t.imports.noAccounts}</p>;
+  if (sources.length === 0) return <p className="text-muted">{t.imports.noAccounts}</p>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const file = form.get("file");
-    const account = accounts.find((item) => item.id === form.get("account"));
+    const source = sources.find((item) => item.id === (chosen ?? sources[0]?.id));
     const typed = String(form.get("balance") ?? "").trim();
     // The balance of a statement can be negative.
     const balance = typed === "" ? null : parseAmount(typed);
@@ -59,14 +61,14 @@ export function ImportStartWindow() {
     const noFile = !(file instanceof File) || file.size === 0;
     setMissing(noFile);
     setBalanceInvalid(typed !== "" && balance === null);
-    if (noFile || !account || (typed !== "" && balance === null)) return;
+    if (noFile || !source || (typed !== "" && balance === null)) return;
     upload.mutate(
       {
-        account_id: Number(account.id.split(":")[1]),
+        [source.kind === "credit" ? "card_id" : "account_id"]: Number(source.id.split(":")[1]),
         file_name: file.name,
         content: await fileContent(file),
-        closing_balance: balance === null ? null : `${sign}${balance}`,
-        closing_date: balance === null ? null : String(form.get("date") || todayIso()),
+        closing_balance: balance === null || onCard ? null : `${sign}${balance}`,
+        closing_date: balance === null || onCard ? null : String(form.get("date") || todayIso()),
       },
       {
         // The review takes the place of this window, so Back still closes it.
@@ -86,20 +88,36 @@ export function ImportStartWindow() {
     <div className="grid grid-cols-1 gap-6">
       <form onSubmit={submit} className="grid gap-5" noValidate>
         <p className="max-w-prose text-sm text-muted">{t.imports.help}</p>
-        <AccountSelect
+        <Field
           label={t.imports.account}
-          name="account"
-          accounts={accounts}
-          errors={fieldMessages(upload.error, "account_id")}
-          defaultValue={accounts[0]?.id}
-        />
+          errors={[
+            ...fieldMessages(upload.error, "account_id"),
+            ...fieldMessages(upload.error, "card_id"),
+          ]}
+        >
+          {(control) => (
+            <Select
+              {...control}
+              value={chosen ?? sources[0]?.id ?? ""}
+              onChange={setChosen}
+              options={sources.map((item) => {
+                const name = `${item.bank_name} · ${item.name}`;
+                return {
+                  value: item.id,
+                  label: item.kind === "credit" ? t.imports.cardOption(name) : name,
+                };
+              })}
+            />
+          )}
+        </Field>
         <Field
           label={t.imports.file}
           errors={missing ? [t.imports.fileMissing] : fieldMessages(upload.error, "content")}
         >
           {(control) => <FileField {...control} name="file" accept=".ofx,.qfx,.csv,text/csv" />}
         </Field>
-        <details>
+        {/* The balance of a card is a debt: there is no account balance to compare. */}
+        <details hidden={onCard}>
           <summary className="action w-fit">{t.imports.check}</summary>
           <div className="mt-4 flex flex-wrap gap-4">
             <Field
@@ -167,7 +185,7 @@ export function ImportWindow(props: { id: number; onDone: () => void }) {
           {data.account_name} · {t.imports.status[data.status]}
         </p>
       </div>
-      {open && data.needs_opening_date && (
+      {open && data.needs_opening_date && data.account_id !== null && (
         <p role="alert" className="rounded-(--radius-control) bg-sheet p-4 text-sm">
           {t.imports.openingDate}{" "}
           <OpenWindow w={`account:${data.account_id}`} className="action">
@@ -198,6 +216,7 @@ function Columns(props: { batch: ImportDetail }) {
   const { batch } = props;
   const proposal = batch.mapping;
   const save = useSetMapping(batch.id);
+  const [positive, setPositive] = useState(proposal?.purchases_positive ?? false);
   const [two, setTwo] = useState(Boolean(proposal && !proposal.amount_column));
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -211,6 +230,7 @@ function Columns(props: { batch: ImportDetail }) {
       id_column: typed.id ?? "",
       date_format: typed.format ?? "%Y-%m-%d",
       decimal_mark: typed.mark === "," ? "," : ".",
+      purchases_positive: !two && positive,
     };
     save.mutate(mapping);
   }
@@ -253,6 +273,17 @@ function Columns(props: { batch: ImportDetail }) {
         />
         <span>{t.imports.twoColumns}</span>
       </label>
+      {batch.card_id !== null && !two && (
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={positive}
+            onChange={(event) => setPositive(event.target.checked)}
+          />
+          <span>{t.imports.purchasesPositive}</span>
+        </label>
+      )}
       <div className="flex flex-wrap gap-4">
         <Field label={t.imports.dateFormat}>
           {(control) => (
@@ -343,7 +374,7 @@ function Review(props: { batch: ImportDetail; onDone: () => void }) {
           <li key={row.id} className="py-3">
             <RowDecision
               // The key shows the saved decision when the server answers.
-              key={`${row.action}-${row.category_id}-${row.matched_movement_id}-${row.invoice_id}-${row.counterparty_account_id}`}
+              key={`${row.action}-${row.category_id}-${matchOf(row)}-${row.invoice_id}-${row.counterparty_account_id}`}
               batch={batch}
               row={row}
               categories={categories}
@@ -397,6 +428,11 @@ function Review(props: { batch: ImportDetail; onDone: () => void }) {
   );
 }
 
+/** The record that a row is: a movement of an account or a purchase of a card. */
+function matchOf(row: ImportRow) {
+  return String(row.matched_movement_id ?? row.matched_transaction_id ?? "");
+}
+
 /** One row. A complete decision is saved at once; an incomplete one waits for its value. */
 function RowDecision(props: {
   batch: ImportDetail;
@@ -420,11 +456,26 @@ function RowDecision(props: {
     (item) => item.transaction_type === null || item.transaction_type === kind,
   );
 
-  const offered: Action[] = ["CREATE"];
-  if (row.matches.length > 0) offered.push("MATCH");
-  if (!income && batch.invoices.length > 0) offered.push("PAY_INVOICE");
-  if (props.others.length > 0) offered.push("TRANSFER");
+  const onCard = batch.card_id !== null;
+  const offered: Action[] = [];
+  if (!row.only_skip) {
+    offered.push("CREATE");
+    if (row.matches.length > 0) offered.push("MATCH");
+    if (!onCard && !income && batch.invoices.length > 0) offered.push("PAY_INVOICE");
+    if (!onCard && props.others.length > 0) offered.push("TRANSFER");
+  }
   offered.push("SKIP");
+
+  const match = (id: number) =>
+    onCard ? { matched_transaction_id: id } : { matched_movement_id: id };
+  const why = row.date > todayIso() ? "future" : onCard && income ? "credit" : "before";
+  const note = row.only_skip
+    ? t.imports.onlySkip[why]
+    : row.earlier
+      ? t.imports.earlier[row.earlier]
+      : row.matches[0] && row.matches[0].date !== row.date && action !== "MATCH"
+        ? t.imports.near
+        : undefined;
 
   function send(decision: Omit<ImportDecision, "row_id">) {
     save.mutate([{ row_id: row.id, ...decision }]);
@@ -436,7 +487,7 @@ function RowDecision(props: {
     if (next === "SKIP") send({ action: "SKIP" });
     // One recorded movement can only be that one.
     const only = row.matches.length === 1 ? row.matches[0] : undefined;
-    if (next === "MATCH" && only) send({ action: "MATCH", matched_movement_id: only.id });
+    if (next === "MATCH" && only) send({ action: "MATCH", ...match(only.id) });
   }
 
   const label = t.imports.action(row.description);
@@ -477,11 +528,14 @@ function RowDecision(props: {
           <Select
             compact
             aria-label={`${t.imports.movement}: ${row.description}`}
-            defaultValue={row.matched_movement_id ? String(row.matched_movement_id) : ""}
+            defaultValue={matchOf(row)}
             disabled={save.isPending}
             placeholder={t.imports.choose}
-            options={row.matches.map((item) => ({ value: String(item.id), label: item.label }))}
-            onChange={(value) => send({ action: "MATCH", matched_movement_id: Number(value) })}
+            options={row.matches.map((item) => ({
+              value: String(item.id),
+              label: t.imports.matchOption(item.label, formatDate(item.date, order)),
+            }))}
+            onChange={(value) => send({ action: "MATCH", ...match(Number(value)) })}
           />
         )}
         {action === "PAY_INVOICE" && (
@@ -523,7 +577,7 @@ function RowDecision(props: {
           />
         )}
       </div>
-      {row.duplicate && <p className="text-sm text-muted">{t.imports.duplicate}</p>}
+      {note && <p className="text-sm text-muted">{note}</p>}
       <Alert message={formMessage(save.error, t)} />
     </div>
   );

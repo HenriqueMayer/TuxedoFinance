@@ -8,14 +8,23 @@ from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from banking.models import BankAccount, BankMovement, BankTransfer, CardInvoice, InvoicePayment
+from banking.models import (
+    BankAccount,
+    BankMovement,
+    BankTransfer,
+    CardInvoice,
+    CreditCard,
+    InvoicePayment,
+)
 from banking.services import account_balance, create_transfer
 from banking.settlements import delete_invoice_payment, save_invoice_payment
 from config import clock
 from ledger.categories import Category
+from ledger.import_matches import can_match, movement_candidates, purchase_candidates
 from ledger.models import Transaction
 from ledger.services import sync_user_ledger
 from ledger.statement_parsers import MAX_BYTES, MAX_ROWS, inspect_csv, parse_csv, parse_ofx
@@ -26,6 +35,7 @@ DECISION_FIELDS = (
     "action",
     "category_id",
     "matched_movement_id",
+    "matched_transaction_id",
     "invoice_id",
     "counterparty_account_id",
 )
@@ -41,6 +51,21 @@ def _account(user, account_id, *, lock=False):
         raise ValidationError(_("Choose an account that belongs to you."))
 
 
+def _source(user, account_id, card_id, *, lock=False):
+    """Return ``(account, card)`` of a statement: one of them is None."""
+    if (account_id is None) == (card_id is None):
+        raise ValidationError({"account_id": _("Choose one account or one credit card.")})
+    if card_id is None:
+        return _account(user, account_id, lock=lock), None
+    cards = CreditCard.objects.filter(user=user)
+    if lock:
+        cards = cards.select_for_update()
+    card = cards.filter(pk=card_id).first()
+    if card is None:
+        raise ValidationError(_("Choose a credit card that belongs to you."))
+    return None, card
+
+
 def _baseline(account, day, *, require_known=False):
     if account.opening_date and day < account.opening_date:
         raise ValidationError(_("The statement entry precedes this account opening balance date."))
@@ -52,15 +77,9 @@ def _baseline(account, day, *, require_known=False):
         )
 
 
-def _validate_parsed(account, rows):
+def _populate(batch, rows):
     if not rows or len(rows) > MAX_ROWS:
         raise ValidationError(_("Import between 1 and 500 entries."))
-    for row in rows:
-        _baseline(account, date.fromisoformat(row["date"]))
-
-
-def _populate(batch, rows):
-    _validate_parsed(batch.account, rows)
     batch.rows.all().delete()
     ImportedRow.objects.bulk_create(
         [
@@ -85,6 +104,7 @@ def stage_statement(
     file_format,
     encoding="utf-8-sig",
     *,
+    card_id=None,
     closing_balance=None,
     closing_date=None,
 ):
@@ -93,7 +113,7 @@ def stage_statement(
     The file is read before the transaction starts: a write transaction stops
     every other entry of the installation until it ends.
     """
-    _account(user, account_id)
+    _source(user, account_id, card_id)
     if encoding not in ("utf-8-sig", "cp1252") or file_format not in ("CSV", "OFX"):
         raise ValidationError(_("Choose CSV or OFX and a supported encoding."))
     if len(blob) > MAX_BYTES:
@@ -101,7 +121,8 @@ def stage_statement(
     parsed = inspect_csv(blob, encoding) if file_format == "CSV" else parse_ofx(blob, encoding)
     with transaction.atomic():
         return _store_statement(
-            _account(user, account_id, lock=True),
+            user,
+            _source(user, account_id, card_id, lock=True),
             blob,
             file_name,
             file_format,
@@ -113,12 +134,12 @@ def stage_statement(
 
 
 def _store_statement(
-    account, blob, file_name, file_format, encoding, parsed, closing_balance, closing_date
+    user, source, blob, file_name, file_format, encoding, parsed, closing_balance, closing_date
 ):
-    user = account.user
+    account, card = source
     file_hash = sha256(blob).hexdigest()
     existing = (
-        ImportBatch.objects.filter(user=user, account=account, file_hash=file_hash)
+        ImportBatch.objects.filter(user=user, account=account, card=card, file_hash=file_hash)
         .exclude(status="UNDONE")
         .first()
     )
@@ -130,9 +151,14 @@ def _store_statement(
         )
     if bool(closing_balance is not None) != bool(closing_date is not None):
         raise ValidationError(_("Enter both the closing balance and its date."))
+    if card is not None:
+        # The balance of a card is a debt. Its invoices are compared, not an account.
+        closing_balance = closing_date = None
+        parsed = {**parsed, "closing_balance": None, "closing_date": None}
     batch = ImportBatch.objects.create(
         user=user,
         account=account,
+        card=card,
         file_name=Path(file_name).name[:255],
         file_hash=file_hash,
         file_format=file_format,
@@ -160,12 +186,16 @@ def map_csv_batch(user, batch_id, mapping):
         return _store_mapping(user, batch_id, mapping, rows)
 
 
-def _store_mapping(user, batch_id, mapping, rows):
-    batch = (
+def _locked_batch(user, batch_id):
+    return (
         ImportBatch.objects.select_for_update()
-        .select_related("account")
+        .select_related("account", "card__account", "user")
         .get(pk=batch_id, user=user)
     )
+
+
+def _store_mapping(user, batch_id, mapping, rows):
+    batch = _locked_batch(user, batch_id)
     if batch.file_format != "CSV" or batch.status not in ("STAGED", "READY"):
         raise ValidationError(_("Only an unconfirmed CSV statement can change its mapping."))
     _populate(batch, rows)
@@ -175,39 +205,27 @@ def _store_mapping(user, batch_id, mapping, rows):
     return batch
 
 
-def exact_movement_candidates(row):
-    direction = "CREDIT" if row.amount > ZERO else "DEBIT"
-    return BankMovement.objects.filter(
-        user_id=row.batch.user_id,
-        account_id=row.batch.account_id,
-        effective_date=row.date,
+def _identity(batch, external_id):
+    return ExternalStatementIdentity.objects.filter(
+        user_id=batch.user_id, external_id=external_id, **batch.source
+    )
+
+
+def _purchase(row):
+    """Return the unsaved purchase or cash entry that ``row`` creates."""
+    batch = row.batch
+    return Transaction(
+        user_id=batch.user_id,
+        title=row.description[:150],
         amount=abs(row.amount),
-        direction=direction,
-    ).select_related("account", "invoice__card")
-
-
-def row_suggestions(row):
-    """A weak description/date/amount resemblance never confirms a duplicate."""
-    duplicate = None
-    if row.external_id:
-        duplicate = (
-            ExternalStatementIdentity.objects.filter(
-                user_id=row.batch.user_id,
-                account_id=row.batch.account_id,
-                external_id=row.external_id,
-            )
-            .select_related("row__batch")
-            .first()
-        )
-    candidates = list(exact_movement_candidates(row))
-    return {
-        "strong_duplicate": duplicate,
-        "matches": candidates,
-        "weak_duplicate": any(
-            item.label.casefold().strip() == row.description.casefold().strip()
-            for item in candidates
-        ),
-    }
+        transaction_type="INCOME" if row.amount > ZERO else "EXPENSE",
+        category_id=row.category_id,
+        payment_channel="ACCOUNT" if batch.card_id is None else "CREDIT_CARD",
+        bank_account=batch.account,
+        credit_card=batch.card,
+        date=row.date,
+        notes=row.description,
+    )
 
 
 def _related(model, user_id, pk, message):
@@ -219,24 +237,39 @@ def _related(model, user_id, pk, message):
         raise ValidationError(message)
 
 
+def _validate_match(row):
+    batch = row.batch
+    if batch.card_id is None:
+        found = movement_candidates(batch, row.date, row.date).filter(pk=row.matched_movement_id)
+        message = _("Choose a movement of this account with the same amount and a near date.")
+    else:
+        found = purchase_candidates(batch, row.date, row.date).filter(pk=row.matched_transaction_id)
+        message = _("Choose a purchase of this card with the same amount and a near date.")
+    record = found.first()
+    if record is None or not can_match(row, record):
+        raise ValidationError(message)
+
+
 def validate_decision(row):
-    account, user_id = row.batch.account, row.batch.user_id
+    batch, user_id = row.batch, row.batch.user_id
+    account = batch.account
     if row.action not in ImportedRow.Action.values:
         raise ValidationError(_("Choose an action for every entry, including entries to skip."))
     if row.action == "SKIP":
         return
-    _baseline(account, row.date, require_known=True)
+    on_card = batch.card_id is not None
+    if on_card and row.action not in ("CREATE", "MATCH"):
+        raise ValidationError(_("A row of a card is a purchase, or it is skipped."))
+    if on_card and row.amount >= ZERO:
+        raise ValidationError(
+            _("A credit on a card is skipped. The payment of an invoice is in the account.")
+        )
+    _baseline(batch.cash_account, row.date, require_known=not on_card)
     if row.date > clock.today():
         raise ValidationError(_("Statement cash entries cannot be dated in the future."))
     if (
         row.external_id
-        and ExternalStatementIdentity.objects.filter(
-            user_id=user_id,
-            account=account,
-            external_id=row.external_id,
-        )
-        .exclude(row=row)
-        .exists()
+        and _identity(batch, row.external_id).exclude(row=row).exclude(row__action="SKIP").exists()
     ):
         raise ValidationError(
             _(
@@ -252,23 +285,9 @@ def validate_decision(row):
             raise ValidationError(
                 _("Choose a category compatible with the statement amount direction.")
             )
-        operation = Transaction(
-            user_id=user_id,
-            title=row.description[:150],
-            amount=abs(row.amount),
-            transaction_type=kind,
-            category=category,
-            payment_channel="ACCOUNT",
-            bank_account=account,
-            date=row.date,
-            notes=row.description,
-        )
-        operation.full_clean()
+        _purchase(row).full_clean()
     elif row.action == "MATCH":
-        if not exact_movement_candidates(row).filter(pk=row.matched_movement_id).exists():
-            raise ValidationError(
-                _("Choose an existing movement with the same account, date, direction and amount.")
-            )
+        _validate_match(row)
     elif row.action == "PAY_INVOICE":
         if row.amount >= ZERO:
             raise ValidationError(_("An invoice payment must be a debit."))
@@ -309,7 +328,7 @@ def decision_digest(batch):
         )
     )
     payload = {
-        "account": batch.account_id,
+        "source": batch.source,
         "mapping": batch.mapping,
         "closing_balance": batch.closing_balance,
         "closing_date": batch.closing_date,
@@ -322,11 +341,7 @@ def decision_digest(batch):
 def save_review(user, batch_id, decisions, *, partial=False, confirmed_skips=()):
     # Paginated reviews can save a validated subset of this owned batch.
     # This never posts cash; confirm_batch still validates every row and digest.
-    batch = (
-        ImportBatch.objects.select_for_update()
-        .select_related("account", "user")
-        .get(user=user, pk=batch_id)
-    )
+    batch = _locked_batch(user, batch_id)
     if batch.status != "READY":
         raise ValidationError(_("Only an unconfirmed mapped statement can be reviewed."))
     rows = list(batch.rows.select_for_update())
@@ -343,8 +358,8 @@ def save_review(user, batch_id, decisions, *, partial=False, confirmed_skips=())
         confirmed = set(
             ExternalStatementIdentity.objects.filter(
                 user_id=batch.user_id,
-                account_id=batch.account_id,
                 external_id__in=[row.external_id for row in rows if row.pk in skipped],
+                **batch.source,
             ).values_list("external_id", flat=True)
         )
         if not skipped.issubset(set(decisions)) or any(
@@ -360,6 +375,7 @@ def save_review(user, batch_id, decisions, *, partial=False, confirmed_skips=())
             continue
         for field in DECISION_FIELDS:
             setattr(row, field, decisions[row.pk].get(field))
+        row.batch = batch
         validate_decision(row)
         row.save(update_fields=list(DECISION_FIELDS))
     batch.save(update_fields=["updated_at"])
@@ -426,6 +442,33 @@ def source_snapshot(row):
     return {}
 
 
+def _remember(batch, rows):
+    """Keep the bank identifier of each reviewed row, so that it does not come back.
+
+    A recorded row takes the identifier from a row that was only skipped. A
+    skipped row of the future is not kept: the bank has not posted it yet.
+    """
+    today = clock.today()
+    known = {
+        item.external_id: item
+        for item in ExternalStatementIdentity.objects.filter(
+            user_id=batch.user_id,
+            external_id__in=[row.external_id for row in rows if row.external_id],
+            **batch.source,
+        )
+    }
+    for row in sorted(rows, key=lambda item: item.action == "SKIP"):
+        skipped = row.action == "SKIP"
+        if not row.external_id or (skipped and (row.date > today or row.external_id in known)):
+            continue
+        identity = known.get(row.external_id) or ExternalStatementIdentity(
+            user_id=batch.user_id, external_id=row.external_id, **batch.source
+        )
+        identity.row = row
+        identity.save()
+        known[row.external_id] = identity
+
+
 def reconciliation(batch):
     if batch.closing_balance is None or batch.closing_date is None:
         return None
@@ -440,16 +483,12 @@ def reconciliation(batch):
 
 @transaction.atomic
 def confirm_batch(user, batch_id, expected_digest):
-    batch = (
-        ImportBatch.objects.select_for_update()
-        .select_related("account", "user")
-        .get(pk=batch_id, user=user)
-    )
+    batch = _locked_batch(user, batch_id)
     if batch.status == "CONFIRMED":
         return batch
     if batch.status != "READY" or decision_digest(batch) != expected_digest:
         raise ValidationError(_("The review changed. Reload and inspect it before confirming."))
-    batch.account = _account(user, batch.account_id, lock=True)
+    batch.account, batch.card = _source(user, batch.account_id, batch.card_id, lock=True)
     rows = list(batch.rows.select_for_update())
     identifiers, matches = set(), set()
     for row in rows:
@@ -466,26 +505,18 @@ def confirm_batch(user, batch_id, expected_digest):
                 )
             identifiers.add(row.external_id)
         if row.action == "MATCH":
-            if row.matched_movement_id in matches:
+            record = row.matched_movement_id or row.matched_transaction_id
+            if record in matches:
                 raise ValidationError(
-                    _("One cash movement cannot represent two entries in the same statement.")
+                    _("One record cannot represent two entries in the same statement.")
                 )
-            matches.add(row.matched_movement_id)
+            matches.add(record)
     for row in rows:
         if row.action == "SKIP":
             continue
         if row.action == "CREATE":
-            row.created_transaction = Transaction.objects.create(
-                user=user,
-                title=row.description[:150],
-                amount=abs(row.amount),
-                transaction_type="INCOME" if row.amount > ZERO else "EXPENSE",
-                category_id=row.category_id,
-                payment_channel="ACCOUNT",
-                bank_account=batch.account,
-                date=row.date,
-                notes=row.description,
-            )
+            row.created_transaction = _purchase(row)
+            row.created_transaction.save()
         elif row.action == "PAY_INVOICE":
             row.created_payment = save_invoice_payment(
                 InvoicePayment(
@@ -512,11 +543,8 @@ def confirm_batch(user, batch_id, expected_digest):
                 date=row.date,
                 notes=row.description,
             )
-        if row.external_id:
-            ExternalStatementIdentity.objects.create(
-                user=user, account=batch.account, external_id=row.external_id, row=row
-            )
         row.save(update_fields=["created_transaction", "created_payment", "created_transfer"])
+    _remember(batch, rows)
     # Exactly one reconciliation after all ordinary sources; invoice payments
     # and transfers retain their own captured evidence and neutral semantics.
     sync_user_ledger(user)
@@ -525,12 +553,14 @@ def confirm_batch(user, batch_id, expected_digest):
         row.save(update_fields=["created_snapshot"])
     batch.status = "CONFIRMED"
     batch.confirmed_at = timezone.now()
+    batch.confirmed_on = clock.today()
     batch.reconciliation_at_confirmation = reconciliation(batch) or {}
     batch.raw_text = ""
     batch.save(
         update_fields=[
             "status",
             "confirmed_at",
+            "confirmed_on",
             "reconciliation_at_confirmation",
             "raw_text",
             "updated_at",
@@ -541,11 +571,7 @@ def confirm_batch(user, batch_id, expected_digest):
 
 @transaction.atomic
 def undo_batch(user, batch_id):
-    batch = (
-        ImportBatch.objects.select_for_update()
-        .select_related("user", "account")
-        .get(pk=batch_id, user=user)
-    )
+    batch = _locked_batch(user, batch_id)
     if batch.status == "UNDONE":
         return batch
     if batch.status != "CONFIRMED":
@@ -563,8 +589,13 @@ def undo_batch(user, batch_id):
         if row.created_snapshot.get("movement"):
             movement_ids.append(row.created_snapshot["movement"]["id"])
         if (
-            ImportedRow.objects.filter(
-                matched_movement_id__in=movement_ids, batch__status="CONFIRMED"
+            ImportedRow.objects.filter(batch__status="CONFIRMED")
+            .filter(
+                Q(matched_movement_id__in=movement_ids)
+                | Q(
+                    matched_transaction__isnull=False,
+                    matched_transaction_id=row.created_transaction_id,
+                )
             )
             .exclude(batch=batch)
             .exists()

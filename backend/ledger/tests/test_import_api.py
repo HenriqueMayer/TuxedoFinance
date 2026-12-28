@@ -50,6 +50,13 @@ class ImportTestCase(ReportsApiTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()
 
+    def mapped(self, text):
+        """Return a CSV file after its proposed columns are accepted."""
+        staged = self.staged(text, "arquivo.csv")
+        response = self.put(f"{IMPORTS}/{staged['id']}/mapping", staged["mapping"])
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()
+
     def decide(self, batch, *decisions):
         response = self.put(f"{IMPORTS}/{batch['id']}/decisions", {"decisions": list(decisions)})
         self.assertEqual(response.status_code, 200, response.content)
@@ -181,8 +188,8 @@ class SuggestionTests(ImportTestCase):
         self.assertEqual(self.confirm(self.create_all(self.staged())).status_code, 200)
         again = self.staged(ofx((3, "-25.50", "f1", "Padaria"), (8, "-10.00", "f3", "Café")))
         first, second = again["rows"]
-        self.assertEqual((first["action"], first["duplicate"]), ("SKIP", True))
-        self.assertEqual((second["action"], second["duplicate"]), ("", False))
+        self.assertEqual((first["action"], first["earlier"]), ("SKIP", "IMPORTED"))
+        self.assertEqual((second["action"], second["earlier"]), ("", ""))
 
 
 class ConfirmationTests(ImportTestCase):
@@ -335,6 +342,249 @@ class ConfirmationTests(ImportTestCase):
         batch = self.create_all(self.staged())
         self.confirm(batch)
         self.assertEqual(self.delete(f"{IMPORTS}/{batch['id']}").status_code, 400)
+
+
+class MemoryTests(ImportTestCase):
+    """A row that was skipped does not come back as a new one."""
+
+    def skip_all(self, batch):
+        return self.decide(
+            batch, *({"row_id": row["id"], "action": "SKIP"} for row in batch["rows"])
+        )
+
+    def test_a_skipped_row_is_skipped_in_the_next_file(self):
+        self.assertEqual(self.confirm(self.skip_all(self.staged())).status_code, 200)
+        again = self.staged(ofx((3, "-25.50", "f1", "Padaria"), (8, "-10.00", "f3", "Café")))
+        first, second = again["rows"]
+        self.assertEqual((first["action"], first["earlier"]), ("SKIP", "SKIPPED"))
+        self.assertEqual((second["action"], second["earlier"]), ("", ""))
+
+    def test_the_owner_can_record_a_row_that_was_skipped_before(self):
+        self.confirm(self.skip_all(self.staged()))
+        again = self.create_all(self.staged(ofx((3, "-25.50", "f1", "Padaria"))))
+        self.assertEqual(self.confirm(again).status_code, 200)
+        self.assertEqual(Transaction.objects.count(), 1)
+        # From now on the identifier is of a recorded row.
+        third = self.staged(ofx((3, "-25.50", "f1", "Padaria "), (9, "-1.00", "f9", "Bala")))
+        self.assertEqual(third["rows"][0]["earlier"], "IMPORTED")
+
+    def test_a_deleted_entry_does_not_come_back(self):
+        self.confirm(self.create_all(self.staged()))
+        entry = Transaction.objects.get(title="Padaria")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.delete(f"/api/ledger/transactions/{entry.pk}").status_code, 204)
+        again = self.staged(ofx((3, "-25.50", "f1", "Padaria"), (9, "-1.00", "f9", "Bala")))
+        self.assertEqual(again["rows"][0]["action"], "SKIP")
+
+    def test_a_row_of_the_future_is_skipped_only_for_now(self):
+        batch = self.staged(ofx((20, "-30.00", "p1", "Agendado")))
+        self.assertEqual(batch["rows"][0]["action"], "SKIP")
+        self.assertEqual(self.confirm(batch).status_code, 200)
+        self.set_today(date(2026, 11, 21))
+        again = self.staged(ofx((20, "-30.00", "p1", "Agendado"), (21, "-1.00", "p2", "Bala")))
+        self.assertEqual((again["rows"][0]["action"], again["rows"][0]["earlier"]), ("", ""))
+
+    def test_a_file_without_identifiers_is_remembered_by_its_rows(self):
+        header = "Data;Histórico;Valor\n"
+        coffee, bread = "03/11/2026;Café;-8,00\n", "04/11/2026;Pão;-9,00\n"
+        self.confirm(self.skip_all(self.mapped(header + coffee + bread)))
+        again = self.mapped(header + coffee + coffee + bread)
+        # One coffee was seen before. The second one is new.
+        self.assertEqual([row["action"] for row in again["rows"]], ["SKIP", "", "SKIP"])
+
+    def test_a_row_before_the_opening_balance_can_only_be_skipped(self):
+        self.account.opening_date = date(2026, 11, 4)
+        self.account.save()
+        batch = self.staged()
+        first, second = batch["rows"]
+        self.assertEqual((first["action"], second["action"]), ("SKIP", ""))
+        response = self.put(
+            f"{IMPORTS}/{batch['id']}/decisions",
+            {
+                "decisions": [
+                    {"row_id": first["id"], "action": "CREATE", "category_id": self.market.pk}
+                ]
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+
+
+class NearDateTests(ImportTestCase):
+    """A record some days away is offered. It is chosen only when the names agree."""
+
+    def test_a_record_some_days_away_is_offered(self):
+        self.record(title="Pão", amount="25.50", date="2026-11-01")
+        (row,) = self.staged(ofx((3, "-25.50", "f1", "Padaria")))["rows"]
+        self.assertEqual(row["action"], "")
+        (match,) = row["matches"]
+        self.assertEqual((match["label"], match["date"]), ("Pão", "2026-11-01"))
+
+    def test_the_same_name_some_days_away_is_chosen(self):
+        self.record(title="padaria", amount="25.50", date="2026-11-01")
+        batch = self.staged(ofx((3, "-25.50", "f1", "Padaria")))
+        self.assertEqual(batch["rows"][0]["action"], "MATCH")
+        self.assertEqual(self.confirm(batch).status_code, 200)
+        self.assertEqual(Transaction.objects.get().date, date(2026, 11, 1))
+
+    def test_a_record_far_away_is_not_offered(self):
+        self.record(title="Padaria", amount="25.50", date="2026-10-20")
+        (row,) = self.staged(ofx((3, "-25.50", "f1", "Padaria")))["rows"]
+        self.assertEqual((row["action"], row["matches"]), ("CREATE", []))
+
+    def test_the_ticket_of_yesterday_is_not_the_ticket_of_today(self):
+        self.confirm(self.create_all(self.staged(ofx((3, "-5.00", "f1", "Bilhete")))))
+        for day in (3, 4):
+            with self.subTest(day=day):
+                batch = self.staged(ofx((day, "-5.00", f"n{day}", "Bilhete")))
+                (row,) = batch["rows"]
+                # On the same day the owner decides; on another day it is a new entry.
+                self.assertEqual(row["action"], "" if day == 3 else "CREATE")
+                self.assertEqual(len(row["matches"]), 1 if day == 3 else 0)
+
+    def test_a_record_that_another_row_has_is_not_offered_twice(self):
+        self.record(title="Padaria", amount="8.00", date="2026-11-03")
+        batch = self.staged(ofx((2, "-8.00", "f1", "Padaria"), (3, "-8.00", "f2", "Padaria")))
+        self.assertEqual([row["action"] for row in batch["rows"]], ["CREATE", "MATCH"])
+
+
+CARD_CSV = (
+    "date,title,amount\n"
+    "2026-11-02,Mercado Azul,120.00\n"
+    "2026-11-05,Cinema,60.00\n"
+    "2026-11-06,Pagamento recebido,-300.00\n"
+)
+
+
+class CardTests(ImportTestCase):
+    """The file of a card bill. A purchase leaves as a negative amount."""
+
+    def upload(self, text=CARD_CSV, name="fatura.csv", **changes):
+        return super().upload(
+            text, name, **{"account_id": None, "card_id": self.manual.pk, **changes}
+        )
+
+    def test_the_file_of_a_card_reads_a_purchase_as_an_expense(self):
+        staged = self.staged(CARD_CSV, "fatura.csv")
+        self.assertEqual(
+            (staged["card_id"], staged["account_name"]), (self.manual.pk, "Nubank · Black")
+        )
+        self.assertTrue(staged["mapping"]["purchases_positive"])
+        batch = self.mapped(CARD_CSV)
+        self.assertEqual(
+            [(row["amount"], row["action"]) for row in batch["rows"]],
+            [("-120.00", ""), ("-60.00", ""), ("300.00", "SKIP")],
+        )
+        self.assertFalse(batch["needs_opening_date"])
+
+    def test_a_reviewed_row_becomes_a_purchase_of_the_card(self):
+        batch = self.mapped(CARD_CSV)
+        purchases = [row for row in batch["rows"] if not row["action"]]
+        decided = self.create_all({**batch, "rows": purchases})
+        self.assertEqual(self.confirm(decided).status_code, 200)
+        self.assertEqual(
+            list(
+                Transaction.objects.order_by("date").values_list(
+                    "title", "amount", "payment_channel", "credit_card_id"
+                )
+            ),
+            [
+                ("Mercado Azul", Decimal("120.00"), "CREDIT_CARD", self.manual.pk),
+                ("Cinema", Decimal("60.00"), "CREDIT_CARD", self.manual.pk),
+            ],
+        )
+        self.assertEqual(CardInvoice.objects.get(card=self.manual).amount, Decimal("180.00"))
+        self.assertEqual(self.balance(), "1000.00")
+        with self.captureOnCommitCallbacks(execute=True):
+            undone = self.post(f"{IMPORTS}/{batch['id']}/undo")
+        self.assertEqual(undone.status_code, 200, undone.content)
+        self.assertEqual(Transaction.objects.count(), 0)
+
+    def test_a_recorded_purchase_is_matched_and_not_recorded_again(self):
+        recorded = self.record(
+            title="Compras",
+            amount="120.00",
+            date="2026-11-02",
+            instrument=f"credit:{self.manual.pk}",
+        )
+        # The same amount and date on another card is not this purchase.
+        self.record(
+            title="Outro",
+            amount="60.00",
+            date="2026-11-05",
+            instrument=f"credit:{self.card.pk}",
+        )
+        market, cinema, _payment = self.mapped(CARD_CSV)["rows"]
+        self.assertEqual(
+            (market["action"], market["matched_transaction_id"]),
+            ("MATCH", Transaction.objects.get(title="Compras").pk),
+        )
+        self.assertEqual((cinema["action"], cinema["matches"]), ("", []))
+        self.assertTrue(recorded)
+
+    def test_one_purchase_does_not_answer_for_two_rows(self):
+        self.record(
+            title="Café", amount="8.00", date="2026-11-02", instrument=f"credit:{self.manual.pk}"
+        )
+        batch = self.mapped("date,title,amount\n2026-11-02,A,8.00\n2026-11-02,B,8.00\n")
+        purchase = Transaction.objects.get().pk
+        decided = self.decide(
+            batch,
+            *(
+                {"row_id": row["id"], "action": "MATCH", "matched_transaction_id": purchase}
+                for row in batch["rows"]
+            ),
+        )
+        self.assertEqual(self.confirm(decided).status_code, 400)
+
+    def test_a_matched_purchase_protects_the_import_that_created_it(self):
+        first = self.mapped("date,title,amount\n2026-11-02,Café,8.00\n")
+        self.confirm(self.create_all(first))
+        purchase = Transaction.objects.get().pk
+        second = self.mapped("date,title,amount\n2026-11-02,CAFE LTDA,8.00\n")
+        self.confirm(
+            self.decide(
+                second,
+                {
+                    "row_id": second["rows"][0]["id"],
+                    "action": "MATCH",
+                    "matched_transaction_id": purchase,
+                },
+            )
+        )
+        self.assertEqual(self.post(f"{IMPORTS}/{first['id']}/undo").status_code, 400)
+
+    def test_a_credit_or_a_cash_decision_on_a_card_is_refused(self):
+        batch = self.mapped(CARD_CSV)
+        market, _cinema, payment = batch["rows"]
+        savings = BankAccount.objects.create(user=self.user, bank=self.account.bank, name="Reserva")
+        wrong = (
+            {"row_id": payment["id"], "action": "CREATE", "category_id": self.salary.pk},
+            {"row_id": market["id"], "action": "TRANSFER", "counterparty_account_id": savings.pk},
+            {"row_id": market["id"], "action": "PAY_INVOICE", "invoice_id": 1},
+            {"row_id": market["id"], "action": "MATCH", "matched_transaction_id": 999999},
+        )
+        for decision in wrong:
+            with self.subTest(decision=decision):
+                response = self.put(f"{IMPORTS}/{batch['id']}/decisions", {"decisions": [decision]})
+                self.assertEqual(response.status_code, 400, response.content)
+
+    def test_an_identifier_belongs_to_its_card(self):
+        text = ofx((3, "-25.50", "f1", "Padaria"))
+        account = self.staged(text, "conta.ofx", account_id=self.account.pk, card_id=None)
+        self.confirm(self.create_all(account))
+        card = self.staged(text, "cartao.ofx")
+        self.assertNotEqual(card["id"], account["id"])
+        self.assertEqual(card["rows"][0]["earlier"], "")
+        self.assertEqual(self.confirm(self.create_all(card)).status_code, 200)
+
+    def test_a_file_is_of_one_account_or_of_one_card(self):
+        self.assert_errors(self.upload(account_id=self.account.pk), 400, "account_id")
+        self.assert_errors(self.upload(card_id=None), 400, "account_id")
+
+    def test_the_card_of_another_owner_is_out_of_reach(self):
+        card = self.manual.pk
+        self.client.force_login(self.other)
+        self.assert_errors(self.upload(card_id=card), 400, "card_id")
 
 
 class OwnerTests(ImportTestCase):

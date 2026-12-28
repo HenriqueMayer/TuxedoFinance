@@ -100,6 +100,10 @@ Rules:
 - A repeating entry that asks for confirmation changes the account only in
   the months that the owner confirmed (`ledger.commitments`).
 - A category with records is not deleted.
+- A statement is of one account or of one credit card (`ImportBatch.source`).
+  `ExternalStatementIdentity` keeps the bank identifier of each reviewed row,
+  also of a skipped one, for that account or card. `ledger.import_matches`
+  finds the records that a row can be and the rows of earlier imports.
 - Statement import has four states: `STAGED` (a CSV file that waits for its
   columns), `READY` (in review), `CONFIRMED` and `UNDONE`.
   `ledger.statement_import` validates each decision, creates the records of a

@@ -68,7 +68,7 @@ nothing leaves the browser.
   [Open Finance](../integrations/open-finance/README.md).
 - **Move money.** Nothing in the application starts a payment.
 - **Share a wallet.** Two users of one installation do not see each other.
-- **Change or recover a password on the screen.** The person who runs the
+- **Recover a password on the screen.** The person who runs the
   installation does it with a [command](../operations/README.md#commands).
 
 These parts of 1.x have no screen in 2.0:
