@@ -5,6 +5,7 @@ import { useMessages } from "../i18n";
 import { setNumberFormat } from "../lib/money";
 import { sessionQuery } from "../session";
 import { HomeIcon, Mark, PlanIcon, SettingsIcon, TransactionsIcon, WalletIcon } from "../ui/icons";
+import { SignInAgain } from "../windows/again";
 import { OpenWindow, WindowHost } from "../windows/host";
 
 const ITEM =
@@ -124,6 +125,7 @@ export function Shell() {
         </div>
       </main>
       <WindowHost />
+      <SignInAgain />
     </div>
   );
 }

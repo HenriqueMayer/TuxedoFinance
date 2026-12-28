@@ -73,6 +73,8 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
   const sheet = useQuery(sheetQuery(months, changes));
   const save = useSaveSheet(saved?.id, saved?.version);
   const remove = useDeleteSheet(saved?.id ?? 0);
+  // The changes as they were last saved: others are lost when the window closes.
+  const [kept, setKept] = useState(changes);
   const changed = Object.keys(changes.cells).length > 0 || changes.manual.length > 0;
 
   function setCell(row: Row, cell: Cell, value: string) {
@@ -116,6 +118,7 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
       { name: typed.name ?? "", months, changes },
       {
         onSuccess: (created) => {
+          setKept(changes);
           if (saved) return;
           // The saved sheet takes the place of this window, so Back still closes it.
           navigate({
@@ -123,6 +126,7 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
             search: (previous) => ({ ...previous, w: `sheet:${created.id}` }),
             replace: true,
             resetScroll: false,
+            ignoreBlocker: true,
             state: (state) => state,
           });
         },
@@ -131,7 +135,10 @@ function SheetEditor(props: { saved?: Saved; onDone: () => void }) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div
+      className="grid grid-cols-1 gap-6"
+      data-unsaved={JSON.stringify(changes) !== JSON.stringify(kept) || undefined}
+    >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <p className="max-w-prose text-sm text-muted">{t.plan.sheet.help}</p>
         <Segmented

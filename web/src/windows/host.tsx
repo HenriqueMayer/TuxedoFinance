@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { createContext, type ReactNode, type RefObject, useCallback, useContext } from "react";
 import { useMessages } from "../i18n";
+import { releaseAll } from "../lib/unsaved";
 import { Boundary } from "../ui/Boundary";
 import { Window } from "../ui/Window";
 import { AnalysisWindow } from "./analysis";
@@ -197,6 +198,12 @@ function Layer(props: { level: Level; w: string | undefined }) {
     }
   }
 
+  /** The work of the window is done: it closes without a question. */
+  function done() {
+    releaseAll();
+    close();
+  }
+
   let title: string;
   let content: ReactNode;
   let wide = false; // A window with a wide table opens at full size.
@@ -214,11 +221,11 @@ function Layer(props: { level: Level; w: string | undefined }) {
     content = <ImportStartWindow />;
   } else if (kind === "import" && id !== null) {
     title = t.imports.title;
-    content = <ImportWindow id={id} onDone={close} />;
+    content = <ImportWindow id={id} onDone={done} />;
     wide = true;
   } else if (w === "add") {
     title = t.entry.add;
-    content = <AddEntry onDone={close} />;
+    content = <AddEntry onDone={done} />;
   } else if (w === "month") {
     title = t.home.monthTitle;
     content = (
@@ -244,16 +251,16 @@ function Layer(props: { level: Level; w: string | undefined }) {
     content = <HomeBlocksWindow />;
   } else if (w === "new-account") {
     title = t.wallet.newAccount;
-    content = <NewAccountWindow onDone={close} />;
+    content = <NewAccountWindow onDone={done} />;
   } else if (w === "new-card") {
     title = t.wallet.newCard;
-    content = <NewCardWindow onDone={close} />;
+    content = <NewCardWindow onDone={done} />;
   } else if (w === "transfer") {
     title = t.wallet.transfer;
-    content = <TransferWindow onDone={close} />;
+    content = <TransferWindow onDone={done} />;
   } else if (w === "new-investment") {
     title = t.invest.new;
-    content = <NewInvestmentWindow onDone={close} />;
+    content = <NewInvestmentWindow onDone={done} />;
   } else if (w === "worth") {
     title = t.home.blocks.worth;
     content = <WorthWindow />;
@@ -269,16 +276,16 @@ function Layer(props: { level: Level; w: string | undefined }) {
     wide = true;
   } else if (w === "limit") {
     title = t.plan.limit.title;
-    content = <LimitWindow onDone={close} />;
+    content = <LimitWindow onDone={done} />;
   } else if (w === "new-budget") {
     title = t.plan.budgets.new;
-    content = <NewBudgetWindow onDone={close} />;
+    content = <NewBudgetWindow onDone={done} />;
   } else if (w === "new-goal") {
     title = t.plan.goals.new;
     content = <NewGoalWindow />;
   } else if (w === "sheet" || (kind === "sheet" && id !== null)) {
     title = t.plan.sheet.title;
-    content = <SheetWindow id={id ?? undefined} onDone={close} />;
+    content = <SheetWindow id={id ?? undefined} onDone={done} />;
     wide = true;
   } else if (w === "salary") {
     title = t.plan.tools.salary;
@@ -288,25 +295,25 @@ function Layer(props: { level: Level; w: string | undefined }) {
     content = <GrowthWindow />;
   } else if (kind === "budget" && id !== null) {
     title = t.plan.budgets.budget;
-    content = <BudgetWindow id={id} onDone={close} />;
+    content = <BudgetWindow id={id} onDone={done} />;
   } else if (w === "new-income" || (kind === "income" && id !== null)) {
     title = id === null ? t.plan.incomes.new : t.plan.incomes.income;
-    content = <IncomeWindow key={w} id={id ?? undefined} onDone={close} />;
+    content = <IncomeWindow key={w} id={id ?? undefined} onDone={done} />;
   } else if (kind === "goal" && id !== null) {
     title = t.plan.goals.goal;
-    content = <GoalWindow id={id} onDone={close} />;
+    content = <GoalWindow id={id} onDone={done} />;
   } else if (kind === "investment" && id !== null) {
     title = t.invest.investment;
-    content = <InvestmentWindow id={id} onDone={close} />;
+    content = <InvestmentWindow id={id} onDone={done} />;
   } else if (kind === "transaction" && id !== null) {
     title = t.entry.edit;
-    content = <EditEntry id={id} onDone={close} />;
+    content = <EditEntry id={id} onDone={done} />;
   } else if (kind === "account" && id !== null) {
     title = t.wallet.account;
-    content = <AccountWindow id={id} onDone={close} />;
+    content = <AccountWindow id={id} onDone={done} />;
   } else if (kind === "card" && id !== null) {
     title = t.wallet.card;
-    content = <CardWindow id={id} onDone={close} />;
+    content = <CardWindow id={id} onDone={done} />;
   } else if (kind === "invoice" && id !== null) {
     title = t.wallet.invoice;
     content = <InvoiceWindow id={id} />;
@@ -318,7 +325,15 @@ function Layer(props: { level: Level; w: string | undefined }) {
   }
   // The key remounts the window when the address names another one.
   return (
-    <Window key={w} title={title} origin={origins[level]} onClose={close} wide={wide}>
+    <Window
+      key={w}
+      title={title}
+      origin={origins[level]}
+      onClose={close}
+      wide={wide}
+      // A calculator holds nothing that can be saved.
+      keeps={w === "salary" || w === "growth" ? undefined : level === 2 ? "w2" : "w"}
+    >
       <LevelOfWindow value={level}>
         <Boundary>{content}</Boundary>
       </LevelOfWindow>

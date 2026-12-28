@@ -6,6 +6,7 @@ export function formMessage(error: unknown, messages: Messages): string | undefi
   if (!error) return undefined;
   if (!(error instanceof ApiError)) return messages.errors.unexpected;
   if (error.status === 0) return messages.errors.network;
+  if (error.status === 401) return messages.errors.ended;
   if (error.status === 429) return messages.errors.tooMany;
   return error.messages()[0] ?? (error.body.errors ? undefined : messages.errors.unexpected);
 }

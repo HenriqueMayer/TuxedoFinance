@@ -26,7 +26,6 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 
 | Item | Size | Serves |
 |---|---|---|
-| A save works without the internet when the server is on the same computer; a form asks before it closes with text | S | E1, M6 |
 | Extreme values, an unknown address, a server that is off and an ended session have a clear message; long names fit a phone | M | U3, U4 |
 | Compressed files of the client, compiled Python | S | P1 |
 | On GitHub, by the owner: private reports on, the text of the About box, the empty wiki off | S | G1, G3 |

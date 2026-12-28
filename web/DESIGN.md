@@ -216,6 +216,11 @@ name in view.
   reduced-motion preference both become a 120 ms fade with no travel.
 - **Close.** Red light, Escape, a click on the backdrop, or Back. Focus returns
   to the element that opened it.
+- **Typed text.** A window with text that was typed and not saved asks before
+  it closes, in every way that it can close, with "Keep editing" in focus.
+  Escape on the question keeps the text. A reload asks with the question of the
+  browser. A part that keeps its changes outside its fields, such as the sheet,
+  marks its element with `data-unsaved`. A calculator does not ask.
 - **Phone.** The window fills the screen. The expand light is hidden.
 - **Wide content.** The sheet, the review of an import and the analysis of a
   period open at full size. The analysis of one item opens at the usual size.

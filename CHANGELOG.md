@@ -15,6 +15,9 @@ message and changes nothing.
   advance on 20 December and the rest on 5 January are both of December.
 - One action makes one record. A second press, or a save after an answer that
   was lost, does not repeat it.
+- A window with text that was not saved asks before it closes, and keeps the
+  text when the session ends.
+- A save works without the internet when the server is on the same computer.
 - A change that another tab or device made is not overwritten: the form says
   that the record changed.
 
