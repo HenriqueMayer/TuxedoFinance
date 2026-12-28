@@ -1,5 +1,7 @@
 from datetime import date
+from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TransactionTestCase
 
@@ -75,6 +77,29 @@ class DemoExportTests(TransactionTestCase):
         self.assertTrue(origin["entries"])
         self.assertTrue(origin["worth"]["accounts"])
         self.assertIn(f"GET /api/reports/analysis/month?month={first}", answers)
+
+    def test_the_export_has_a_bank_that_was_read_and_waits_for_the_review(self):
+        services, key = list(settings.BANK_SERVICES), settings.KEY_FILE
+        data = demo.export("en")
+        answers = data["answers"]
+        self.assertTrue(answers["GET /api/session"]["connects_banks"])
+        [bank] = answers["GET /api/connections"]["connections"]
+        self.assertEqual((bank["service"], bank["problem"]), ("invented", ""))
+        self.assertEqual(bank["good_at"][:10], data["today"])
+        # The account and the card were read, and each one has its review.
+        reviews = [review for item in bank["accounts"] for review in item["reviews"]]
+        self.assertEqual(len(reviews), 2)
+        decisions = set()
+        for review in reviews:
+            detail = answers[f"GET /api/imports/{review['id']}"]
+            self.assertEqual(detail["created_at"][:10], data["today"])
+            self.assertEqual(len(detail["rows"]), review["rows"])
+            decisions.update(row["action"] for row in detail["rows"])
+        # One row is new, and one is already a record of the owner.
+        self.assertLessEqual({"CREATE", "MATCH"}, decisions)
+        # The installation of the export keeps its services and gets no key.
+        self.assertEqual((settings.BANK_SERVICES, settings.KEY_FILE), (services, key))
+        self.assertFalse(Path(key).exists())
 
     def test_the_demonstration_day_is_the_latest_18th(self):
         self.assertEqual(demo.demonstration_day(date(2026, 11, 18)), date(2026, 11, 18))

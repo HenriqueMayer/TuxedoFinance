@@ -28,9 +28,12 @@ export async function signIn(page: Page, path = "/") {
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 }
 
-/** Wait until every running animation has ended, so sizes and positions are final. */
+/**
+ * Wait until every running animation has ended, so sizes and positions are final.
+ * One that is cancelled while this waits has ended too, and is not an error.
+ */
 export async function settled(page: Page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
 }
 
 let counter = 0;

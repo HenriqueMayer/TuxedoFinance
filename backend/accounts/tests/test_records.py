@@ -12,10 +12,8 @@ from django.utils import timezone
 
 from accounts import records
 from accounts.models import SecurityEvent
-from banking.models import BankAccount
 from config.testing import PASSWORD, ApiTestCase, Client
 from investments.models import Asset
-from ledger.statements import ImportBatch, ImportedRow
 from reports import demo
 
 
@@ -118,16 +116,11 @@ class DeleteEverythingTests(TransactionTestCase):
         user = get_user_model().objects.get()
         # An opening position stops the usual deletion of an investment.
         self.assertTrue(any(asset.has_opening_position for asset in Asset.objects.all()))
-        # The rows of a statement reach the user only through their import.
-        batch = ImportBatch.objects.bulk_create(
-            [ImportBatch(user=user, account=BankAccount.objects.first())]
-        )[0]
-        ImportedRow.objects.bulk_create(
-            [ImportedRow(batch=batch, number=1, date="2026-01-01", amount=1)]
-        )
         full = counts()
         self.assertGreater(full["ledger.Transaction"], 50)
-        self.assertEqual(full["ledger.ImportedRow"], 1)
+        # The rows of a statement reach the user only through their import.
+        self.assertGreater(full["ledger.ImportedRow"], 0)
+        self.assertEqual(full["connections.Connection"], 1)
         records.delete(user)
         after = counts()
         # Django writes these itself, and they belong to nobody.

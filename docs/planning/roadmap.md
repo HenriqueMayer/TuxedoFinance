@@ -59,8 +59,7 @@ phone gets back in with a copy and a recovery code.
 
 | Item | Size | Serves |
 |---|---|---|
-| The first service with the account of the owner ([0006](../decisions/0006-open-finance-by-exchangeable-adapters.md)), and the invented one on the public page | M | B1, B7 |
-| The guide of activation, with the fields of the application, by price | S | B8 |
+| The first service with the account of the owner, for 30 days ([0006](../decisions/0006-open-finance-by-exchangeable-adapters.md)) | M | B1 |
 
 **Done when** the owner used it for 30 days without a double or a lost record.
 

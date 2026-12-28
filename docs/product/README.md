@@ -64,9 +64,9 @@ nothing leaves the browser.
 
 ## What it does not do
 
-- **Connect to a bank.** The records come from typing or from a
-  [statement file](statement-import.md). The study of a connection is in
-  [Open Finance](../integrations/open-finance/README.md).
+- **Record by itself what a bank sends.** A
+  [connection](../integrations/open-finance/README.md) is off until the owner turns
+  it on, and its rows wait for the [review](statement-import.md).
 - **Move money.** Nothing in the application starts a payment.
 - **Share a wallet.** Two users of one installation do not see each other.
 - **Recover a password on the screen.** The person who runs the
