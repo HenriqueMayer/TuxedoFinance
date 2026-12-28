@@ -26,7 +26,7 @@ Nothing to install, and nothing is saved.
 | **Home** | How is this month? | Read what is left to spend, where the money went, what is due, your net worth and your goals |
 | **Transactions** | What did I record? | Add an entry in seconds, with installments or a monthly repetition. Import a bank statement (OFX or CSV) and review each row |
 | **Wallet** | What do I have and what do I owe? | Keep accounts, cards and invoices, transfers, investments, and other currencies |
-| **Plan** | What do I intend? | Set a limit, budgets and goals, look at the months ahead, and close each month |
+| **Plan** | What do I intend? | Set a limit, budgets and goals, and look at the months ahead |
 
 **Analyze**, on Home, reads up to 60 months: income and expenses, where the
 money went, credit cards, net worth and investments. Everything is in English

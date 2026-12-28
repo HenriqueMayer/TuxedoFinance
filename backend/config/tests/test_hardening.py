@@ -87,7 +87,6 @@ class RefusedValueTests(ApiTestCase):
         for path in (
             "ledger/transactions",
             "plan/month",
-            "plan/closing",
             "reports/month",
             "reports/analysis",
         ):

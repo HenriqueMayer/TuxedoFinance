@@ -11,7 +11,7 @@ from banking.models import BankAccount, CreditCard
 from config import clock
 from config.ownership import owned
 from ledger.consultation import requested_billed_month
-from planning import closing, goals, limits
+from planning import goals, limits
 from reports import analysis, home, items, worth
 
 router = Router()
@@ -88,18 +88,8 @@ class HomeGoal(Schema):
     monthly_needed: Decimal | None
 
 
-class HomeClosing(Schema):
-    """The month before the current one, while it waits for the owner."""
-
-    month: dt.date
-    #: False: the month is not closed. True: it is closed and its entries changed since.
-    changed: bool
-
-
 class HomeOut(Schema):
     month: dt.date
-    #: Null when no month waits for its closing.
-    closing: HomeClosing | None
     result: list[MonthResult]
     #: Null when the owner set no limit for the month.
     limit: HomeLimit | None
@@ -174,7 +164,6 @@ def read_home(request):
             **{name: plan[name] for name in ("currency", "expenses", "income", "left", "per_day")},
         },
         "goals": goals.home_goals(request.user, clock.today()),
-        "closing": closing.pending(request.user, clock.today()),
         "spending": home.spending_by_category(request.user, month),
         "due": home.due_soon(request.user, clock.today()),
         "worth": worth.summary(request.user, clock.today()),

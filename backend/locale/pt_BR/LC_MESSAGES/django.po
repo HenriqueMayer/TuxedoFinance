@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 09:15-0300\n"
+"POT-Creation-Date: 2026-12-28 09:22-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -191,15 +191,9 @@ msgstr "Fatura"
 msgid "Investment"
 msgstr "Investimento"
 
-msgid "Adjustment"
-msgstr "Ajuste"
-
 #, python-format
 msgid "%(card_name)s invoice %(reference_month)s"
 msgstr "Fatura de %(card_name)s de %(reference_month)s"
-
-msgid "Balance check adjustment"
-msgstr "Ajuste de conferência de saldo"
 
 msgid "The account must belong to the movement owner."
 msgstr "A conta deve pertencer ao titular da movimentação."
@@ -221,21 +215,6 @@ msgid "A transfer-linked movement must have TRANSFER kind."
 msgstr ""
 "Uma movimentação vinculada a uma transferência deve ter o tipo TRANSFER."
 
-msgid "The account must belong to the balance check owner."
-msgstr "A conta deve pertencer ao titular da conferência de saldo."
-
-msgid "The check date cannot be after today."
-msgstr "A data da conferência não pode ser posterior a hoje."
-
-msgid "The check cannot precede the account opening balance date."
-msgstr "A conferência não pode ser anterior à data do saldo inicial da conta."
-
-msgid "This account already has a balance check on this date."
-msgstr "Esta conta já tem uma conferência de saldo nesta data."
-
-msgid "The adjustment movement does not match this balance check."
-msgstr "A movimentação de ajuste não corresponde a esta conferência de saldo."
-
 msgid "This selection must belong to the payment owner."
 msgstr "Esta seleção deve pertencer ao titular do pagamento."
 
@@ -253,26 +232,6 @@ msgstr "O pagamento não pode ser anterior à data do saldo inicial da conta."
 
 msgid "Currencies must differ."
 msgstr "As moedas devem ser diferentes."
-
-msgid "Remove the adjustment to change the date or the statement balance."
-msgstr "Remova o ajuste para mudar a data ou o saldo do extrato."
-
-msgid ""
-"This account has movements of another owner. Review them before you record "
-"an adjustment."
-msgstr ""
-"Esta conta tem movimentações de outro titular. Revise-as antes de registrar "
-"um ajuste."
-
-msgid "The difference is too large for an adjustment."
-msgstr "A diferença é grande demais para um ajuste."
-
-msgid ""
-"This adjustment is linked to a bank statement import. Resolve the import "
-"before removing it."
-msgstr ""
-"Este ajuste está vinculado a uma importação de extrato. Resolva a importação "
-"antes de removê-lo."
 
 msgid "One or more transfer accounts no longer exist."
 msgstr "Uma ou mais contas da transferência não existem mais."
@@ -1170,19 +1129,6 @@ msgid "The advance takes the whole net pay. Choose a smaller part."
 msgstr ""
 "O adiantamento consome todo o salário líquido. Escolha uma parte menor."
 
-#
-msgid "Choose the first day of a month."
-msgstr "Escolha o primeiro dia de um mês."
-
-msgid "This month has not started."
-msgstr "Este mês ainda não começou."
-
-msgid "The difference changed. Read the balances again."
-msgstr "A diferença mudou. Leia os saldos de novo."
-
-msgid "Enter an amount greater than zero."
-msgstr "Informe um valor maior que zero."
-
 msgid "Choose one of your accounts or balance investments."
 msgstr "Escolha uma das suas contas ou um investimento de saldo."
 
@@ -1195,6 +1141,13 @@ msgstr "Informe zero ou um valor positivo."
 #, python-format
 msgid "This balance has %(amount)s free for this goal."
 msgstr "Este saldo tem %(amount)s livres para esta meta."
+
+#
+msgid "Choose the first day of a month."
+msgstr "Escolha o primeiro dia de um mês."
+
+msgid "Enter an amount greater than zero."
+msgstr "Informe um valor maior que zero."
 
 msgid "A budget cannot use an income category."
 msgstr "Um orçamento não pode usar uma categoria de receita."

@@ -14,10 +14,6 @@ class DemoExportTests(TransactionTestCase):
         answers = data["answers"]
         self.assertEqual(data["language"], "pt-BR")
         self.assertEqual(data["today"][8:], "18")
-        self.assertEqual(
-            answers["GET /api/plan/closing?month=" + data["today"][:7]]["accounts"][0]["date"],
-            data["today"],
-        )
         month = data["today"][:7]
         for key in (
             "GET /api/session",
@@ -27,7 +23,6 @@ class DemoExportTests(TransactionTestCase):
             "GET /api/plan/month",
             "GET /api/plan/goals",
             "GET /api/plan/forecast",
-            "GET /api/plan/closing",
             "GET /api/ledger/transactions",
             f"GET /api/ledger/transactions?month={month}",
             f"GET /api/reports/month?month={month}",
@@ -45,7 +40,6 @@ class DemoExportTests(TransactionTestCase):
             sorted(goal["name"] for goal in home["goals"]),
             ["Reserva de emergência", "Viagem ao Japão"],
         )
-        self.assertIsNotNone(home["closing"])  # The month before waits for its closing.
         names = [row["name"] for row in answers["GET /api/ledger/categories"]]
         self.assertIn("Mercado", names)
         self.assertNotIn("Groceries", names)

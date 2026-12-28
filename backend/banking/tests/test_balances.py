@@ -24,7 +24,7 @@ class BalanceTests(TestCase):
             user=self.user,
             account=self.account,
             direction=direction,
-            kind=BankMovement.Kind.ADJUSTMENT,
+            kind=BankMovement.Kind.INCOME,
             amount=Decimal(amount),
             effective_date=on,
         )

@@ -54,7 +54,7 @@ export const COPY = {
       {
         name: "Plan",
         question: "What do I intend?",
-        text: "A limit for the month, budgets by category, goals that reserve real balances, the months ahead, and a short closing of each month.",
+        text: "A limit for the month, budgets by category, goals that reserve real balances, and the months ahead.",
       },
     ],
     limitsTitle: "What it does not do",
@@ -111,7 +111,7 @@ export const COPY = {
       {
         name: "Planejar",
         question: "O que eu pretendo?",
-        text: "Um limite para o mês, orçamentos por categoria, metas que reservam saldos reais, os próximos meses e um fechamento curto de cada mês.",
+        text: "Um limite para o mês, orçamentos por categoria, metas que reservam saldos reais e os próximos meses.",
       },
     ],
     limitsTitle: "O que ele não faz",

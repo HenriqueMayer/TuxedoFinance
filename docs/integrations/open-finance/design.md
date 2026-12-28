@@ -18,7 +18,7 @@ flowchart LR
   file["Statement file"] --> review
   provider["Service, by an adapter"] -->|"plain rows"| review["Review by the owner"]
   review -->|"confirm"| records["Entries, invoice payments, transfers"]
-  provider -->|"balance"| check["Balance check of the closing"]
+  provider -->|"balance"| check["Balance check of the account"]
 ```
 
 ## Parts

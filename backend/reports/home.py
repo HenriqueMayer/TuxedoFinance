@@ -248,15 +248,11 @@ def _due_bills(user, today, limit):
     return rows
 
 
-def due_through(user, today, limit):
-    """Return what is overdue, waits for confirmation or falls on or before ``limit``, by date."""
-    rows = _due_invoices(user, today, limit) + _due_bills(user, today, limit)
-    return sorted(rows, key=lambda row: (row["due_date"], row["title"]))
-
-
 def due_soon(user, today, days=DUE_WINDOW_DAYS):
     """Return what the owner must pay soon: invoices and months of repeating expenses."""
-    return due_through(user, today, today + timedelta(days=days))
+    limit = today + timedelta(days=days)
+    rows = _due_invoices(user, today, limit) + _due_bills(user, today, limit)
+    return sorted(rows, key=lambda row: (row["due_date"], row["title"]))
 
 
 def days_since_last_entry(user, today):

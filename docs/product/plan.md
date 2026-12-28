@@ -2,8 +2,7 @@
 
 [Documentation](../README.md) / [Product](README.md) / Plan
 
-Plan is one page for what the owner intends. It shows the current month. The
-review of a month that ended is in [Month closing](month-closing.md).
+Plan is one page for what the owner intends. It shows the current month.
 
 ## Limit of the month
 

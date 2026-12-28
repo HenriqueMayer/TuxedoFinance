@@ -26,12 +26,9 @@ The net worth window shows these parts and the last twelve month ends. Amounts
 are converted to the currency of totals. An amount without an exchange rate is
 not counted, and the window names its currency.
 
-## The lines above the blocks
+## The line above the blocks
 
 One line tells the owner about the habit of recording: the records are up to
 date on the day of an entry and the day after. From the second day without an
 entry, the line says how many days passed and offers Add. The day that counts
 is the day of recording, not the date written on the entry.
-
-A second line appears while the month before waits for its
-[closing](month-closing.md), or changed after it.

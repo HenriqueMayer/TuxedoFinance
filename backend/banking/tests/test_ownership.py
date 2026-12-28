@@ -46,7 +46,7 @@ class OwnershipAndConstraintTests(TestCase):
                 user=self.user,
                 account=self.account,
                 direction=BankMovement.Direction.CREDIT,
-                kind=BankMovement.Kind.ADJUSTMENT,
+                kind=BankMovement.Kind.INCOME,
                 amount=Decimal("0.00"),
                 effective_date=date.today(),
             )
