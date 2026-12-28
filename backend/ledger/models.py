@@ -288,12 +288,6 @@ class Transaction(models.Model):
             self.PaymentChannel.CREDIT_CARD,
         }:
             errors["payment_channel"] = _("Income must be received in a bank account or by PIX.")
-        if (
-            self.payment_channel == self.PaymentChannel.PIX
-            and self.bank_account_id
-            and not self.bank_account.pix_enabled
-        ):
-            errors["bank_account"] = _("PIX is disabled for this account.")
         if self.installments and self.installments > 1:
             if not self.is_credit_card:
                 errors["installments"] = _("Installments are only available for credit cards.")

@@ -4,10 +4,10 @@ The synchronizer applies these targets atomically; read-only scenarios consume
 the same schedule and settlement rules. Callers supply owned, related sources
 and prefetch existing invoice payments. No input object is changed.
 
-The occurrences and the gross statement totals come from the occurrence
+The occurrences and the statement totals come from the occurrence
 engine (``transactions.schedule``) in the synchronization window of the
-horizon. All gross statement totals come from
-``schedule.statement_totals``. Invoice credits are not occurrences: this module subtracts them from the gross totals.
+horizon. All statement totals come from
+``schedule.statement_totals``.
 
 An ``EXPECTED`` occurrence (R4: a month that waits for its confirmation)
 never becomes a movement, whatever its date. The plan returns it in
@@ -40,7 +40,6 @@ def _too_many_targets():
 
 def build_projection_plan(
     transactions,
-    invoice_credits,
     existing_invoices,
     through_date,
     horizon,
@@ -48,7 +47,6 @@ def build_projection_plan(
     max_targets=None,
 ):
     transactions = list(transactions)
-    invoice_credits = list(invoice_credits)
     existing_invoices = list(existing_invoices)
     window = schedule.Window.through(horizon)
     movements = {}
@@ -93,28 +91,17 @@ def build_projection_plan(
             if max_targets is not None and len(movements) + len(expected) > max_targets:
                 raise _too_many_targets()
 
-    credits_by_key = {}
-    credit_sources = defaultdict(list)
     sources_by_card = defaultdict(list)
     for source in card_sources:
         sources_by_card[source.instrument.instrument_id].append(source)
-    for credit in invoice_credits:
-        key = (credit.card_id, credit.reference_month)
-        credits_by_key[key] = credits_by_key.get(key, ZERO) + credit.amount
-        credit_sources[key].append(credit)
     computed = {}
     # The limit counts card statements after each source. The count only
     # grows, so this gives the same result as a check after each occurrence.
-    # Invoice credits are not counted.
     for source in card_sources:
         schedule.statement_totals(schedule.expand((source,), window), computed)
         if max_targets is not None and len(movements) + len(expected) + len(computed) > max_targets:
             raise _too_many_targets()
-    for key in credits_by_key:
-        if key[1] <= horizon:
-            computed.setdefault(key, ZERO)
     cards = {item.credit_card_id: item.credit_card for item in credit_transactions}
-    cards.update({credit.card_id: credit.card for credit in invoice_credits})
     cards.update({invoice.card_id: invoice.card for invoice in existing_invoices})
     existing_by_key = {
         (invoice.card_id, invoice.reference_month): invoice for invoice in existing_invoices
@@ -123,18 +110,17 @@ def build_projection_plan(
         if key in computed or not invoice.payments.all():
             continue
         # A statement with confirmed payments stays, also outside the horizon.
-        # Its gross total comes from the same sources, for its month only.
+        # Its total comes from the same sources, for its month only.
         card_id, reference = key
         totals = schedule.statement_totals(
             schedule.expand(sources_by_card[card_id], schedule.Window.months(reference))
         )
         computed[key] = totals.get((card_id, reference.replace(day=1)), ZERO)
     invoices = {}
-    for key, gross in computed.items():
+    for key, amount in computed.items():
         card_id, reference = key
         card = cards[card_id]
         due = card.due_date_for(reference)
-        amount = max(ZERO, gross - credits_by_key.get(key, ZERO))
         stored = existing_by_key.get(key)
         invoice = (
             copy(stored)
@@ -142,16 +128,7 @@ def build_projection_plan(
             else CardInvoice(user_id=card.user_id, card=card, reference_month=reference)
         )
         invoice.amount, invoice.due_date = amount, due
-        credits_at_cutoff = sum(
-            (credit.amount for credit in credit_sources[key] if credit.date <= through_date), ZERO
-        )
-        statement = max(ZERO, gross - credits_at_cutoff)
-        projection = invoice_projection(invoice, through_date, statement_amount=statement)
-        if not projection["manual_settlement"]:
-            credits_at_due = sum(
-                (credit.amount for credit in credit_sources[key] if credit.date <= due), ZERO
-            )
-            projection["movement_amount"] = max(ZERO, gross - credits_at_due)
+        projection = invoice_projection(invoice, through_date)
         values = {
             "due_date": due,
             "amount": amount,
@@ -175,8 +152,6 @@ def build_projection_plan(
             "invoice": stored,
             "values": values,
             "movement_values": movement,
-            "statement_at_cutoff": statement,
-            "gross_amount": gross,
         }
     return {
         "transaction_movements": movements,

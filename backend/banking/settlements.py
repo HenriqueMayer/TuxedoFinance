@@ -16,7 +16,7 @@ from django.db import transaction
 from django.db.models import Sum, prefetch_related_objects
 from django.utils.translation import gettext as _
 
-from banking.models import BankMovement, CardInvoice, CardInvoiceCredit, InvoicePayment
+from banking.models import BankMovement, CardInvoice, InvoicePayment
 from config import clock
 
 ZERO = Decimal("0.00")
@@ -36,52 +36,11 @@ def is_manual_invoice(invoice):
     )
 
 
-def statement_amount_at(invoice, as_of, future_credits=None):
-    """Return the statement amount that settles the invoice as of ``as_of``.
-
-    A credit dated after ``as_of`` is a forecast, not evidence of settlement
-    on that date, so it is not subtracted. ``future_credits`` is a preloaded
-    set of ``(card_id, reference_month)`` keys of the owner's credits dated
-    after ``as_of``. When the key of the invoice is not in it, the result is
-    ``invoice.amount`` without a query. With ``None``, one query checks for
-    such a credit. When one exists, the gross statement minus the credits up
-    to ``as_of`` is calculated (three queries).
-    """
-    if future_credits is not None:
-        has_future_credit = (invoice.card_id, invoice.reference_month) in future_credits
-    elif invoice.card_id is None:
-        # An unsaved invoice without a card has no credits.
-        has_future_credit = False
-    else:
-        has_future_credit = CardInvoiceCredit.objects.filter(
-            user_id=invoice.user_id,
-            card_id=invoice.card_id,
-            reference_month=invoice.reference_month,
-            date__gt=as_of,
-        ).exists()
-    if not has_future_credit:
-        return invoice.amount
-    from banking.credits import invoice_credit_totals
-
-    return max(
-        ZERO,
-        invoice.gross_amount
-        - invoice_credit_totals(
-            invoice.user,
-            card_id=invoice.card_id,
-            reference_month=invoice.reference_month,
-            as_of=as_of,
-        ),
-    )
-
-
-def invoice_projection(invoice, through_date, *, statement_amount=None):
+def invoice_projection(invoice, through_date):
     """Return the settlement values of an invoice as of ``through_date``.
 
     Synchronization stores ``status``, ``paid_at`` and ``manual_settlement``
     from this result; ``invoice_state`` reads the same result for pages.
-    ``statement_amount`` is used only for a manual invoice; without it, the
-    amount comes from ``statement_amount_at``.
     """
     if not is_manual_invoice(invoice):
         # The stored paid_at of an automatic invoice is kept as it is.
@@ -93,17 +52,13 @@ def invoice_projection(invoice, through_date, *, statement_amount=None):
             "manual_settlement": False,
             "movement_amount": invoice.amount,
         }
-    if statement_amount is None:
-        # Payment edits may refresh outside the source reconciliation loop.
-        # A future credit is a forecast, not evidence of settlement today.
-        statement_amount = statement_amount_at(invoice, through_date)
     payments = (
         [payment for payment in invoice.payments.all() if payment.date <= through_date]
         if invoice.pk
         else []
     )
     paid = sum((payment.amount for payment in payments), ZERO)
-    if statement_amount <= paid and (payments or statement_amount == ZERO):
+    if invoice.amount <= paid and (payments or invoice.amount == ZERO):
         status = CardInvoice.Status.PAID
     elif paid > ZERO:
         status = CardInvoice.Status.PARTIAL
@@ -143,29 +98,25 @@ class InvoiceState:
     manual_settlement: bool
     confirmed_amount: Decimal
     remaining_amount: Decimal
-    overpaid_amount: Decimal
     is_overdue: bool
 
 
-def invoice_state(invoice, as_of, *, future_credits=None):
+def invoice_state(invoice, as_of):
     """Return the ``InvoiceState`` of an invoice as of ``as_of``.
 
-    The status comes from ``invoice_projection``. Only a manual invoice needs
-    its statement amount (``statement_amount_at`` with ``future_credits``) and
-    its payments; prefetch ``payments`` to avoid a query.
+    The status comes from ``invoice_projection``. Prefetch ``payments`` to
+    avoid a query for a manual invoice.
     """
     manual = is_manual_invoice(invoice)
-    statement = statement_amount_at(invoice, as_of, future_credits) if manual else None
-    projected = invoice_projection(invoice, as_of, statement_amount=statement)
+    projected = invoice_projection(invoice, as_of)
     status = projected["status"]
     if manual:
         # An unsaved invoice has no payments.
         payments = invoice.payments.all() if invoice.pk else []
         confirmed = sum((payment.amount for payment in payments if payment.date <= as_of), ZERO)
         remaining = max(ZERO, invoice.amount - confirmed)
-        overpaid = max(ZERO, confirmed - invoice.amount)
     else:
-        confirmed = overpaid = ZERO
+        confirmed = ZERO
         remaining = ZERO if status == CardInvoice.Status.PAID else invoice.amount
     return InvoiceState(
         status=status,
@@ -173,28 +124,7 @@ def invoice_state(invoice, as_of, *, future_credits=None):
         manual_settlement=manual,
         confirmed_amount=confirmed,
         remaining_amount=remaining,
-        overpaid_amount=overpaid,
         is_overdue=status != CardInvoice.Status.PAID and invoice.due_date < as_of,
-    )
-
-
-def future_credit_keys(user_id, invoices, as_of):
-    """Return the ``future_credits`` keys of ``invoice_state`` for ``invoices``.
-
-    The keys are the ``(card_id, reference_month)`` pairs of the credits of
-    ``user_id`` dated after ``as_of`` on the cards of the manual invoices
-    (one query). Without a manual invoice, no query runs. Pass the owner of
-    the invoices as ``user_id``.
-    """
-    cards = {invoice.card_id for invoice in invoices if is_manual_invoice(invoice)}
-    if not cards:
-        return frozenset()
-    return frozenset(
-        CardInvoiceCredit.objects.filter(
-            user_id=user_id,
-            card_id__in=cards,
-            date__gt=as_of,
-        ).values_list("card_id", "reference_month")
     )
 
 
@@ -203,11 +133,8 @@ def attach_invoice_states(invoices, as_of=None):
 
     ``CardInvoice.current_state`` then uses the kept state while its date is
     today. All invoices must have one owner. The call loads the payments of
-    the manual invoices when they are not prefetched (one query) and the
-    owner's credits dated after ``as_of`` (``future_credit_keys``, one
-    query). An invoice with such a credit calculates its gross statement
-    (``statement_amount_at``). Select ``card`` with the invoices to avoid a
-    query for each one.
+    the manual invoices when they are not prefetched (one query).
+    Select ``card`` with the invoices to avoid a query for each one.
     """
     invoices = list(invoices)
     if not invoices:
@@ -224,35 +151,12 @@ def attach_invoice_states(invoices, as_of=None):
     ]
     if unloaded:
         prefetch_related_objects(unloaded, "payments")
-    future_credits = future_credit_keys(owners.pop(), manual, as_of)
     for invoice in invoices:
         invoice._attached_settlement_state = (
             as_of,
-            invoice_state(invoice, as_of, future_credits=future_credits),
+            invoice_state(invoice, as_of),
         )
     return invoices
-
-
-def manual_invoice_obligations(user, as_of):
-    """Outstanding obligations as of a cutoff, without inventing cash debits."""
-    invoices = (
-        CardInvoice.objects.filter(user=user, manual_settlement=True)
-        .select_related("card__account__bank")
-        .prefetch_related("payments")
-    )
-    rows = []
-    for invoice in invoices:
-        paid = sum(
-            (payment.amount for payment in invoice.payments.all() if payment.date <= as_of), ZERO
-        )
-        # Today's net statement may include credits posted after this read's
-        # cutoff. Historical obligations only use credits already posted.
-        invoice.remaining_amount_at_cutoff = max(ZERO, statement_amount_at(invoice, as_of) - paid)
-        # A temporary attribute avoids confusing current remaining_amount with
-        # a historical or forecast cutoff selected by the caller.
-        if invoice.remaining_amount_at_cutoff:
-            rows.append(invoice)
-    return rows
 
 
 @transaction.atomic
@@ -280,7 +184,7 @@ def save_invoice_payment(payment):
             return previous
     payment.full_clean()
     others = invoice.payments.exclude(pk=payment.pk).aggregate(total=Sum("amount"))["total"] or ZERO
-    if others + payment.amount > statement_amount_at(invoice, clock.today()):
+    if others + payment.amount > invoice.amount:
         raise ValidationError({"amount": _("Payments cannot exceed the current invoice amount.")})
     payment.save()
     key = f"invoice-payment:{payment.pk}"

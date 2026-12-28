@@ -13,6 +13,9 @@ The next version is 3.0. It starts with an empty database: an installation of
 - Points and miles.
 - The month closing, with its balance check and the balance adjustment.
 - Other currencies and exchange rates. Every amount is in Brazilian reais.
+- Rules of 1.x that had no screen: invoice credits, money kept outside the
+  plan, PIX off for an account, investment fees, realized gain and the class
+  of an investment.
 
 ## 2.1.0 — 2026-12-28
 

@@ -92,8 +92,6 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
         savings = Asset.objects.create(
             user=self.user,
             name="Savings pot",
-            code="POT",
-            asset_class=Asset.AssetClass.LIQUIDITY,
             valuation_mode=Asset.ValuationMode.MONETARY,
             opening_balance=Decimal("1653.10"),
             opening_product=self.product,
@@ -117,8 +115,6 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
         bitcoin = Asset.objects.create(
             user=self.user,
             name="Bitcoin",
-            code="BTC",
-            asset_class=Asset.AssetClass.CRYPTO,
             valuation_mode=Asset.ValuationMode.UNITS,
             opening_quantity=Decimal("0.25000000"),
             opening_unit_price=Decimal("60000.00000000"),
@@ -139,4 +135,3 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
         group = portfolio_valuation(self.user)["positions"][0]
         self.assertEqual(group["quantity"], Decimal("0.15000000"))
         self.assertEqual(group["balance"], Decimal("9000"))
-        self.assertEqual(group["realized_gain"], Decimal("200"))

@@ -710,14 +710,6 @@ export function InvoiceWindow(props: { id: number }) {
             </li>
           ))}
         </ul>
-        {Number(invoice.credits_amount) > 0 && (
-          <p className="flex justify-between border-t border-line py-2.5">
-            <span>{t.wallet.credits}</span>
-            <span className="amount font-semibold text-positive">
-              −{money(invoice.credits_amount)}
-            </span>
-          </p>
-        )}
       </section>
     </div>
   );

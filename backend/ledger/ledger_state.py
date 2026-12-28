@@ -46,7 +46,6 @@ from django.db.models.signals import post_delete, post_save
 
 from banking.models import (
     BankAccount,
-    CardInvoiceCredit,
     CreditCard,
     DebitCard,
     InvoicePayment,
@@ -62,7 +61,6 @@ WATCHED_MODELS = (
     BankAccount,
     DebitCard,
     CreditCard,
-    CardInvoiceCredit,
     InvoicePayment,
     ScheduleAmount,
     OccurrenceOverride,
@@ -70,10 +68,9 @@ WATCHED_MODELS = (
 
 # Fields that synchronization does not read, by watched model. A save whose
 # update_fields are all in this set does not change derived rows, so it
-# neither marks the ledger stale nor synchronizes (for example the planning
-# toggle of an account). Other fields of these models keep the marks.
+# neither marks the ledger stale nor synchronizes (for example the
+# movement of a payment). Other fields of these models keep the marks.
 UNREAD_UPDATE_FIELDS = {
-    BankAccount: frozenset({"planning_enabled", "reserved_amount", "updated_at"}),
     InvoicePayment: frozenset({"movement", "updated_at"}),
 }
 

@@ -23,8 +23,6 @@ class InvestmentFixtureMixin:
         cls.asset = Asset.objects.create(
             user=cls.user,
             name="Treasury fund",
-            code="FUND",
-            asset_class=Asset.AssetClass.FIXED_INCOME,
         )
 
     def operation(self, kind=Investment.Kind.YIELD, **overrides):
@@ -35,7 +33,6 @@ class InvestmentFixtureMixin:
             "kind": kind,
             "quantity": Decimal("2.50000000"),
             "unit_price": Decimal("40.00000000"),
-            "fees": Decimal("0.00"),
             "date": timezone.localdate(),
         }
         data.update(overrides)

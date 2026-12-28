@@ -1434,10 +1434,6 @@ export interface components {
             card_name: string;
             /** Account Id */
             account_id: number;
-            /** Gross Amount */
-            gross_amount: string;
-            /** Credits Amount */
-            credits_amount: string;
             /** Confirmed Amount */
             confirmed_amount: string;
             /** Lines */
@@ -2051,11 +2047,6 @@ export interface components {
              * @enum {string}
              */
             valuation_mode: "MONETARY" | "UNITS";
-            /**
-             * Purpose
-             * @enum {string}
-             */
-            purpose: "INVESTMENT" | "MONTHLY_CASH";
             /** Is Archived */
             is_archived: boolean;
             /** Value */
@@ -2162,11 +2153,6 @@ export interface components {
              * @enum {string}
              */
             valuation_mode: "MONETARY" | "UNITS";
-            /**
-             * Purpose
-             * @enum {string}
-             */
-            purpose: "INVESTMENT" | "MONTHLY_CASH";
             /** Is Archived */
             is_archived: boolean;
             /** Value */

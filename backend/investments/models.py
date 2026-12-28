@@ -16,15 +16,6 @@ ZERO = Decimal("0.00")
 
 
 class InvestmentProduct(models.Model):
-    class Purpose(models.TextChoices):
-        INVESTMENT = "INVESTMENT", _("Investment")
-        MONTHLY_CASH = "MONTHLY_CASH", _("Remunerated cash")
-
-    class YieldMode(models.TextChoices):
-        MANUAL = "MANUAL", _("Manual")
-        MONTHLY = "MONTHLY", _("Monthly rate (Coming soon)")
-        ANNUAL = "ANNUAL", _("Annual rate (Coming soon)")
-
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -36,16 +27,6 @@ class InvestmentProduct(models.Model):
         related_name="investment_products",
     )
     name = models.CharField(max_length=150)
-    purpose = models.CharField(
-        max_length=20,
-        choices=Purpose.choices,
-        default=Purpose.INVESTMENT,
-    )
-    yield_mode = models.CharField(
-        max_length=20,
-        choices=YieldMode.choices,
-        default=YieldMode.MANUAL,
-    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -64,19 +45,6 @@ class InvestmentProduct(models.Model):
     def clean(self):
         if self.bank_id and self.user_id and self.bank.user_id != self.user_id:
             raise ValidationError({"bank": _("The bank must belong to the product owner.")})
-        if (
-            self.pk
-            and self.purpose == self.Purpose.MONTHLY_CASH
-            and (
-                self.operations.exclude(asset__valuation_mode=Asset.ValuationMode.MONETARY).exists()
-                or self.opening_balance_assets.exclude(
-                    valuation_mode=Asset.ValuationMode.MONETARY
-                ).exists()
-            )
-        ):
-            raise ValidationError(
-                {"purpose": _("Monthly cash pots can only hold monetary assets.")}
-            )
 
 
 class Asset(models.Model):
@@ -84,21 +52,12 @@ class Asset(models.Model):
         MONETARY = "MONETARY", _("Monetary value")
         UNITS = "UNITS", _("Units and price")
 
-    class AssetClass(models.TextChoices):
-        LIQUIDITY = "LIQUIDITY", _("Liquidity")
-        CRYPTO = "CRYPTO", _("Crypto")
-        FIXED_INCOME = "FIXED_INCOME", _("Fixed income")
-        EQUITY = "EQUITY", _("Equity")
-        OTHER = "OTHER", _("Other")
-
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="investment_assets",
     )
     name = models.CharField(max_length=100)
-    code = models.CharField(max_length=20)
-    asset_class = models.CharField(max_length=20, choices=AssetClass.choices)
     valuation_mode = models.CharField(
         max_length=10, choices=ValuationMode.choices, default=ValuationMode.UNITS
     )
@@ -138,15 +97,9 @@ class Asset(models.Model):
 
     class Meta:
         ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["user", "code"],
-                name="unique_investment_asset_code_per_user",
-            ),
-        ]
 
     def __str__(self):
-        return f"{self.name} ({self.code})"
+        return self.name
 
     @property
     def has_opening_position(self):
@@ -158,14 +111,6 @@ class Asset(models.Model):
                 self.opening_unit_price,
             )
         )
-
-    @property
-    def deletion_block_reason(self):
-        if self.has_opening_position:
-            return _("This asset has an opening position and cannot be deleted.")
-        if self.pk and self.operations.exists():
-            return _("This asset has investment history and cannot be deleted.")
-        return ""
 
     def clean(self):
         errors = {}
@@ -226,59 +171,6 @@ class Asset(models.Model):
             and self.opening_product.user_id != self.user_id
         ):
             errors["opening_product"] = _("The opening product must belong to the asset owner.")
-        if (
-            self.opening_product_id
-            and self.opening_product.purpose == InvestmentProduct.Purpose.MONTHLY_CASH
-            and self.valuation_mode != self.ValuationMode.MONETARY
-        ):
-            errors["opening_product"] = _("Monthly cash pots can only hold monetary assets.")
-        if (
-            self.pk
-            and self.valuation_mode != self.ValuationMode.MONETARY
-            and self.operations.filter(
-                product__purpose=InvestmentProduct.Purpose.MONTHLY_CASH
-            ).exists()
-        ):
-            errors["valuation_mode"] = _("Monthly cash pots can only hold monetary assets.")
-        if errors:
-            raise ValidationError(errors)
-
-
-class PositionPlanningSetting(models.Model):
-    """A position's planning choice never changes its holdings or accounting."""
-
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="position_planning_settings",
-    )
-    product = models.ForeignKey(
-        InvestmentProduct, on_delete=models.CASCADE, related_name="planning_settings"
-    )
-    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="planning_settings")
-    planning_enabled = models.BooleanField(default=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["user", "product", "asset"], name="investments_unique_position_planning"
-            )
-        ]
-
-    def clean(self):
-        errors = {}
-        if self.product_id:
-            if self.product.user_id != self.user_id:
-                errors["product"] = _("Select a product that belongs to you.")
-            elif self.product.purpose != InvestmentProduct.Purpose.MONTHLY_CASH:
-                errors["product"] = _(
-                    "Planning exclusions apply only to remunerated cash positions."
-                )
-        if self.asset_id:
-            if self.asset.user_id != self.user_id:
-                errors["asset"] = _("Select an asset that belongs to you.")
-            elif self.asset.valuation_mode != Asset.ValuationMode.MONETARY:
-                errors["asset"] = _("Planning exclusions apply only to monetary assets.")
         if errors:
             raise ValidationError(errors)
 
@@ -321,19 +213,6 @@ class Investment(models.Model):
         blank=True,
         help_text=_("Position value for monetary assets."),
     )
-    fees = models.DecimalField(
-        max_digits=16,
-        decimal_places=2,
-        default=Decimal("0.00"),
-        validators=[NON_NEGATIVE],
-    )
-    fees_in_asset_currency = models.BooleanField(
-        default=False,
-        verbose_name=_("Fees are in the asset currency"),
-        help_text=_(
-            "Include these fees in acquisition cost or sale results. Leave unchecked when their currency is unknown. This never changes the bank amount."
-        ),
-    )
     cash_amount = models.DecimalField(
         max_digits=16,
         decimal_places=2,
@@ -365,7 +244,6 @@ class Investment(models.Model):
         editable=False,
     )
     date = models.DateField()
-    reason = models.CharField(max_length=255, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -382,10 +260,6 @@ class Investment(models.Model):
                 name="investments_unit_price_null_or_gt_zero",
             ),
             models.CheckConstraint(
-                condition=models.Q(fees__gte=0),
-                name="investments_fees_gte_zero",
-            ),
-            models.CheckConstraint(
                 condition=models.Q(cash_amount__isnull=True) | models.Q(cash_amount__gt=0),
                 name="investments_cash_amount_null_or_gt_zero",
             ),
@@ -396,7 +270,7 @@ class Investment(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.get_kind_display()} {self.asset.code}"
+        return f"{self.get_kind_display()} {self.asset}"
 
     @property
     def gross_value(self):
@@ -444,19 +318,8 @@ class Investment(models.Model):
             )
         ):
             errors["asset"] = _("Restore this asset before recording a new operation.")
-        if (
-            self.product_id
-            and self.asset_id
-            and self.product.purpose == InvestmentProduct.Purpose.MONTHLY_CASH
-            and self.asset.valuation_mode != Asset.ValuationMode.MONETARY
-        ):
-            errors["asset"] = _("Monthly cash pots can only hold monetary assets.")
 
         if self.asset_id and self.asset.valuation_mode == Asset.ValuationMode.MONETARY:
-            if self.fees_in_asset_currency:
-                errors["fees_in_asset_currency"] = _(
-                    "Fee cost allocation is for unit-based assets."
-                )
             if self.amount is None or self.amount <= 0:
                 errors["amount"] = _("Monetary assets require a positive investment amount.")
             if self.quantity is not None:

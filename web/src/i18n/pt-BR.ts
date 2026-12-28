@@ -164,7 +164,6 @@ export const ptBR: Messages = {
     remaining: "Restante",
     paidAmount: "Pago",
     purchases: "Compras",
-    credits: "Créditos",
     payments: "Pagamentos",
     pay: "Registrar pagamento",
     payFrom: "Pago por",

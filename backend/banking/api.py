@@ -275,8 +275,6 @@ class InvoiceOut(InvoiceRow):
     card_id: int
     card_name: str
     account_id: int
-    gross_amount: Decimal
-    credits_amount: Decimal
     confirmed_amount: Decimal
     lines: list[InvoiceLine]
     payments: list[PaymentRow]

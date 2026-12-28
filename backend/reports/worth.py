@@ -3,8 +3,7 @@
 Terms:
 
 - The *incurred* amount of a card statement on a date is the sum of its
-  purchases and installments dated on or before that date,
-  less its invoice credits posted on or before that date. A purchase in
+  purchases and installments dated on or before that date. A purchase in
   installments is debt for its full unpaid amount, including later
   installments. A repeating purchase is debt only from its date in each month.
 - The *paid* amount is the confirmed payments of a statement that waits for
@@ -18,7 +17,7 @@ from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
 
-from banking.models import CardInvoice, CardInvoiceCredit
+from banking.models import CardInvoice
 from banking.services import account_balances
 from investments.positions import load_position_sources, replay_positions, value_positions
 from ledger import schedule
@@ -44,9 +43,6 @@ class Sources:
             .order_by("pk")
         )
         self.purchases = [(item, item.schedule_source()) for item in purchases]
-        self.credits = list(
-            CardInvoiceCredit.objects.filter(user=user).select_related("card__account")
-        )
         self.invoices = list(
             CardInvoice.objects.filter(user=user)
             .select_related("card__account", "settlement_movement")
@@ -98,11 +94,6 @@ def _incurred(sources, as_of):
                 continue
             reference = schedule.offset_month(billed, offset)
             amounts[item.credit_card_id, reference] += statements.get(reference, ZERO)
-    for credit in sources.credits:
-        if credit.date > as_of:
-            continue
-        cards[credit.card_id] = credit.card
-        amounts[credit.card_id, credit.reference_month] -= credit.amount
     return amounts, cards
 
 

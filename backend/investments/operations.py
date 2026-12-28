@@ -11,10 +11,12 @@ Each function validates with the models and with the position replay
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext as _
 
+from banking.models import Bank
 from config import clock
 from investments.models import Asset, Investment, InvestmentProduct, PriceObservation
 from investments.positions import validate_position_history
@@ -25,7 +27,6 @@ from investments.services import (
     available_value,
     calculate_monetary_yield,
     cleanup_investment_ledger,
-    create_guided_investment,
     monetary_position_before,
     sync_investment_ledger,
 )
@@ -34,6 +35,7 @@ ZERO = Decimal("0.00")
 CENTS = Decimal("0.01")
 
 
+@transaction.atomic
 def create_position(
     user,
     *,
@@ -41,7 +43,6 @@ def create_position(
     valuation_mode,
     institution=None,
     institution_name="",
-    purpose=InvestmentProduct.Purpose.INVESTMENT,
     opening_balance=ZERO,
     opening_quantity=ZERO,
     opening_unit_price=ZERO,
@@ -53,23 +54,26 @@ def create_position(
     new one. The opening values are what the position held before the first
     recorded operation; they move no money. They need ``opening_date``.
     """
-    _product, asset = create_guided_investment(
-        user,
-        {
-            "new_institution": institution is None,
-            "institution": institution,
-            "institution_name": institution_name,
-            "name": name,
-            "code": "",
-            "purpose": purpose,
-            "valuation_mode": valuation_mode,
-            "opening_balance": opening_balance,
-            "opening_quantity": opening_quantity,
-            "opening_unit_price": opening_unit_price,
-            "opening_date": opening_date,
-            "planning_enabled": True,
-        },
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    if institution is None:
+        institution = Bank(user=user, name=institution_name)
+        institution.full_clean()
+        institution.save()
+    product = InvestmentProduct(user=user, bank=institution, name=name)
+    product.full_clean()
+    product.save()
+    asset = Asset(
+        user=user,
+        name=name,
+        valuation_mode=valuation_mode,
+        opening_product=product,
+        opening_balance=opening_balance,
+        opening_quantity=opening_quantity,
+        opening_unit_price=opening_unit_price,
+        opening_date=opening_date,
     )
+    asset.full_clean()
+    asset.save()
     return asset
 
 

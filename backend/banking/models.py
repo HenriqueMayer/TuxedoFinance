@@ -60,15 +60,6 @@ class BankAccount(TimestampedModel):
     name = models.CharField(max_length=100)
     opening_balance = models.DecimalField(max_digits=16, decimal_places=2, default=ZERO)
     opening_date = models.DateField(null=True, blank=True)
-    pix_enabled = models.BooleanField(default=True)
-    planning_enabled = models.BooleanField(default=True)
-    reserved_amount = models.DecimalField(
-        max_digits=16,
-        decimal_places=2,
-        default=ZERO,
-        validators=[NON_NEGATIVE],
-        help_text=_("Money to keep outside monthly planning."),
-    )
 
     class Meta:
         ordering = ["bank__name", "name"]
@@ -76,10 +67,6 @@ class BankAccount(TimestampedModel):
             models.UniqueConstraint(
                 fields=["bank", "name"],
                 name="banking_unique_account_bank_name",
-            ),
-            models.CheckConstraint(
-                condition=models.Q(reserved_amount__gte=0),
-                name="banking_account_reserved_amount_gte_zero",
             ),
         ]
 
@@ -111,20 +98,12 @@ class DebitCard(TimestampedModel):
     account = models.ForeignKey(BankAccount, on_delete=models.PROTECT, related_name="debit_cards")
     name = models.CharField(max_length=100)
     color = models.CharField(max_length=7, default="#253330", validators=[CARD_COLOR])
-    gradient_end = models.CharField(max_length=7, blank=True, validators=[CARD_COLOR])
-    gradient_angle = models.PositiveSmallIntegerField(
-        default=135, validators=[MinValueValidator(0), MaxValueValidator(359)]
-    )
 
     class Meta:
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
                 fields=["account", "name"], name="banking_unique_debit_card_account_name"
-            ),
-            models.CheckConstraint(
-                condition=models.Q(gradient_angle__gte=0, gradient_angle__lte=359),
-                name="banking_debit_card_gradient_angle_range",
             ),
         ]
 
@@ -137,22 +116,12 @@ class DebitCard(TimestampedModel):
 
 
 class CreditCard(TimestampedModel):
-    class CardType(models.TextChoices):
-        PHYSICAL = "PHYSICAL", _("Physical")
-        VIRTUAL = "VIRTUAL", _("Virtual")
-        ADDITIONAL = "ADDITIONAL", _("Additional")
-
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="credit_cards"
     )
     account = models.ForeignKey(BankAccount, on_delete=models.PROTECT, related_name="credit_cards")
     name = models.CharField(max_length=100)
     color = models.CharField(max_length=7, default="#253330", validators=[CARD_COLOR])
-    gradient_end = models.CharField(max_length=7, blank=True, validators=[CARD_COLOR])
-    gradient_angle = models.PositiveSmallIntegerField(
-        default=135, validators=[MinValueValidator(0), MaxValueValidator(359)]
-    )
-    card_type = models.CharField(max_length=10, choices=CardType.choices, default=CardType.PHYSICAL)
     closing_day = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(31)]
     )
@@ -173,10 +142,6 @@ class CreditCard(TimestampedModel):
             models.UniqueConstraint(
                 fields=["account", "name"], name="banking_unique_credit_card_account_name"
             ),
-            models.CheckConstraint(
-                condition=models.Q(gradient_angle__gte=0, gradient_angle__lte=359),
-                name="banking_credit_card_gradient_angle_range",
-            ),
         ]
 
     def __str__(self):
@@ -189,11 +154,6 @@ class CreditCard(TimestampedModel):
     def statement_month(self, purchase_date, override=None):
         """Return the statement month of a purchase (banking.card_calendar.statement_month)."""
         return card_calendar.statement_month(self.closing_day, purchase_date, override)
-
-    @property
-    def best_purchase_day(self):
-        """The card's configured best day for purchases."""
-        return self.closing_day
 
     def due_date_for(self, reference_month):
         """Return the due date of a statement month (banking.card_calendar.due_date)."""
@@ -264,123 +224,13 @@ class CardInvoice(TimestampedModel):
         return self.current_state.status
 
     @property
-    def status_label(self):
-        """The translated label of ``current_status``."""
-        return self.Status(self.current_status).label
-
-    @property
     def is_overdue(self):
         return self.current_state.is_overdue
-
-    @property
-    def confirmed_amount(self):
-        # Match settlement and cash cutoffs, regardless of the host's timezone.
-        today = clock.today()
-        return sum(
-            (payment.amount for payment in self.payments.all() if payment.date <= today), ZERO
-        )
-
-    @property
-    def remaining_amount(self):
-        return (
-            max(ZERO, self.amount - self.confirmed_amount)
-            if self.manual_settlement
-            else (ZERO if self.current_status == self.Status.PAID else self.amount)
-        )
-
-    @property
-    def overpaid_amount(self):
-        return max(ZERO, self.confirmed_amount - self.amount) if self.manual_settlement else ZERO
-
-    @property
-    def credits_amount(self):
-        from banking.credits import invoice_credit_totals
-
-        return invoice_credit_totals(
-            self.user,
-            card_id=self.card_id,
-            reference_month=self.reference_month,
-        )
-
-    @property
-    def gross_amount(self):
-        from banking.credits import invoice_gross_amount
-
-        return invoice_gross_amount(self)
-
-    @property
-    def credit_balance(self):
-        # Credit beyond this statement's purchases remains a card asset. It
-        # must not become income, a payment or a fabricated bank movement.
-        return max(ZERO, self.credits_amount - self.gross_amount)
 
     def clean(self):
         errors = {}
         if self.card_id and self.user_id and self.card.user_id != self.user_id:
             errors["card"] = _("The card must belong to the invoice owner.")
-        if self.reference_month and self.reference_month.day != 1:
-            errors["reference_month"] = _("Reference month must be the first day of a month.")
-        if errors:
-            raise ValidationError(errors)
-
-
-class CardInvoiceCredit(TimestampedModel):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="card_invoice_credits",
-    )
-    card = models.ForeignKey(
-        CreditCard,
-        on_delete=models.PROTECT,
-        related_name="invoice_credits",
-    )
-    category = models.ForeignKey(
-        "ledger.Category",
-        on_delete=models.PROTECT,
-        related_name="invoice_credits",
-    )
-    title = models.CharField(max_length=150)
-    amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[POSITIVE])
-    date = models.DateField()
-    reference_month = models.DateField()
-    notes = models.TextField(blank=True)
-    idempotency_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-
-    class Meta:
-        ordering = ["-date", "-pk"]
-        constraints = [
-            models.CheckConstraint(
-                condition=models.Q(amount__gt=0),
-                name="banking_invoice_credit_amount_gt_zero",
-            ),
-        ]
-
-    def __str__(self):
-        return self.title
-
-    def clean(self):
-        errors = {}
-        if self.card_id and self.user_id:
-            card = self.card
-            if any(
-                owner != self.user_id
-                for owner in (
-                    card.user_id,
-                    card.account.user_id,
-                    card.account.bank.user_id,
-                )
-            ):
-                errors["card"] = _("The card must belong to the invoice owner.")
-            if card.account.predates_opening(self.date):
-                errors["date"] = _("The operation cannot precede the account opening balance date.")
-        if self.category_id:
-            if self.user_id and self.category.user_id != self.user_id:
-                errors["category"] = _("This category must belong to the credit owner.")
-            elif self.category.transaction_type not in (None, "", "EXPENSE"):
-                errors["category"] = _(
-                    "Choose an expense or unclassified category for an invoice credit."
-                )
         if self.reference_month and self.reference_month.day != 1:
             errors["reference_month"] = _("Reference month must be the first day of a month.")
         if errors:

@@ -8,7 +8,6 @@ from django.db.models import Q
 from banking.models import (
     BankMovement,
     CardInvoice,
-    CardInvoiceCredit,
 )
 from config import clock
 from ledger.models import LedgerSyncState, Transaction, attach_schedule_rows
@@ -229,13 +228,6 @@ def _sync_user_ledger(user, through_date, horizon):
         .filter(Q(source_key__startswith="transaction:") | Q(source_key__startswith="invoice:"))
     }
 
-    invoice_credits = list(
-        CardInvoiceCredit.objects.select_for_update()
-        .filter(
-            user=user,
-        )
-        .select_related("card__account")
-    )
     existing = list(
         CardInvoice.objects.select_for_update()
         .filter(user=user)
@@ -244,7 +236,6 @@ def _sync_user_ledger(user, through_date, horizon):
     )
     plan = build_projection_plan(
         transactions,
-        invoice_credits,
         existing,
         through_date,
         horizon,
