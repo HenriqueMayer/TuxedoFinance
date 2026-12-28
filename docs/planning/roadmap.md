@@ -62,7 +62,7 @@ phone gets back in with a copy and a recovery code.
 
 | Item | Size | Serves |
 |---|---|---|
-| The review area accepts cards, remembers skipped rows, searches near dates and joins installments | L | B2, B3 |
+| The review area accepts cards, remembers skipped rows, searches near dates, joins installments and replaces the month that a repeating entry expected | L | B2, B3, B9 |
 | Connections, the read with a button and once a day, and the state on the screen ([0006](../decisions/0006-open-finance-by-exchangeable-adapters.md)) | L | B1, B5, B6 |
 | The first adapter, and an invented one for the tests and for the public page | M | B7 |
 | Bills and payments of a connected card | M | B4 |

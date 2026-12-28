@@ -90,6 +90,7 @@ The rule is in [decision 0013](../decisions/0013-the-month-of-an-amount.md).
 | B1 | Optional: without it nothing loads, no call leaves and no text promises it | I4 |
 | B2 | Rows of accounts and cards fill a review area. The bank proposes, the owner confirms; the rules of the [design](../integrations/open-finance/design.md#rules) hold | I4 |
 | B3 | A purchase in installments and the rows that the bank sends for each installment meet in one record | A purchase in three parts: one record, three months |
+| B9 | A row of the bank takes the place of the month that a repeating entry expects, on an account or a card, so the amount does not count twice. The review proposes the pair and the owner confirms it; the other months stay expected | A subscription of 50 expected on a card, and the bank sends 52: that month has 52, the next one 50 |
 | B4 | A connected card is never marked as paid without a payment that the bank shows | I4 |
 | B5 | The screen shows the last good read, and says that a consent ended | I4 |
 | B6 | The keys are encrypted with a separate key, and never shown again | I4 |
