@@ -43,7 +43,7 @@ Django 6 with django-ninja. Each application owns its models and rules.
 | `banking` | Banks, accounts, cards, invoices, payments, transfers, movements, exchange rates |
 | `ledger` | Transactions, categories, the occurrence engine, repeating entries, recurring income, the ledger synchronization, the statement import |
 | `investments` | Investment products, assets, operations, price observations, the position replay and its valuation |
-| `planning` | Spending limits from a month on, goals and their reserved balances, the sheet of the months ahead, the calculators, the month closing |
+| `planning` | Spending limits from a month on, goals and their reserved balances, the sheet of the months ahead, the calculators |
 | `reports` | Reads: the Home blocks, the month, the net worth, the analysis of a period, the origin of a month, the analysis of one Wallet item. Also the export of the demonstration data |
 
 Rules:

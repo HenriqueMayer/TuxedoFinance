@@ -14,7 +14,7 @@ import { useLanguage, useMessages } from "../i18n";
 import type { Messages } from "../i18n/en";
 import { monthLabel, monthOf, shortMonthLabel } from "../lib/dates";
 import { formatAmount } from "../lib/money";
-import { CheckIcon, ChevronRightIcon, PlusIcon } from "../ui/icons";
+import { ChevronRightIcon, PlusIcon } from "../ui/icons";
 import { Meter } from "../ui/Meter";
 import { OpenWindow } from "../windows/host";
 
@@ -34,13 +34,7 @@ export function PlanPage() {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">{t.nav.plan}</h1>
         {plan.data && (
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted">
-            <OpenWindow w="closing" className="action">
-              <CheckIcon />
-              {t.closing.open}
-            </OpenWindow>
-            {monthLabel(monthOf(plan.data.month), language)}
-          </p>
+          <p className="text-muted">{monthLabel(monthOf(plan.data.month), language)}</p>
         )}
       </div>
       {plan.isPending && <p className="py-10 text-muted">{t.common.loading}</p>}

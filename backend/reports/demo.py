@@ -394,7 +394,6 @@ def seed(user, language):
             },
         },
     )
-    api.post("/api/plan/closing", {"month": _on(today, 2, 1).isoformat()})
 
 
 def _key(method, path, query=None):
@@ -429,7 +428,6 @@ def record(user, language):
         "/api/plan/month",
         "/api/plan/forecast",
         "/api/incomes",
-        "/api/plan/closing",
         "/api/imports",
         "/api/ledger/transactions/suggestion",
     ):
@@ -447,8 +445,6 @@ def record(user, language):
     for offset in range(-MONTHS_READ_BACK, MONTHS_READ_AHEAD + 1):
         month = schedule.offset_month(today, offset).strftime("%Y-%m")
         get("/api/reports/month", month=month)
-        if offset <= 0:
-            get("/api/plan/closing", month=month)
         key = _key("GET", "/api/ledger/transactions", {"month": month})
         transactions(month=month)
         for name, body in answers.items():

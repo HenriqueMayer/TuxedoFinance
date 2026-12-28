@@ -11,6 +11,7 @@ The next version is 3.0. It starts with an empty database: an installation of
 ### Removed
 
 - Points and miles.
+- The month closing, with its balance check and the balance adjustment.
 
 ## 2.1.0 — 2026-12-28
 

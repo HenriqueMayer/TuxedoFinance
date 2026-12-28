@@ -23,7 +23,6 @@ computer. These pages describe the code of this branch; the last release is
 | [Wallet](product/wallet.md) | How do accounts, cards, invoices and currencies work? |
 | [Investments](product/investments.md) | How are value, cost and gain counted? |
 | [Plan](product/plan.md) | How do limits, budgets, goals, salary and the months ahead work? |
-| [Month closing](product/month-closing.md) | How is a month reviewed and closed? |
 | [Home](product/home.md) | What does each block show, and what is the net worth? |
 | [Analysis](product/analysis.md) | How is a period, or one account, read? |
 

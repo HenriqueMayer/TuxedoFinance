@@ -45,7 +45,6 @@ a record.
 | | `new-income`, `income:n` | Creates, changes or deletes a recurring income; calculates a CLT salary |
 | | `sheet`, `sheet:n` | Tries changes on the months ahead; saves them under a name |
 | | `salary`, `growth` | Uses a calculator |
-| | `closing` | Checks balances, reads the result, sets the next limit, closes or reopens a month |
 | Reading | `month`, `due`, `worth` | Reads a month, what is due, and the net worth |
 | | `analysis` | Reads a period in five sections |
 | | `origin:…` (above the analysis) | Reads what one month is made of, and opens a record |
