@@ -87,6 +87,12 @@ export function useSendCode() {
   });
 }
 
+/** The end of a required setup: read the session again, which now opens every page. */
+export function useSetupDone() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: () => entered(queryClient) });
+}
+
 /** After a sign-in above a window with text: read again what the page shows. */
 export function useReadAgain() {
   const queryClient = useQueryClient();

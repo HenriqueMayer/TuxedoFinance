@@ -10,6 +10,7 @@ from typing import Literal
 from django.contrib.auth import logout
 from django.middleware.csrf import get_token
 from ninja import Router, Schema
+from ninja.security import django_auth
 
 from accounts import access
 from accounts.adapters import signup_is_open
@@ -44,6 +45,8 @@ class SessionOut(Schema):
     user: UserOut | None
     preferences: PreferencesOut | None
     allow_signups: bool
+    #: Until the user turns the second factor on, the other operations answer 403.
+    second_factor_missing: bool
     #: The first user, who sees the backups.
     manages_backups: bool
 
@@ -68,6 +71,8 @@ class SecurityEventOut(Schema):
 
 class SecurityOut(Schema):
     second_factor: bool
+    #: The installation requires it, so it cannot be turned off.
+    second_factor_required: bool
     #: The recovery codes that were not used. None: there are none, or their key is missing.
     codes_left: int | None
     sessions: list[OpenSessionOut]
@@ -93,6 +98,7 @@ def session_of(request):
         "user": user,
         "preferences": UserPreference.for_user(user) if user else None,
         "allow_signups": signup_is_open(),
+        "second_factor_missing": bool(user) and access.second_factor_missing(user),
         "manages_backups": bool(user) and is_owner(user),
     }
 
@@ -105,7 +111,7 @@ def read_session(request):
     return session_of(request)
 
 
-@router.post("/logout", response={204: None}, summary="Sign out")
+@router.post("/logout", auth=django_auth, response={204: None}, summary="Sign out")
 def sign_out(request):
     logout(request)
     return 204, None
@@ -126,7 +132,10 @@ def change_preferences(request, payload: PreferencesIn):
 
 
 @router.get(
-    "/security", response=SecurityOut, summary="Read the second factor, the sessions and the events"
+    "/security",
+    auth=django_auth,
+    response=SecurityOut,
+    summary="Read the second factor, the sessions and the events",
 )
 def read_security(request):
     return access.overview(request)

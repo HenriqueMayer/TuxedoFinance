@@ -39,8 +39,10 @@ file can read every record, and cannot sign in with it. A backup is encrypted.
   is told to keep no answer with records, and a sign-out closes every tab.
 - **Sign-in.** Failed attempts are limited for each address and, to 10 in five
   minutes, for each username. The limit is one for the whole installation.
-- **Second factor.** Optional: a code of an application (TOTP), with ten
-  recovery codes that work once each. A change of it asks for the password.
+- **Second factor.** A code of an application (TOTP), with ten recovery codes
+  that work once each. It is optional on this computer only, and required with
+  `HTTPS=True`, when other devices reach the installation. A change of it asks
+  for the password.
 - **The key of the secrets.** A file in the volume `keys`, not in the data and
   not in a backup. Without it only the second factor stops working.
 - **Backups.** Encrypted with HPKE (RFC 9180: X25519 and AES-256-GCM) for a code
@@ -67,7 +69,9 @@ file can read every record, and cannot sign in with it. A backup is encrypted.
   not start with an example.
 - Leave `ALLOW_SIGNUPS` empty: sign-up closes after the first user. After
   creating others with `True`, empty it again.
-- Turn on the second factor, and keep the recovery codes away from the computer.
+- Turn on the second factor before other people can reach the application: who
+  signs in first with the password chooses it. Keep the recovery codes away from
+  the computer.
 - Use a long password that no other site has.
 - Encrypt the disk of the computer. Create the code of the backups, and keep it
   and one backup away from the computer.
@@ -79,5 +83,4 @@ file can read every record, and cannot sign in with it. A backup is encrypted.
 
 These are known, and each one is in the [roadmap](../planning/roadmap.md):
 
-- a second factor that the installation requires from every user;
 - the export of every record, and the deletion of a user with all records.

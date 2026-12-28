@@ -31,6 +31,10 @@ ALLOW_SIGNUPS = (
     env_flag("ALLOW_SIGNUPS", "") if os.environ.get("ALLOW_SIGNUPS", "").strip() else None
 )
 HTTPS = env_flag("HTTPS", "False")
+# Without a value, it follows HTTPS: then other devices reach the installation.
+REQUIRE_SECOND_FACTOR = env_flag("TUXEDO_REQUIRE_SECOND_FACTOR", "") or (
+    HTTPS and not os.environ.get("TUXEDO_REQUIRE_SECOND_FACTOR", "").strip()
+)
 # The number of proxies in front of the application. The address of a visitor is
 # read from X-Forwarded-For only behind a proxy: without one, the visitor writes
 # that header.

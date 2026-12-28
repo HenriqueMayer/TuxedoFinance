@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) / [Architecture](README.md) / API
 
-The API has 107 operations under `/api`. The client is its only supported
+The API has 93 operations under `/api`. The client is its only supported
 consumer, so an operation can change with the client in one commit. The full
 reference is the OpenAPI schema: `/api/openapi.json` on a running server, or
 `web/src/api/schema.json` in the repository.
@@ -12,6 +12,9 @@ reference is the OpenAPI schema: `/api/openapi.json` on a running server, or
 - **Session.** Every operation needs the Django session, except two: the
   health read and the session read. The schema file is public too. The
   operations of [sign-in](#sign-in) have their own rules.
+- **Second factor.** Where the installation requires it, a user without one gets
+  403 from every operation, except the ones to turn it on and to sign out
+  (`config.api.CompleteSignIn`).
 - **CSRF.** Every unsafe method checks the CSRF token, also in sign-in.
 - **Owner.** A record of another user answers 404 when it is named in the
   address, and a field error when it is named in the request body

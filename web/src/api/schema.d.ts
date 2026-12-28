@@ -1235,6 +1235,8 @@ export interface components {
             preferences: components["schemas"]["PreferencesOut"] | null;
             /** Allow Signups */
             allow_signups: boolean;
+            /** Second Factor Missing */
+            second_factor_missing: boolean;
             /** Manages Backups */
             manages_backups: boolean;
         };
@@ -1301,6 +1303,8 @@ export interface components {
         SecurityOut: {
             /** Second Factor */
             second_factor: boolean;
+            /** Second Factor Required */
+            second_factor_required: boolean;
             /** Codes Left */
             codes_left: number | null;
             /** Sessions */

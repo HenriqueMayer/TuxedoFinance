@@ -49,7 +49,7 @@ the first line of code: each screen is compared with the
 
 | Item | Size | Serves |
 |---|---|---|
-| An installation with a public address requires the second factor ([0008](../decisions/0008-second-factor-with-allauth.md)); a passkey as an extra | S | S2 |
+| A passkey as an extra second factor ([0008](../decisions/0008-second-factor-with-allauth.md)) | S | S2 |
 | Export of every record, deletion of a user | M | D4 |
 | The guide for a computer at home with a private network, followed on a real one ([0010](../decisions/0010-private-network-for-a-phone.md)) | M | S5 |
 

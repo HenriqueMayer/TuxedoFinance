@@ -851,6 +851,8 @@ export const ptBR: Messages = {
     factorOn: "Segundo fator: ativo",
     factorHelp:
       "Com ele, entrar também pede um código de um aplicativo no seu celular, como Aegis ou Google Authenticator.",
+    requiredTitle: "Falta um passo",
+    required: "Esta instalação exige um segundo fator. Ative para continuar.",
     turnOn: "Ativar",
     turnOff: "Desativar",
     confirmOff: "Desativar o segundo fator",
