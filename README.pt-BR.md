@@ -1,146 +1,93 @@
 [English](README.md) · [Português (Brasil)](README.pt-BR.md) · **[Prévia ao vivo ↗](https://henriquemayer.github.io/TuxedoFinance/pt-br/)**
 
-<h1><img src="docs/assets/readme-cover.svg" alt="Tuxedo Finance" width="1240"></h1>
+# Tuxedo Finance
 
-<p align="center">
-  <b>Finanças pessoais que rodam no seu computador.</b><br>
-  Você lança o que aconteceu, em poucos segundos, e o Início responde às perguntas do mês:<br>
-  quanto resta, para onde foi o dinheiro e o que vence.
-</p>
+**Finanças pessoais que rodam no seu computador.** Você lança o que aconteceu,
+em poucos segundos, e o Início responde: quanto resta neste mês, para onde foi
+o dinheiro e o que vence. Feito para uma pessoa e pensado para o Brasil: fatura
+com parcelas, salário, mais de uma moeda. Código disponível, gratuito para uso
+não comercial.
 
-<p align="center">
-  <a href="https://henriquemayer.github.io/TuxedoFinance/pt-br/"><img src="docs/assets/preview-link.pt-br.svg" width="285" height="48" alt="Abrir a prévia ao vivo do Tuxedo Finance"></a>
-</p>
+<a href="https://henriquemayer.github.io/TuxedoFinance/pt-br/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/pt-br/home-dark.png">
+    <img src="docs/images/pt-br/home.png" width="1280" alt="Início: R$ 896,30 para gastar, para onde foi o dinheiro por categoria e o que vence em breve">
+  </picture>
+</a>
 
-<p align="center">
-  <sub>A prévia é o próprio aplicativo, no seu navegador, com os registros de um dono fictício.<br>
-  Nada para instalar. Nada é salvo.</sub>
-</p>
+**[Abrir a prévia ao vivo](https://henriquemayer.github.io/TuxedoFinance/pt-br/)**:
+o próprio aplicativo, no seu navegador, com os registros de um dono fictício.
+Nada para instalar, e nada é salvo.
 
-<p align="center">
-  <a href="https://github.com/HenriqueMayer/TuxedoFinance/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HenriqueMayer/TuxedoFinance/ci.yml?branch=main&amp;style=flat&amp;labelColor=1A2E26&amp;color=176B52&amp;label=checks" alt="Checagens do backend e do cliente, e jornadas de navegador"></a>
-  <a href="https://github.com/HenriqueMayer/TuxedoFinance/actions/workflows/pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/HenriqueMayer/TuxedoFinance/pages.yml?branch=main&amp;style=flat&amp;labelColor=1A2E26&amp;color=176B52&amp;label=site" alt="Construção do site público"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-B88A59?style=flat&amp;labelColor=1A2E26" alt="Licença PolyForm Noncommercial"></a>
-</p>
+## O que ele faz
 
-<p align="center">
-  <a href="#o-que-tem-no-app">O que tem no app</a> ·
-  <a href="#análise">Análise</a> ·
-  <a href="#como-rodar">Como rodar</a> ·
-  <a href="docs/README.md">Documentação</a> ·
-  <a href="CHANGELOG.md">Mudanças</a>
-</p>
-
-<p align="center">
-  <sub>Todas as imagens desta página vêm da prévia. Clique na imagem para abri-la.</sub>
-</p>
-
-| Seus registros ficam com você | Um lançamento leva segundos | Cada tela responde a uma pergunta |
+| Lugar | Responde | O que você faz ali |
 |---|---|---|
-| Um arquivo SQLite no computador que roda a aplicação. Sem conexão com banco e sem conta em serviço nenhum. | Um título, um valor e uma data. Parcelas, repetição mensal ou extrato do banco (OFX ou CSV) quando você precisa. | Quatro destinos. Cada objeto abre em uma janela sobre a página, e a página mantém a posição. |
+| **Início** | Como está este mês? | Lê quanto resta para gastar, para onde foi o dinheiro, o que vence, seu patrimônio e suas metas |
+| **Transações** | O que eu registrei? | Lança em segundos, com parcelas ou repetição mensal. Importa um extrato do banco (OFX ou CSV) e revisa cada linha |
+| **Carteira** | O que eu tenho e o que eu devo? | Mantém contas, cartões e faturas, transferências, investimentos, pontos e milhas, e outras moedas |
+| **Planejar** | O que eu pretendo? | Define um limite, orçamentos e metas, olha os próximos meses e fecha cada mês |
 
-## O que tem no app
+**Analisar**, no Início, lê até 60 meses: receitas e despesas, para onde foi o
+dinheiro, cartões de crédito, patrimônio e investimentos. Tudo em português do
+Brasil e em inglês, claro e escuro, no computador e no celular.
 
-Quatro destinos, uma pergunta para cada.
-
-| Destino | Responde | O que você faz ali |
-|---|---|---|
-| **Início** | Como está este mês? | Lê quanto resta para gastar, para onde foi o dinheiro, o que vence, seu patrimônio e suas metas. Você escolhe os blocos e a ordem. |
-| **Transações** | O que eu registrei? | Lança em poucos segundos, com parcelas ou repetição mensal. Importa um extrato do banco (OFX ou CSV) e revisa linha a linha. |
-| **Carteira** | O que eu tenho e o que eu devo? | Mantém contas, cartões de crédito e de débito, faturas, transferências, investimentos, pontos e milhas, e contas em outras moedas. |
-| **Planejar** | O que eu pretendo? | Define um limite para o mês e orçamentos por categoria, reserva saldos reais para metas, olha os próximos meses e fecha cada mês. |
-
-| Planejar | Uma janela |
+| Planejar | Análise |
 |---|---|
-| <img src="docs/images/pt-br/plan.png" alt="Planejar: o limite do mês, orçamentos por categoria e metas" width="610"> | <img src="docs/images/pt-br/window.png" alt="A janela do mês, aberta a partir do Início" width="610"> |
+| <img src="docs/images/pt-br/plan.png" alt="Planejar: o limite do mês, orçamentos por categoria e metas" width="610"> | <img src="docs/images/pt-br/analysis.png" alt="A análise: receitas e despesas de cinco meses, com o controle de período" width="610"> |
 
-A interface está em português do Brasil e em inglês, com tema claro e
-escuro, no computador e no celular. Em Ajustes ficam a moeda base, a ordem da
-data e a forma de escrever um número (`1.234,56` ou `1,234.56`).
+## Como instalar
 
-## Análise
-
-**Analisar**, no Início, abre um período de até 60 meses em quatro áreas:
-receitas e despesas, para onde foi o dinheiro, patrimônio e investimentos.
-Cada valor é comparado com o período anterior. Um clique em um mês abre a
-origem dos valores, e arrastar sobre os meses mostra os valores deles.
-
-Na Carteira, uma conta, um cartão e um investimento têm cada um uma análise
-dos últimos doze meses, com o item ao lado de todos os itens do mesmo tipo.
-
-| Um período | Uma conta |
-|---|---|
-| <img src="docs/images/pt-br/analysis.png" alt="A janela de análise: receitas e despesas de cinco meses, com o controle de período" width="610"> | <img src="docs/images/pt-br/insight.png" alt="A análise de uma conta: o saldo e o que entrou e saiu em cada mês" width="610"> |
-
-## Como rodar
-
-**A partir do código.** Requisitos: Python 3.12 com
-[uv](https://docs.astral.sh/uv/) e Node.js 22.
+Você precisa do [Docker](https://docs.docker.com/get-started/get-docker/) com o
+Compose. Em uma pasta nova:
 
 ```bash
-git clone https://github.com/HenriqueMayer/TuxedoFinance.git
-cd TuxedoFinance/web && npm ci && npx vite build
-cd ../backend && cp .env.example .env    # defina SECRET_KEY no .env
-uv sync
-uv run python manage.py migrate
-uv run python manage.py runserver
+curl -fLO https://github.com/HenriqueMayer/TuxedoFinance/releases/latest/download/compose.yaml
+curl -fL -o .env https://github.com/HenriqueMayer/TuxedoFinance/releases/latest/download/docker.env.example
+docker compose run --rm web python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-**Com Docker.**
+O último comando mostra uma chave. Coloque-a no `.env`, no lugar do
+`SECRET_KEY` de exemplo. Então rode `docker compose up -d`, abra
+http://127.0.0.1:8000 e crie o seu usuário.
 
-```bash
-git clone https://github.com/HenriqueMayer/TuxedoFinance.git
-cd TuxedoFinance
-docker build -t tuxedo-finance:local .
-cp .env.docker.example .env              # defina TUXEDO_IMAGE e SECRET_KEY
-docker compose up -d
-```
-
-Abra http://127.0.0.1:8000 e crie a sua conta. As configurações de uma
-instalação estão em [Operations](docs/operations.md).
-
-## Sugestão de categorias
-
-Uma conta nova começa com nove categorias. Para começar com um conjunto mais
-completo, baixe o arquivo
-[categories.pt-BR.csv](docs/categories/categories.pt-BR.csv) e importe em
-**Ajustes → Gerenciar categorias → Importar**. A importação cria os nomes que
-você ainda não tem e não altera mais nada, então pode ser repetida. As
-subcategorias de despesa são somadas na categoria principal na
-[análise](docs/product.md#analysis). Renomeie ou exclua, na mesma janela, o
-que não servir para você.
-
-O mesmo conjunto em inglês é
-[categories.en.csv](docs/categories/categories.en.csv).
+[Getting started](docs/getting-started.md) continua dali: seus formatos, o
+primeiro lançamento e a primeira cópia. Para rodar a partir do código, veja
+[Development](docs/development/README.md#first-run).
 
 ## Seus dados
 
-Todos os registros ficam em um arquivo SQLite no computador que roda a
-aplicação. Cópia e restauração são dois comandos: veja
-[Operations](docs/operations.md#data).
+- **Ficam com você.** Um arquivo SQLite no seu computador: sem conta em serviço
+  nenhum, sem rastreador e sem chamada a banco.
+- **Só o seu computador acessa.** Leia
+  [Security and privacy](docs/security/README.md) antes de abrir para uma rede.
+- **A cópia de segurança é por sua conta.** Nada copia o arquivo sozinho:
+  [cópia e atualização](docs/operations/backup-and-update.md).
 
 ## Documentação
 
-A documentação técnica está em inglês.
+A documentação está em inglês.
 
-| Assunto | Arquivo |
+| Você quer | Leia |
 |---|---|
-| O que é o produto e o que cada área faz | [Product](docs/product.md) |
-| Estrutura do repositório, a API, o cliente e os testes | [Architecture](docs/architecture.md) |
-| Registros e regras financeiras | [Data model](docs/data-model.md) |
-| Preparação, comandos e checagens | [Development](docs/development.md) |
-| Configurações, dados, Docker e lançamento de versão | [Operations](docs/operations.md) |
-| A página pública e a demonstração | [Site](site/README.md) |
-| Como propor uma mudança | [Contributing](CONTRIBUTING.md) |
+| Usar | [Getting started](docs/getting-started.md), [O que ele faz](docs/product/README.md), [Cópia e atualização](docs/operations/backup-and-update.md) |
+| Trazer os dados do banco | [Importação de extrato](docs/product/statement-import.md), [Open Finance: opções e custos](docs/integrations/open-finance/README.md) |
+| Mudar o código | [Arquitetura](docs/architecture/README.md), [Desenvolvimento](docs/development/README.md), [Como contribuir](CONTRIBUTING.md) |
+| Saber o que vem depois | [Roadmap](docs/planning/roadmap.md), [Decisões](docs/decisions/README.md), [Mudanças](CHANGELOG.md) |
+
+Todas as páginas estão no [índice](docs/README.md).
 
 ## Estado
 
-A versão 2.0 é uma aplicação nova sobre as regras financeiras da 1.x: uma
-API Django e um cliente React. Ela tem um banco de dados novo, e não há
-atualização a partir da 1.x. A última versão 1.x é a tag
-[`v1.0.2`](https://github.com/HenriqueMayer/TuxedoFinance/tree/v1.0.2).
+[![Checagens](https://img.shields.io/github/actions/workflow/status/HenriqueMayer/TuxedoFinance/ci.yml?branch=main&style=flat&labelColor=1A2E26&color=176B52&label=checks)](https://github.com/HenriqueMayer/TuxedoFinance/actions/workflows/ci.yml)
+
+Versão 2.0, mantida por uma pessoa. Ela tem um banco de dados novo, sem
+atualização a partir da 1.x; a última versão 1.x é a
+[`v1.0.2`](https://github.com/HenriqueMayer/TuxedoFinance/tree/v1.0.2). Para
+avisar sobre um problema de segurança, veja [Security](SECURITY.md).
 
 ## Licença
 
-[PolyForm Noncommercial 1.0.0](LICENSE): gratuito para uso pessoal e não
-comercial.
+[PolyForm Noncommercial 1.0.0](LICENSE). Você pode usar, mudar e compartilhar
+para qualquer fim não comercial. O uso comercial não é permitido; por isso o
+código é público, mas o projeto não é open source.

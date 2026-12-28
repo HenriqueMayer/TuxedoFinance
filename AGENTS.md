@@ -1,12 +1,24 @@
 # Instructions for coding agents
 
-Read [docs/architecture.md](docs/architecture.md) and
-[docs/development.md](docs/development.md) first. They are the contract.
+Read [docs/architecture/README.md](docs/architecture/README.md) and
+[docs/development/README.md](docs/development/README.md) first. They are the
+contract. Then read the page of the subject:
+
+| The task touches | Read |
+|---|---|
+| Money, a model or an operation | [Data model](docs/architecture/data-model.md), [API](docs/architecture/api.md) and the page of the area in [Product](docs/product/README.md) |
+| A screen or a text | [web/DESIGN.md](web/DESIGN.md) and [Interface](docs/architecture/interface.md) |
+| Sign-in, a session, a secret or a file that a user sends | [Security](docs/security/README.md) |
+| Settings, the image or a release | [Operations](docs/operations/README.md) and [Release](docs/development/release.md) |
+| The public page | [site/README.md](site/README.md) |
+| A bank connection | [Design](docs/integrations/open-finance/design.md) |
+| What to do next | [Roadmap](docs/planning/roadmap.md) and [Decisions](docs/decisions/README.md) |
 
 ## Layout
 
 `backend/` Django API and domain. `web/` React client. `site/` public page
-with the demonstration. `docs/` current reference.
+with the demonstration. `docs/` one page for each subject, plus the plan and
+the decisions: [index](docs/README.md).
 
 ## Commands
 
@@ -34,7 +46,10 @@ with the demonstration. `docs/` current reference.
   second pattern. Read `web/DESIGN.md` before a visual change.
 - For interface work, look at the rendered screen on a desktop and on a phone,
   in both themes, before reporting it as done. Say what was not checked.
-- Update the documentation file of the subject in the same change. Do not add
-  dated reviews, plans or process notes to the repository.
+- Update the documentation file of the subject in the same change. It says what
+  the code does now. A plan lives only in `docs/planning/`, and a choice only in
+  `docs/decisions/`. Write a decision as `proposed`: only the owner accepts it.
+  Do not add dated reviews, scan results or process notes to the repository.
+- Do not describe an open security problem in a public file. Tell the owner.
 - Never use or change an installation database, `.env` file or backup.
 - Do not commit, push, merge or publish without an explicit request.

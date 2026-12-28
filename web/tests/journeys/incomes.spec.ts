@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { apiPost, freshUser, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { apiPost, freshUser, prepareWallet, test } from "./support";
 
 test("a salary in two receipts: calculated, recorded, changed in its place and deleted", async ({
   page,

@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
-import { apiPost, choose, chooseValue, freshUser, pickDate, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { today } from "./day";
+import { apiPost, choose, chooseValue, freshUser, pickDate, prepareWallet, test } from "./support";
 
 /** The first days of the current month, so every row is on or before today. */
 function day(number: number) {
-  const now = new Date();
+  const now = today();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   return {
     iso: `${now.getFullYear()}-${month}-0${number}`,
@@ -55,7 +56,7 @@ test("a CSV statement is read, reviewed, confirmed and undone", async ({ page })
   await window.getByRole("link", { name: "Open the account" }).click();
   const account = page.getByRole("dialog", { name: "Account" });
   await account.getByText("Edit account").click();
-  await pickDate(account.getByLabel(/Opening date/), `${new Date().getFullYear() - 1}-01-01`);
+  await pickDate(account.getByLabel(/Opening date/), `${today().getFullYear() - 1}-01-01`);
   await account.getByRole("button", { name: "Save" }).click();
   await page.goto(`/transactions?month=all&w=${batch}`);
 

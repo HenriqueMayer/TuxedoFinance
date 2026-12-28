@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { apiPost, choose, freshUser, prepareWallet, settled } from "./support";
+import { expect, type Page } from "@playwright/test";
+import { apiPost, choose, freshUser, prepareWallet, settled, test } from "./support";
 
 const row = (page: Page, title: string) => page.getByRole("link", { name: new RegExp(title) });
 

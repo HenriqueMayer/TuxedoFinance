@@ -1,15 +1,16 @@
-import { expect, test } from "@playwright/test";
-import { choose, freshUser, pickDate, pickMonth, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { today } from "./day";
+import { choose, freshUser, pickDate, pickMonth, prepareWallet, test } from "./support";
 
 /** "YYYY-MM-DD" of the first day of the month that is `offset` months from now. */
 function firstOfMonth(offset: number): string {
-  const now = new Date();
+  const now = today();
   const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
 }
 
 function label(offset: number): string {
-  const now = new Date();
+  const now = today();
   return new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(
     new Date(now.getFullYear(), now.getMonth() + offset, 1),
   );

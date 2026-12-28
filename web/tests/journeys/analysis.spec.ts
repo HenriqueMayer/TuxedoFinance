@@ -1,9 +1,10 @@
-import { expect, type Page, test } from "@playwright/test";
-import { apiPost, freshUser, prepareWallet } from "./support";
+import { expect, type Page } from "@playwright/test";
+import { today } from "./day";
+import { apiPost, freshUser, prepareWallet, test } from "./support";
 
 /** The day 5 of the month that is `back` months before the current one, as "YYYY-MM-DD". */
 function day5(back: number): string {
-  const now = new Date();
+  const now = today();
   const date = new Date(now.getFullYear(), now.getMonth() - back, 5);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-05`;
 }

@@ -1,5 +1,7 @@
 # Data model
 
+[Documentation](../README.md) / [Architecture](README.md) / Data model
+
 Every record belongs to one user. This file names the records and the rules
 that connect them. The detailed rule of a calculation is in the docstring of
 its module.
@@ -13,8 +15,11 @@ write a derived row directly.
 
 - Saving or deleting a source marks the ledger of its owner as stale and
   synchronizes after the commit (`ledger.ledger_state`).
-- Sign-in and `migrate` also synchronize. So does a read of the Wallet when
-  the ledger is stale, which happens when a new month starts.
+- A ledger that is not current, for example when a new month starts, is
+  synchronized by sign-in and by the reads of the Wallet, the months ahead
+  and the sheet. The reads of `reports` never do it.
+- `migrate` synchronizes the owners whose rows an older version of the rules
+  wrote.
 - `manage.py reconcile_ledger` synchronizes after a change that sends no
   signal, for example a direct database edit.
 
@@ -42,9 +47,9 @@ Rules:
   (`banking.card_calendar`).
 - An invoice has two settlement modes (`banking.settlements`). Automatic: the
   invoice is paid from the account on its due date. Confirmed: it stays open
-  until confirmed payments cover it. The mode of a card applies to invoices
-  from the month it was turned on; an invoice that uses confirmed payments
-  keeps that mode.
+  until confirmed payments cover it. Confirmed payments apply to the invoices
+  due on or after the first day of the month in which they were turned on. An
+  invoice that uses confirmed payments keeps that mode when the card changes.
 - The state of an invoice (scheduled, partly paid, overdue, paid) depends on
   the date and is calculated when it is read.
 - A transfer in one currency has equal amounts on both sides. A transfer
@@ -65,7 +70,7 @@ Rules:
 | `RecurringIncome` | An income of every month. Its receipts are repeating income entries (`Transaction.recurring_income`), which it changes and deletes. The rules are in `ledger.incomes` |
 | `TransactionSplit` | A part of a transaction in another category |
 | `ScheduleAmount` | A new amount of a repeating entry from a month |
-| `OccurrenceOverride` | A change of one month of a repeating entry: skipped, adjusted or confirmed |
+| `OccurrenceOverride` | A change of one month of a repeating entry: skipped or confirmed. The state "adjusted" is of 1.x and has no operation |
 | `LedgerSyncState` | The last synchronization of a user |
 | `ImportBatch`, `ImportedRow`, `ExternalStatementIdentity` | Statement import |
 
@@ -88,7 +93,9 @@ Rules:
   confirmation in one database transaction and keeps a snapshot of each
   created record; the undo is refused when a snapshot no longer equals its
   record. The confirmation compares a digest of the review, so a review that
-  changed in another window is not confirmed. `ledger.import_review` proposes
+  changed in another window is not confirmed. The text of the file
+  (`ImportBatch.raw_text`) and the values of each row (`ImportedRow.raw`)
+  stay after the confirmation and after the undo. `ledger.import_review` proposes
   the columns and the first decisions; it creates no financial record.
 
 ## Investments
@@ -123,7 +130,9 @@ Rules:
   (`investments.signals`). `delete_position` removes a position that has no
   operation.
 - An operation keeps the exchange rate of its date for totals in the base
-  currency (`refresh_fx_snapshot`).
+  currency (`refresh_fx_snapshot`). The rate is taken when the operation is
+  recorded. Without a rate at that moment, or after a change of the currency
+  of totals, the analysis counts the cost of the operation as zero.
 
 ## Plan
 
@@ -163,7 +172,7 @@ the changes to a copy in memory and returns the rows and the totals. The API
 calls `ensure_ledger_current` first, so the derived rows cover the months.
 
 `planning.MonthClosing` records a closed month with the income and the
-expenses that the owner saw. `closing.review` reads a month; a closed month
+expenses at the moment of the closing. `closing.review` reads a month; a closed month
 whose totals differ from the record is reported as changed. The balance step
 uses `banking.BalanceCheckpoint` and `banking.reconciliation`: a check holds
 the bank balance of one account on one day, and `record_adjustment` writes
@@ -174,8 +183,9 @@ payroll table for each year, with its review date and sources.
 
 ## Net worth
 
-`reports.worth` reads the net worth on a date: account balances plus the
-valuation of the positions, less the incurred card debt. The module docstring
+`reports.worth` reads the net worth on a date: account balances, plus the
+valuation of the positions, plus the card credits, less the incurred card
+debt. The module docstring
 defines incurred and paid amounts. Each amount is converted to the base
 currency with the rate of that date; an amount without a rate adds nothing
 and its currency is listed.

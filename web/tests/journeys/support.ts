@@ -1,4 +1,13 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import { NOON } from "./day";
+
+/** A journey whose browser is on the day of `day.ts`. Timers keep running. */
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    await page.clock.setFixedTime(NOON);
+    await use(page);
+  },
+});
 
 /** The user that tests/journeys/serve.sh creates. */
 export const USER = { username: "journey", password: "journey-passphrase-42" };

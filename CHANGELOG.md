@@ -17,6 +17,13 @@ Changes that the owner of an installation can notice. Versions follow
   salary with an advance can be calculated. Each receipt is a repeating
   entry that the income controls.
 
+### Changed
+
+- The documentation has one page for each subject and one index
+  ([docs](docs/README.md)). New pages: getting started, backup and update,
+  security and privacy, and what a bank connection would cost. The plan of the
+  next versions and the reasons of the choices have their own folders.
+
 ### Fixed
 
 - The window of an account lists its movements up to today; it no longer

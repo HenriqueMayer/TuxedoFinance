@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { freshUser, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { freshUser, prepareWallet, test } from "./support";
 
 test("points are recorded, redeemed for money and undone", async ({ page }) => {
   await freshUser(page);

@@ -1,0 +1,87 @@
+# Interface
+
+[Documentation](../README.md) / [Architecture](README.md) / Interface
+
+What the client has today: its pages, its windows and its shared parts. A new
+interface can change all of it, and this page is the list of what it must
+still offer. How things look, and why, is in
+[`web/DESIGN.md`](../../web/DESIGN.md). What each thing means is in
+[Product](../product/README.md).
+
+## Pages
+
+Defined in `web/src/router.tsx`.
+
+| Address | Page | What the owner does there |
+|---|---|---|
+| `/login`, `/signup` | `src/routes/auth.tsx` | Signs in, or creates a user while sign-up is open |
+| every page below | `src/routes/shell.tsx` | The frame: rail or dock, Add (key N), Settings |
+| `/` | `src/routes/home.tsx` | Reads the blocks of Home |
+| `/transactions` | `src/routes/transactions.tsx` | Finds entries. The address keeps `month`, `q`, `type` and `page` |
+| `/wallet` | `src/routes/wallet.tsx` | Reads accounts, credit cards, investments and points |
+| `/plan` | `src/routes/plan.tsx` | Reads the limit, budgets, goals, incomes, months ahead and sheets |
+
+## Windows
+
+Defined in `web/src/windows/host.tsx`. The search parameter `w` names the
+window and `w2` one window above it; there is no third level. `wm` is the month
+of the month window and `wp` the period of the analysis. `:n` is the number of
+a record.
+
+| Subject | Address | What the owner does there |
+|---|---|---|
+| Entries | `add`, `transaction:n` | Records, changes or deletes an entry |
+| | `schedule:n` | Confirms, skips or restores a month; changes the amount from a month on |
+| | `categories` | Creates, renames, deletes, imports and exports categories |
+| | `import`, `import:n` | Sends a statement file, reviews its rows, confirms, undoes or discards |
+| Wallet | `new-account`, `account:n` | Creates, changes or deletes an account; reads its movements; undoes a transfer |
+| | `new-card`, `card:n` | Creates a card; changes or deletes a credit card; reads its invoices |
+| | `invoice:n` | Reads an invoice; confirms or undoes a payment |
+| | `transfer` | Moves an amount between two accounts |
+| | `new-investment`, `investment:n` | Creates an investment; records its value, deposits, withdrawals and yields; archives or deletes it |
+| | `new-program`, `program:n` | Creates a points program; records, redeems and undoes points |
+| | `rates` | Records and deletes exchange rates |
+| Plan | `limit`, `new-budget`, `budget:n` | Sets or ends the limit of the month or of a category |
+| | `new-goal`, `goal:n` | Creates, changes, archives or deletes a goal; reserves balances |
+| | `new-income`, `income:n` | Creates, changes or deletes a recurring income; calculates a CLT salary |
+| | `sheet`, `sheet:n` | Tries changes on the months ahead; saves them under a name |
+| | `salary`, `growth` | Uses a calculator |
+| | `closing` | Checks balances, reads the result, sets the next limit, closes or reopens a month |
+| Reading | `month`, `due`, `worth` | Reads a month, what is due, and the net worth |
+| | `analysis` | Reads a period in five sections |
+| | `origin:…` (above the analysis) | Reads what one month is made of, and opens a record |
+| | `insight:…` (above an item) | Reads twelve months of one account, card or investment |
+| Installation | `settings` | Changes language, theme, formats and currency of totals; signs out |
+| | `home-blocks` | Shows, hides and orders the blocks of Home |
+
+The sheet, the review of an import and the analysis open at full size.
+
+## Shared parts
+
+All in `web/src/ui/`.
+
+| Need | Part |
+|---|---|
+| The window | `Window`; `Boundary` for its loading and its error |
+| A form | `Field` (label, help, errors), `AmountInput`, `Select`, `NameChoice`, `DateField`, `MonthField`, `FileField`, `OptionChip`, `Segmented` |
+| A panel under a control | `Panel`, `Menu`, `Months` |
+| A month or a period | `MonthPicker`, `RangeSlider` |
+| A figure | `Meter`, and `BarChart`, `LineChart`, `ShareBar` and `Swatch` in `charts.tsx` |
+| A mark | `icons.tsx`: line icons, and the bow tie |
+
+Colors, sizes and times are tokens in `web/src/styles.css`: 14 color roles in
+two themes, three radii and one shadow. A component names a role and never a
+color, so a new palette is a change of one file. A phone is a screen under
+40 rem.
+
+## Rules that a new interface keeps
+
+- The client does not calculate money, a total or a percentage.
+- An amount is typed with the [format of the owner](../product/README.md#languages-and-formats).
+- A window, a filter and a period have an address: Back, reload and a link
+  work.
+- Every action works with a keyboard and with a screen reader, in both
+  themes, on a phone and on a desktop.
+- Text comes from `web/src/i18n/`, in both languages.
+- The demonstration runs the same client, so a new screen needs its recorded
+  answers in `backend/reports/demo.py`.

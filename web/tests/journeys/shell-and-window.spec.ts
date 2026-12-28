@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { chooseValue, settled, signIn } from "./support";
+import { expect } from "@playwright/test";
+import { chooseValue, settled, signIn, test } from "./support";
 
 test("the four destinations are reachable and show which one is current", async ({ page }) => {
   await signIn(page);
