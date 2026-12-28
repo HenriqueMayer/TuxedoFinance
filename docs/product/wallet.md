@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) / [Product](README.md) / Wallet
 
-Accounts, cards, transfers, other currencies and points. Investments have
+Accounts, cards, transfers and other currencies. Investments have
 their [own page](investments.md), and so does the
 [analysis of one item](analysis.md#analysis-of-one-item).
 
@@ -55,17 +55,3 @@ undone and recorded again; it is not changed.
   date. Without a rate, the amount is left out and the screen says so. The
   Wallet, the net worth and the analysis also name the currency and link to
   the rates.
-
-## Points and miles
-
-- A program has a name and a unit that the owner names (points, miles). The
-  Wallet shows the programs after the investments. Without a program it shows
-  one link to add the first.
-- The owner records points earned, used and expired, with up to two decimals.
-  Points cannot go below zero.
-- A redemption takes points from the program and adds an amount to an
-  account, in the currency of the account.
-- An entry can be undone. The undo of a redemption returns the points and
-  removes the amount from the account. Points that later entries use are not
-  removed. A program with entries is not deleted.
-- Points are not money: they do not count in the net worth.

@@ -41,12 +41,6 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
                 cash_amount=Decimal("101.00"),
             ),
             self.operation(
-                Investment.Kind.DEPOSIT,
-                source_program=self.program,
-                source_points=Decimal("1200.00"),
-                cash_amount=Decimal("100.00"),
-            ),
-            self.operation(
                 Investment.Kind.WITHDRAWAL,
                 destination_account=self.account,
                 cash_amount=Decimal("98.00"),
@@ -63,8 +57,7 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
             self.operation(
                 Investment.Kind.DEPOSIT,
                 source_account=self.account,
-                source_program=self.program,
-                source_points=Decimal("1.00"),
+                destination_account=self.account,
                 cash_amount=Decimal("1.00"),
             ),
             self.operation(Investment.Kind.WITHDRAWAL, cash_amount=Decimal("1.00")),

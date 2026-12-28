@@ -66,8 +66,6 @@ TEXTS = {
         "emergency": "Emergency fund",
         "shares": "Global ETF",
         "trip": "Trip to Japan",
-        "points": "points",
-        "ticket": "Flight to Recife",
         "sheet": "Moving to a new flat",
         "moving": "Movers and deposit",
     },
@@ -100,8 +98,6 @@ TEXTS = {
         "emergency": "Reserva de emergência",
         "shares": "ETF global",
         "trip": "Viagem ao Japão",
-        "points": "pontos",
-        "ticket": "Passagem para Recife",
         "sheet": "Mudança de apartamento",
         "moving": "Mudança e caução",
     },
@@ -400,16 +396,6 @@ def seed(user, language):
     )
     api.post("/api/plan/closing", {"month": _on(today, 2, 1).isoformat()})
 
-    # Points.
-    program = api.post("/api/loyalty/programs", {"name": "Livelo", "unit_name": text["points"]})[
-        "id"
-    ]
-    api.post(f"/api/loyalty/programs/{program}/entries", {"kind": "EARNED", "amount": "24500"})
-    api.post(
-        f"/api/loyalty/programs/{program}/entries",
-        {"kind": "USED", "amount": "6000", "notes": text["ticket"]},
-    )
-
 
 def _key(method, path, query=None):
     """Return the name of a recorded answer: the method, the path and the sorted query."""
@@ -521,8 +507,6 @@ def record(user, language):
         get(f"/api/banking/invoices/{identifier}")
     for position in get("/api/investments/positions")["positions"]:
         get(f"/api/investments/positions/{position['id']}")
-    for program in get("/api/loyalty/programs"):
-        get(f"/api/loyalty/programs/{program['id']}")
     get("/api/plan/goals")
     for income in answers[_key("GET", "/api/incomes", {})]["items"]:
         get(f"/api/incomes/{income['id']}")

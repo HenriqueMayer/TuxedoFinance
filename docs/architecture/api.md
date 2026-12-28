@@ -37,7 +37,6 @@ The routers are mounted in `backend/config/api.py`.
 |---|---|---|
 | `/api/session` | 5 | The session, sign in, sign up, sign out, preferences |
 | `/api/banking` | 21 | Accounts, credit and debit cards, invoices and their payments, transfers, exchange rates, the Wallet read, the instruments of an entry |
-| `/api/loyalty` | 8 | Points programs, their entries and redemptions |
 | `/api/ledger` | 16 | Transactions, the suggestion for a title, the monthly schedule of a repeating entry, categories with their CSV export and import |
 | `/api/imports` | 8 | Statement import: upload, columns, decisions, confirmation, undo, discard |
 | `/api/incomes` | 5 | Recurring incomes with their receipts |

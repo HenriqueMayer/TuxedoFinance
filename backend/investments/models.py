@@ -394,20 +394,6 @@ class Investment(models.Model):
         null=True,
         blank=True,
     )
-    source_program = models.ForeignKey(
-        "banking.LoyaltyProgram",
-        on_delete=models.PROTECT,
-        related_name="funded_investments",
-        null=True,
-        blank=True,
-    )
-    source_points = models.DecimalField(
-        max_digits=16,
-        decimal_places=2,
-        null=True,
-        blank=True,
-        validators=[POSITIVE_CENTS],
-    )
     destination_account = models.ForeignKey(
         "banking.BankAccount",
         on_delete=models.PROTECT,
@@ -417,14 +403,6 @@ class Investment(models.Model):
     )
     bank_movement = models.OneToOneField(
         "banking.BankMovement",
-        on_delete=models.SET_NULL,
-        related_name="investment_operation",
-        null=True,
-        blank=True,
-        editable=False,
-    )
-    loyalty_entry = models.OneToOneField(
-        "banking.LoyaltyEntry",
         on_delete=models.SET_NULL,
         related_name="investment_operation",
         null=True,
@@ -455,10 +433,6 @@ class Investment(models.Model):
             models.CheckConstraint(
                 condition=models.Q(cash_amount__isnull=True) | models.Q(cash_amount__gt=0),
                 name="investments_cash_amount_null_or_gt_zero",
-            ),
-            models.CheckConstraint(
-                condition=models.Q(source_points__isnull=True) | models.Q(source_points__gt=0),
-                name="investments_source_points_null_or_gt_zero",
             ),
             models.CheckConstraint(
                 condition=models.Q(amount__isnull=True) | models.Q(amount__gt=0),
@@ -495,7 +469,6 @@ class Investment(models.Model):
             "product": self.product if self.product_id else None,
             "asset": self.asset if self.asset_id else None,
             "source_account": self.source_account if self.source_account_id else None,
-            "source_program": self.source_program if self.source_program_id else None,
             "destination_account": (
                 self.destination_account if self.destination_account_id else None
             ),
@@ -548,26 +521,16 @@ class Investment(models.Model):
                 errors["amount"] = _("Unit-based assets derive value from quantity and unit price.")
 
         has_account = self.source_account_id is not None
-        has_program = self.source_program_id is not None
         has_destination = self.destination_account_id is not None
         has_cash = self.cash_amount is not None
-        has_points = self.source_points is not None
 
         if self.kind == self.Kind.DEPOSIT:
-            if has_account == has_program:
-                errors["source_account"] = _("Deposit requires exactly one funding source.")
-                errors["source_program"] = _("Deposit requires exactly one funding source.")
+            if not has_account:
+                errors["source_account"] = _("A deposit requires a source account.")
+            elif not has_cash or self.cash_amount <= 0:
+                errors["cash_amount"] = _("A deposit requires a positive cash amount.")
             if has_destination:
                 errors["destination_account"] = _("Deposit does not use a destination account.")
-            if has_account:
-                if not has_cash or self.cash_amount <= 0:
-                    errors["cash_amount"] = _(
-                        "Account-funded deposit requires a positive cash amount."
-                    )
-                if has_points:
-                    errors["source_points"] = _("Account-funded deposit does not use points.")
-            if has_program and (not has_points or self.source_points <= 0):
-                errors["source_points"] = _("Program-funded deposit requires positive points.")
         elif self.kind == self.Kind.WITHDRAWAL:
             if not has_destination:
                 errors["destination_account"] = _("Withdrawal requires a destination account.")
@@ -575,15 +538,9 @@ class Investment(models.Model):
                 errors["cash_amount"] = _("Withdrawal requires a positive cash amount.")
             if has_account:
                 errors["source_account"] = _("Withdrawal does not use a funding account.")
-            if has_program:
-                errors["source_program"] = _("Withdrawal does not use a loyalty program.")
-            if has_points:
-                errors["source_points"] = _("Withdrawal does not use points.")
         elif self.kind == self.Kind.YIELD:
             for field, present in (
                 ("source_account", has_account),
-                ("source_program", has_program),
-                ("source_points", has_points),
                 ("destination_account", has_destination),
                 ("cash_amount", has_cash),
             ):

@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils.translation import gettext as _
 
-from banking.models import CardInvoiceCredit, LoyaltyEntry
+from banking.models import CardInvoiceCredit
 
 ZERO = Decimal("0.00")
 PAYLOAD_FIELDS = ("card_id", "category_id", "title", "amount", "date", "reference_month", "notes")
@@ -36,21 +36,7 @@ def invoice_gross_amount(invoice):
         .with_schedule_flags()
         .select_related("credit_card__account")
     )
-    amount = sum((item.amount_for_month(month.year, month.month) for item in purchases), ZERO)
-    loyalty = LoyaltyEntry.objects.filter(
-        user_id=invoice.user_id,
-        kind=LoyaltyEntry.Kind.PURCHASE,
-        funding_credit_card_id=invoice.card_id,
-        cash_amount__gt=ZERO,
-    ).select_related("funding_credit_card")
-    return amount + sum(
-        (
-            entry.cash_amount
-            for entry in loyalty
-            if entry.funding_credit_card.statement_month(entry.date) == month
-        ),
-        ZERO,
-    )
+    return sum((item.amount_for_month(month.year, month.month) for item in purchases), ZERO)
 
 
 def _owned_credit(credit, user):

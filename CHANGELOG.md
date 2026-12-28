@@ -5,6 +5,13 @@ Changes that the owner of an installation can notice. Versions follow
 
 ## Unreleased
 
+The next version is 3.0. It starts with an empty database: an installation of
+2.x does not update to it with its records.
+
+### Removed
+
+- Points and miles.
+
 ## 2.1.0 — 2026-12-28
 
 What was ready since 2.0, with corrections of security. An installation of

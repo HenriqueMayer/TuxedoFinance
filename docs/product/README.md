@@ -19,7 +19,7 @@ and the Add action. Settings opens from the rail or from the phone header.
 |---|---|---|---|
 | Home | How is this month? | Blocks that the owner chooses and orders | [Home](home.md), [Analysis](analysis.md) |
 | Transactions | What did I record? | The entries of a month, with search and filters | [Entries](entries.md), [Statement import](statement-import.md) |
-| Wallet | What do I have and what do I owe? | Accounts by bank, credit cards, invoices, transfers, investments, points and miles, accounts in other currencies | [Wallet](wallet.md), [Investments](investments.md) |
+| Wallet | What do I have and what do I owe? | Accounts by bank, credit cards, invoices, transfers, investments, accounts in other currencies | [Wallet](wallet.md), [Investments](investments.md) |
 | Plan | What do I intend? | The limit of the month, category budgets, goals, recurring income, the months ahead, the sheet, calculators and the month closing | [Plan](plan.md), [Month closing](month-closing.md) |
 
 ## The window
@@ -73,7 +73,6 @@ These parts of 1.x have no screen in 2.0:
 |---|---|
 | Automatic alerts (duplicates, subscription increases, cash shortage, goals behind) | Not planned. A budget and a goal show their own state |
 | An entry divided between categories (a split) | Rules moved, no API or screen. The reads count a split in each of its categories |
-| Points bought with an account or a card, IOF on a redemption, a deposit paid with points, points earned by an invoice payment | Rules moved, no screen |
 | Invoice credits, the choice of the invoice of a purchase, the number of the first installment | Rules moved, no screen |
 | Investment fees, realized gain, remunerated cash, the edit of a recorded operation | Rules moved, no screen. An operation is undone and recorded again |
 | The change of a transfer, one month of a repeating entry with another amount | Rules moved, no screen. A transfer is undone and recorded again |

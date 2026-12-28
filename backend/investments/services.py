@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from accounts.models import UserPreference
-from banking.models import BankMovement, LoyaltyEntry, LoyaltyProgram
+from banking.models import BankMovement
 from banking.services import MissingExchangeRate, convert, create_movement, latest_exchange_rate
 from config import clock
 from investments.models import Asset, Investment, InvestmentProduct, PositionPlanningSetting
@@ -151,7 +151,6 @@ def sync_investment_ledger(operation):
     wants_movement = operation.kind == Investment.Kind.WITHDRAWAL or (
         operation.kind == Investment.Kind.DEPOSIT and operation.source_account_id
     )
-    wants_loyalty = operation.kind == Investment.Kind.DEPOSIT and operation.source_program_id
 
     if wants_movement:
         movement = operation.bank_movement
@@ -199,52 +198,17 @@ def sync_investment_ledger(operation):
         operation.save(update_fields=["bank_movement"])
         movement.delete()
 
-    if wants_loyalty:
-        program = LoyaltyProgram.objects.select_for_update().get(
-            pk=operation.source_program_id,
-            user=operation.user,
-        )
-        operation.source_program = program
-        entry = operation.loyalty_entry
-        available = operation.source_program.balance
-        if entry and entry.program_id == operation.source_program_id:
-            available += entry.amount
-        if available < operation.source_points:
-            raise ValidationError({"source_points": _("The program does not have enough points.")})
-        if entry is None:
-            entry = LoyaltyEntry()
-        entry.user = operation.user
-        entry.program = operation.source_program
-        entry.direction = LoyaltyEntry.Direction.DEBIT
-        entry.kind = LoyaltyEntry.Kind.REDEMPTION
-        entry.amount = operation.source_points
-        entry.date = operation.date
-        entry.notes = f"[{source_key}] {_description(operation)}"
-        entry.full_clean()
-        entry.save()
-        if operation.loyalty_entry_id != entry.pk:
-            operation.loyalty_entry = entry
-            operation.save(update_fields=["loyalty_entry"])
-    elif operation.loyalty_entry_id:
-        entry = operation.loyalty_entry
-        operation.loyalty_entry = None
-        operation.save(update_fields=["loyalty_entry"])
-        entry.delete()
     return operation
 
 
 @transaction.atomic
 def cleanup_investment_ledger(operation):
     movement = operation.bank_movement
-    entry = operation.loyalty_entry
     operation.bank_movement = None
-    operation.loyalty_entry = None
     if operation.pk:
-        operation.save(update_fields=["bank_movement", "loyalty_entry"])
+        operation.save(update_fields=["bank_movement"])
     if movement:
         movement.delete()
-    if entry:
-        entry.delete()
 
 
 def monetary_position_before(*, user, product, asset, operation_date, operation=None, lock=False):

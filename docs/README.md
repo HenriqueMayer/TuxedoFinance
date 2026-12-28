@@ -20,7 +20,7 @@ computer. These pages describe the code of this branch; the last release is
 | [Product](product/README.md) | What is it for, which are its four places, what does it not do? |
 | [Entries, categories and months](product/entries.md) | How is an expense recorded, and in which month does it count? |
 | [Statement import](product/statement-import.md) | How does a file of the bank become entries? |
-| [Wallet](product/wallet.md) | How do accounts, cards, invoices, currencies and points work? |
+| [Wallet](product/wallet.md) | How do accounts, cards, invoices and currencies work? |
 | [Investments](product/investments.md) | How are value, cost and gain counted? |
 | [Plan](product/plan.md) | How do limits, budgets, goals, salary and the months ahead work? |
 | [Month closing](product/month-closing.md) | How is a month reviewed and closed? |

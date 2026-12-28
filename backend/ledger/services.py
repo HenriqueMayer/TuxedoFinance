@@ -9,10 +9,7 @@ from banking.models import (
     BankMovement,
     CardInvoice,
     CardInvoiceCredit,
-    LoyaltyEntry,
-    RewardRedemption,
 )
-from banking.services import sync_redemption_iof_transaction
 from config import clock
 from ledger.models import LedgerSyncState, Transaction, attach_schedule_rows
 from ledger.projection import projection_horizon, validate_occurrences
@@ -165,8 +162,7 @@ def _record_sync_state(user, through_date, horizon):
     # synchronization as of another date, for example demo seeding, leaves it
     # stale, so the next write or sign-in synchronizes as of today. Compare before
     # the write: a repeated synchronization keeps its "no unchanged writes"
-    # property. This runs last, after the writes of the synchronization, which
-    # can mark the ledger stale (the IOF backfill saves a Transaction).
+    # property. This runs last, after the writes of the synchronization.
     synced_on = through_date if through_date == clock.today() else None
     values = {"synced_on": synced_on, "horizon_end": horizon, "rules_version": LEDGER_RULES_VERSION}
     recorded = LedgerSyncState.objects.filter(user=user).values(*values).first()
@@ -221,21 +217,9 @@ def _preflight(user, horizon):
 @transaction.atomic
 def _sync_user_ledger(user, through_date, horizon):
     transactions = _sources(user)
-    # Recheck locked source state before even backfilling legacy IOF expenses.
+    # Recheck the locked source state.
     for item in transactions:
         validate_occurrences(item, horizon)
-    # Legacy sources and direct ORM imports gain the same derived expense.
-    redemptions = list(
-        RewardRedemption.objects.filter(
-            user=user,
-            iof_amount__gt=ZERO,
-            iof_transaction__isnull=True,
-        )
-    )
-    for redemption in redemptions:
-        sync_redemption_iof_transaction(redemption)
-    if redemptions:
-        transactions = _sources(user)
     # Reconcile actual source values on every call rather than trusting a
     # timestamp cache: direct ORM imports and changes to card dates also count.
     existing_movements = {
@@ -245,14 +229,6 @@ def _sync_user_ledger(user, through_date, horizon):
         .filter(Q(source_key__startswith="transaction:") | Q(source_key__startswith="invoice:"))
     }
 
-    loyalty_purchases = list(
-        LoyaltyEntry.objects.filter(
-            user=user,
-            kind=LoyaltyEntry.Kind.PURCHASE,
-            funding_credit_card__isnull=False,
-            cash_amount__gt=ZERO,
-        ).select_related("funding_credit_card")
-    )
     invoice_credits = list(
         CardInvoiceCredit.objects.select_for_update()
         .filter(
@@ -268,7 +244,6 @@ def _sync_user_ledger(user, through_date, horizon):
     )
     plan = build_projection_plan(
         transactions,
-        loyalty_purchases,
         invoice_credits,
         existing,
         through_date,

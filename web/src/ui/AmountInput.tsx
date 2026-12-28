@@ -29,8 +29,8 @@ type Native = Omit<
  * - A pasted amount is read with either separator.
  *
  * It works with a value and `onChange`, or inside a form with `name`. A
- * quantity, a unit price, a rate and points are not amounts of money: they
- * keep a plain field.
+ * quantity, a unit price and a rate are not amounts of money: they keep a
+ * plain field.
  */
 export function AmountInput(
   props: Native & {

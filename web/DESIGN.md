@@ -46,7 +46,7 @@ chevron that means "more"). A section that opens in place ("Edit goal") is an
 The action that completes a window (save, create, transfer) is at the end
 of the form, on the right; a deletion, when there is one, is on the left of
 the same row. A form inside a window that adds one row (reserve a balance,
-record points, record a rate) keeps its button beside its fields, and a
+record a rate) keeps its button beside its fields, and a
 calculator keeps its button under its fields. An action of a row of a list
 (undo, skip, remove) is an `action`, not a full button.
 
@@ -118,9 +118,8 @@ comma for decimals, or the reverse.
   `setNumberFormat` holds.
 - A balance can start with a minus sign (`signed`).
 
-A quantity, a unit price, an exchange rate and points are not amounts of
-money, and keep a plain field. Points have up to two decimals; the others have
-up to eight.
+A quantity, a unit price and an exchange rate are not amounts of money, and
+keep a plain field with up to eight decimals.
 
 The rules are `typedAmount`, `finishedAmount`, `pastedAmount` and
 `editableAmount` in

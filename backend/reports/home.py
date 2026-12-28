@@ -214,7 +214,6 @@ def _due_bills(user, today, limit):
             transaction_type="EXPENSE",
             is_fixed=True,
             installments=1,
-            reward_redemption__isnull=True,
         )
         .exclude(payment_channel="CREDIT_CARD")
         .select_related("bank_account", "debit_card__account")
@@ -267,7 +266,7 @@ def days_since_last_entry(user, today):
     written on the entry: an entry recorded today for last week counts as today.
     """
     recorded = (
-        Transaction.objects.filter(user=user, reward_redemption__isnull=True)
+        Transaction.objects.filter(user=user)
         .order_by("-created_at")
         .values_list("created_at", flat=True)
         .first()

@@ -88,7 +88,7 @@ def financial_effect(item, *, pending_change=None):
         )
     else:
         billed_month, payment_date = schedule.offset_month(source.date, 0), source.date
-    commitment = item.is_commitment_source and not item.reward_redemption_id
+    commitment = item.is_commitment_source
     amount_changes = ()
     if commitment:
         steps = schedule.amount_steps(source)

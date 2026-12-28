@@ -7,7 +7,7 @@ shows for an account at the end of one day.
   It is the opening balance that applies on the date plus every movement of the
   account dated on or before the date, of every kind. This includes derived
   ``transaction:`` and ``invoice:`` rows, transfers, confirmed payments,
-  investments, rewards and the adjustments of all checks, also the adjustment
+  investments and the adjustments of all checks, also the adjustment
   of the check itself. Manual invoice obligations are not subtracted: the
   tracked balance is recorded, not projected.
 * Difference: statement balance minus tracked balance. It is calculated each

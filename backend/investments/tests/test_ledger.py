@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django.test import TestCase
 
-from banking.models import BankMovement, LoyaltyEntry
+from banking.models import BankMovement
 from investments.models import Asset, Investment
 from investments.positions import get_portfolio_valuation
 from investments.services import (
@@ -38,22 +38,6 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
         self.assertEqual(movement.amount, Decimal("103.50"))
         self.assertEqual(movement.source_key, f"investment:{operation.pk}")
 
-    def test_points_deposit_creates_redemption_debit(self):
-        operation = self.save_and_sync(
-            self.operation(
-                Investment.Kind.DEPOSIT,
-                source_program=self.program,
-                source_points=Decimal("2500.00"),
-                cash_amount=Decimal("100.00"),
-            )
-        )
-        entry = operation.loyalty_entry
-        self.assertEqual(entry.direction, LoyaltyEntry.Direction.DEBIT)
-        self.assertEqual(entry.kind, LoyaltyEntry.Kind.REDEMPTION)
-        self.assertEqual(entry.amount, Decimal("2500.00"))
-        self.assertIn(f"[investment:{operation.pk}]", entry.notes)
-        self.assertIsNone(operation.bank_movement)
-
     def test_withdrawal_credit_and_yield_has_no_cash_ledger(self):
         self.save_and_sync(
             self.operation(
@@ -72,7 +56,6 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
         self.assertEqual(withdrawal.bank_movement.direction, BankMovement.Direction.CREDIT)
         yield_operation = self.save_and_sync(self.operation(Investment.Kind.YIELD))
         self.assertIsNone(yield_operation.bank_movement)
-        self.assertIsNone(yield_operation.loyalty_entry)
 
     def test_sync_update_is_idempotent_and_replaces_only_linked_ledger(self):
         operation = self.save_and_sync(
@@ -98,14 +81,14 @@ class InvestmentLedgerTests(InvestmentFixtureMixin, TestCase):
         operation = self.save_and_sync(
             self.operation(
                 Investment.Kind.DEPOSIT,
-                source_program=self.program,
-                source_points=Decimal("500.00"),
+                source_account=self.account,
+                cash_amount=Decimal("500.00"),
             )
         )
-        entry_id = operation.loyalty_entry_id
+        movement_id = operation.bank_movement_id
         cleanup_investment_ledger(operation)
         operation.delete()
-        self.assertFalse(LoyaltyEntry.objects.filter(pk=entry_id).exists())
+        self.assertFalse(BankMovement.objects.filter(pk=movement_id).exists())
 
     def test_monetary_opening_balance_is_available_for_withdrawal(self):
         savings = Asset.objects.create(

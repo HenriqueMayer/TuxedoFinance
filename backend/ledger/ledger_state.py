@@ -19,9 +19,8 @@ succeeded. A refused synchronization marks the ledger stale, so page loads run
 the occurrence-limit check and redirect to the recovery list. The log shows
 only error codes and, for ``migrate``, usernames.
 
-``WATCHED_MODELS`` lists the models whose rows ``sync_user_ledger``,
-``build_projection_plan`` and ``banking.services.sync_redemption_iof_transaction``
-read to derive movements and invoices. The guide lists the fields that each model
+``WATCHED_MODELS`` lists the models whose rows ``sync_user_ledger`` and
+``build_projection_plan`` read to derive movements and invoices. The guide lists the fields that each model
 contributes. Synchronization writes ``BankMovement`` and ``CardInvoice``
 itself, so they are not watched.
 
@@ -51,8 +50,6 @@ from banking.models import (
     CreditCard,
     DebitCard,
     InvoicePayment,
-    LoyaltyEntry,
-    RewardRedemption,
 )
 from ledger import services
 from ledger.models import LedgerSyncState, OccurrenceOverride, ScheduleAmount, Transaction
@@ -66,8 +63,6 @@ WATCHED_MODELS = (
     DebitCard,
     CreditCard,
     CardInvoiceCredit,
-    LoyaltyEntry,
-    RewardRedemption,
     InvoicePayment,
     ScheduleAmount,
     OccurrenceOverride,
@@ -80,8 +75,6 @@ WATCHED_MODELS = (
 UNREAD_UPDATE_FIELDS = {
     BankAccount: frozenset({"planning_enabled", "reserved_amount", "updated_at"}),
     InvoicePayment: frozenset({"movement", "updated_at"}),
-    LoyaltyEntry: frozenset({"funding_movement", "updated_at"}),
-    RewardRedemption: frozenset({"loyalty_entry", "reward_movement", "iof_movement", "updated_at"}),
 }
 
 

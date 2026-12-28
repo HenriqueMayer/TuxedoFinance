@@ -12,7 +12,6 @@ import { ImportStartWindow, ImportWindow } from "./imports";
 import { IncomeWindow } from "./income";
 import { InsightWindow } from "./insight";
 import { InvestmentWindow, NewInvestmentWindow } from "./investment";
-import { NewProgramWindow, ProgramWindow } from "./loyalty";
 import { OriginWindow } from "./origin";
 import { BudgetWindow, GoalWindow, LimitWindow, NewBudgetWindow, NewGoalWindow } from "./plan";
 import { RatesWindow } from "./rates";
@@ -46,8 +45,6 @@ export type WindowId =
   | "new-card"
   | "transfer"
   | "new-investment"
-  | "new-program"
-  | `program:${number}`
   | "worth"
   | "analysis"
   | "month"
@@ -308,12 +305,6 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (kind === "goal" && id !== null) {
     title = t.plan.goals.goal;
     content = <GoalWindow id={id} onDone={close} />;
-  } else if (w === "new-program") {
-    title = t.loyalty.new;
-    content = <NewProgramWindow />;
-  } else if (kind === "program" && id !== null) {
-    title = t.loyalty.program;
-    content = <ProgramWindow id={id} onDone={close} />;
   } else if (kind === "investment" && id !== null) {
     title = t.invest.investment;
     content = <InvestmentWindow id={id} onDone={close} />;

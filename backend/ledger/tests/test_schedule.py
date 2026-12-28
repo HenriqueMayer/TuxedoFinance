@@ -31,7 +31,7 @@ from ledger.projection import (
     occurrence_window,
     validate_occurrences,
 )
-from ledger.projection_plan import build_projection_plan, loyalty_purchase_source
+from ledger.projection_plan import build_projection_plan
 from ledger.schedule import Instrument, ScheduleSource, Window, expand, statement_totals
 
 D = Decimal
@@ -455,23 +455,6 @@ class LimitsAndKeysTests(SimpleTestCase):
             "transaction:1:2026-12",
         )
 
-    def test_loyalty_purchase_source_has_one_statement_occurrence(self):
-        card = CreditCard(id=3, account_id=10, closing_day=30, due_day=7)
-        entry = SimpleNamespace(
-            pk=77, date=date(2026, 10, 30), cash_amount=D("175.00"), funding_credit_card=card
-        )
-        item = loyalty_purchase_source(entry)
-        (occurrence,) = expand([item], Window.through(date(2026, 11, 10)))
-        self.assertEqual(
-            (occurrence.key, occurrence.source_type, occurrence.flow, occurrence.currency),
-            ("loyalty_purchase:77:2026-11", "loyalty_purchase", "EXPENSE", ""),
-        )
-        self.assertEqual(
-            summary([occurrence]),
-            [(date(2026, 11, 1), "175.00", date(2026, 12, 7), date(2026, 10, 30))],
-        )
-        self.assertEqual(loyalty_purchase_source(entry, "USD").currency, "USD")
-
 
 class StatementTotalTests(SimpleTestCase):
     def test_totals_group_card_occurrences_by_card_and_month(self):
@@ -767,19 +750,9 @@ class CallerTests(SimpleTestCase):
             ],
         )
 
-    def test_a_legacy_stored_statement_day_counts_no_points_purchase(self):
+    def test_a_legacy_stored_statement_day_counts_by_month(self):
         # Day 2 is before the closing day 3: each purchase is in the statement of its month.
         gym = self.purchase(date(2026, 11, 2), self.early, id=41, amount=D("99.00"), is_fixed=True)
-        purchases = [
-            SimpleNamespace(
-                pk=pk,
-                date=when,
-                cash_amount=D("175.00"),
-                funding_credit_card=self.early,
-                funding_credit_card_id=4,
-            )
-            for pk, when in ((77, date(2033, 5, 2)), (78, date(2033, 6, 2)))
-        ]
         payments = SimpleNamespace(
             all=lambda: [SimpleNamespace(amount=D("10.00"), date=date(2033, 5, 12))]
         )
@@ -797,12 +770,8 @@ class CallerTests(SimpleTestCase):
             )
             for pk, reference in ((90, date(2033, 5, 15)), (91, date(2033, 6, 1)))
         ]
-        plan = build_projection_plan(
-            [gym], purchases, [], stored, date(2026, 11, 2), date(2027, 1, 31)
-        )
+        plan = build_projection_plan([gym], [], stored, date(2026, 11, 2), date(2027, 1, 31))
         gross = {key: str(value["gross_amount"]) for key, value in plan["invoices"].items()}
-        # The legacy day keeps the rule before the engine: the transaction
-        # counts by month, the points purchase only on the exact date.
         self.assertEqual(
             gross,
             {
@@ -810,7 +779,7 @@ class CallerTests(SimpleTestCase):
                 (4, date(2026, 12, 1)): "99.00",
                 (4, date(2027, 1, 1)): "99.00",
                 (4, date(2033, 5, 15)): "99.00",
-                (4, date(2033, 6, 1)): "274.00",
+                (4, date(2033, 6, 1)): "99.00",
             },
         )
 
