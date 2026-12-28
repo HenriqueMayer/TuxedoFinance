@@ -1,13 +1,20 @@
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiError } from "./api/client";
 import { currentLanguage, setLanguage, useLanguage } from "./i18n";
 import { createAppRouter } from "./router";
+import { onQueryError } from "./session";
 import "./styles.css";
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: onQueryError }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,

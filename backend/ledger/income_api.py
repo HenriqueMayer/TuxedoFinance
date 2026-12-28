@@ -8,6 +8,7 @@ from ninja import Router, Schema
 
 from banking.models import BankAccount
 from config import clock
+from config.limits import Amount, Day
 from config.ownership import owned, owned_choice
 from ledger import incomes
 from ledger.categories import Category
@@ -20,7 +21,7 @@ class PartIn(Schema):
     #: The entry of an existing part. Without it the part is new.
     id: int | None = None
     day: int
-    amount: Decimal
+    amount: Amount
 
 
 class IncomeIn(Schema):
@@ -28,14 +29,14 @@ class IncomeIn(Schema):
     category_id: int
     account_id: int
     #: The first month, for a new income. The current month when omitted.
-    start: dt.date | None = None
+    start: Day | None = None
     #: The last month, or null for an income without an end.
-    until: dt.date | None = None
+    until: Day | None = None
     #: The owner confirms each receipt; an unconfirmed one does not change the balance.
     confirm: bool = False
     #: What the owner typed to calculate the parts of a CLT salary.
-    gross: Decimal | None = None
-    advance_percent: Decimal | None = None
+    gross: Amount | None = None
+    advance_percent: Amount | None = None
     parts: list[PartIn]
 
 

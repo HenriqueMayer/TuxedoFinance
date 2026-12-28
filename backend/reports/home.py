@@ -221,7 +221,8 @@ def _due_bills(user, today, limit):
         .with_schedule_flags()
         .order_by("pk")
     )
-    first = schedule.offset_month(today, -AWAITING_MONTHS)
+    # The review of an old month asks for a limit before the months that wait.
+    first = min(schedule.offset_month(today, -AWAITING_MONTHS), limit)
     rows = []
     for item in items:
         for month in commitments.schedule_months(item, first, limit, today=today):

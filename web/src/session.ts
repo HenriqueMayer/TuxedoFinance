@@ -1,8 +1,20 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap } from "./api/client";
+import { ApiError, api, unwrap } from "./api/client";
 import type { components } from "./api/schema";
 
 export type Session = components["schemas"]["SessionOut"];
+
+/**
+ * Tells the other tabs that the session changed. Each one starts again, so no
+ * tab keeps the records of a user who left.
+ */
+const tabs = new BroadcastChannel("tuxedo-session");
+tabs.onmessage = () => window.location.reload();
+
+/** Start again when the server says that the session ended. The page then asks for a sign-in. */
+export function onQueryError(error: Error) {
+  if (error instanceof ApiError && error.status === 401) window.location.reload();
+}
 
 /** The session of the browser. Reading it also sets the CSRF cookie. */
 export const sessionQuery = queryOptions({
@@ -16,7 +28,10 @@ export function useSignIn() {
   return useMutation({
     mutationFn: (body: components["schemas"]["LoginIn"]) =>
       unwrap(api.POST("/api/session/login", { body })),
-    onSuccess: (session) => queryClient.setQueryData(sessionQuery.queryKey, session),
+    onSuccess: (session) => {
+      queryClient.setQueryData(sessionQuery.queryKey, session);
+      tabs.postMessage("changed");
+    },
   });
 }
 
@@ -25,7 +40,10 @@ export function useSignUp() {
   return useMutation({
     mutationFn: (body: components["schemas"]["SignupIn"]) =>
       unwrap(api.POST("/api/session/signup", { body })),
-    onSuccess: (session) => queryClient.setQueryData(sessionQuery.queryKey, session),
+    onSuccess: (session) => {
+      queryClient.setQueryData(sessionQuery.queryKey, session);
+      tabs.postMessage("changed");
+    },
   });
 }
 
@@ -34,7 +52,10 @@ export function useSignOut() {
   return useMutation({
     mutationFn: () => unwrap(api.POST("/api/session/logout")),
     // Another user must never see cached data of this one.
-    onSuccess: () => queryClient.clear(),
+    onSuccess: () => {
+      queryClient.clear();
+      tabs.postMessage("changed");
+    },
   });
 }
 

@@ -82,7 +82,6 @@ def _populate(batch, rows):
     )
 
 
-@transaction.atomic
 def stage_statement(
     user,
     account_id,
@@ -94,12 +93,34 @@ def stage_statement(
     closing_balance=None,
     closing_date=None,
 ):
-    """Staging stores bounded evidence; it never creates financial records."""
-    account = _account(user, account_id, lock=True)
+    """Staging stores bounded evidence; it never creates financial records.
+
+    The file is read before the transaction starts: a write transaction stops
+    every other entry of the installation until it ends.
+    """
+    _account(user, account_id)
     if encoding not in ("utf-8-sig", "cp1252") or file_format not in ("CSV", "OFX"):
         raise ValidationError(_("Choose CSV or OFX and a supported encoding."))
     if len(blob) > MAX_BYTES:
         raise ValidationError(_("The statement must be no larger than 2 MiB."))
+    parsed = inspect_csv(blob, encoding) if file_format == "CSV" else parse_ofx(blob, encoding)
+    with transaction.atomic():
+        return _store_statement(
+            _account(user, account_id, lock=True),
+            blob,
+            file_name,
+            file_format,
+            encoding,
+            parsed,
+            closing_balance,
+            closing_date,
+        )
+
+
+def _store_statement(
+    account, blob, file_name, file_format, encoding, parsed, closing_balance, closing_date
+):
+    user = account.user
     file_hash = sha256(blob).hexdigest()
     existing = (
         ImportBatch.objects.filter(user=user, account=account, file_hash=file_hash)
@@ -108,7 +129,6 @@ def stage_statement(
     )
     if existing:
         return existing, False
-    parsed = inspect_csv(blob, encoding) if file_format == "CSV" else parse_ofx(blob, encoding)
     if file_format == "OFX" and parsed["currency"] != account.currency:
         raise ValidationError(_("The statement currency does not match the selected account."))
     if bool(closing_balance is not None) != bool(closing_date is not None):
@@ -136,8 +156,17 @@ def stage_statement(
     return batch, True
 
 
-@transaction.atomic
 def map_csv_batch(user, batch_id, mapping):
+    # The text of a batch never changes, so it is read before the transaction.
+    batch = ImportBatch.objects.get(pk=batch_id, user=user)
+    rows = None
+    if batch.file_format == "CSV":
+        rows = parse_csv(batch.raw_text.encode(batch.encoding), encoding=batch.encoding, **mapping)
+    with transaction.atomic():
+        return _store_mapping(user, batch_id, mapping, rows)
+
+
+def _store_mapping(user, batch_id, mapping, rows):
     batch = (
         ImportBatch.objects.select_for_update()
         .select_related("account")
@@ -145,7 +174,6 @@ def map_csv_batch(user, batch_id, mapping):
     )
     if batch.file_format != "CSV" or batch.status not in ("STAGED", "READY"):
         raise ValidationError(_("Only an unconfirmed CSV statement can change its mapping."))
-    rows = parse_csv(batch.raw_text.encode(batch.encoding), encoding=batch.encoding, **mapping)
     _populate(batch, rows)
     batch.mapping = mapping
     batch.status = "READY"

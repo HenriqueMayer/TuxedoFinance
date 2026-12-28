@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
-import { apiPost, freshUser, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { today } from "./day";
+import { apiPost, freshUser, prepareWallet, test } from "./support";
 
 test("the owner closes the month before: balances, result and the next limit", async ({ page }) => {
   await freshUser(page);
@@ -8,7 +9,7 @@ test("the owner closes the month before: balances, result and the next limit", a
     (await fetch("/api/ledger/categories")).json(),
   );
   // One expense on the first day of the month before.
-  const before = new Date();
+  const before = today();
   before.setDate(1);
   before.setMonth(before.getMonth() - 1);
   const iso = `${before.getFullYear()}-${String(before.getMonth() + 1).padStart(2, "0")}-01`;

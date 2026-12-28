@@ -148,6 +148,19 @@ class AccountTests(WalletApiTestCase):
             set(Bank.objects.filter(user=self.user).values_list("name", flat=True)), {"Itaú"}
         )
 
+    def test_a_bank_that_an_investment_names_stays_when_its_last_account_leaves(self):
+        response = self.post(
+            "/api/investments/positions", {"name": "CDB", "institution_name": "Nubank"}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.savings.delete()
+        response = self.change(bank_name="Itaú")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            set(Bank.objects.filter(user=self.user).values_list("name", flat=True)),
+            {"Nubank", "Itaú"},
+        )
+
     def test_a_duplicate_name_in_the_bank_is_refused(self):
         self.assertEqual(self.change(name="Reserva").status_code, 400)
         self.account.refresh_from_db()

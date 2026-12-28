@@ -6,9 +6,9 @@ const REPOSITORY = "https://github.com/HenriqueMayer/TuxedoFinance";
 
 export const LINKS = {
   repository: REPOSITORY,
-  docker: `${REPOSITORY}/blob/main/docs/operations.md#docker`,
+  docker: `${REPOSITORY}/blob/main/docs/getting-started.md`,
   license: `${REPOSITORY}/blob/main/LICENSE`,
-  product: `${REPOSITORY}/blob/main/docs/product.md`,
+  product: `${REPOSITORY}/blob/main/docs/product/README.md`,
 };
 
 export const COMMANDS = `git clone ${REPOSITORY}.git
@@ -16,7 +16,6 @@ cd TuxedoFinance/web && npm ci && npx vite build
 cd ../backend && cp .env.example .env    # set SECRET_KEY in .env
 uv sync
 uv run python manage.py migrate
-uv run python manage.py createsuperuser
 uv run python manage.py runserver`;
 
 export const COPY = {

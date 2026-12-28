@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { choose, chooseValue, freshUser, prepareWallet } from "./support";
+import { expect } from "@playwright/test";
+import { choose, chooseValue, freshUser, prepareWallet, test } from "./support";
 
 test("an account in another currency counts in the totals after its rate", async ({ page }) => {
   await freshUser(page);

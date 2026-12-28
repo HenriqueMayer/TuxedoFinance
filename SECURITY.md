@@ -19,19 +19,23 @@ result and the observed impact.
   checks a CSRF token.
 - A user reads and changes only their own records. A record of another user
   answers as if it did not exist.
-- Sign in and sign up are limited to 10 attempts per minute for each address
-  (`TUXEDO_AUTH_THROTTLE`).
+- Sign in and sign up are limited to 10 attempts per minute for each
+  address (`TUXEDO_AUTH_THROTTLE`).
 - The content security policy allows scripts from the installation only.
 - The Docker port is published on `127.0.0.1` only.
 
 ## What the owner must do
 
-- Keep `SECRET_KEY` private and stable. Never use a key that starts with
-  `django-insecure`.
+- Keep `SECRET_KEY` private and stable. The application does not start
+  with an example key.
 - Protect the data directory and its backups. Git ignore rules are not access
   control.
 - Set `ALLOW_SIGNUPS=False` after creating the intended users.
 - For access from another computer, put a TLS proxy in front, set
-  `HTTPS=True` and set `ALLOWED_HOSTS` to the public name.
+  `HTTPS=True` and set `ALLOWED_HOSTS` to the public name. The proxy must send
+  `X-Forwarded-Proto` and `X-Forwarded-For`:
+  [what it must do](docs/operations/README.md#access-from-another-device).
 
-See [Operations](docs/operations.md) for settings, backup and restore.
+[Security and privacy](docs/security/README.md) says what is stored, who can
+reach it and what is missing. [Backup and update](docs/operations/backup-and-update.md)
+has the commands.

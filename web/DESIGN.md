@@ -12,13 +12,13 @@ lifts off the sheet into a window.
 
 ## Decisions
 
-| Decision    | Rule                                                                                                                                                                                                                                                                                                    | Follows from                               |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Layout      | Navigation lives on the jacket: a rail on a wide screen, a dock on a phone. The page lives on the sheet, which has one rounded edge against the jacket.                                                                                                                                                 | Jacket and shirt                           |
-| Color roles | Forest is structure and text. Cream is the work surface. Caramel (`accent`) marks one thing at a time: the Add action, keyboard focus, the text of a link, today in a calendar, and the place where a moving handle or a selection is. Green and red (`positive`, `negative`) are used on amounts only. | One bow tie for each outfit                |
-| Type        | Inter, bundled with the client. Amounts use tabular figures (`amount`). The answer to a question is the largest text of its block.                                                                                                                                                                      | The product answers questions with numbers |
-| Signature   | The window: a title bar with the three macOS lights. Red closes. Green expands to full size. The middle light is inactive, because a window cannot be minimized.                                                                                                                                        | Objects lift off the sheet                 |
-| Density     | A list is rows with hairlines on the sheet. A card is used only for an object that opens.                                                                                                                                                                                                               | If it is a card, it opens                  |
+| Decision    | Rule                                                                                                                                                                                                                                                                                                                                                                    | Follows from                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Layout      | Navigation lives on the jacket: a rail on a wide screen, a dock on a phone. The page lives on the sheet, which has one rounded edge against the jacket.                                                                                                                                                                                                                 | Jacket and shirt                           |
+| Color roles | Forest is structure and text. Cream is the work surface. Caramel (`accent`) marks one thing at a time: the Add action, keyboard focus, the text of a link, today in a calendar, and the place where a moving handle or a selection is. Green and red (`positive`, `negative`) are used on amounts and on the series of a chart; red also marks an error and a deletion. | One bow tie for each outfit                |
+| Type        | Inter, bundled with the client. Amounts use tabular figures (`amount`). The answer to a question is the largest text of its block.                                                                                                                                                                                                                                      | The product answers questions with numbers |
+| Signature   | The window: a title bar with the three macOS lights. Red closes. Green expands to full size. The middle light is inactive, because a window cannot be minimized.                                                                                                                                                                                                        | Objects lift off the sheet                 |
+| Density     | A list is rows with hairlines on the sheet. A card is used only for an object that opens.                                                                                                                                                                                                                                                                               | If it is a card, it opens                  |
 
 ## Controls
 
@@ -33,7 +33,7 @@ lifts off the sheet into a window.
 | Menu           | The rare actions of a page, behind one "More actions" button: `src/ui/Menu.tsx`                       | `menu-item`      |
 | Month control  | The month that a page or a window shows: `src/ui/MonthPicker.tsx`                                     |                  |
 
-Small parts with one job each: `Segmented` (a choice of two to four values),
+Small parts with one job each: `Segmented` (a choice of two to five values),
 `Meter` (a bar that compares an amount with its total), `Field` (a label, a
 control and its errors) and `Boundary` (the message of a window that failed
 to load), all in `src/ui/`.
@@ -83,7 +83,7 @@ list of the browser has no search.
   at the bottom of the screen, with its name as the title.
 - Escape and a press outside close a panel. Inside a window, Escape closes
   the panel and the window stays.
-- A choice of two to four fixed values that the owner compares is a segmented
+- A choice of two to five fixed values that the owner compares is a segmented
   control, not a select.
 - A name that is an existing one or a new one (the bank of an account, the
   institution of an investment) is `NameChoice` in `src/ui/NameChoice.tsx`:
@@ -119,7 +119,8 @@ comma for decimals, or the reverse.
 - A balance can start with a minus sign (`signed`).
 
 A quantity, a unit price, an exchange rate and points are not amounts of
-money. They have up to eight decimals and keep a plain field.
+money, and keep a plain field. Points have up to two decimals; the others have
+up to eight.
 
 The rules are `typedAmount`, `finishedAmount`, `pastedAmount` and
 `editableAmount` in
@@ -130,7 +131,7 @@ The rules are `typedAmount`, `finishedAmount`, `pastedAmount` and
 An option of a form that is on or off is a chip (`OptionChip` in
 `src/ui/OptionChip.tsx`), never a checkbox of the browser: confirm each
 invoice payment, confirm each month, archive. A checkbox stays for choosing
-rows of a list (the blocks of Home, the rows of an import).
+rows of a list (the blocks of Home).
 
 An option that most entries do not use is a chip in view, not a field behind
 "More options": repeat every month, pay in installments, add a note. A chip
@@ -220,8 +221,8 @@ name in view.
 - **Close.** Red light, Escape, a click on the backdrop, or Back. Focus returns
   to the element that opened it.
 - **Phone.** The window fills the screen. The expand light is hidden.
-- **Wide content.** A window with a wide table or with charts (the sheet, the
-  review of an import, the analysis) opens at full size.
+- **Wide content.** The sheet, the review of an import and the analysis of a
+  period open at full size. The analysis of one item opens at the usual size.
   The green light still restores the size.
 - **A window above a window.** A window can hold one window above it, named
   in the search parameter `w2`. It is for a detail of the window below that

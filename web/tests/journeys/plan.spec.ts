@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
-import { apiPost, choose, chooseValue, freshUser, prepareWallet } from "./support";
+import { expect, type Page } from "@playwright/test";
+import { today } from "./day";
+import { apiPost, choose, chooseValue, freshUser, prepareWallet, test } from "./support";
 
 async function spend(page: Page, instrument: string, title: string, amount: string, name: string) {
   const categories: { id: number; name: string }[] = await page.evaluate(async () =>
@@ -159,7 +160,7 @@ test("the months ahead follow the records and the sheet tries a change", async (
     (await fetch("/api/ledger/categories")).json(),
   );
   // A repeating expense that starts next month: every month ahead has it.
-  const next = new Date();
+  const next = today();
   next.setDate(1);
   next.setMonth(next.getMonth() + 1);
   const date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-05`;
