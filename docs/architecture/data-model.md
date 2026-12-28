@@ -120,6 +120,21 @@ Rules:
   again; the text of an OFX file is not kept. `ledger.import_review` proposes
   the columns and the first decisions; it creates no financial record.
 
+- The rows of a bank connection are an `ImportBatch` of the format `BANK`
+  (`ledger.bank_rows`), with the service in each identifier.
+  `ImportedRow.bank_amount` is the amount that the bank changed after the review.
+
+## Bank connections
+
+| Record | Meaning |
+|---|---|
+| `Connection` | One bank at one service: its encrypted keys, the end of the consent, the last good read and the last problem |
+| `LinkedAccount` | One account or card of that bank, the account or card here that it is, and the first day that is read |
+
+- Each key is encrypted for its user, its connection and its field.
+- `connections.services.read` calls the bank outside a transaction. `good_at`
+  moves only with a complete read.
+
 ## Investments
 
 | Record | Meaning |

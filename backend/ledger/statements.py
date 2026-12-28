@@ -20,7 +20,10 @@ class ImportBatch(models.Model):
     card = models.ForeignKey("banking.CreditCard", on_delete=models.PROTECT, null=True, blank=True)
     file_name = models.CharField(max_length=255)
     file_hash = models.CharField(max_length=64)
-    file_format = models.CharField(max_length=3, choices=[("CSV", "CSV"), ("OFX", "OFX")])
+    #: BANK: the rows came from a connection (``ledger.bank_rows``), not from a file.
+    file_format = models.CharField(
+        max_length=4, choices=[("CSV", "CSV"), ("OFX", "OFX"), ("BANK", "Bank service")]
+    )
     encoding = models.CharField(max_length=20, default="utf-8-sig")
     #: The text of a CSV file, to read its columns again. It leaves with the confirmation.
     raw_text = models.TextField(blank=True)
@@ -91,6 +94,8 @@ class ImportedRow(models.Model):
     amount = models.DecimalField(max_digits=16, decimal_places=2)
     description = models.CharField(max_length=1000)
     external_id = models.CharField(max_length=255, blank=True)
+    #: What the bank says now, when it changed the amount after the review.
+    bank_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     #: "3 of 10", for a row of a card that says it.
     installment = models.PositiveSmallIntegerField(null=True, blank=True)
     installments = models.PositiveSmallIntegerField(null=True, blank=True)

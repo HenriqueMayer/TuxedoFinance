@@ -132,7 +132,8 @@ def alike(first, second):
     return min(len(first), len(second)) >= 4 and (first in second or second in first)
 
 
-def _purchase_name(row):
+def purchase_name(row):
+    """Return the description of a row without the number of its installment."""
     found = read_installment(row.description)
     return found[0] if found else row.description
 
@@ -155,7 +156,7 @@ def same_purchase(row, other):
         and row.installments == other.installments
         and abs(last_month(row) - last_month(other)) <= 1
         and _close(row.amount, other.amount, row.installments)
-        and _purchase_name(row).casefold() == _purchase_name(other).casefold()
+        and purchase_name(row).casefold() == purchase_name(other).casefold()
     )
 
 
@@ -439,7 +440,7 @@ class Evidence:
             if item.installments and item.action in ("", "PLAN", "JOIN") and item.amount < ZERO
         ]
         for item in sorted(open_rows, key=lambda item: (item.installment, item.number)):
-            purchases = by_name[_purchase_name(item).casefold(), item.installments]
+            purchases = by_name[purchase_name(item).casefold(), item.installments]
             for parts in purchases:
                 if all(same_purchase(item, part) for part in parts):
                     parts.append(item)

@@ -18,6 +18,7 @@ from accounts.adapters import signup_is_open
 from accounts.models import HOME_BLOCKS, SecurityEvent, UserPreference
 from backups.services import is_owner
 from config import clock
+from connections import services as connections
 
 router = Router()
 
@@ -51,6 +52,8 @@ class SessionOut(Schema):
     second_factor_missing: bool
     #: The first user, who sees the backups.
     manages_backups: bool
+    #: The installation uses a bank service, or the user still has a connection.
+    connects_banks: bool
 
 
 class OpenSessionOut(Schema):
@@ -102,6 +105,7 @@ def session_of(request):
         "allow_signups": signup_is_open(),
         "second_factor_missing": bool(user) and access.second_factor_missing(user),
         "manages_backups": bool(user) and is_owner(user),
+        "connects_banks": bool(user) and connections.are_used(user),
     }
 
 

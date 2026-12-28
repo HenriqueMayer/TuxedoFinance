@@ -45,6 +45,12 @@ ALLAUTH_TRUSTED_PROXY_COUNT = int(
 # it, because they create many users from one address.
 AUTH_THROTTLE = os.environ.get("TUXEDO_AUTH_THROTTLE", "10/m").strip()
 
+# The bank services that this installation uses (``connections.adapters``). Without
+# one, nothing calls outside.
+BANK_SERVICES = [
+    name.strip() for name in os.environ.get("TUXEDO_BANK_SERVICES", "").split(",") if name.strip()
+]
+
 SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
 if not SECRET_KEY:
     raise ImproperlyConfigured("SECRET_KEY must be set in the environment.")
@@ -70,6 +76,7 @@ INSTALLED_APPS = [
     "accounts",
     "backups",
     "banking",
+    "connections",
     "ledger",
     "investments",
     "planning",

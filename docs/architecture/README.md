@@ -42,6 +42,7 @@ Django 6 with django-ninja. Each application owns its models and rules.
 | `accounts` | The preferences of a user, the sign-in with django-allauth, the second factor, the open sessions, the security events |
 | `backups` | The encrypted backups, the restore command, the work of each day |
 | `banking` | Banks, accounts, cards, invoices, payments, transfers, movements |
+| `connections` | The bank connections with their encrypted keys, the adapter of each service, the read of a bank |
 | `ledger` | Transactions, categories, the occurrence engine, repeating entries, recurring income, the ledger synchronization, the statement import |
 | `investments` | Investment products, assets, operations, price observations, the position replay and its valuation |
 | `planning` | Spending limits and a saving rule from a month on, the months ahead, goals and their reserved balances, the sheet of the months ahead, the calculators |

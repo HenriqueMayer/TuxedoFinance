@@ -32,8 +32,8 @@ from ledger.import_matches import NEAR_DAYS, Evidence, alike
 from ledger.installments import read_installment
 from ledger.models import Transaction
 from ledger.statement_import import (
-    DECISION_FIELDS,
     decision_digest,
+    empty_decision,
     save_review,
     validate_decision,
 )
@@ -137,7 +137,7 @@ def _remembered_category(user, row):
 
 
 def _decision(action, **values):
-    return {**dict.fromkeys(DECISION_FIELDS), "action": action, **values}
+    return {**empty_decision(), "action": action, **values}
 
 
 def _only_skip(batch, row):
@@ -196,7 +196,7 @@ def apply_suggestions(user, batch):
             validate_decision(row)
         except ValidationError:
             # The owner decides this row and sees the reason then.
-            for name, value in _decision("").items():
+            for name, value in empty_decision().items():
                 setattr(row, name, value)
             return
         decisions[row.pk] = decision

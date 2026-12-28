@@ -25,6 +25,13 @@ In the file of a card, a purchase counts as an expense. Many banks write it in
 a CSV file with a positive amount: the application sees that in the rows, and
 the owner can change it with the columns.
 
+## Rows of a connection
+
+A [bank connection](../integrations/open-finance/design.md) fills the same
+review, without a file: **Settings, Bank connections** shows when an installation
+uses a service. The review stays open and receives the new rows of each read. A row
+that the bank did not post yet is counted there and is not in the review.
+
 ## The steps
 
 1. **Read.** The owner chooses the account or the card, and the file. Nothing is recorded.

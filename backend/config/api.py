@@ -105,6 +105,7 @@ def health(request):
 api.add_router("/session", "accounts.api.router", tags=["session"])
 api.add_router("/backups", "backups.api.router", tags=["backups"])
 api.add_router("/banking", "banking.api.router", tags=["banking"])
+api.add_router("/connections", "connections.api.router", tags=["connections"])
 api.add_router("/ledger", "ledger.api.router", tags=["ledger"])
 api.add_router("/imports", "ledger.import_api.router", tags=["imports"])
 api.add_router("/incomes", "ledger.income_api.router", tags=["incomes"])

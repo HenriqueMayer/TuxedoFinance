@@ -33,6 +33,7 @@ class ReadSessionTests(SessionApiTestCase):
                 "allow_signups": True,
                 "second_factor_missing": False,
                 "manages_backups": False,
+                "connects_banks": False,
             },
         )
         self.assertIn("csrftoken", response.cookies)

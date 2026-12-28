@@ -54,6 +54,7 @@ a record.
 | Installation | `settings` | Changes language, theme and formats; signs out |
 | | `security` | Changes the password; turns the second factor on and off; ends other sessions; reads what happened to the access |
 | | `records` | Downloads every record in one file; deletes the user |
+| | `connections` | With a bank service: connects a bank, says which account is which, reads it, removes it |
 | | `backup` | For the first user: creates the code of the backups, makes one, downloads one |
 | | `home-blocks` | Shows, hides and orders the blocks of Home |
 

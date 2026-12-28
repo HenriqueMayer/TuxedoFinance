@@ -3,7 +3,8 @@
 [Documentation](../../README.md) / [Open Finance](README.md) / Design
 
 > [!NOTE]
-> **Accepted, not built.** The choice is in
+> **Built without a real service.** The connection, its keys and its reads work with
+> an invented bank; the first adapter of a service comes next. The choice is in
 > [decision 0006](../../decisions/0006-open-finance-by-exchangeable-adapters.md)
 > and the order of the work in the [roadmap](../../planning/roadmap.md).
 
@@ -28,9 +29,10 @@ flowchart LR
 | Adapter, one for each service | Read-only calls: state, accounts, transactions, bills, positions. It returns plain rows, never a key or an object of the service |
 | `Connection` | The service, its encrypted keys, the state of the consent, the last good read, the last error |
 | `LinkedAccount` | Which account of the bank is which account or card here, and from which day |
-| `ExternalRecord` | The identifier of each row that arrived and what the owner decided, also when it was skipped or deleted |
+| `ExternalStatementIdentity` | The identifier of each reviewed row and what the owner decided, also when it was skipped or deleted |
 
-The list of adapters is empty by default: no menu, no call, no extra library
+They are in `backend/connections/`; `ledger.bank_rows` puts the rows in the review.
+The list of adapters (`TUXEDO_BANK_SERVICES`) is empty by default: no menu, no call, no extra library
 loaded. A read starts with a button, and once a day by the
 [scheduled command](../../decisions/0011-scheduled-work-by-one-command.md). No service needs to call the installation.
 
@@ -54,7 +56,7 @@ loaded. A read starts with a button, and once a day by the
 8. A pending row is shown and not recorded.
 9. The opening balance never comes from the service. A balance of the bank
    becomes a balance check that the owner accepts.
-10. An identifier belongs to a connection and an account, because two services
+10. An identifier belongs to a service and an account, because two services
     can use the same one.
 
 **The keys**
@@ -69,11 +71,28 @@ loaded. A read starts with a button, and once a day by the
 14. Ending a connection has four separate actions: end the consent, remove the
     keys here, delete the data at the service, delete the records here.
 
+## How a read works
+
+- The bank is called first, outside a transaction, and then everything is
+  written at once. A second read of the same bank does not start meanwhile.
+- A read asks for every row since the chosen day, so a review that was discarded
+  or undone comes back with the next one.
+- Each account or card has one open review, or more when one has 500 rows. New
+  rows enter it, and the decisions that exist stay. A row that waits takes a
+  new value of the bank and is decided again. It leaves when a complete read no
+  longer has it.
+- A reviewed row never comes back. When its amount changes at the bank, the
+  window shows both amounts, and the record stays.
+- A bank that had rows and sends none did not work: nothing changes.
+- The daily read tries again after three hours when it was not good.
+- Linking an account of the bank to another account here drops its open reviews.
+- A failure is a code (`connections.adapters`). The text of a service goes
+  neither to the screen nor to the log.
+
 ## What must change first
 
 | Today | Needed |
 |---|---|
-| An identifier is unique for the bank account | Also for the service |
 | A future date can only be skipped | Future installments are shown as expected |
 | The month of a statement is calculated | The bill of the bank can say it |
 | A card can pay its invoice by itself on the due date | A connected card needs the payment that the bank shows |
@@ -84,8 +103,9 @@ loaded. A read starts with a button, and once a day by the
 1. **Without any service.** Built: the [import](../../product/statement-import.md)
    accepts the file of a card, remembers skipped rows, searches near dates,
    joins installments and replaces the month that a repeating entry expected.
-2. **Keys.** Encrypted storage, a new password to add or remove a connection,
-   and the list of security events.
+2. **Keys and reads.** Built: encrypted storage, the password before adding or
+   removing a connection, the security events, the link of each account, the read
+   with a button and once a day, and the state on the screen.
 3. **One adapter**, with invented answers in the tests, then with the account of
    one person for 30 days beside the file import.
 4. **Cards**: bills, installments and payments.
