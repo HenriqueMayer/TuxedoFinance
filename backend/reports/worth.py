@@ -113,7 +113,11 @@ def card_debt(sources, as_of):
         ) or (not invoice.manual_settlement and movement and movement.effective_date <= as_of):
             amounts.setdefault((invoice.card_id, invoice.reference_month), ZERO)
     rows = []
-    for (card_id, month), amount in amounts.items():
+    # A credit pays the next statement; what is left after the last one is of the owner.
+    settled = schedule.carry_credits(amounts)
+    last = {card_id: month for card_id, month in sorted(amounts)}
+    for card_id, month in amounts:
+        amount, credit = settled[card_id, month]
         card = cards[card_id]
         invoice = stored.get((card_id, month))
         due = card.due_date_for(month)
@@ -137,7 +141,7 @@ def card_debt(sources, as_of):
                 paid = movement.amount
             else:
                 paid = max(ZERO, amount) if invoice is None and due <= as_of else ZERO
-        owed = amount - paid
+        owed = amount - paid - (credit if month == last[card_id] else ZERO)
         if owed:
             rows.append(
                 {

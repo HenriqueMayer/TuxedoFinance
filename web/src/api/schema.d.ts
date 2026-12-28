@@ -1762,6 +1762,10 @@ export interface components {
             account_id: number;
             /** Confirmed Amount */
             confirmed_amount: string;
+            /** Credit Before */
+            credit_before: string;
+            /** Credit */
+            credit: string;
             /** Lines */
             lines: components["schemas"]["InvoiceLine"][];
             /** Payments */
@@ -2031,6 +2035,8 @@ export interface components {
             fixed_until: string | null;
             /** Requires Confirmation */
             requires_confirmation: boolean;
+            /** Is Refund */
+            is_refund: boolean;
             /** Notes */
             notes: string;
             /** Locked */
@@ -2092,6 +2098,11 @@ export interface components {
              * @default false
              */
             requires_confirmation: boolean;
+            /**
+             * Is Refund
+             * @default false
+             */
+            is_refund: boolean;
             /**
              * Notes
              * @default

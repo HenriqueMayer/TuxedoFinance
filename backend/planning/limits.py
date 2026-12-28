@@ -128,13 +128,13 @@ def month_plan(user, month, today):
         if category_id in limits:
             continue
         earlier = sum((spent[when, category_id] for when in before), ZERO)
-        if spent[month, category_id] or earlier:
+        if spent[month, category_id] > ZERO or earlier > ZERO:
             suggestions.append(
                 {
                     "category_id": category_id,
                     "name": row["name"],
                     "spent": spent[month, category_id],
-                    "average": (earlier / AVERAGE_MONTHS).quantize(CENTS),
+                    "average": (max(ZERO, earlier) / AVERAGE_MONTHS).quantize(CENTS),
                 }
             )
     return {

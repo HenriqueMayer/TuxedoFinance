@@ -8,7 +8,7 @@ API and two helpers that save typing:
   and its first rows. The owner confirms or changes them.
 - ``apply_suggestions`` gives a first decision to each row that has none. A
   row of an earlier import is skipped, and so is a row that can only be
-  skipped. A row that equals one record of the same day is matched to it, and
+  skipped and the payment of an invoice on its card. A row that equals one record of the same day is matched to it, and
   on a near day only when the names agree. A row whose description was
   recorded before is created with the category of that entry, if no record
   could be that row. A month that a repeating entry expects is chosen when the
@@ -28,7 +28,7 @@ from django.core.exceptions import ValidationError
 from banking.models import CardInvoice
 from banking.settlements import attach_invoice_states
 from config import clock
-from ledger.import_matches import NEAR_DAYS, Evidence, alike
+from ledger.import_matches import NEAR_DAYS, Evidence, alike, flow_of
 from ledger.installments import read_installment
 from ledger.models import Transaction
 from ledger.statement_import import (
@@ -72,6 +72,9 @@ EMPTY_MAPPING = {
     "decimal_mark": ".",
     "purchases_positive": False,
 }
+# How banks name the payment of an invoice on the card, and what is not one.
+PAYMENT_WORDS = ("pagamento", "pagamentos", "pagto", "pgto", "payment")
+REFUND_WORDS = ("estorn", "devolu", "refund", "reembols", "cancel")
 _ACCENTS = str.maketrans("áàâãéêíóôõúç", "aaaaeeiooouc")
 
 
@@ -118,9 +121,9 @@ def guess_mapping(batch):
     return mapping
 
 
-def _remembered_category(user, row):
+def _remembered_category(user, batch, row):
     """Return the category of the latest entry recorded with the description of ``row``."""
-    kind = "INCOME" if row.amount > ZERO else "EXPENSE"
+    kind = flow_of(batch, row)
     installment = read_installment(row.description) if row.installments else None
     name = installment[0] if installment else row.description
     latest = (
@@ -143,10 +146,22 @@ def _decision(action, **values):
 def _only_skip(batch, row):
     """Return whether a row has no decision but to skip it."""
     account = batch.cash_account
+    return row.date > clock.today() or bool(
+        account.opening_date and row.date < account.opening_date
+    )
+
+
+def _is_payment(batch, row):
+    """Return whether a credit of a card reads like the payment of its invoice.
+
+    The payment is recorded from the account. Any other credit is a refund.
+    """
+    words = _plain(row.description).split()
     return (
-        row.date > clock.today()
-        or bool(account.opening_date and row.date < account.opening_date)
-        or (batch.card_id is not None and row.amount > ZERO)
+        batch.card_id is not None
+        and row.amount > ZERO
+        and any(word in PAYMENT_WORDS for word in words)
+        and not any(word.startswith(REFUND_WORDS) for word in words)
     )
 
 
@@ -226,7 +241,7 @@ def apply_suggestions(user, batch):
         if first is not None:
             decide(row, _decision("JOIN", joined_row_id=first.pk))
             return
-        category_id = _remembered_category(user, row)
+        category_id = _remembered_category(user, batch, row)
         amount = abs(row.amount)
         if (
             category_id is not None
@@ -248,7 +263,7 @@ def apply_suggestions(user, batch):
     for row in rows:
         if row.action:
             continue
-        if evidence.earlier(row) or _only_skip(batch, row):
+        if evidence.earlier(row) or _only_skip(batch, row) or _is_payment(batch, row):
             decide(row, _decision("SKIP"))
         else:
             waiting.append(row)

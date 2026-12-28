@@ -181,6 +181,8 @@ class TransactionOut(Schema):
     fixed_until: dt.date | None
     #: True when the owner confirms each month of a repeating entry.
     requires_confirmation: bool
+    #: A credit on a credit card. The amount is positive and subtracts from the expenses.
+    is_refund: bool
     notes: str
     #: A record that another operation generated. It is changed at its source.
     locked: bool
@@ -219,6 +221,7 @@ class TransactionIn(Schema):
     is_fixed: bool = False
     fixed_until: Day | None = None
     requires_confirmation: bool = False
+    is_refund: bool = False
     notes: str = ""
 
 
@@ -306,6 +309,7 @@ def _apply_transaction(item, user, payload: TransactionIn):
     elif not confirm:
         item.confirmation_start = None
     item.requires_confirmation = confirm
+    item.is_refund = payload.is_refund
     item.notes = payload.notes.strip()
     try:
         # A reference that is already refused is left out of the model checks.
@@ -379,12 +383,13 @@ def list_transactions(request, filters: Query[TransactionFilters]):
         for item in attach_schedule_rows(rows.filter(may_bill_between(first, first))):
             occurrence = billed_month_occurrence(item, *month)
             if occurrence is not None:
-                item.month_amount = occurrence.amount
+                item.month_amount = abs(occurrence.amount)
                 items.append(item)
 
     totals = {"INCOME": Decimal("0"), "EXPENSE": Decimal("0")}
     for item in items:
-        totals[item.transaction_type] += item.month_amount if month else item.amount
+        amount = item.month_amount if month else item.amount
+        totals[item.transaction_type] += -amount if item.is_refund else amount
     pages = max(1, -(-len(items) // PAGE_SIZE))
     page = min(max(filters.page, 1), pages)
     return {

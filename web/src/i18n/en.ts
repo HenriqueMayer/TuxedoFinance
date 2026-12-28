@@ -78,6 +78,8 @@ export const en = {
     date: "Date",
     more: "More options",
     split: "In installments",
+    refund: "Refund",
+    refundHelp: "It lowers the invoice and the spending of the category. The amount is positive.",
     noEnd: "No end",
     installments: "Installments",
     installmentsHelp: "For a credit-card purchase paid in monthly parts.",
@@ -191,6 +193,9 @@ export const en = {
     pay: "Record payment",
     payFrom: "Paid from",
     automatic: "This invoice is paid from the account on its due date.",
+    creditBefore: (amount: string) =>
+      `${amount} of the refunds of the invoice before already paid a part.`,
+    creditLeft: (amount: string) => `${amount} of refunds go to the next invoice.`,
     status: {
       SCHEDULED: "Open",
       PARTIAL: "Partly paid",
@@ -685,10 +690,11 @@ export const en = {
       IMPORTED: "This row is in an earlier import.",
       SKIPPED: "You skipped this row in an earlier import.",
     },
+    createRefund: "Record the refund",
+    cardCredit:
+      "A refund lowers the invoice and the spending of its category. The payment of an invoice is skipped: it comes from the account.",
     onlySkip: {
       future: "This row is in the future. It comes back when the bank posts it.",
-      credit:
-        "A credit on a card is not recorded. The payment of an invoice comes from the account.",
       before: "This row is before the opening balance, which already has it.",
     },
     undecided: (count: number) =>

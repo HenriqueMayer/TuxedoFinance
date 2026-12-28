@@ -265,6 +265,7 @@ class InvoiceLine(Schema):
     title: str
     date: dt.date
     category: str
+    #: Negative for a refund.
     amount: Decimal
     installments: int
 
@@ -281,6 +282,10 @@ class InvoiceOut(InvoiceRow):
     card_name: str
     account_id: int
     confirmed_amount: Decimal
+    #: What the refunds of the invoice before left to this one.
+    credit_before: Decimal
+    #: What the refunds of this invoice leave to the next one.
+    credit: Decimal
     lines: list[InvoiceLine]
     payments: list[PaymentRow]
 

@@ -79,6 +79,7 @@ type Row = {
   transaction_type: "INCOME" | "EXPENSE";
   amount: string;
   month_amount?: string | null;
+  is_refund: boolean;
   category: { name: string };
   instrument: { name: string; bank_name?: string };
 };
@@ -103,7 +104,10 @@ function search(answers: Dataset["answers"], query: Record<string, string>): unk
     (
       items
         .filter((row) => row.transaction_type === kind)
-        .reduce((sum, row) => sum + cents(row.month_amount ?? row.amount), 0) / 100
+        .reduce(
+          (sum, row) => sum + (row.is_refund ? -1 : 1) * cents(row.month_amount ?? row.amount),
+          0,
+        ) / 100
     ).toFixed(2);
   return {
     items,

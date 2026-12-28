@@ -174,6 +174,10 @@ class CardInvoice(TimestampedModel):
     reference_month = models.DateField()
     due_date = models.DateField()
     amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[NON_NEGATIVE])
+    # What the refunds of this statement leave to the next one (ledger.schedule.carry_credits).
+    credit = models.DecimalField(
+        max_digits=16, decimal_places=2, default=Decimal("0.00"), validators=[NON_NEGATIVE]
+    )
     # status and paid_at are a cache: the state as of LedgerSyncState.synced_on,
     # written only by synchronization and the payment services. The state
     # changes with the date, so product code reads current_state instead.

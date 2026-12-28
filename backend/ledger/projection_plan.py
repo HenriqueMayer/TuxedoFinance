@@ -117,7 +117,9 @@ def build_projection_plan(
         )
         computed[key] = totals.get((card_id, reference.replace(day=1)), ZERO)
     invoices = {}
-    for key, amount in computed.items():
+    settled = schedule.carry_credits(computed)
+    for key in computed:
+        amount, credit = settled[key]
         card_id, reference = key
         card = cards[card_id]
         due = card.due_date_for(reference)
@@ -132,6 +134,7 @@ def build_projection_plan(
         values = {
             "due_date": due,
             "amount": amount,
+            "credit": credit,
             **{field: projection[field] for field in ("status", "paid_at", "manual_settlement")},
         }
         movement = None

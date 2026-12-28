@@ -67,11 +67,13 @@ that the bank did not post yet is counted there and is not in the review.
      the amount must be equal and the date at most five days away.
    - A description that was recorded before gets the category of that entry.
 
-   The owner can change it. Three rows can only be skipped: one with a future
-   date, which comes back when the bank posts it; one before the opening
-   balance, which already has it; and a credit on a card. The payment of an
-   invoice comes from the file of the account, and a refund on a card has no
-   record in this version.
+   The owner can change it. Two rows can only be skipped: one with a future
+   date, which comes back when the bank posts it, and one before the opening
+   balance, which already has it.
+
+   A credit on a card is a [refund](entries.md#entries). A credit that reads like the
+   payment of the invoice is skipped at first, because the payment comes from
+   the account.
 4. **Confirm.** Every reviewed row is recorded at once, or none is. With a
    balance of the statement, the result says whether the records of the account agree.
 5. **Undo.** A confirmed import can be undone while its records are

@@ -132,6 +132,8 @@ test("the bill of a card is read, reviewed and recorded as purchases", async ({ 
     "date,title,amount",
     `${day(1).iso},Mercado Azul,80.00`,
     `${day(2).iso},Cinema,45.50`,
+    `${day(2).iso},Livraria,30.00`,
+    `${day(2).iso},Estorno Livraria,-30.00`,
     `${day(2).iso},Pagamento recebido,-300.00`,
   ].join("\n");
 
@@ -148,7 +150,7 @@ test("the bill of a card is read, reviewed and recorded as purchases", async ({ 
   await expect(window.getByLabel("A purchase has a positive amount in this file")).toBeChecked();
   await window.getByRole("button", { name: "Read the rows" }).click();
 
-  // The recorded purchase is found, and the payment can only be skipped.
+  // The recorded purchase is found, the payment is skipped and a refund waits.
   await expect(window.getByLabel("Decision for Mercado Azul")).toHaveAttribute(
     "data-value",
     "MATCH",
@@ -157,11 +159,15 @@ test("the bill of a card is read, reviewed and recorded as purchases", async ({ 
     "data-value",
     "SKIP",
   );
-  await expect(window.getByText(/A credit on a card is not recorded/)).toBeVisible();
+  await expect(window.getByText(/A refund lowers the invoice/).first()).toBeVisible();
+  await chooseValue(window.getByLabel("Decision for Estorno Livraria"), "CREATE");
+  await choose(window.getByLabel("Category: Estorno Livraria"), "Services");
+  await chooseValue(window.getByLabel("Decision for Livraria", { exact: true }), "CREATE");
+  await choose(window.getByLabel("Category: Livraria", { exact: true }), "Services");
   await chooseValue(window.getByLabel("Decision for Cinema"), "CREATE");
   await choose(window.getByLabel("Category: Cinema"), "Services");
   await window.getByRole("button", { name: "Confirm the import" }).click();
-  await expect(window.getByText("2 rows were imported.")).toBeVisible();
+  await expect(window.getByText("4 rows were imported.")).toBeVisible();
   await page.keyboard.press("Escape");
   const list = page.getByRole("main");
   await expect(list.getByText("Cinema")).toBeVisible();

@@ -16,13 +16,18 @@
   money does the same. See [formats](README.md#languages-and-formats).
 - The account or card and the category are chosen from a list; a list of
   eight or more has a search box. The date is chosen in a calendar.
-- Three options are in view under the date: repeat every month, pay in
-  installments (for a credit card) and a note. Each one shows its field when
+- The options are in view under the date: repeat every month, pay in
+  installments or a refund (for a credit card) and a note. Each one shows its field when
   it is on.
 
 **Installments.** A credit-card purchase can be paid in 2 to 48 installments.
 Each installment counts in the month of its statement. The first one takes the
 cents that the division leaves.
+
+**Refunds.** An expense on a credit card can be marked as a refund. It lowers the
+invoice and the spending of its category in the month of its statement, and it is not
+income. When the refunds of an invoice are more than its purchases, nothing is paid and
+the rest goes to the next invoice of the card.
 
 **Repeating entries.** An entry can repeat every month, with an optional last
 month. A repeating entry on an account can ask for a confirmation of each

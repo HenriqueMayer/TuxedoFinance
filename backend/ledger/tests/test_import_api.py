@@ -553,7 +553,7 @@ class CardTests(ImportTestCase):
         )
         self.assertEqual(self.post(f"{IMPORTS}/{first['id']}/undo").status_code, 400)
 
-    def test_a_credit_or_a_cash_decision_on_a_card_is_refused(self):
+    def test_an_income_or_a_cash_decision_on_a_card_is_refused(self):
         batch = self.mapped(CARD_CSV)
         market, _cinema, payment = batch["rows"]
         savings = BankAccount.objects.create(user=self.user, bank=self.account.bank, name="Reserva")

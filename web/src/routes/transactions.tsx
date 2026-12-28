@@ -221,6 +221,7 @@ function Row(props: { item: Transaction }) {
   const t = useMessages();
   const { item } = props;
   const income = item.transaction_type === "INCOME";
+  const enters = income || item.is_refund;
   const shown = item.month_amount ?? item.amount;
   const partial = item.month_amount != null && item.month_amount !== item.amount;
   return (
@@ -232,14 +233,15 @@ function Row(props: { item: Transaction }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{item.title}</span>
           <span className="block truncate text-sm text-muted">
+            {item.is_refund && `${t.entry.refund} · `}
             {item.category.name} · {instrumentLabel(item.instrument)}
             {item.installments > 1 && ` · ${t.transactions.installment(item.installments)}`}
             {item.is_fixed && ` · ${t.transactions.recurring}`}
           </span>
         </span>
         <span className="text-right">
-          <span className={`amount block font-semibold ${income ? "text-positive" : ""}`}>
-            {income ? "+" : "−"}
+          <span className={`amount block font-semibold ${enters ? "text-positive" : ""}`}>
+            {enters ? "+" : "−"}
             {formatAmount(shown)}
           </span>
           {partial && (

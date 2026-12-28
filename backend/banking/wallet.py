@@ -166,8 +166,15 @@ def invoice_detail(invoice):
                 }
             )
     state = invoice.current_state
+    before = (
+        CardInvoice.objects.filter(card_id=invoice.card_id, reference_month__lt=month)
+        .order_by("-reference_month")
+        .first()
+    )
     return {
         **_invoice_row(invoice),
+        "credit_before": before.credit if before else Decimal("0.00"),
+        "credit": invoice.credit,
         "card_id": invoice.card_id,
         "card_name": invoice.card.name,
         "account_id": invoice.card.account_id,
