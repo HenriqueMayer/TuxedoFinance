@@ -408,6 +408,7 @@ def record(user, language):
     for path in (
         "/api/session",
         "/api/session/security",
+        "/api/backups",
         "/api/reports/home",
         "/api/reports/net-worth",
         "/api/reports/month",

@@ -1,28 +1,43 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+x-application: &application
+  image: ${TUXEDO_IMAGE:?Set TUXEDO_IMAGE to a released image or local build tag}
+  environment:
+    SECRET_KEY: ${SECRET_KEY:?Generate a persistent SECRET_KEY before starting}
+    HTTPS: ${HTTPS:-False}
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-}
+    TUXEDO_PROXIES: ${TUXEDO_PROXIES:-}
+    TUXEDO_AUTH_THROTTLE: ${TUXEDO_AUTH_THROTTLE:-10/m}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    TUXEDO_TIME_ZONE: ${TUXEDO_TIME_ZONE:-America/Sao_Paulo}
+  volumes:
+    - data:/data
+    # The key of the stored secrets is not with the data: see docs/security.
+    - keys:/keys
+    # A volume, or a folder of another disk: see docs/operations.
+    - ${TUXEDO_BACKUPS:-backups}:/backups
+  restart: unless-stopped
+  stop_grace_period: 30s
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
 services:
   web:
-    image: ${TUXEDO_IMAGE:?Set TUXEDO_IMAGE to a released image or local build tag}
-    environment:
-      SECRET_KEY: ${SECRET_KEY:?Generate a persistent SECRET_KEY before starting}
-      HTTPS: ${HTTPS:-False}
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
-      ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-}
-      TUXEDO_PROXIES: ${TUXEDO_PROXIES:-}
-      TUXEDO_AUTH_THROTTLE: ${TUXEDO_AUTH_THROTTLE:-10/m}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      TUXEDO_TIME_ZONE: ${TUXEDO_TIME_ZONE:-America/Sao_Paulo}
+    <<: *application
     ports:
       - "127.0.0.1:${TUXEDO_PORT:-8000}:8000"
-    volumes:
-      - data:/data
-      # The key of the stored secrets is not with the data: see docs/security.
-      - keys:/keys
-    restart: unless-stopped
-    stop_grace_period: 30s
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
+  # The work of each day, such as the backup. It looks every five minutes.
+  daily:
+    <<: *application
+    command: ["python", "manage.py", "run_due", "--every", "300"]
+    init: true
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
 volumes:
   data:
   keys:
+  backups:

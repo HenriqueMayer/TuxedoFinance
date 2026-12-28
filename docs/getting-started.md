@@ -60,8 +60,9 @@ point starts the decimals.
 
 ## 5. Keep it safe
 
-- Make a [backup](operations/backup-and-update.md#back-up) now, and before
-  each update.
+- Create the code of the
+  [backups](operations/backup-and-update.md#start-the-backups) now, and keep one
+  on another disk.
 - The application answers only on this computer. Read
   [Security and privacy](security/README.md) before you open it to a phone or
   to a network.

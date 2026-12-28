@@ -816,6 +816,30 @@ export const ptBR: Messages = {
     signedInAs: "Conectado como",
     saveFailed: "A alteração não foi salva. Tente de novo.",
   },
+  backup: {
+    title: "Backup",
+    none: "Esta instalação ainda não faz backup. Crie o código para começar.",
+    codeHelp:
+      "Cada backup é criptografado, e só este código abre. Ele aparece uma única vez. Sem o código ninguém abre um backup, nem você.",
+    create: "Criar o código",
+    code: "Código do backup",
+    keepCode:
+      "Guarde este código fora deste computador, junto com os códigos de recuperação. Ele não aparece de novo, e sem ele nenhum backup abre.",
+    kept: "Guardei o código",
+    renew: "Novo código",
+    renewHelp:
+      "O novo código abre os próximos backups. Os que já existem ainda precisam do antigo.",
+    files: "Backups",
+    filesHelp:
+      "Um é feito todo dia, e outro antes de uma atualização. Baixe um de vez em quando e guarde em outro disco.",
+    empty: "O primeiro é feito em alguns minutos.",
+    run: "Fazer backup agora",
+    late: "O último backup tem mais de dois dias.",
+    failed: (reason: string) => `O último backup falhou: ${reason}`,
+    download: "Baixar",
+    downloadOf: (when: string) => `Baixar o backup de ${when}`,
+    kinds: { daily: "Do dia", update: "Antes de uma atualização" },
+  },
   security: {
     title: "Segurança",
     password: "Senha",
@@ -862,6 +886,7 @@ export const ptBR: Messages = {
       SECOND_FACTOR_OFF: "Segundo fator desativado",
       NEW_CODES: "Novos códigos de recuperação",
       SESSIONS_ENDED: "Sessões encerradas",
+      NEW_BACKUP_CODE: "Novo código do backup",
     },
   },
 };

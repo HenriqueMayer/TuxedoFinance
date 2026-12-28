@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { setLanguage, useLanguage, useMessages } from "../i18n";
 import { setTheme, useTheme } from "../lib/theme";
 import { sessionQuery, useSavePreferences, useSignOut } from "../session";
-import { ChevronRightIcon, LockIcon, TagIcon } from "../ui/icons";
+import { BackupIcon, ChevronRightIcon, LockIcon, TagIcon } from "../ui/icons";
 import { Segmented } from "../ui/Segmented";
 import { OpenWindow } from "./host";
 
@@ -83,6 +83,15 @@ export function SettingsWindow() {
             <ChevronRightIcon />
           </span>
         </OpenWindow>
+        {session.manages_backups && (
+          <OpenWindow w="backup" className={ROW_LINK}>
+            <BackupIcon />
+            {t.backup.title}
+            <span className="ml-auto text-muted">
+              <ChevronRightIcon />
+            </span>
+          </OpenWindow>
+        )}
       </div>
       {save.isError && (
         <p role="alert" className="text-sm text-negative">

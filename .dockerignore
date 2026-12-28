@@ -6,6 +6,7 @@
 **/node_modules/
 **/var/
 backend/keys/
+backend/backup-files/
 **/dist/
 **/__pycache__/
 **/.env

@@ -67,7 +67,8 @@ export const signUp = (body: { username: string; email: string; password: string
 export const changePassword = (body: { current_password: string; new_password: string }) =>
   change("POST", "password", body);
 
-const confirmPassword = (password: string) => change("POST", "confirm-password", { password });
+export const confirmPassword = (password: string) =>
+  change("POST", "confirm-password", { password });
 
 /** Start the second factor: the password, then what the application of codes reads. */
 export async function startSecondFactor(password: string) {

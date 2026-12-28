@@ -10,6 +10,7 @@ node_modules/
 # Tool outputs, builds and local data of the 2.0 structure
 /backend/var/
 /backend/keys/
+/backend/backup-files/
 /web/dist/
 /web/var/
 

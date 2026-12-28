@@ -3,66 +3,90 @@
 [Documentation](../README.md) / [Operations](README.md) / Backup and update
 
 All data is in one SQLite file, `db.sqlite3`. With Docker it is in the volume
-`data`; from the source it is in `backend/var/`. It uses WAL mode, so two more
-files (`-wal`, `-shm`) can exist beside it: never copy the file alone while
-the server runs. The commands below are safe while it runs.
+`data`; from the source it is in `backend/var/`. It uses WAL mode, so never copy
+that file while the server runs. The backups below are safe while it runs.
 
-Nothing makes a backup by itself. The file is not encrypted and has every
-record, so keep it on an encrypted disk or in an encrypted archive.
+## Start the backups
 
-## Back up
+Nothing makes a backup before the first user creates the **code**, in
+**Settings, Backup**. The code is shown once. Write it down and keep it away from
+the computer, with the recovery codes of the second factor.
 
-**With Docker**, in the folder of `compose.yaml`:
+Only the code opens a backup. The computer keeps a half that makes backups and
+cannot open them, so it is no help to find the code again. **Without the code the
+backups are lost**, and a new code opens only the ones that come after it.
 
-```bash
-docker compose exec web python -c "import sqlite3; sqlite3.connect('/data/db.sqlite3').backup(sqlite3.connect('/data/backup.sqlite3'))"
-docker compose cp web:/data/backup.sqlite3 "./tuxedo-$(date +%F).sqlite3"
-docker compose exec web rm /data/backup.sqlite3
-```
+## What is made
 
-**From the source**, with the `sqlite3` program:
+| When | How many stay |
+|---|---|
+| Once a day, or when the computer is on again | The last 14, and one of each of the last 14 days and 12 months |
+| Before an update changes the database | The last 5 |
 
-```bash
-sqlite3 backend/var/db.sqlite3 ".backup 'tuxedo-backup.sqlite3'"
-```
+With Docker, the service `daily` does it. From the source, let the system run
+`uv run python manage.py run_due` every hour: it does nothing when the day has its
+backup. The window shows the last ones, and says when one failed or is late. An
+update does not start when its backup fails.
+
+Each backup is checked before it is written, and has every record of every user.
+It does not have the open sessions, nor the key of the stored secrets.
+
+## Keep one in another place
+
+A disk that breaks takes the backups with it. Do one of these:
+
+- Download one in **Settings, Backup**, and keep it on another disk or in a
+  cloud. It is encrypted.
+- Write every backup to another disk. Give its folder to the user of the image
+  and name it in `.env`, then run `docker compose up -d`:
+
+  ```bash
+  sudo chown 10001:10001 /mnt/disk/tuxedo
+  ```
+
+  ```
+  TUXEDO_BACKUPS=/mnt/disk/tuxedo
+  ```
 
 Keep `.env` too. Without the same `SECRET_KEY`, open sessions end; the data is
-not affected. The copy does not have the key of the stored secrets, on purpose:
-on another computer, `remove_second_factor` lets a user in with the password.
+not affected.
 
 ## Restore
 
-**With Docker.** Give the name of the copy in the second command:
+On a new computer, follow [Getting started](../getting-started.md) until the
+application runs, and do not create a user. Then, in the folder of
+`compose.yaml`, with the name of your file:
 
 ```bash
-docker compose stop web
-docker compose run --rm -v "$PWD/tuxedo-2026-12-27.sqlite3:/restore.sqlite3:ro" web python -c "import sqlite3; sqlite3.connect('file:/restore.sqlite3?immutable=1', uri=True).backup(sqlite3.connect('/data/db.sqlite3'))"
-docker compose start web
+docker compose stop
+docker compose run --rm -v "$PWD/tuxedo.backup:/restore.backup:ro" web python manage.py restore /restore.backup
+docker compose up -d
 ```
 
-**From the source.** Stop the server, replace `db.sqlite3` with the copy,
-remove the `-wal` and `-shm` files, and start the server.
+It asks for the code. A wrong code, a damaged file or a backup of a newer version
+changes nothing. The file must be readable by the user of the image:
+`chmod 644 tuxedo.backup`.
 
-Nobody signs in with what is in a copy. The sessions that were open when it was
-made work again in their browsers; a new `SECRET_KEY` ends every session.
+- An installation that already has records needs `--replace` at the end. The
+  records of before stay in `before-restore.sqlite3`, in the volume `data`. That
+  file is not encrypted: delete it when all is well.
+- Everybody signs in again, with the password of the backup.
+- On a new computer the second factor has no key. The command says so, and
+  `remove_second_factor NAME` lets the user in with the password.
 
-**Check the result.** The first command must end with `ok`. Then compare the
-balances of the Wallet with the ones that you know.
+From the source: `uv run python manage.py restore FILE`, with the server stopped.
 
-```bash
-docker compose exec web python manage.py shell -c "from django.db import connection; print(connection.cursor().execute('pragma integrity_check').fetchone()[0])"
-docker compose exec web python manage.py reconcile_ledger
-```
-
-A backup that was never restored is a hope. Do it once in an empty folder with
-another port (`TUXEDO_PORT`), and again after an update.
+**Check the result**: compare the balances of the Wallet with the ones that you
+know. A backup that was never restored is a hope. Do it once in an empty folder
+with another port (`TUXEDO_PORT`).
 
 ## Update
 
-The container changes the database when it starts, so make the backup first.
+The container makes a backup and then changes the database when it starts. It needs
+the code to exist: without it, there is no backup.
 
 1. Read the [changelog](../../CHANGELOG.md) from your version to the new one.
-2. Make a backup.
+2. Get the new `compose.yaml` of the release, and make a backup in **Settings, Backup**.
 3. In `.env`, write the new version in `TUXEDO_IMAGE`, for example
    `ghcr.io/henriquemayer/tuxedofinance:v2.1.0`. There is no `latest` tag, so
    an installation never changes its version by itself.
