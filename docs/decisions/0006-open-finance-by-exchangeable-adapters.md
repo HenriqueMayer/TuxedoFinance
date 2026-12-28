@@ -2,8 +2,8 @@
 
 [Documentation](../README.md) / [Decisions](README.md) / 0006
 
-- Status: proposed
-- Date: 2026-12-27
+- Status: accepted
+- Date: 2026-12-27, accepted on 2026-12-28
 
 ## Context
 
@@ -41,5 +41,7 @@ a choice of the owner there is no menu, no call and no secret.
   before them.
 - Stop or change the service if Pluggy does not give API access to a common
   account, or if the rule of October 2026 closes the personal route.
+- The documentation separates the ways that are free, the paid ones and the ones
+  without Open Finance.
 - It is done when one person used it for 30 days beside the files, without a
   double or a lost record.

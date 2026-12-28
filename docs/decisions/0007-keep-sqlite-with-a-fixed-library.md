@@ -2,8 +2,8 @@
 
 [Documentation](../README.md) / [Decisions](README.md) / 0007
 
-- Status: proposed
-- Date: 2026-12-27
+- Status: accepted
+- Date: 2026-12-27, accepted on 2026-12-28
 
 ## Context
 

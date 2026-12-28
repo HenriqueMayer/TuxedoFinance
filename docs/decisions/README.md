@@ -8,18 +8,20 @@ the history.
 
 | Number | Decision | Status |
 |---|---|---|
-| [0001](0001-record-decisions.md) | Decisions, plans and current behavior have separate places | Proposed |
+| [0001](0001-record-decisions.md) | Decisions, plans and current behavior have separate places | Accepted |
 | [0002](0002-one-image-with-api-and-client.md) | One image serves an API and a React client | Accepted |
 | [0003](0003-sqlite-in-one-file.md) | All data is in one SQLite file | Accepted |
 | [0004](0004-money-is-calculated-on-the-server.md) | Money is calculated on the server only | Accepted |
 | [0005](0005-review-before-recording.md) | A row of a bank becomes a record only after a review | Accepted |
-| [0006](0006-open-finance-by-exchangeable-adapters.md) | Open Finance by exchangeable adapters, Pluggy Passport first | Proposed |
-| [0007](0007-keep-sqlite-with-a-fixed-library.md) | Keep SQLite, with a corrected library and tested backups | Proposed |
-| [0008](0008-second-factor-with-allauth.md) | Second factor and sessions with django-allauth | Proposed |
-| [0009](0009-separate-key-for-stored-secrets.md) | A separate key encrypts the secrets that are stored | Proposed |
-| [0010](0010-private-network-for-a-phone.md) | A phone reaches the application by a private network | Proposed |
-| [0011](0011-scheduled-work-by-one-command.md) | Scheduled work is one command that can run again | Proposed |
-| [0012](0012-calculate-only-what-changed.md) | Calculate what changed, in place of a cache or another database | Proposed |
+| [0006](0006-open-finance-by-exchangeable-adapters.md) | Open Finance by exchangeable adapters, Pluggy Passport first | Accepted |
+| [0007](0007-keep-sqlite-with-a-fixed-library.md) | Keep SQLite, with a corrected library and tested backups | Accepted |
+| [0008](0008-second-factor-with-allauth.md) | Second factor and sessions with django-allauth | Accepted |
+| [0009](0009-separate-key-for-stored-secrets.md) | A separate key encrypts the secrets that are stored | Accepted |
+| [0010](0010-private-network-for-a-phone.md) | A computer at home, by a private network first and a domain later | Accepted |
+| [0011](0011-scheduled-work-by-one-command.md) | Scheduled work is one command that can run again | Accepted |
+| [0012](0012-calculate-only-what-changed.md) | Calculate what changed, in place of a cache or another database | Proposed, postponed |
+| [0013](0013-the-month-of-an-amount.md) | The month of an amount follows the salary that pays it | Accepted |
+| [0014](0014-a-smaller-base-with-a-new-database.md) | A smaller base, with a new database | Accepted |
 
 ## Rules
 

@@ -2,14 +2,15 @@
 
 [Documentation](../README.md) / [Decisions](README.md) / 0011
 
-- Status: proposed
-- Date: 2026-12-27
+- Status: accepted
+- Date: 2026-12-27, accepted on 2026-12-28
 
 ## Context
 
 Two things need to happen without the owner: a daily backup and, later, a
 daily read of a bank connection. The computer of an owner is off at night, so
-"every day at 3" would never run.
+"every day at 3" would never run. An owner can also have a computer that stays
+on ([0010](0010-private-network-for-a-phone.md)).
 
 ## Options
 
@@ -24,7 +25,7 @@ daily read of a bank connection. The computer of an owner is off at night, so
 
 ## Decision
 
-C for the backup and D for the bank read, which also has a button. The command
+C, for the backup and for the daily bank read, which also has a button. The command
 can run twice, or after a week without power, and does each thing once.
 
 ## Consequences

@@ -1,14 +1,15 @@
-# 0010. A phone reaches the application by a private network
+# 0010. A computer at home, by a private network first and a domain later
 
 [Documentation](../README.md) / [Decisions](README.md) / 0010
 
-- Status: proposed
-- Date: 2026-12-27
+- Status: accepted
+- Date: 2026-12-27, accepted on 2026-12-28
 
 ## Context
 
-An entry takes seconds when the phone is in the hand, and today no supported
-way exists. Prices and limits were read on 2026-12-27.
+An owner wants to reach the application from anywhere, by a domain of their
+own, with the application on a computer at home that can stay on. Today no
+supported way exists. Prices and limits were read on 2026-12-27.
 
 ## Options
 
@@ -21,18 +22,27 @@ way exists. Prices and limits were read on 2026-12-27.
 
 ## Decision
 
-A, as the way that the documentation describes and tests. Nothing opens to the
-internet, the certificate is real (so passkeys work), and Tailscale sends the
-two headers that the application needs. C stays possible for an owner who wants
-it, after the second factor exists. D is not supported.
+The application runs on a computer of the owner that stays on, in two steps:
+
+1. **A, after phase 3 of the [roadmap](../planning/roadmap.md) has the backup
+   and the second factor.** Only the devices of the owner reach it. Nothing
+   opens to the internet, and the certificate is real, so passkeys work.
+2. **A public address with a domain of the owner, as the last phase.** The way
+   (B, or a small server as in C) is chosen then, with prices of that day. The
+   second factor is required.
+
+D is not supported.
 
 ## Consequences
 
-- The computer must be on when the phone needs it.
+- The records stay on a computer of the owner. Its disk must be encrypted, and
+  the daily backup must also go to another place: a computer can break or be
+  stolen.
+- The computer must stay on, without going to sleep.
 - With `HTTPS=True`, the address of the private network is used on the computer
   too.
 - The name of the computer appears in public lists of certificates.
-- A bank connection by reading works like this. A service that must call the
-  application does not.
+- With B, Cloudflare can read the traffic. That is the main question of step 2.
 - A server for other people makes its owner responsible for their data, by law.
-- It is done when the guide was followed on a real phone, word by word.
+- It is done when the guide was followed on a real computer and a real phone,
+  word by word.

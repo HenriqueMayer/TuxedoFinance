@@ -3,7 +3,7 @@
 [Documentation](../../README.md) / [Open Finance](README.md) / Design
 
 > [!NOTE]
-> **Proposed, not built.** The choice is in
+> **Accepted, not built.** The choice is in
 > [decision 0006](../../decisions/0006-open-finance-by-exchangeable-adapters.md)
 > and the order of the work in the [roadmap](../../planning/roadmap.md).
 
@@ -31,8 +31,8 @@ flowchart LR
 | `ExternalRecord` | The identifier of each row that arrived and what the owner decided, also when it was skipped or deleted |
 
 The list of adapters is empty by default: no menu, no call, no extra library
-loaded. A read starts with a button, and once a day when the owner opens the
-application. No service needs to call the installation.
+loaded. A read starts with a button, and once a day by the
+[scheduled command](../../decisions/0011-scheduled-work-by-one-command.md). No service needs to call the installation.
 
 ## Rules
 

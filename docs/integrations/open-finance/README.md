@@ -11,6 +11,17 @@
 Three pages: this one (options and cost), [how to activate](activation.md)
 each service, and the [design](design.md) of a connection in this application.
 
+## Three ways
+
+| Way | Cost | Choose |
+|---|---|---|
+| **Without Open Finance** | **Free** | Type each entry, or import the [files of your bank](#files-that-the-banks-export). Works today, and nothing passes through another company |
+| **Open Finance, free** | **Free** | [Pluggy Passport](activation.md#pluggy-passport-recommended-r-0), up to 5 banks, once a day. Pierre is free with one bank only |
+| **Open Finance, paid** | R$ 29.90 to R$ 79 a month | Banco MCP, Pierre Pro, Open Finance MCP or Malvo: more banks, or more than one update a day |
+
+With the second and the third way, your data passes through the company that
+you choose.
+
 ## In short
 
 1. **Today, use the files of your bank.** They cost nothing, need no

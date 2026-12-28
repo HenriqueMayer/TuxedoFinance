@@ -66,7 +66,7 @@ lost answer, a restore, a long name on a phone.
 | B1 | P1 | It works on a phone | 390x844 and 320 px wide, names of 30, 50 and 100 characters, targets of 24x24 px at least and 44x44 px as the goal, the keyboard over a field |
 | E2 | P1 | A message says what happened and what to do | A refused value, an unknown address, a server that is off, an ended session. In both languages, without technical text |
 | I6 | P1 | The date and the language change nothing | Tests on days 1, 24 and 28 to 31, on 29 February and 31 December, and in another time zone. No text without its translation |
-| E4 | P1 | It is fast with ten years of records | The targets of the [requirements](../planning/prd-3.0.md#goals) |
+| E4 | P1 | It is fast with ten years of records | The targets of the [requirements](../planning/prd-3.0.md#goals), and no HTTP 500 or time limit |
 | H2 | P1 | It resists being broken | Skipped steps by address, Back and reload in the middle, extreme values. A defect scores in its own check, not here |
 | A1 | P1 | Real data fits | Accents, emoji, zero, negative and cents, the end of a month |
 | F4 | P1 | A failure is seen | `/api/health` says when the database does not answer. An error leaves its trace in the log |

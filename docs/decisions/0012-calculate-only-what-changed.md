@@ -2,7 +2,8 @@
 
 [Documentation](../README.md) / [Decisions](README.md) / 0012
 
-- Status: proposed
+- Status: proposed. Postponed on 2026-12-28: with two years of records an entry
+  is saved in 0.22 s, and 3.0 starts with an empty database
 - Date: 2026-12-27
 
 ## Context
@@ -46,7 +47,7 @@ the result of the small steps.
 
 ## Consequences
 
-- The [targets](../planning/prd-3.0.md#goals) are checked by a test that counts
+- The targets are checked by a test that counts
   queries and rows, because times change with the computer.
 - The write lock is held for less time, so two writes at once stop failing.
 - B returns to the table only if C misses the targets with ten years of

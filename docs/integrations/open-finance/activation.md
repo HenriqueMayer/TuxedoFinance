@@ -22,7 +22,9 @@
 
 1. Open [passport.pluggy.ai](https://passport.pluggy.ai/) and sign in. Each
    person has their own account, tied to one CPF.
-2. Verify the account: connect one bank account in your own name.
+2. Verify the account: connect one bank account in your own name. **Conectar e
+   adicionar à carteira** also keeps that bank connected; **Conectar só a
+   identidade** only confirms the CPF.
 3. Connect the other banks, up to 5 in all. Each one sends you to the bank to
    authorize.
 4. Open **Acesso via API**. Create a personal team, select the connections and
@@ -37,6 +39,10 @@
    lasts two hours, the other reads the accounts of one bank. Put the secret in
    a variable, not in the command: a command stays in the history of the
    terminal.
+
+The dashboard for developers of Pluggy, with its *Connect Token*, is another
+product: it is for companies, with a trial and then a commercial price. For your
+own accounts, use the Passport.
 
 **To stop:** in **Acesso via API**, revoke the access. To remove everything,
 delete the account in the Passport, and end the consent in the application of

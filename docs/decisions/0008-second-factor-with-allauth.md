@@ -2,8 +2,8 @@
 
 [Documentation](../README.md) / [Decisions](README.md) / 0008
 
-- Status: proposed
-- Date: 2026-12-27
+- Status: accepted
+- Date: 2026-12-27, accepted on 2026-12-28
 
 ## Context
 
@@ -44,5 +44,6 @@ and not on `http://127.0.0.1` nor on an address of the home network.
   at sign-up.
 - Sessions end after 24 hours without use and after 14 days at most. A new
   password ends the others.
+- An installation with a public address requires the second factor.
 - It is done when the checks C1 and C3 of the
   [readiness checklist](../development/readiness-checklist.md) pass.
