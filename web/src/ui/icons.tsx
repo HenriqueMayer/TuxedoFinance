@@ -201,6 +201,13 @@ export const BackupIcon = () => (
   </Icon>
 );
 
+export const RecordsIcon = () => (
+  <Icon size={16}>
+    <path d="M7 4.5h7l4 4V18a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18V5.5a1 1 0 0 1 1-1z" />
+    <path d="M12 10v5.5M9.5 13l2.5 2.5 2.5-2.5" />
+  </Icon>
+);
+
 export const CardIcon = () => (
   <Icon size={16}>
     <rect x="3.5" y="6" width="17" height="12" rx="2" />

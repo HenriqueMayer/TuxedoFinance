@@ -8,14 +8,16 @@ import datetime as dt
 from typing import Literal
 
 from django.contrib.auth import logout
+from django.http import HttpResponse
 from django.middleware.csrf import get_token
 from ninja import Router, Schema
 from ninja.security import django_auth
 
-from accounts import access
+from accounts import access, events, records
 from accounts.adapters import signup_is_open
 from accounts.models import HOME_BLOCKS, SecurityEvent, UserPreference
 from backups.services import is_owner
+from config import clock
 
 router = Router()
 
@@ -145,3 +147,22 @@ def read_security(request):
 def end_sessions(request, payload: EndSessionsIn):
     access.end_sessions(request, payload.session_id)
     return access.overview(request)
+
+
+@router.get("/records", summary="Take out every record of the user, as a ZIP file")
+def export_records(request):
+    content = records.export(request.user)
+    events.record(request.user, SecurityEvent.Kind.RECORDS_EXPORTED, request)
+    response = HttpResponse(content, content_type="application/zip")
+    name = f"tuxedo-records-{clock.today().isoformat()}.zip"
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
+
+
+@router.post("/delete-user", response={204: None}, summary="Delete the user with every record")
+def delete_user(request):
+    """The password comes just before (``confirm-password``). There is no way back."""
+    access.require_password(request)
+    records.delete(request.user)
+    logout(request)
+    return 204, None

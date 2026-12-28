@@ -50,7 +50,6 @@ the first line of code: each screen is compared with the
 | Item | Size | Serves |
 |---|---|---|
 | A passkey as an extra second factor ([0008](../decisions/0008-second-factor-with-allauth.md)) | S | S2 |
-| Export of every record, deletion of a user | M | D4 |
 | The guide for a computer at home with a private network, followed on a real one ([0010](../decisions/0010-private-network-for-a-phone.md)) | M | S5 |
 
 **Done when** every P0 check passes, and an owner who loses the computer and the

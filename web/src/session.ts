@@ -147,6 +147,19 @@ export function useRunBackup() {
   });
 }
 
+/** Delete the user with every record, after the password. */
+export async function deleteUser(password: string): Promise<void> {
+  await auth.confirmPassword(password);
+  await unwrap(api.POST("/api/session/delete-user"));
+}
+
+/** After the deletion: the other tabs and this one start again, with nothing in memory. */
+export function leave() {
+  tabs.postMessage("changed");
+  releaseAll();
+  window.location.assign(import.meta.env.BASE_URL);
+}
+
 /** End one other session, or every other one. */
 export function useEndSessions() {
   return useSecurityChange((id: number | null) =>

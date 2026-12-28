@@ -2,7 +2,9 @@
 
 [Documentation](../README.md) / [Architecture](README.md) / Data model
 
-Every record belongs to one user. This file names the records and the rules
+Every record belongs to one user, directly or through another record.
+`accounts.records` finds them in the models, for the export and for the deletion
+of a user, so a new model needs no change there. This file names the records and the rules
 that connect them. The detailed rule of a calculation is in the docstring of
 its module.
 

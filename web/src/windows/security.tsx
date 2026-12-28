@@ -171,6 +171,8 @@ export function SecondFactor(props: { onKept?: () => void }) {
 
 /** An action that asks for the password again. */
 export function WithPassword<Result>(props: {
+  /** The action destroys something. */
+  danger?: boolean;
   help?: string;
   submit: string;
   action: (password: string) => Promise<Result>;
@@ -193,7 +195,11 @@ export function WithPassword<Result>(props: {
         errors={fieldMessages(change.error, "password")}
       />
       <Alert message={formMessage(change.error, t)} />
-      <button type="submit" className="button-primary w-fit" disabled={change.isPending}>
+      <button
+        type="submit"
+        className={`${props.danger ? "button-danger" : "button-primary"} w-fit`}
+        disabled={change.isPending}
+      >
         {props.submit}
       </button>
     </form>
