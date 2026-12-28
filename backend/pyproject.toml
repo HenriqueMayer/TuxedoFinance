@@ -15,6 +15,8 @@ dependencies = [
 dev = [
     "coverage[toml]>=7.6,<8",
     "ruff>=0.9,<1",
+    # Shows the failure of a test that ran in another process.
+    "tblib>=3,<4",
 ]
 
 [tool.uv]
@@ -22,6 +24,10 @@ package = false
 
 [tool.coverage.run]
 branch = true
+# The tests run in several processes; each one writes its own data.
+concurrency = ["multiprocessing"]
+parallel = true
+sigterm = true
 source = ["."]
 omit = ["*/migrations/*", "*/tests/*", "manage.py", "config/wsgi.py", "healthcheck.py"]
 data_file = "var/coverage/.coverage"

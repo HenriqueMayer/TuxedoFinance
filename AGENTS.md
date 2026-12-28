@@ -24,7 +24,7 @@ the decisions: [index](docs/README.md).
 
 | Where | Command |
 |---|---|
-| `backend/` | `SECRET_KEY=dev uv run python manage.py test` |
+| `backend/` | `SECRET_KEY=dev uv run python manage.py test --parallel` |
 | `backend/` | `uv run ruff check . && uv run ruff format --check .` |
 | `web/` | `npm run lint && npm run typecheck && npm test` |
 | `web/` | `npx vite build && npm run journeys` |
