@@ -28,6 +28,7 @@ from ledger.categories import Category
 from ledger.import_matches import (
     Evidence,
     can_match,
+    flow_of,
     last_month,
     movement_candidates,
     movement_month,
@@ -251,7 +252,8 @@ def _purchase(row):
         user_id=batch.user_id,
         title=row.description[:150],
         amount=abs(row.amount),
-        transaction_type="INCOME" if row.amount > ZERO else "EXPENSE",
+        transaction_type=flow_of(batch, row),
+        is_refund=batch.card_id is not None and row.amount > ZERO,
         category_id=row.category_id,
         payment_channel="ACCOUNT" if batch.card_id is None else "CREDIT_CARD",
         bank_account=batch.account,
@@ -299,6 +301,7 @@ def _plan(row):
         user_id=batch.user_id,
         credit_card_id=batch.card_id,
         is_fixed=False,
+        is_refund=False,
         title__iexact=name[:150],
         date__gte=row.date,
     ).select_related("credit_card__account")
@@ -357,11 +360,7 @@ def validate_decision(row):
         return
     on_card = batch.card_id is not None
     if on_card and row.action not in ("CREATE", "PLAN", "JOIN", "MATCH", "EXPECTED"):
-        raise ValidationError(_("A row of a card is a purchase, or it is skipped."))
-    if on_card and row.amount >= ZERO:
-        raise ValidationError(
-            _("A credit on a card is skipped. The payment of an invoice is in the account.")
-        )
+        raise ValidationError(_("A row of a card is a purchase or a refund, or it is skipped."))
     _baseline(batch.cash_account, row.date, require_known=not on_card)
     if row.date > clock.today():
         raise ValidationError(_("Statement cash entries cannot be dated in the future."))
@@ -378,7 +377,7 @@ def validate_decision(row):
         category = _related(
             Category, user_id, row.category_id, _("Choose an owned category for the new entry.")
         )
-        kind = "INCOME" if row.amount > ZERO else "EXPENSE"
+        kind = flow_of(batch, row)
         if category.transaction_type and category.transaction_type != kind:
             raise ValidationError(
                 _("Choose a category compatible with the statement amount direction.")

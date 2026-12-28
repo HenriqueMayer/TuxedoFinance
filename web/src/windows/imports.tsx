@@ -440,6 +440,11 @@ function recordOf(item: { id: number; month: string | null }) {
   return item.month ? `${item.id}|${item.month}` : String(item.id);
 }
 
+/** The name of a decision. On a credit of a card, the new entry is a refund. */
+function actionLabel(action: Action, refund: boolean, t: ReturnType<typeof useMessages>) {
+  return refund && action === "CREATE" ? t.imports.createRefund : t.imports.actions[action];
+}
+
 /** One row. A complete decision is saved at once; an incomplete one waits for its value. */
 function RowDecision(props: {
   batch: ImportDetail;
@@ -458,12 +463,14 @@ function RowDecision(props: {
   );
   const income = !row.amount.startsWith("-");
   const absolute = row.amount.replace("-", "");
-  const kind = income ? "INCOME" : "EXPENSE";
+  const onCard = batch.card_id !== null;
+  // A credit on a card is a refund: it lowers the expenses.
+  const refund = onCard && income;
+  const kind = income && !onCard ? "INCOME" : "EXPENSE";
   const choices = props.categories.filter(
     (item) => item.transaction_type === null || item.transaction_type === kind,
   );
 
-  const onCard = batch.card_id !== null;
   const offered: Action[] = [];
   if (!row.only_skip) {
     if (row.installments) offered.push("PLAN");
@@ -483,7 +490,7 @@ function RowDecision(props: {
       ? { matched_transaction_id: Number(id), matched_month: month || null }
       : { matched_movement_id: Number(id) };
   };
-  const why = row.date > todayIso() ? "future" : onCard && income ? "credit" : "before";
+  const why = row.date > todayIso() ? "future" : "before";
   const note = row.only_skip
     ? t.imports.onlySkip[why]
     : row.earlier
@@ -494,7 +501,9 @@ function RowDecision(props: {
           ? t.imports.expectedNear
           : action === "PLAN" && row.installments && row.installment
             ? t.imports.plan(row.installments - row.installment + 1)
-            : undefined;
+            : refund
+              ? t.imports.cardCredit
+              : undefined;
 
   function send(decision: Omit<ImportDecision, "row_id">) {
     save.mutate([{ row_id: row.id, ...decision }]);
@@ -542,7 +551,7 @@ function RowDecision(props: {
           value={action}
           disabled={save.isPending}
           placeholder={t.imports.choose}
-          options={offered.map((item) => ({ value: item, label: t.imports.actions[item] }))}
+          options={offered.map((item) => ({ value: item, label: actionLabel(item, refund, t) }))}
           onChange={(value) => choose(value as Action)}
         />
         {(action === "CREATE" || action === "PLAN") && (
@@ -665,7 +674,14 @@ function Result(props: { batch: ImportDetail }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate">{row.description}</span>
               <span className="block text-sm text-muted">
-                {formatDate(row.date, order)} · {row.action ? t.imports.actions[row.action] : ""}
+                {formatDate(row.date, order)} ·{" "}
+                {row.action
+                  ? actionLabel(
+                      row.action,
+                      batch.card_id !== null && !row.amount.startsWith("-"),
+                      t,
+                    )
+                  : ""}
               </span>
             </span>
             <span className="amount">{money(row.amount)}</span>

@@ -624,7 +624,7 @@ function Categories(props: {
                   <span className="block h-1.5 rounded-full bg-line">
                     <span
                       className="chart-mark block h-full rounded-full bg-ink"
-                      style={{ width: `${Math.min(Number(row.share ?? 0), 100)}%` }}
+                      style={{ width: `${Math.min(Math.max(Number(row.share ?? 0), 0), 100)}%` }}
                     />
                   </span>
                   <span className="flex items-baseline justify-between gap-3 text-sm text-muted">
@@ -801,7 +801,7 @@ function Cards(tools: Tools) {
                 <span className="block h-1.5 rounded-full bg-line">
                   <span
                     className="chart-mark block h-full rounded-full bg-ink"
-                    style={{ width: `${Math.min(Number(item.share ?? 0), 100)}%` }}
+                    style={{ width: `${Math.min(Math.max(Number(item.share ?? 0), 0), 100)}%` }}
                   />
                 </span>
                 <span className="flex items-baseline justify-between gap-3 text-sm text-muted">
@@ -841,7 +841,7 @@ function Cards(tools: Tools) {
                 <span className="block h-1.5 rounded-full bg-line">
                   <span
                     className="chart-mark block h-full rounded-full bg-ink"
-                    style={{ width: `${Math.min(Number(part.share ?? 0), 100)}%` }}
+                    style={{ width: `${Math.min(Math.max(Number(part.share ?? 0), 0), 100)}%` }}
                   />
                 </span>
                 {part.share !== null && (

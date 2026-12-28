@@ -67,6 +67,8 @@ Rules:
   until confirmed payments cover it. Confirmed payments apply to the invoices
   due on or after the first day of the month in which they were turned on. An
   invoice that uses confirmed payments keeps that mode when the card changes.
+- An invoice is never negative. `CardInvoice.credit` is what its refunds leave
+  to the next invoice of the card (`ledger.schedule.carry_credits`).
 - The state of an invoice (scheduled, partly paid, overdue, paid) depends on
   the date and is calculated when it is read.
 - A transfer has one amount: what leaves one account arrives in the other.
@@ -97,6 +99,10 @@ Rules:
 - `Transaction.clean` holds the rules of an entry: income is received in an
   account, installments need a credit card, a repeating entry has no
   installments, and every referenced record has the same owner.
+- A refund is an expense with `is_refund`, only on a credit card
+  ([0017](../decisions/0017-a-refund-is-a-credit-on-the-invoice.md)). Its amount is
+  positive in the record and negative in its occurrence, so every sum of
+  occurrences subtracts it.
 - A repeating entry that asks for confirmation changes the account only in
   the months that the owner confirmed (`ledger.commitments`).
 - A category with records is not deleted.

@@ -76,15 +76,19 @@ def record_label(record):
     return record.label if isinstance(record, BankMovement) else record.title
 
 
+def flow_of(batch, row):
+    """Return the type of the entry that ``row`` creates. A credit on a card is a refund."""
+    return "INCOME" if batch.card_id is None and row.amount > ZERO else "EXPENSE"
+
+
 def can_match(row, record):
     """Return whether ``record`` has the amount, the direction and a near date of ``row``."""
     if isinstance(record, BankMovement):
-        direction = "CREDIT" if row.amount > ZERO else "DEBIT"
+        direction = record.direction
     else:
-        direction = "DEBIT" if row.amount < ZERO else ""
-    kind = record.direction if isinstance(record, BankMovement) else "DEBIT"
+        direction = "CREDIT" if record.is_refund else "DEBIT"
     return (
-        kind == direction
+        direction == ("CREDIT" if row.amount > ZERO else "DEBIT")
         and record.amount == abs(row.amount)
         and abs((record_date(record) - row.date).days) <= NEAR_DAYS
     )
@@ -310,7 +314,9 @@ class Evidence:
         if batch.card_id is not None:
             if any(row.installments for row in self.rows):
                 self._plans = list(
-                    entries.filter(credit_card_id=batch.card_id, is_fixed=False).order_by("pk")
+                    entries.filter(
+                        credit_card_id=batch.card_id, is_fixed=False, is_refund=False
+                    ).order_by("pk")
                 )
             entries = entries.filter(credit_card_id=batch.card_id)
         else:

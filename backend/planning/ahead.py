@@ -125,6 +125,14 @@ def _earlier(user, today, first):
             credit = movement.direction == BankMovement.Direction.CREDIT
             total += movement.amount if credit else -movement.amount
 
+    # The credit that the refunds of a card leave to its first invoice of these months.
+    credits = dict(
+        CardInvoice.objects.filter(user=user, reference_month__lt=first)
+        .order_by("reference_month")
+        .values_list("card_id", "credit")
+    )
+    total += sum(credits.values(), ZERO)
+
     # An invoice that waits for a confirmed payment has no movement yet.
     invoices = attach_invoice_states(
         CardInvoice.objects.filter(user=user, reference_month__lt=first, amount__gt=0)
@@ -168,6 +176,8 @@ def _statements_done(user, today, first, statements):
     done = _amounts()
     for (card_id, month), (amount, due) in statements.items():
         invoice = invoices.get((card_id, month))
+        # What leaves the account: a credit of the statement before pays a part.
+        amount = invoice.amount if invoice else max(ZERO, amount)
         if invoice and invoice.current_state.manual_settlement:
             done[month] += min(invoice.current_state.confirmed_amount, amount)
         elif due is not None and due <= today:

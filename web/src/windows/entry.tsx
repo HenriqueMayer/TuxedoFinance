@@ -19,7 +19,7 @@ import { amountExample, editableAmount, parseAmount } from "../lib/money";
 import { AmountInput } from "../ui/AmountInput";
 import { DateField, MonthField } from "../ui/DateField";
 import { Field } from "../ui/Field";
-import { NoteIcon, RepeatIcon, SplitIcon } from "../ui/icons";
+import { NoteIcon, RepeatIcon, SplitIcon, UndoIcon } from "../ui/icons";
 import { OptionChip } from "../ui/OptionChip";
 import { Segmented } from "../ui/Segmented";
 import { type Choice, Select } from "../ui/Select";
@@ -61,6 +61,7 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
   const [confirmEach, setConfirmEach] = useState(entry?.requires_confirmation ?? false);
   // The options that the owner turned on. Each one shows its field.
   const [split, setSplit] = useState((entry?.installments ?? 1) > 1);
+  const [refund, setRefund] = useState(entry?.is_refund ?? false);
   const [noted, setNoted] = useState(Boolean(entry?.notes));
   // The stored amount and date give every past month of a repeating entry,
   // so they change in the monthly schedule, not here.
@@ -100,6 +101,8 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
   const isCredit = instrument.startsWith("credit:");
   // A purchase on a credit card can be paid in monthly parts.
   const canSplit = isCredit && kind === "EXPENSE";
+  // Money back from a purchase: a credit on the card, never in parts or every month.
+  const isRefund = canSplit && refund && !repeats;
   const usable = instruments.filter((item) => kind === "EXPENSE" || item.kind === "account");
   const choices = categories.filter((item) => allows(item, kind));
   const locked = entry?.locked ?? false;
@@ -127,10 +130,11 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
         date,
         category_id: Number(category) || 0,
         instrument,
-        installments: canSplit && split && !repeats ? installments : 1,
+        installments: canSplit && split && !repeats && !isRefund ? installments : 1,
         is_fixed: repeats,
         fixed_until: repeats && until ? `${until}-01` : null,
         requires_confirmation: repeats && confirmEach && !isCredit,
+        is_refund: isRefund,
         notes,
       },
       { onSuccess: props.onDone },
@@ -241,6 +245,7 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
               type="button"
               className="chip"
               aria-pressed={repeats}
+              disabled={isRefund}
               onClick={() => setRepeats(!repeats)}
             >
               <RepeatIcon />
@@ -250,8 +255,8 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
               <button
                 type="button"
                 className="chip"
-                aria-pressed={split && !repeats}
-                disabled={repeats}
+                aria-pressed={split && !repeats && !isRefund}
+                disabled={repeats || isRefund}
                 onClick={() => {
                   setSplit(!split);
                   setInstallments(split ? 1 : Math.max(installments, 2));
@@ -259,6 +264,18 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
               >
                 <SplitIcon />
                 {t.entry.split}
+              </button>
+            )}
+            {canSplit && (
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={isRefund}
+                disabled={repeats || split}
+                onClick={() => setRefund(!refund)}
+              >
+                <UndoIcon />
+                {t.entry.refund}
               </button>
             )}
             <button
@@ -305,6 +322,9 @@ function EntryForm(props: { instruments: Instrument[]; entry?: Transaction; onDo
                 </p>
               )}
             </div>
+          </Reveal>
+          <Reveal open={isRefund}>
+            <p className="text-sm text-muted">{t.entry.refundHelp}</p>
           </Reveal>
           <Reveal open={canSplit && split && !repeats}>
             <Field

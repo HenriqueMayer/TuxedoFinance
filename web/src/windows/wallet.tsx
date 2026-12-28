@@ -618,6 +618,12 @@ export function InvoiceWindow(props: { id: number }) {
       ) : (
         <p className="text-sm text-muted">{t.wallet.automatic}</p>
       )}
+      {Number(invoice.credit_before) > 0 && (
+        <p className="text-sm text-muted">{t.wallet.creditBefore(money(invoice.credit_before))}</p>
+      )}
+      {Number(invoice.credit) > 0 && (
+        <p className="text-sm text-muted">{t.wallet.creditLeft(money(invoice.credit))}</p>
+      )}
 
       {open && (
         <form

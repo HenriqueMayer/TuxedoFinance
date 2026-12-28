@@ -289,3 +289,31 @@ test("a new owner in English types amounts with a decimal point", async ({ page 
   await balance.blur();
   await expect(balance).toHaveValue("1,234.50");
 });
+
+test("a refund on a card lowers the expenses of the month", async ({ page }) => {
+  await freshUser(page, "/transactions");
+  const wallet = await prepareWallet(page);
+  await apiPost(page, "/api/ledger/transactions", {
+    title: "Tênis",
+    amount: "200.00",
+    category_id: wallet.category,
+    instrument: wallet.card,
+  });
+
+  await page.keyboard.press("n");
+  const window = page.getByRole("dialog", { name: "Add entry" });
+  await window.getByLabel(/Amount/).fill("50");
+  await window.getByLabel("Description").fill("Tênis devolvido");
+  await choose(window.getByLabel("Category"), "Groceries");
+  // A refund exists only on a credit card, and never in parts or every month.
+  await expect(window.getByLabel("Account or card")).toHaveAttribute("data-value", wallet.card);
+  await window.getByRole("button", { name: "Refund" }).click();
+  await expect(window.getByRole("button", { name: "Repeats every month" })).toBeDisabled();
+  await expect(window.getByRole("button", { name: "In installments" })).toBeDisabled();
+  await window.getByRole("button", { name: "Save" }).click();
+
+  await expect(window).toBeHidden();
+  await expect(row(page, "Tênis devolvido")).toContainText("+R$ 50,00");
+  await expect(row(page, "Tênis devolvido")).toContainText("Refund");
+  await expect(page.getByRole("main")).toContainText("R$ 150,00");
+});

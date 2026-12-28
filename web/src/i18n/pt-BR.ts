@@ -79,6 +79,8 @@ export const ptBR: Messages = {
     date: "Data",
     more: "Mais opções",
     split: "Parcelar",
+    refund: "Estorno",
+    refundHelp: "Diminui a fatura e o gasto da categoria. Digite o valor positivo.",
     noEnd: "Sem fim",
     installments: "Parcelas",
     installmentsHelp: "Para compra no cartão de crédito paga em partes mensais.",
@@ -192,6 +194,9 @@ export const ptBR: Messages = {
     pay: "Registrar pagamento",
     payFrom: "Pago por",
     automatic: "Esta fatura é paga pela conta no vencimento.",
+    creditBefore: (amount: string) =>
+      `${amount} de estornos da fatura anterior já pagaram uma parte.`,
+    creditLeft: (amount: string) => `${amount} de estornos vão para a próxima fatura.`,
     status: {
       SCHEDULED: "Aberta",
       PARTIAL: "Paga em parte",
@@ -689,10 +694,11 @@ export const ptBR: Messages = {
       IMPORTED: "Esta linha já está em outra importação.",
       SKIPPED: "Você ignorou esta linha em outra importação.",
     },
+    createRefund: "Registrar o estorno",
+    cardCredit:
+      "Um estorno diminui a fatura e o gasto da categoria. O pagamento da fatura é ignorado: ele vem do extrato da conta.",
     onlySkip: {
       future: "Esta linha está no futuro. Ela volta quando o banco a lançar.",
-      credit:
-        "Um crédito no cartão não é registrado. O pagamento da fatura vem do extrato da conta.",
       before: "Esta linha é anterior ao saldo inicial, que já a inclui.",
     },
     undecided: (count: number) =>

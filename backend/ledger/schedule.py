@@ -324,7 +324,8 @@ class Occurrence:
       due date of the statement, or None when ``statement_due_date`` has no
       date. Otherwise the source date, or, for a fixed source, the source day
       in its event month, clamped to the month length.
-    - ``amount``: the amount of the reference month, never zero.
+    - ``amount``: the amount of the reference month, never zero. It is negative
+      for a refund on a credit card, which subtracts from the expenses.
     - ``category_id``: the category of the source.
     - ``installment``: ``(number, count)`` for an installment plan (a source
       that is not fixed and has more than one installment), otherwise None.
@@ -755,3 +756,20 @@ def statement_totals(occurrences, totals=None):
             key = (instrument.instrument_id, occurrence.reference_month)
             totals[key] = totals.get(key, ZERO) + occurrence.amount
     return totals
+
+
+def carry_credits(totals):
+    """Return ``{(card id, month): (amount, credit)}`` for gross statement totals.
+
+    The refunds of a statement can be more than its purchases. Nothing is paid
+    then, and the credit goes to the next statement of the card that is in
+    ``totals``. ``credit`` is what a statement leaves to the next one.
+    """
+    settled, card, credit = {}, None, ZERO
+    for key in sorted(totals):
+        if key[0] != card:
+            card, credit = key[0], ZERO
+        amount = totals[key] - credit
+        credit = max(ZERO, -amount)
+        settled[key] = (max(ZERO, amount), credit)
+    return settled

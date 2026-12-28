@@ -160,6 +160,9 @@ class Transaction(models.Model):
     fixed_until = models.DateField(null=True, blank=True)
     date = models.DateField()
     notes = models.TextField(blank=True)
+    # A credit on a credit card for a purchase that was returned. The amount is
+    # positive; it is an expense that subtracts (``signed_amount``).
+    is_refund = models.BooleanField(default=False)
     # The recurring income that this entry is a part of. The income changes
     # and deletes the entry; the transaction operations refuse both.
     recurring_income = models.ForeignKey(
@@ -226,6 +229,16 @@ class Transaction(models.Model):
                 name="ledger_confirmation_scope",
             ),
             models.CheckConstraint(
+                condition=models.Q(is_refund=False)
+                | models.Q(
+                    transaction_type="EXPENSE",
+                    payment_channel="CREDIT_CARD",
+                    is_fixed=False,
+                    installments=1,
+                ),
+                name="ledger_refund_scope",
+            ),
+            models.CheckConstraint(
                 condition=models.Q(month_before=False)
                 | models.Q(
                     recurring_income__isnull=False,
@@ -280,6 +293,15 @@ class Transaction(models.Model):
             self.PaymentChannel.CREDIT_CARD,
         }:
             errors["payment_channel"] = _("Income must be received in a bank account or by PIX.")
+        if self.is_refund and not (
+            self.is_credit_card
+            and self.transaction_type == self.TransactionType.EXPENSE
+            and self.installments == 1
+            and not self.is_fixed
+        ):
+            errors["is_refund"] = _(
+                "A refund is a credit on a credit card, without installments and without repetition."
+            )
         if self.installments and self.installments > 1:
             if not self.is_credit_card:
                 errors["installments"] = _("Installments are only available for credit cards.")
@@ -314,6 +336,11 @@ class Transaction(models.Model):
             errors["date"] = error
         if errors:
             raise ValidationError(errors)
+
+    @property
+    def signed_amount(self):
+        """Return what the entry adds to its flow: a refund subtracts from the expenses."""
+        return -self.amount if self.is_refund else self.amount
 
     @property
     def is_credit_card(self):
@@ -417,7 +444,7 @@ class Transaction(models.Model):
                 schedule.TRANSACTION,
                 self.id,
                 self.date,
-                self.amount,
+                self.signed_amount,
                 self.transaction_type,
                 instrument,
                 self.is_fixed,
@@ -433,7 +460,7 @@ class Transaction(models.Model):
             schedule.TRANSACTION,
             self.id,
             self.date,
-            self.amount,
+            self.signed_amount,
             self.transaction_type,
             instrument,
             self.is_fixed,
