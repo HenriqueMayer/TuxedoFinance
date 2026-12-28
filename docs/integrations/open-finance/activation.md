@@ -2,13 +2,33 @@
 
 [Documentation](../../README.md) / [Open Finance](README.md) / Activation
 
-> [!NOTE]
-> These are the steps **at the service**. The application reads only
-> [Pluggy Passport](#in-this-application). The keys of the other services have no
-> field here. The steps come from the documentation of each service, read on
-> 2026-12-27.
+Choose by price. Only the first two ways work in this application today:
 
-## Before you start
+| Way | Price | In this application |
+|---|---|---|
+| [Files of your bank](#without-open-finance-r-0) | **R$ 0** | Works in every installation, with nothing to turn on |
+| [Pluggy Passport](#pluggy-passport-recommended-r-0) | **R$ 0**, up to 5 banks | Works from version 3.0 on, after you turn it on |
+| [Pierre](#pierre-r-0-with-one-bank-r-39-a-month-with-five) | R$ 0 with one bank, R$ 39 a month with five | No field for its key yet |
+| [Banco MCP](#banco-mcp-from-r-2990-a-month-with-an-api) | From R$ 29.90 a month | No field for its key yet |
+| [Open Finance MCP](#open-finance-mcp-15-days-free-then-r-49-a-month-for-each-person) | R$ 49 a month for each person | No field for its key yet |
+| [Malvo](#malvo-r-79-a-month) | R$ 79 a month | No field for its key yet |
+
+The prices and the steps at each service come from its own pages, read on
+2026-12-27.
+
+## Without Open Finance (R$ 0)
+
+1. In the application or the site of your bank, export the statement of the account
+   in OFX or CSV, or the bill of the card in CSV or OFX.
+   [What each bank exports](README.md#files-that-the-banks-export).
+2. Here, open **Transactions, More actions, Import statement**. Choose the account
+   or the card, and the file.
+3. Review the rows and confirm. See
+   [Statement import](../../product/statement-import.md).
+
+Nothing passes through another company, and there is no key to keep.
+
+## Before you connect a service
 
 - Use an e-mail and a password that only you have, and turn on the second
   factor when the service offers it.
@@ -47,18 +67,47 @@ own accounts, use the Passport.
 
 1. Put `TUXEDO_BANK_SERVICES=pluggy` in the `.env` file and run
    `docker compose up -d`.
-2. Open **Settings, Bank connections**. Type the Client ID, the Client Secret,
-   the `itemId` and a name for the bank. The next bank can use the same keys.
-3. For each account and card of the bank, choose which one it is here and from
-   which day it is read: the day after the last one that you recorded.
+2. Open **Settings, Bank connections** and fill the fields:
+
+   | Field | What to type |
+   |---|---|
+   | Service | Pluggy Passport |
+   | Client ID | The Client ID of **Acesso via API** |
+   | Client Secret | The Client Secret, shown once there |
+   | itemId of the bank | The `itemId` of this bank, in **Conexões na API** |
+   | Name of the bank | Any name that you recognize |
+   | Current password | The password of this application, not of the bank |
+
+   For the next bank, keep **Same keys as** the first one marked: only the `itemId` and the name
+   are new.
+3. For each account and card of the bank, press **Choose**. Say which one it is here
+   and from which day it is read: the day after the last one that you recorded.
 4. **Read now** brings the rows to the review. After that they come once a day.
    The service itself reads the bank once a day, so a purchase can take a day to
    arrive.
 
-**To stop here:** remove the connection. The keys leave this computer, and the
+A connected card waits for the payment of each invoice. See
+[Wallet](../../product/wallet.md).
+
+### When a read is not good
+
+The window of the connection says why. Nothing that was recorded changes.
+
+| It says | Do |
+|---|---|
+| The service refused the keys | Copy both keys again. If the access was made again, remove the connection and add it with the new keys |
+| The service does not know this bank | Compare the `itemId`, and see that the bank is selected in **Acesso via API** |
+| The consent ended | Renew it in the Passport or at the bank |
+| The bank waits for you | Open the Passport and finish the access |
+| The service could not read the bank, did not answer, or asks to wait | Wait. The next read tries again |
+| The key that opens the stored values is missing | Remove the connection and add it again. This happens after a restore without the key file |
+
+### To stop
+
+**Here:** remove the connection. The keys leave this computer, and the
 records stay.
 
-**To stop:** in **Acesso via API**, revoke the access. To remove everything,
+**At the service:** in **Acesso via API**, revoke the access. To remove everything,
 delete the account in the Passport, and end the consent in the application of
 each bank.
 

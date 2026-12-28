@@ -43,6 +43,8 @@ Limits:
   refused in the same way.
 - The data shows the latest 18th on or before the build. The workflow builds
   again on the 19th of each month.
+- The bank connection is the invented one: the rows of its one read wait in the
+  review. No page calls a bank.
 - `public/app/` is generated and not tracked.
 
 ## Design

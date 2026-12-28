@@ -18,17 +18,26 @@ already has a user. Run it with a temporary data directory
 
 import calendar
 import json
-from datetime import date
+import tempfile
+from datetime import date, datetime, time
 from decimal import Decimal
+from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.test import override_settings
+from django.utils import timezone
 
 from config import clock
 from config.testing import Client
+from connections import adapters
+from connections import services as banks
+from connections.adapters import RemoteAccount, invented
+from connections.models import Connection
 from ledger import schedule
 from ledger.categories import Category
+from ledger.models import ImportBatch
 from planning import ahead
 
 USERNAME = "demo"
@@ -68,6 +77,9 @@ TEXTS = {
         "trip": "Trip to Japan",
         "sheet": "Moving to a new flat",
         "moving": "Movers and deposit",
+        "bank_account": "Current account",
+        "bank_card": "Platinum card",
+        "bookshop": "Bookshop",
     },
     "pt-BR": {
         "checking": "Conta",
@@ -99,6 +111,9 @@ TEXTS = {
         "trip": "Viagem ao Japão",
         "sheet": "Mudança de apartamento",
         "moving": "Mudança e caução",
+        "bank_account": "Conta corrente",
+        "bank_card": "Cartão Platinum",
+        "bookshop": "Livraria",
     },
 }
 
@@ -383,6 +398,45 @@ def seed(user, language):
         },
     )
 
+    connect_bank(user, text, checking, platinum)
+
+
+def connect_bank(user, text, account, card):
+    """Read the invented bank once. Its rows wait in the review, and no record changes."""
+    today = clock.today()
+    since = _on(today, 0, 9)
+    remote = (
+        RemoteAccount("account", text["bank_account"], adapters.ACCOUNT),
+        RemoteAccount("card", text["bank_card"], adapters.CARD),
+    )
+    # Days before today, signed amount, description, installment. The first row of
+    # each one is already a record of the owner; the others are new.
+    rows = {
+        "account": (
+            (1, f"-{_vary('172.00', 0, 17)}", text["market"][2], None),
+            (2, "-23.80", text["ride"][3], None),
+        ),
+        "card": (
+            (9, f"-{_vary('172.00', 0, 9)}", text["market"][1], None),
+            (5, "-64.90", text["restaurant"][3], None),
+            (3, "-89.70", text["bookshop"], None),
+        ),
+    }
+    with (
+        mock.patch.multiple(invented, ACCOUNTS=remote, ROWS=rows),
+        # The records have no bill of this bank to compare.
+        mock.patch.object(invented.InventedBank, "bills", return_value=[]),
+    ):
+        connection = banks.connect(user, "invented", {"key": "demo", "bank": "Nubank"})
+        for linked in connection.accounts.all():
+            target = account if linked.kind == adapters.ACCOUNT else card
+            banks.link(user, linked, target, since)
+        banks.read(connection)
+    # The build runs on a later day than the one that the demonstration shows.
+    read_at = timezone.make_aware(datetime.combine(today, time(7, 30)))
+    Connection.objects.filter(user=user).update(good_at=read_at, tried_at=read_at)
+    ImportBatch.objects.filter(user=user).update(created_at=read_at)
+
 
 def _key(method, path, query=None):
     """Return the name of a recorded answer: the method, the path and the sorted query."""
@@ -419,9 +473,13 @@ def record(user, language):
         "/api/plan/saving",
         "/api/incomes",
         "/api/imports",
+        "/api/connections",
         "/api/ledger/transactions/suggestion",
     ):
         get(path)
+
+    for batch in answers["GET /api/imports"]:
+        get(f"/api/imports/{batch['id']}")
 
     # The lists that a month selects, with every page of each.
     def transactions(**query):
@@ -537,7 +595,12 @@ def export(language):
         )
     day = demonstration_day(clock.today())
     # ``config.clock`` reads this function at each call, so every rule sees the day.
-    with mock.patch("django.utils.timezone.localdate", return_value=day):
+    with (
+        tempfile.TemporaryDirectory() as folder,
+        # The invented bank calls nothing. Its key is not one of this installation.
+        override_settings(BANK_SERVICES=["invented"], KEY_FILE=Path(folder) / "secrets.key"),
+        mock.patch("django.utils.timezone.localdate", return_value=day),
+    ):
         user = users.create_user(USERNAME, "demo@example.test")
         seed(user, language)
         answers, sheets = record(user, language)

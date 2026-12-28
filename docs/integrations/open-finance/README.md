@@ -25,7 +25,7 @@ you choose.
 
 ## In short
 
-1. **Today, use the files of your bank.** They cost nothing, need no
+1. **To start, use the files of your bank.** They cost nothing, need no
    contract, and the [import](../../product/statement-import.md) reviews every
    row.
 2. **To connect, choose Pluggy Passport** (the new name of Meu Pluggy): free
@@ -33,7 +33,7 @@ you choose.
    and its page says that the keys may feed a self-hosted application.
 3. **Pay only for a reason**: more than 5 banks for a person, or an update
    more than once a day.
-4. The connection will be **optional and exchangeable**: without it nothing
+4. The connection is **optional and exchangeable**: without it nothing
    loads and nothing leaves the computer. See
    [decision 0006](../../decisions/0006-open-finance-by-exchangeable-adapters.md).
 

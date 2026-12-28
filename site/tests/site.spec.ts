@@ -31,6 +31,17 @@ test("the page shows the product in use and asks nothing of another server", asy
   await limit.getByRole("button", { name: "Save" }).click();
   await expect(limit.getByText(/This is the demonstration/)).toBeVisible();
 
+  // The invented bank was read, and its rows wait for the review.
+  await page.keyboard.press("Escape");
+  await app.getByRole("link", { name: "Settings" }).click();
+  await app.getByRole("link", { name: "Bank connections" }).click();
+  const banks = app.getByRole("dialog", { name: "Bank connections" });
+  await expect(banks.getByText(/Last complete read/)).toBeVisible();
+  await banks.getByRole("button", { name: "Read now" }).click();
+  await expect(banks.getByText(/This is the demonstration/)).toBeVisible();
+  await banks.getByRole("link", { name: "Review 3 rows" }).click();
+  await expect(app.getByRole("dialog", { name: "Statement import" }).getByText("Bookshop")).toBeVisible();
+
   expect(outside).toEqual([]);
 });
 
