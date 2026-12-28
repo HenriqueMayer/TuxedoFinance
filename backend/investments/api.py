@@ -18,6 +18,7 @@ from ninja import Router, Schema
 from banking.models import Bank, BankAccount
 from config import clock
 from config.currencies import CURRENCIES
+from config.limits import Amount, Day, Quantity
 from config.ownership import owned, owned_choice
 from config.validation import renamed
 from investments import operations, portfolio
@@ -91,10 +92,10 @@ class PositionIn(Schema):
     currency: CurrencyCode = "BRL"
     valuation_mode: ValuationMode = "MONETARY"
     #: What the position already held before the first recorded operation.
-    opening_balance: Decimal = Decimal("0")
-    opening_quantity: Decimal = Decimal("0")
-    opening_unit_price: Decimal = Decimal("0")
-    opening_date: dt.date | None = None
+    opening_balance: Amount = Decimal("0")
+    opening_quantity: Quantity = Decimal("0")
+    opening_unit_price: Quantity = Decimal("0")
+    opening_date: Day | None = None
 
 
 class PositionEdit(Schema):
@@ -104,21 +105,21 @@ class PositionEdit(Schema):
 
 class OperationIn(Schema):
     kind: Literal["DEPOSIT", "WITHDRAWAL", "YIELD"]
-    date: dt.date | None = None
+    date: Day | None = None
     #: The account that pays a deposit or receives a withdrawal.
     account_id: int | None = None
     #: For a balance position.
-    amount: Decimal | None = None
+    amount: Amount | None = None
     #: For a position in units.
-    quantity: Decimal | None = None
-    unit_price: Decimal | None = None
+    quantity: Quantity | None = None
+    unit_price: Quantity | None = None
     #: The money that moved in the account, when it is not quantity times price.
-    cash_amount: Decimal | None = None
+    cash_amount: Amount | None = None
 
 
 class ValueIn(Schema):
     #: The balance of today, or the unit price of today for a position in units.
-    value: Decimal
+    value: Amount
 
 
 class Created(Schema):

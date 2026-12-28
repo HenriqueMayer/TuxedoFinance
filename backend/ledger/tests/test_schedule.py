@@ -738,14 +738,15 @@ class CallerTests(SimpleTestCase):
             }
         )
 
-    def test_billed_month_filter_export_and_preview_read_december_9999(self):
+    def test_billed_month_export_and_preview_read_december_9999(self):
         fixed = self.purchase(date(2026, 1, 15), self.late, is_fixed=True)
         single = self.purchase(date(9999, 12, 1), self.late)
         early = self.purchase(date(9999, 12, 2), self.early)
         november = self.purchase(date(9999, 11, 2), self.late)
+        # A request reads the months up to 2199; a later one is no filter.
         self.assertEqual(
             _filter_transactions_by_billed_month([fixed, single, early, november], "9999-12"),
-            [fixed, single, early],
+            [fixed, single, early, november],
         )
         # The CSV export reads the amount and the allocations of the month.
         occurrence = _billed_month_occurrence(fixed, 9999, 12, allocations=True)

@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 from ninja import Router, Schema
 
 from banking.models import BankAccount
+from config.limits import Amount, Day
 from config.ownership import owned, owned_choice
 from ledger import import_review, statement_import
 from ledger.statements import ImportBatch
@@ -32,8 +33,8 @@ class UploadIn(Schema):
     #: The bytes of the file in Base64. OFX or CSV, at most 2 MiB.
     content: str
     #: The balance that the statement shows on ``closing_date``, to compare after the confirmation.
-    closing_balance: Decimal | None = None
-    closing_date: dt.date | None = None
+    closing_balance: Amount | None = None
+    closing_date: Day | None = None
 
 
 class Mapping(Schema):
@@ -61,7 +62,7 @@ class Decision(Schema):
     invoice_id: int | None = None
     #: For TRANSFER: the other account and the amount on its side.
     counterparty_account_id: int | None = None
-    counterparty_amount: Decimal | None = None
+    counterparty_amount: Amount | None = None
 
 
 class DecisionsIn(Schema):

@@ -20,6 +20,7 @@ from django.utils.translation import gettext as _
 
 from banking.models import BankAccount
 from banking.services import MissingExchangeRate, account_balances, convert
+from config.limits import record_number
 from investments import portfolio
 from investments.models import Asset
 from planning.models import FinancialGoal, GoalAllocation
@@ -214,12 +215,13 @@ def change_goal(goal, *, name, target_amount, target_date, is_archived):
 def _source_record(user, key):
     """Return ``(field, record)`` of the source that ``key`` names, or a field error."""
     kind, _separator, pk = key.partition(":")
+    number = record_number(pk)
     record = None
-    if pk.isdecimal() and kind == "account":
-        record = BankAccount.objects.filter(user=user, pk=pk).first()
-    elif pk.isdecimal() and kind == "investment":
+    if number is not None and kind == "account":
+        record = BankAccount.objects.filter(user=user, pk=number).first()
+    elif number is not None and kind == "investment":
         record = Asset.objects.filter(
-            user=user, pk=pk, valuation_mode=Asset.ValuationMode.MONETARY, is_archived=False
+            user=user, pk=number, valuation_mode=Asset.ValuationMode.MONETARY, is_archived=False
         ).first()
     if record is None:
         raise ValidationError({"source": _("Choose one of your accounts or balance investments.")})

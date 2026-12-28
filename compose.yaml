@@ -7,6 +7,8 @@ services:
       HTTPS: ${HTTPS:-False}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
       ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-True}
+      TUXEDO_PROXIES: ${TUXEDO_PROXIES:-}
+      TUXEDO_AUTH_THROTTLE: ${TUXEDO_AUTH_THROTTLE:-10/m}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       TUXEDO_TIME_ZONE: ${TUXEDO_TIME_ZONE:-America/Sao_Paulo}
     ports:

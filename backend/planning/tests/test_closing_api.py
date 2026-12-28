@@ -104,6 +104,12 @@ class ReviewTests(ClosingTestCase):
             ("invoice", "Black", "2026-10-05", "200.00", "OVERDUE"),
         )
 
+    def test_an_old_month_is_reviewed_when_a_bill_repeats(self):
+        self.record(amount="50.00", date="2026-10-20", is_fixed=True)
+        response = self.get(CLOSING, month="2024-01")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["open_items"], [])
+
 
 class BalanceTests(ClosingTestCase):
     def test_a_typed_balance_shows_its_difference(self):

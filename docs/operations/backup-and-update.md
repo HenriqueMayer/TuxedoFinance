@@ -63,7 +63,7 @@ The container changes the database when it starts, so make the backup first.
 1. Read the [changelog](../../CHANGELOG.md) from your version to the new one.
 2. Make a backup.
 3. In `.env`, write the new version in `TUXEDO_IMAGE`, for example
-   `ghcr.io/henriquemayer/tuxedofinance:v2.0.0`. There is no `latest` tag, so
+   `ghcr.io/henriquemayer/tuxedofinance:v2.1.0`. There is no `latest` tag, so
    an installation never changes its version by itself.
 4. `docker compose pull && docker compose up -d`
 5. Open the application and compare the balances.

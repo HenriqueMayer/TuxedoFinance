@@ -31,8 +31,10 @@ read every record.
   that changes data checks a CSRF token. Signing out ends the session on the
   server.
 - **Browser.** The content security policy allows scripts from the
-  installation only, and no other page can embed the application.
-- **Sign-in.** The number of attempts to sign in and to sign up is limited.
+  installation only, and no other page can embed the application. The browser
+  is told to keep no answer with records, and a sign-out closes every tab.
+- **Sign-in.** The number of attempts to sign in and to sign up is limited for
+  each address, in the whole installation.
 - **Files.** A statement is read as text, never kept as a file and never
   executed.
 - **Container.** It runs as a user without privileges, without Linux
@@ -49,7 +51,8 @@ read every record.
 
 ## What the owner does
 
-- Generate a `SECRET_KEY` and keep it private and stable.
+- Generate a `SECRET_KEY` and keep it private and stable. The application does
+  not start with an example.
 - Set `ALLOW_SIGNUPS=False` after creating the intended users.
 - Use a long password that no other site has.
 - Encrypt the disk of the computer, and keep backups encrypted.

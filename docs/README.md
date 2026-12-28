@@ -2,7 +2,7 @@
 
 Tuxedo Finance is a personal finance application that you run on your own
 computer. These pages describe the code of this branch; the last release is
-[2.0.0](../CHANGELOG.md).
+[2.1.0](../CHANGELOG.md).
 
 ## Start here
 

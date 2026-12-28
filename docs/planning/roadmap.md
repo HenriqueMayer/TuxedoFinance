@@ -28,7 +28,7 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 | Item | Size | Serves |
 |---|---|---|
 | The browser journeys pass on every day of the month: they run on one fixed day | S | I6 |
-| Security corrections. The [changelog](../../CHANGELOG.md) names them with the version | M | S4, S6 |
+| Security corrections, and the image with a corrected SQLite library ([0007](../decisions/0007-keep-sqlite-with-a-fixed-library.md)). The [changelog](../../CHANGELOG.md) names them with the version | M | S4, S6, C4 |
 | On GitHub, by the owner: private reports on, the text of the About box, the empty wiki off | S | G1, G3 |
 
 **Done when** 2.1.0 is published and an installation of 2.0.0 updated to it.
@@ -44,7 +44,7 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 | The number format of the language; an impossible amount is refused; the largest amount opens everywhere | M | M4, M5 |
 | A save works without the internet when the server is on the same computer; a form asks before it closes with text | S | E1, M6 |
 | Extreme values, an unknown address, a server that is off and an ended session have a clear message; long names fit a phone | M | U3, U4 |
-| The image with a corrected SQLite library ([0007](../decisions/0007-keep-sqlite-with-a-fixed-library.md)), compressed files of the client, compiled Python | M | C4, P1 |
+| Compressed files of the client, compiled Python | S | P1 |
 | Pinned actions, updates by pull request, a check of links, the rule file equal to the real rule | S | G2, G4 |
 
 **Done when** the checks I1, A3, E1 and I2 pass, and the application has no

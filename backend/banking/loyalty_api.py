@@ -13,6 +13,7 @@ from ninja import Router, Schema
 from banking import loyalty
 from banking.models import BankAccount, LoyaltyEntry, LoyaltyProgram
 from config import clock
+from config.limits import Amount, Day, Quantity
 from config.ownership import owned, owned_choice
 from config.validation import renamed
 
@@ -52,17 +53,17 @@ class ProgramIn(Schema):
 
 class EntryIn(Schema):
     kind: Literal["EARNED", "USED", "EXPIRED"]
-    amount: Decimal
-    date: dt.date | None = None  # Today when omitted.
+    amount: Amount
+    date: Day | None = None  # Today when omitted.
     notes: str = ""
 
 
 class RedemptionIn(Schema):
-    points: Decimal
+    points: Quantity
     #: The account that receives the money.
     account_id: int
-    amount: Decimal
-    date: dt.date | None = None  # Today when omitted.
+    amount: Amount
+    date: Day | None = None  # Today when omitted.
     notes: str = ""
 
 

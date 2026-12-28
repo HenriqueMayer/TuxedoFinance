@@ -22,6 +22,7 @@ from ninja import Query, Router, Schema
 from banking.api import InstrumentOut
 from banking.instruments import KINDS, instrument_of, resolve
 from config import clock
+from config.limits import Amount, Day, RecordId, record_number
 from config.ownership import owned, owned_choice
 from ledger import commitments, schedule
 from ledger.categories import Category
@@ -204,13 +205,13 @@ class TransactionOut(Schema):
 class TransactionIn(Schema):
     transaction_type: TransactionType = "EXPENSE"
     title: str
-    amount: Decimal
-    date: dt.date | None = None  # Today in the financial time zone when omitted.
+    amount: Amount
+    date: Day | None = None  # Today in the financial time zone when omitted.
     category_id: int
     instrument: str
     installments: int = 1
     is_fixed: bool = False
-    fixed_until: dt.date | None = None
+    fixed_until: Day | None = None
     requires_confirmation: bool = False
     notes: str = ""
 
@@ -228,7 +229,7 @@ class TransactionFilters(Schema):
     q: str = ""
     month: str = ""  # YYYY-MM: the billed month (statement month for a credit card).
     type: str = ""
-    category: int | None = None
+    category: RecordId | None = None
     instrument: str = ""
     sort: str = "newest"
     page: int = 1
@@ -356,8 +357,9 @@ def list_transactions(request, filters: Query[TransactionFilters]):
     if filters.category:
         rows = rows.filter(category_id=filters.category)
     kind, _separator, pk = filters.instrument.partition(":")
-    if kind in KINDS and pk.isdecimal():
-        rows = rows.filter(**{f"{KINDS[kind][1]}_id": int(pk)})
+    number = record_number(pk)
+    if kind in KINDS and number is not None:
+        rows = rows.filter(**{f"{KINDS[kind][1]}_id": number})
     rows = rows.order_by(*SORTS.get(filters.sort, SORTS["newest"]))
 
     month = requested_billed_month(filters.month.strip())
@@ -491,7 +493,7 @@ class ScheduleOut(Schema):
 
 class AmountChangeIn(Schema):
     month: str  # YYYY-MM
-    amount: Decimal
+    amount: Amount
 
 
 SCHEDULE_MONTHS = 12

@@ -17,6 +17,7 @@ from pydantic import Field
 from accounts.models import UserPreference
 from config import clock
 from config.currencies import CURRENCIES
+from config.limits import Amount, Day
 from config.ownership import owned, owned_choice
 from config.validation import renamed
 from ledger.categories import Category
@@ -67,9 +68,9 @@ class MonthPlanOut(Schema):
 
 class LimitIn(Schema):
     #: The first day of the month from which the limit holds. The current month when omitted.
-    month: dt.date | None = None
+    month: Day | None = None
     #: Null ends the limit from that month on.
-    amount: Decimal | None = None
+    amount: Amount | None = None
     #: Null: the limit of the month. Otherwise the budget of this category.
     category_id: int | None = None
 
@@ -123,23 +124,23 @@ class GoalsOut(Schema):
 
 class GoalIn(Schema):
     name: str
-    target_amount: Decimal
+    target_amount: Amount
     #: The currency of totals when omitted.
     currency: CurrencyCode | None = None
-    target_date: dt.date | None = None
+    target_date: Day | None = None
 
 
 class GoalEdit(Schema):
     name: str
-    target_amount: Decimal
-    target_date: dt.date | None = None
+    target_amount: Amount
+    target_date: Day | None = None
     is_archived: bool = False
 
 
 class ReservationIn(Schema):
     source: str
     #: Zero removes the reservation.
-    amount: Decimal
+    amount: Amount
 
 
 class Created(Schema):
@@ -220,7 +221,7 @@ def set_reservation(request, goal_id: int, payload: ReservationIn):
 
 # The months ahead and the sheet
 
-Amount = Annotated[Decimal, Field(ge=0, le=sheet.MAX_AMOUNT)]
+SheetAmount = Annotated[Decimal, Field(ge=0, le=sheet.MAX_AMOUNT)]
 MonthKey = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 RowKey = Annotated[str, Field(min_length=1, max_length=100)]
 
@@ -230,12 +231,12 @@ class ManualRow(Schema):
     label: Annotated[str, Field(min_length=1, max_length=80)]
     section: Literal["income", "expense"]
     #: The amount of each month. A changed cell replaces it in its month.
-    amount: Amount | None = None
+    amount: SheetAmount | None = None
 
 
 class SheetChanges(Schema):
     #: ``{row key: {"YYYY-MM": amount}}``: a value that replaces the recorded one.
-    cells: dict[RowKey, dict[MonthKey, Amount]] = {}
+    cells: dict[RowKey, dict[MonthKey, SheetAmount]] = {}
     manual: Annotated[list[ManualRow], Field(max_length=sheet.MAX_MANUAL)] = []
 
 
@@ -535,19 +536,19 @@ class ClosingOut(Schema):
 
 class ClosingMonth(Schema):
     #: The first day of the month.
-    month: dt.date
+    month: Day
 
 
 class ClosingBalanceIn(ClosingMonth):
     account_id: int
     #: Null removes the check.
-    balance: Decimal | None = None
+    balance: Amount | None = None
 
 
 class ClosingAdjustIn(ClosingMonth):
     account_id: int
     #: The difference that the owner saw. Another value is refused.
-    difference: Decimal
+    difference: Amount
 
 
 class ClosingAccountIn(ClosingMonth):
@@ -556,7 +557,7 @@ class ClosingAccountIn(ClosingMonth):
 
 class CloseIn(ClosingMonth):
     #: A new limit from the month after. Null keeps the limit.
-    next_limit: Decimal | None = None
+    next_limit: Amount | None = None
 
 
 def _closing(user, month):

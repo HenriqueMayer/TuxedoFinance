@@ -11,6 +11,8 @@ from html import unescape
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
+from config.limits import FIRST_DAY, LAST_DAY, MAX_AMOUNT
+
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 500
 CENT = Decimal("0.01")
@@ -119,11 +121,7 @@ def _amount(raw, decimal_mark):
         value = Decimal(raw.replace(thousands, "").replace(decimal_mark, "."))
     except InvalidOperation:
         raise ValidationError(_("Invalid numeric amount."))
-    if (
-        not value.is_finite()
-        or abs(value) >= Decimal("100000000000000")
-        or value.quantize(CENT) != value
-    ):
+    if not value.is_finite() or abs(value) > MAX_AMOUNT or value.quantize(CENT) != value:
         raise ValidationError(_("Use a finite cash amount with at most two decimal places."))
     return value.quantize(CENT)
 
@@ -155,7 +153,7 @@ def parse_csv(
     result = []
     for index, raw in enumerate(inspected["rows"], 2):
         try:
-            day = datetime.strptime(raw[date_column].strip(), date_format).date()
+            day = _day(raw[date_column].strip(), date_format)
             if amount_column:
                 amount = _amount(raw[amount_column], decimal_mark)
             else:
@@ -204,18 +202,46 @@ def _ofx_amount(raw):
     return _amount(raw, "," if "," in raw and "." not in raw else ".")
 
 
+def _elements(value, name, limit):
+    """Return the content of the first ``limit`` elements ``name``, in one pass over the text.
+
+    Each search starts where the last one ended and stops at the first element
+    without an end, so the time grows with the size of the file only.
+    """
+    start = re.compile(r"<" + name + r"[ \t]{0,8}>", flags=re.I)
+    end = re.compile(r"</" + name + r"[ \t]{0,8}>", flags=re.I)
+    result, position = [], 0
+    while len(result) < limit:
+        opened = start.search(value, position)
+        closed = opened and end.search(value, opened.end())
+        if not closed:
+            break
+        result.append(value[opened.end() : closed.start()])
+        position = closed.end()
+    return result
+
+
+def _day(text, date_format):
+    """Return the day that ``text`` names. A day that no statement has raises ValueError."""
+    day = datetime.strptime(text, date_format).date()
+    if not FIRST_DAY <= day <= LAST_DAY:
+        raise ValueError("The day is out of range.")
+    return day
+
+
 def parse_ofx(blob, encoding="utf-8-sig"):
     value = _text(blob, encoding)
     if re.search(r"<!DOCTYPE|<!ENTITY", value, flags=re.I):
         raise ValidationError(_("OFX entity declarations are not supported."))
-    blocks = re.findall(r"<STMTTRN\s*>(.*?)</STMTTRN\s*>", value, flags=re.I | re.S)
-    if not blocks or len(blocks) != len(re.findall(r"<STMTTRN\s*>", value, flags=re.I)):
-        raise ValidationError(_("The OFX statement contains no complete transaction records."))
-    if len(blocks) > MAX_ROWS:
+    opened = len(re.findall(r"<STMTTRN[ \t]{0,8}>", value, flags=re.I))
+    if opened > MAX_ROWS:
         raise ValidationError(_("Import at most 500 entries per statement."))
+    blocks = _elements(value, "STMTTRN", MAX_ROWS)
+    if not blocks or len(blocks) != opened:
+        raise ValidationError(_("The OFX statement contains no complete transaction records."))
 
     def tag(block, name, required=False):
-        matches = re.findall(r"<" + name + r"\s*>\s*([^<\r\n]*)", block, flags=re.I)
+        matches = re.findall(r"<" + name + r"[ \t]{0,8}>([^<\r\n]*)", block, flags=re.I)
         if len(matches) > 1 or (required and not matches):
             raise ValidationError(_("The OFX statement has missing or repeated required fields."))
         return unescape(matches[0].strip()) if matches else ""
@@ -225,7 +251,7 @@ def parse_ofx(blob, encoding="utf-8-sig"):
     for index, block in enumerate(blocks, 1):
         try:
             raw_date = tag(block, "DTPOSTED", required=True)
-            day = datetime.strptime(raw_date[:8], "%Y%m%d").date()
+            day = _day(raw_date[:8], "%Y%m%d")
             amount = _ofx_amount(tag(block, "TRNAMT", required=True))
             if not amount:
                 raise ValidationError(_("A cash entry must have a nonzero amount."))
@@ -259,18 +285,14 @@ def parse_ofx(blob, encoding="utf-8-sig"):
             raise ValidationError(
                 _("OFX entry %(row)s: %(detail)s") % {"row": index, "detail": detail}
             )
-    balance_block = re.search(r"<LEDGERBAL\s*>(.*?)</LEDGERBAL\s*>", value, flags=re.I | re.S)
+    balance_block = next(iter(_elements(value, "LEDGERBAL", 1)), None)
     balance = balance_date = None
     if balance_block:
-        balance = str(_ofx_amount(tag(balance_block.group(1), "BALAMT", required=True)))
+        balance = str(_ofx_amount(tag(balance_block, "BALAMT", required=True)))
         try:
-            balance_date = (
-                datetime.strptime(
-                    tag(balance_block.group(1), "DTASOF", required=True)[:8], "%Y%m%d"
-                )
-                .date()
-                .isoformat()
-            )
+            balance_date = _day(
+                tag(balance_block, "DTASOF", required=True)[:8], "%Y%m%d"
+            ).isoformat()
         except ValueError:
             raise ValidationError(_("The OFX closing balance date is invalid."))
     return {

@@ -12,12 +12,14 @@ from ninja.errors import ValidationError as RequestValidationError
 from ninja.security import django_auth
 
 from config import __version__
+from config.http import StrictParser
 
 api = NinjaAPI(
     title="Tuxedo Finance",
     version=__version__,
     auth=django_auth,
     docs_url=None,
+    parser=StrictParser(),
 )
 
 
