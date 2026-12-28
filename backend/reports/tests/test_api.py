@@ -6,7 +6,7 @@ from unittest.mock import patch
 from banking.models import Bank, BankAccount, CardInvoice, CreditCard
 from config.testing import ApiTestCase
 from ledger.categories import Category
-from ledger.models import Transaction, TransactionSplit
+from ledger.models import Transaction
 
 TODAY = date(2026, 11, 10)
 
@@ -154,21 +154,6 @@ class SpendingTests(ReportsApiTestCase):
             [{"category_id": self.market.pk, "name": "Mercado", "amount": "100.00"}],
         )
         self.assertEqual(spending[1]["children"], [])
-
-    def test_a_split_entry_counts_in_each_of_its_categories(self):
-        item = self.record(title="Compras", amount="100.00")
-        source = Transaction.objects.get(pk=item["id"])
-        TransactionSplit.objects.create(
-            transaction=source, category=self.market, amount=Decimal("70.00")
-        )
-        TransactionSplit.objects.create(
-            transaction=source, category=self.fun, amount=Decimal("30.00")
-        )
-        spending = self.get("/api/reports/home").json()["spending"]
-        self.assertEqual(
-            [(row["name"], row["amount"]) for row in spending],
-            [("Alimentação", "70.00"), ("Lazer", "30.00")],
-        )
 
     def test_the_categories_add_up_to_the_expenses_of_the_month(self):
         self.record(amount="33.33")
@@ -366,7 +351,7 @@ class WindowTests(ReportsApiTestCase):
         from ledger.models import Transaction
         from reports import home
 
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(1):
             loaded = home.sources(self.user, date(2026, 11, 1), date(2026, 11, 1))
         titles = sorted(
             Transaction.objects.filter(pk__in=[s.source_id for s in loaded]).values_list(

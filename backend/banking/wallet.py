@@ -158,7 +158,7 @@ def invoice_detail(invoice):
             lines.append(
                 {
                     "transaction_id": item.pk,
-                    "title": item.display_title,
+                    "title": item.title,
                     "date": item.date,
                     "category": item.category.name,
                     "amount": occurrence.amount,

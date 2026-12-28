@@ -375,7 +375,7 @@ def _json_value(value):
 
 
 def source_snapshot(row):
-    """All source fields and linked cash evidence, including category splits."""
+    """All source fields and linked cash evidence."""
     if row.action == "CREATE":
         operation = (
             Transaction.objects.filter(pk=row.created_transaction_id, user_id=row.batch.user_id)
@@ -387,9 +387,6 @@ def source_snapshot(row):
         return _json_value(
             {
                 "transaction": operation,
-                "splits": list(
-                    Transaction.objects.get(pk=operation["id"]).splits.order_by("pk").values()
-                ),
                 "movements": list(
                     BankMovement.objects.filter(
                         user_id=row.batch.user_id,

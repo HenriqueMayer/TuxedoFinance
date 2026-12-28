@@ -1,5 +1,3 @@
-from dataclasses import dataclass
-from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
@@ -60,21 +58,6 @@ def _project_movement(user, existing, source_key, values):
     return _save_derived_changes(movement, values)
 
 
-@dataclass(frozen=True)
-class LedgerReadState:
-    """What a page load knows about the derived ledger rows of its user.
-
-    ``covered_through`` is the last date of complete derived rows: the
-    ``horizon_end`` of a state recorded by the current
-    ``LEDGER_RULES_VERSION``, otherwise None (no known limit). ``stale`` is
-    True when the state row is missing, ``synced_on`` is null or the rules
-    version is not current.
-    """
-
-    covered_through: date | None
-    stale: bool
-
-
 def _state_values(user_id):
     return (
         LedgerSyncState.objects.filter(user_id=user_id)
@@ -118,30 +101,12 @@ def ensure_ledger_current(user):
     The commit and sign-in triggers call it (``transactions.ledger_state``).
     The ``migrate`` trigger calls ``sync_user_ledger`` directly, because a
     state with another rules version is never current. Page loads never call
-    it: they call ``read_ledger_state``.
+    it.
     """
     if _is_current(_state_values(user.pk), clock.today()):
         return False
     sync_user_ledger(user)
     return True
-
-
-def read_ledger_state(user):
-    """Return the ``LedgerReadState`` of a page load; never write (R3 step B).
-
-    One SELECT reads the state. When the state is stale, the read-only
-    occurrence-limit check of ``sync_user_ledger`` also runs, so a source
-    that the next synchronization would refuse raises
-    ``ProjectionLimitExceeded``; ``LedgerProjectionMiddleware`` then redirects
-    to the recovery list. A stale ledger is not synchronized here: writes,
-    sign-in, ``migrate`` and ``reconcile_ledger`` do that.
-    """
-    state = _state_values(user.pk)
-    current_rules = state is not None and state[2] == LEDGER_RULES_VERSION
-    stale = state is None or state[0] is None or not current_rules
-    if stale:
-        _preflight(user, projection_horizon(clock.today()))
-    return LedgerReadState(covered_through=state[1] if current_rules else None, stale=stale)
 
 
 def mark_ledger_stale(user_id):
@@ -150,8 +115,7 @@ def mark_ledger_stale(user_id):
     One UPDATE sets ``synced_on`` to null; a user without a state row needs no
     change, because a missing state is stale too. The ledger-input signal
     receivers in ``transactions.ledger_state`` call this in the transaction
-    of the change. The next ``ensure_ledger_current`` then synchronizes, and
-    ``read_ledger_state`` runs its occurrence-limit check.
+    of the change. The next ``ensure_ledger_current`` then synchronizes.
     """
     LedgerSyncState.objects.filter(user_id=user_id, synced_on__isnull=False).update(synced_on=None)
 
@@ -202,8 +166,6 @@ def _preflight(user, horizon):
             "payment_channel",
             "credit_card_id",
             "installments",
-            "installment_start",
-            "billing_override",
             "is_fixed",
             "fixed_until",
             "credit_card__closing_day",

@@ -114,7 +114,6 @@ def change_amount_from(item, month, amount, *, user, synchronize=True):
     An existing change in the same month takes the new amount. The month must
     be after the first month of the schedule and not after its last month,
     and the amount must differ from the amount that already applies then.
-    Category splits keep their proportions (``schedule.split_amount``).
     """
     _check_month(month)
     with db_transaction.atomic():
@@ -144,7 +143,7 @@ def remove_amount_change(item, effective_month, *, user, synchronize=True):
 def skip_occurrence(item, month, *, user, synchronize=True):
     """Remove the occurrence of ``month``; return the ``OccurrenceOverride`` (status SKIPPED).
 
-    The override replaces an earlier adjustment or confirmation of the month.
+    The override replaces an earlier confirmation of the month.
     """
     _check_month(month)
     with db_transaction.atomic():
@@ -156,38 +155,11 @@ def skip_occurrence(item, month, *, user, synchronize=True):
     return row
 
 
-def adjust_occurrence(item, month, *, user, amount=None, date=None, synchronize=True):
-    """Change the amount or the date of the occurrence of ``month``; return the override (status ADJUSTED).
-
-    A value equal to the scheduled value is not stored. The date stays in
-    ``month``; a credit-card source has no date. When nothing differs from
-    the schedule, the error asks for a change.
-    """
-    _check_month(month)
-    with db_transaction.atomic():
-        locked = _locked_source(item, user)
-        row = _override(locked, month, user)
-        row.status = OccurrenceOverride.Status.ADJUSTED
-        scheduled = row.scheduled_occurrence()
-        if scheduled is not None:
-            # A month without an occurrence fails in full_clean below.
-            amount = None if amount == scheduled.amount else amount
-            if not locked.is_credit_card and date == scheduled.cash_date:
-                date = None
-            if amount is None and date is None:
-                raise ValidationError({"amount": _("Change the amount or the date, or cancel.")})
-        row.amount, row.date = amount, date
-        _save(row)
-        _finish(item, user, synchronize)
-    return row
-
-
 def confirm_occurrence(item, month, *, user, amount=None, date=None, today=None, synchronize=True):
     """Confirm the occurrence of ``month`` with its actual values; return the override (status CONFIRMED).
 
-    The defaults are the expected values: the amount of the occurrence (with
-    an earlier adjustment) and the earlier of its cash date and ``today``
-    (default: ``core.clock.today()``). The date cannot be after today or
+    The defaults are the expected values: the amount of the occurrence and the
+    earlier of its cash date and ``today`` (default: ``core.clock.today()``). The date cannot be after today or
     before ``month``. The source must require confirmation from ``month``
     or earlier.
     """
@@ -223,32 +195,6 @@ def restore_occurrence(item, month, *, user, synchronize=True):
         _finish(item, user, synchronize)
 
 
-def set_confirmation(item, enabled, start_month, *, user, synchronize=True):
-    """Turn the confirmation of each month on from ``start_month``, or off; return the saved transaction.
-
-    Off clears the start month. The CONFIRMED overrides of earlier months
-    stay and keep their values. A credit-card source cannot require
-    confirmation: its statements have their own settlement.
-    """
-    if enabled:
-        _check_month(start_month)
-    with db_transaction.atomic():
-        locked = _locked_source(item, user)
-        locked.requires_confirmation = bool(enabled)
-        locked.confirmation_start = start_month if enabled else None
-        try:
-            locked.full_clean()
-        except ValidationError as error:
-            raise _service_error(error) from None
-        locked.save(update_fields=["requires_confirmation", "confirmation_start", "updated_at"])
-        item.requires_confirmation, item.confirmation_start = (
-            locked.requires_confirmation,
-            locked.confirmation_start,
-        )
-        _finish(item, user, synchronize)
-    return locked
-
-
 @dataclass(frozen=True, slots=True)
 class MonthRow:
     """One month of the monthly schedule page (``schedule_months``).
@@ -258,33 +204,22 @@ class MonthRow:
     - ``scheduled_amount``: the amount that the amount changes give for the
       month, without its override.
     - ``amount``: the final amount; the scheduled amount for a skipped month.
-    - ``status``: ``schedule.SCHEDULED``, ``ADJUSTED``, ``EXPECTED``,
-      ``CONFIRMED`` or ``SKIPPED``.
-    - ``override``: the ``schedule.Override`` of the month, or None.
-    - ``economic_date`` and ``cash_date``: the final dates of the occurrence.
-    - ``statement_due``: the due date of the statement for a credit card,
-      otherwise None.
+    - ``status``: ``schedule.SCHEDULED``, ``EXPECTED``, ``CONFIRMED``
+      or ``SKIPPED``.
+    - ``cash_date``: the final cash date of the occurrence.
     - ``awaiting``: the status is ``EXPECTED`` and the cash date is before
       today.
-    - ``due_passed``: the cash date (for a card, the due date) is before
-      today. A change of such a card month also changes the recorded
-      automatic settlement of its statement.
-    - ``can_skip``, ``can_adjust``, ``can_confirm``, ``can_restore``,
-      ``can_change_from``: the actions that the month allows.
+    - ``can_skip``, ``can_confirm``, ``can_restore``, ``can_change_from``: the
+      actions that the month allows.
     """
 
     month: Date
     scheduled_amount: object
     amount: object
     status: str
-    override: schedule.Override | None
-    economic_date: Date
     cash_date: Date | None
-    statement_due: Date | None
     awaiting: bool
-    due_passed: bool
     can_skip: bool
-    can_adjust: bool
     can_confirm: bool
     can_restore: bool
     can_change_from: bool
@@ -330,16 +265,14 @@ def schedule_months(item, first, last, *, today):
     """
     source = item.schedule_source()
     first_index = _first_month_index(source)
-    overrides = {override.month: override for override in source.overrides}
+    changed = {override.month for override in source.overrides}
     confirmation = None if source.instrument.is_credit_card else source.confirmation_start
-    card = source.instrument.is_credit_card
     rows = []
     for occurrence in schedule.expand(
         (source,), schedule.Window.months(first, last), include_skipped=True
     ):
         month = occurrence.reference_month
         status = occurrence.status
-        override = overrides.get(month)
         cash = occurrence.cash_date
         skipped = status == schedule.SKIPPED
         confirmable = confirmation is not None and month >= confirmation and month <= today
@@ -349,16 +282,11 @@ def schedule_months(item, first, last, *, today):
                 schedule.scheduled_amount(source, month),
                 occurrence.amount,
                 status,
-                override,
-                occurrence.economic_date,
                 cash,
-                cash if card else None,
                 status == schedule.EXPECTED and cash is not None and cash < today,
-                cash is not None and cash < today,
                 not skipped,
-                status in (schedule.SCHEDULED, schedule.ADJUSTED, schedule.EXPECTED),
                 confirmable and status == schedule.EXPECTED,
-                override is not None,
+                month in changed,
                 schedule.month_index(month) > first_index,
             )
         )

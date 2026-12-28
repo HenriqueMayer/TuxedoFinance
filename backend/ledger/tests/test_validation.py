@@ -58,9 +58,8 @@ class TransactionValidationTests(TransactionFixture):
             credit_card=self.credit,
         )
 
-    def test_installments_and_override_are_credit_only(self):
+    def test_installments_are_credit_only(self):
         self.assert_invalid(installments=2)
-        self.assert_invalid(billing_override=Transaction.BillChoice.NEXT)
 
     def test_fixed_and_installments_are_incompatible(self):
         self.assert_invalid(
@@ -70,13 +69,3 @@ class TransactionValidationTests(TransactionFixture):
             installments=2,
             is_fixed=True,
         )
-
-    def test_payment_properties(self):
-        item = self.make_transaction(
-            payment_channel=Transaction.PaymentChannel.DEBIT_CARD,
-            bank_account=None,
-            debit_card=self.debit,
-        )
-        self.assertEqual(item.payment_account, self.account)
-        self.assertEqual(item.payment_name, "Daily Debit")
-        self.assertEqual(item.payment_label, "North Bank > Daily / Daily Debit")

@@ -115,7 +115,6 @@ export const en = {
     undo: "Undo",
     status: {
       SCHEDULED: "Scheduled",
-      ADJUSTED: "Adjusted",
       EXPECTED: "Expected",
       CONFIRMED: "Confirmed",
       SKIPPED: "Skipped",
@@ -634,7 +633,6 @@ export const en = {
     allEntries: (count: number) => `Show all ${count}`,
     inTransactions: "Open in Transactions",
     installment: (number: number, count: number) => `installment ${number} of ${count}`,
-    split: "part of a split entry",
     asOf: (date: string) => `The balances on ${date}.`,
     statementOf: (month: string) => `statement of ${month}`,
     nothing: "Nothing on this date.",

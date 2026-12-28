@@ -20,14 +20,10 @@ from django.test import SimpleTestCase
 
 from banking.models import BankAccount, CreditCard, DebitCard
 from ledger import schedule
-from ledger.consultation import billed_month_occurrence as _billed_month_occurrence
-from ledger.consultation import filter_by_billed_month as _filter_transactions_by_billed_month
-from ledger.consultation import financial_effect
 from ledger.models import Transaction
 from ledger.projection import (
     MAX_MONTHLY_OCCURRENCES,
     ProjectionLimitExceeded,
-    occurrence_months,
     occurrence_window,
     validate_occurrences,
 )
@@ -81,44 +77,26 @@ class SingleSourceTests(SimpleTestCase):
                     ("EXPENSE", instrument),
                 )
                 self.assertEqual(
-                    (occurrence.installment, occurrence.status, occurrence.allocations),
-                    (None, schedule.SCHEDULED, None),
+                    (occurrence.installment, occurrence.status),
+                    (None, schedule.SCHEDULED),
                 )
                 self.assertEqual(expand([item], months(date(2026, 11, 1))), [])
                 self.assertEqual(expand([item], Window.through(date(2026, 10, 30))), [])
                 self.assertEqual(len(expand([item], Window.through(date(2026, 10, 31)))), 1)
 
-    def test_credit_card_statement_month_and_bill_choice(self):
+    def test_credit_card_statement_month(self):
         cases = (
             # Day 2 is before the closing day 30: the statement of November.
-            (date(2026, 11, 2), None, date(2026, 11, 1), date(2026, 12, 7)),
-            (date(2026, 11, 2), 0, date(2026, 11, 1), date(2026, 12, 7)),
-            (date(2026, 11, 2), 1, date(2026, 12, 1), date(2027, 1, 7)),
+            (date(2026, 11, 2), date(2026, 11, 1), date(2026, 12, 7)),
             # Day 30 is on the closing day: the statement of the next month.
-            (date(2026, 9, 30), None, date(2026, 10, 1), date(2026, 11, 7)),
-            (date(2026, 9, 30), 0, date(2026, 9, 1), date(2026, 10, 7)),
+            (date(2026, 9, 30), date(2026, 10, 1), date(2026, 11, 7)),
         )
-        for when, override, reference, due in cases:
-            with self.subTest(date=when, override=override):
-                item = source(when, "200.00", LATE, billing_override=override)
+        for when, reference, due in cases:
+            with self.subTest(date=when):
+                item = source(when, "200.00", LATE)
                 (occurrence,) = expand([item], months(date(2026, 1, 1), date(2027, 12, 1)))
                 self.assertEqual(summary([occurrence]), [(reference, "200.00", due, when)])
                 self.assertEqual(occurrence.key, f"transaction:1:{reference:%Y-%m}")
-
-    def test_current_bill_can_be_due_before_the_purchase(self):
-        item = source(date(2026, 10, 20), "450.00", EARLY, billing_override=0)
-        (occurrence,) = expand([item], Window.through(date(2026, 10, 31)))
-        self.assertEqual(
-            (occurrence.reference_month, occurrence.cash_date),
-            (date(2026, 10, 1), date(2026, 10, 12)),
-        )
-
-    def test_an_invalid_bill_choice_raises(self):
-        with self.assertRaises(ValueError):
-            expand(
-                [source(date(2026, 1, 5), instrument=LATE, billing_override=2)],
-                months(date(2026, 1, 1)),
-            )
 
 
 class FixedSourceTests(SimpleTestCase):
@@ -217,30 +195,6 @@ class InstallmentTests(SimpleTestCase):
             sum((occurrence.amount for occurrence in occurrences), schedule.ZERO), D("1999.99")
         )
 
-    def test_a_later_first_installment_keeps_numbering_and_skips_earlier_statements(self):
-        item = source(date(2026, 3, 10), "2500.00", LATE, installments=12, installment_start=5)
-        occurrences = expand([item], months(date(2026, 1, 1), date(2027, 12, 1)))
-        self.assertEqual(
-            [occurrence.installment for occurrence in occurrences],
-            [(number, 12) for number in range(5, 13)],
-        )
-        self.assertEqual(
-            (occurrences[0].reference_month, occurrences[-1].reference_month),
-            (date(2026, 7, 1), date(2027, 2, 1)),
-        )
-        # The first installment is not tracked, so its remainder is not charged.
-        self.assertEqual({str(occurrence.amount) for occurrence in occurrences}, {"208.33"})
-        self.assertEqual(
-            schedule.occurrence_window(item, date(2026, 10, 20)), (date(2026, 7, 1), 4)
-        )
-        self.assertEqual(len(expand([item], Window.through(date(2026, 10, 20)))), 4)
-        self.assertEqual(
-            str(schedule.amount_through(11, item.amount, False, None, 12, 5)), "1666.64"
-        )
-        self.assertEqual(
-            str(schedule.amount_through(11, item.amount, False, None, 12, 1)), "2500.00"
-        )
-
     def test_small_amounts_can_leave_later_installments_without_an_amount(self):
         item = source(date(2026, 1, 5), "0.05", EARLY, installments=6)
         self.assertEqual(
@@ -327,10 +281,6 @@ class WindowTests(SimpleTestCase):
         with self.assertRaises(TypeError):
             expand([source(date(2026, 1, 1))], FAR)
 
-    def test_overrides_are_reserved(self):
-        with self.assertRaises(ValueError):
-            expand([source(date(2026, 1, 1))], Window.through(FAR), overrides=[object()])
-
     def test_order_is_source_order_then_month_order(self):
         items = [
             source(date(2026, 3, 1), pk=2, is_fixed=True),
@@ -378,30 +328,12 @@ class LimitsAndKeysTests(SimpleTestCase):
         )
         self.assertEqual(occurrence_window(shifted, horizon), (date(2000, 1, 1), 1200))
         validate_occurrences(shifted, horizon)
-        shifted.billing_override = Transaction.BillChoice.CURRENT
-        self.assertEqual(occurrence_window(shifted, horizon), (date(1999, 12, 1), 1201))
-        with self.assertRaises(ProjectionLimitExceeded):
-            validate_occurrences(shifted, horizon)
         # An ended schedule counts only its own months, not the gap to the horizon.
         validate_occurrences(
             self.transaction(date.min, is_fixed=True, fixed_until=date(1, 3, 31)), horizon
         )
-        self.assertEqual(
-            list(
-                occurrence_months(
-                    self.transaction(date.min, is_fixed=True, fixed_until=date(1, 3, 31)), horizon
-                )
-            ),
-            [date(1, 1, 1), date(1, 2, 1), date(1, 3, 1)],
-        )
 
     def test_date_max_guard(self):
-        late_start = source(
-            date(9999, 6, 15), "120.00", EARLY, installments=12, installment_start=12
-        )
-        self.assertEqual(schedule.occurrence_window(late_start, date.max), (None, 0))
-        self.assertEqual(expand([late_start], Window.through(date.max)), [])
-        self.assertEqual(expand([late_start], months(date(9999, 1, 1), date(9999, 12, 1))), [])
         open_fixed = source(date(9999, 11, 30), "5.00", is_fixed=True)
         self.assertEqual(
             [item.cash_date for item in expand([open_fixed], months(date(9999, 1, 1), date.max))],
@@ -409,7 +341,7 @@ class LimitsAndKeysTests(SimpleTestCase):
         )
         self.assertEqual(schedule.offset_month(date.max, 1), None)
         with self.assertRaises(ValueError):
-            schedule.billing_offset(date(9999, 12, 31), 30, None)
+            schedule.billing_offset(date(9999, 12, 31), 30)
 
     def test_a_due_date_after_date_max_gives_no_cash_date(self):
         # LATE is due in the month after the statement month, so its December
@@ -423,7 +355,7 @@ class LimitsAndKeysTests(SimpleTestCase):
         )
         for item in cases:
             with self.subTest(date=item.date, fixed=item.is_fixed):
-                (occurrence,) = expand([item], months(date(9999, 12, 1)), allocations=True)
+                (occurrence,) = expand([item], months(date(9999, 12, 1)))
                 self.assertEqual(
                     (occurrence.reference_month, str(occurrence.amount), occurrence.cash_date),
                     (date(9999, 12, 1), "5.00", None),
@@ -480,97 +412,6 @@ class StatementTotalTests(SimpleTestCase):
         self.assertEqual(statement_totals([]), {})
 
 
-class AllocationTests(SimpleTestCase):
-    def test_installment_split_closes_exactly_on_each_category(self):
-        capacities = ((7, D("500.00")), (8, D("333.33")), (9, D("166.67")))
-        item = source(
-            date(2026, 2, 27), "1000.00", LATE, installments=6, category_id=7, splits=capacities
-        )
-        occurrences = expand([item], months(date(2026, 1, 1), date(2026, 12, 1)), allocations=True)
-        self.assertEqual(
-            [str(occurrence.amount) for occurrence in occurrences],
-            ["166.70", "166.66", "166.66", "166.66", "166.66", "166.66"],
-        )
-        self.assertEqual(
-            [
-                [str(value) for _category, value in occurrence.allocations]
-                for occurrence in occurrences[:2]
-            ],
-            [["83.35", "55.57", "27.78"], ["83.33", "55.55", "27.78"]],
-        )
-        for occurrence in occurrences:
-            self.assertEqual([category for category, _value in occurrence.allocations], [7, 8, 9])
-            self.assertEqual(
-                sum((value for _category, value in occurrence.allocations), schedule.ZERO),
-                occurrence.amount,
-            )
-            self.assertTrue(all(value >= 0 for _category, value in occurrence.allocations))
-        totals = [
-            sum((occurrence.allocations[index][1] for occurrence in occurrences), schedule.ZERO)
-            for index in range(3)
-        ]
-        self.assertEqual([str(value) for value in totals], ["500.00", "333.33", "166.67"])
-        # The purchase is in the February statement. A window that starts at
-        # the fourth installment (May) replays the earlier installments first.
-        (fourth,) = expand([item], months(date(2026, 5, 1)), allocations=True)
-        self.assertEqual(fourth.installment, (4, 6))
-        self.assertEqual(fourth.allocations, occurrences[3].allocations)
-        self.assertEqual(
-            list(
-                schedule.installment_split(
-                    3, [D("500.00"), D("333.33"), D("166.67")], D("166.70"), D("166.66")
-                )
-            ),
-            [value for _category, value in fourth.allocations],
-        )
-
-    def test_fixed_split_repeats_the_source_split_and_unsplit_sources_keep_their_category(self):
-        split = source(
-            date(2026, 9, 15),
-            "49.90",
-            EARLY,
-            is_fixed=True,
-            category_id=1,
-            splits=((1, D("30.00")), (2, D("19.90"))),
-        )
-        allocations = {
-            occurrence.allocations
-            for occurrence in expand(
-                [split], months(date(2026, 10, 1), date(2027, 3, 1)), allocations=True
-            )
-        }
-        self.assertEqual(allocations, {((1, D("30.00")), (2, D("19.90")))})
-        plain = source(date(2026, 11, 5), "45.30", PIX, category_id=4)
-        self.assertEqual(
-            expand([plain], months(date(2026, 11, 1)), allocations=True)[0].allocations,
-            ((4, D("45.30")),),
-        )
-        self.assertIsNone(expand([plain], months(date(2026, 11, 1)))[0].allocations)
-
-    def test_largest_remainder_split(self):
-        self.assertEqual(
-            [
-                str(value)
-                for value in schedule.split_amount(D("432.10"), [D("300.00"), D("132.10")])
-            ],
-            ["300.00", "132.10"],
-        )
-        self.assertEqual(
-            [str(value) for value in schedule.split_amount(D("0.10"), [D("1"), D("1"), D("1")])],
-            ["0.04", "0.03", "0.03"],
-        )
-        self.assertEqual(
-            [str(value) for value in schedule.split_amount(schedule.ZERO, [D("1"), D("2")])],
-            ["0.00", "0.00"],
-        )
-
-    def test_allocations_need_split_capacities(self):
-        item = source(date(2026, 1, 5), splits=None)
-        with self.assertRaises(ValueError):
-            expand([item], months(date(2026, 1, 1)), allocations=True)
-        self.assertEqual(len(expand([item], months(date(2026, 1, 1)))), 1)
-
-
 class TransactionWrapperTests(SimpleTestCase):
     """The Transaction helpers answer one month with the same rules as expand."""
 
@@ -604,16 +445,13 @@ class TransactionWrapperTests(SimpleTestCase):
         yield self.transaction(
             payment_channel="DEBIT_CARD", bank_account=None, debit_card=self.debit, is_fixed=True
         )
-        for override in (None, 0, 1):
-            yield self.transaction(
-                payment_channel="CREDIT_CARD",
-                bank_account=None,
-                credit_card=self.late,
-                date=date(2026, 3, 30),
-                installments=12,
-                installment_start=3,
-                billing_override=override,
-            )
+        yield self.transaction(
+            payment_channel="CREDIT_CARD",
+            bank_account=None,
+            credit_card=self.late,
+            date=date(2026, 3, 30),
+            installments=12,
+        )
         yield self.transaction(
             payment_channel="CREDIT_CARD",
             bank_account=None,
@@ -625,33 +463,23 @@ class TransactionWrapperTests(SimpleTestCase):
 
     def test_month_helpers_equal_the_expanded_occurrences(self):
         for item in self.cases():
-            with self.subTest(
-                channel=item.payment_channel, fixed=item.is_fixed, override=item.billing_override
-            ):
+            with self.subTest(channel=item.payment_channel, fixed=item.is_fixed):
                 found = {
                     occurrence.reference_month: occurrence
                     for occurrence in expand(
                         [item.schedule_source()], months(date(2025, 6, 1), date(2028, 6, 1))
                     )
                 }
-                for index in range(
-                    schedule.month_index(date(2025, 6, 1)), schedule.month_index(date(2028, 7, 1))
-                ):
-                    month = schedule.month_at(index)
-                    amount = item.amount_for_month(month.year, month.month)
-                    occurrence = found.get(month)
-                    self.assertEqual(str(amount), str(occurrence.amount) if occurrence else "0.00")
                 first = min(found)
                 if item.is_credit_card:
                     self.assertEqual(
                         item.billed_month,
-                        self.late.statement_month(item.date, item.billing_override),
+                        self.late.statement_month(item.date),
                     )
-                    self.assertEqual(item.payment_date, self.late.due_date_for(item.billed_month))
                     self.assertEqual(found[first].cash_date, self.late.due_date_for(first))
                 else:
                     self.assertEqual(
-                        (item.billed_month, item.payment_date),
+                        (item.billed_month, found[first].cash_date),
                         (item.date.replace(day=1), item.date),
                     )
 
@@ -661,8 +489,6 @@ class TransactionWrapperTests(SimpleTestCase):
             bank_account=None,
             credit_card=self.late,
             installments=6,
-            installment_start=2,
-            billing_override=1,
             is_fixed=False,
         )
         value = item.schedule_source()
@@ -678,16 +504,12 @@ class TransactionWrapperTests(SimpleTestCase):
                 False,
                 None,
                 6,
-                2,
-                1,
                 6,
-                None,
             ),
         )
         unsaved = self.transaction(
             id=None, payment_channel="DEBIT_CARD", bank_account=None, debit_card=self.debit
         )
-        self.assertEqual(unsaved.schedule_source(splits=True).splits, ())
         self.assertEqual(unsaved.schedule_source().instrument, Instrument("DEBIT_CARD", 2, 10))
 
 
@@ -714,35 +536,6 @@ class CallerTests(SimpleTestCase):
                 "date": when,
                 **values,
             }
-        )
-
-    def test_billed_month_export_and_preview_read_december_9999(self):
-        fixed = self.purchase(date(2026, 1, 15), self.late, is_fixed=True)
-        single = self.purchase(date(9999, 12, 1), self.late)
-        early = self.purchase(date(9999, 12, 2), self.early)
-        november = self.purchase(date(9999, 11, 2), self.late)
-        # A request reads the months up to 2199; a later one is no filter.
-        self.assertEqual(
-            _filter_transactions_by_billed_month([fixed, single, early, november], "9999-12"),
-            [fixed, single, early, november],
-        )
-        # The CSV export reads the amount and the allocations of the month.
-        occurrence = _billed_month_occurrence(fixed, 9999, 12, allocations=True)
-        self.assertEqual(
-            (str(occurrence.amount), occurrence.allocations, occurrence.cash_date),
-            ("39.90", ((6, D("39.90")),), None),
-        )
-        # The effect preview shows no due date after 31 December 9999.
-        self.assertEqual(
-            [
-                (effect["billed_month"], effect["payment_date"])
-                for effect in map(financial_effect, (single, early, november))
-            ],
-            [
-                (date(9999, 12, 1), None),
-                (date(9999, 12, 1), date(9999, 12, 12)),
-                (date(9999, 11, 1), date(9999, 12, 7)),
-            ],
         )
 
     def test_a_legacy_stored_statement_day_counts_by_month(self):
@@ -835,9 +628,7 @@ def fields_of(occurrence):
         str(occurrence.amount),
         occurrence.flow,
         occurrence.instrument,
-        None
-        if occurrence.allocations is None
-        else tuple((category, str(value)) for category, value in occurrence.allocations),
+        occurrence.category_id,
         occurrence.installment,
         occurrence.status,
     )
@@ -886,14 +677,14 @@ class CommitmentEngineTests(SimpleTestCase):
     def test_an_override_after_the_last_step_uses_its_own_amount_and_the_step_after_it(self):
         item = self.rent(
             amounts=((date(2026, 3, 1), D("120.00")),),
-            overrides=(schedule.Override(date(2026, 5, 1), schedule.ADJUSTED, D("130.00")),),
+            overrides=(schedule.Override(date(2026, 5, 1), schedule.CONFIRMED, D("130.00")),),
         )
         found = expand([item], months(date(2026, 4, 1), date(2026, 6, 1)))
         self.assertEqual(
             [(str(occurrence.amount), occurrence.status) for occurrence in found],
             [
                 ("120.00", schedule.SCHEDULED),
-                ("130.00", schedule.ADJUSTED),
+                ("130.00", schedule.CONFIRMED),
                 ("120.00", schedule.SCHEDULED),
             ],
         )
@@ -912,19 +703,19 @@ class CommitmentEngineTests(SimpleTestCase):
         )
         self.assertEqual(len(expand([item], Window.through(date(2026, 3, 31)))), 2)
 
-    def test_adjusted_amount_date_and_both(self):
+    def test_confirmed_amount_date_and_both(self):
         cases = (
             (
-                schedule.Override(date(2026, 2, 1), schedule.ADJUSTED, D("80.00")),
+                schedule.Override(date(2026, 2, 1), schedule.CONFIRMED, D("80.00")),
                 ("80.00", date(2026, 2, 28)),
             ),
             (
-                schedule.Override(date(2026, 2, 1), schedule.ADJUSTED, None, date(2026, 2, 3)),
+                schedule.Override(date(2026, 2, 1), schedule.CONFIRMED, None, date(2026, 2, 3)),
                 ("100.00", date(2026, 2, 3)),
             ),
             (
                 schedule.Override(
-                    date(2026, 2, 1), schedule.ADJUSTED, D("75.25"), date(2026, 2, 14)
+                    date(2026, 2, 1), schedule.CONFIRMED, D("75.25"), date(2026, 2, 14)
                 ),
                 ("75.25", date(2026, 2, 14)),
             ),
@@ -940,7 +731,7 @@ class CommitmentEngineTests(SimpleTestCase):
                         occurrence.status,
                         occurrence.key,
                     ),
-                    (amount, day, day, schedule.ADJUSTED, "transaction:1:2026-02"),
+                    (amount, day, day, schedule.CONFIRMED, "transaction:1:2026-02"),
                 )
 
     def test_a_confirmation_dated_in_a_later_month_keeps_its_key_and_reference_month(self):
@@ -984,7 +775,7 @@ class CommitmentEngineTests(SimpleTestCase):
     def test_expected_starts_at_the_confirmation_month_and_never_applies_to_a_card(self):
         item = self.rent(
             confirmation_start=date(2026, 3, 1),
-            overrides=(schedule.Override(date(2026, 4, 1), schedule.ADJUSTED, D("99.00")),),
+            overrides=(schedule.Override(date(2026, 4, 1), schedule.CONFIRMED, D("99.00")),),
         )
         found = expand([item], months(date(2026, 2, 1), date(2026, 5, 1)))
         self.assertEqual(
@@ -992,7 +783,7 @@ class CommitmentEngineTests(SimpleTestCase):
             [
                 (schedule.SCHEDULED, "100.00"),
                 (schedule.EXPECTED, "100.00"),
-                (schedule.EXPECTED, "99.00"),
+                (schedule.CONFIRMED, "99.00"),
                 (schedule.EXPECTED, "100.00"),
             ],
         )
@@ -1030,7 +821,7 @@ class CommitmentEngineTests(SimpleTestCase):
             amounts=((date(2027, 1, 1), D("5.00")),),
             overrides=(
                 schedule.Override(date(2026, 8, 1), schedule.SKIPPED),
-                schedule.Override(date(2025, 6, 1), schedule.ADJUSTED, D("3.00")),
+                schedule.Override(date(2025, 6, 1), schedule.CONFIRMED, D("3.00")),
             ),
         )
         found = expand([item], months(date(2025, 1, 1), date(2027, 6, 1)))
@@ -1039,11 +830,11 @@ class CommitmentEngineTests(SimpleTestCase):
             [(date(2026, month, 1), "100.00") for month in (1, 2, 3, 4)],
         )
 
-    def test_through_window_last_month_uses_the_adjusted_cash_date(self):
-        # The source day 31 is after the horizon, 2026-03-10; the adjusted date is not.
+    def test_through_window_last_month_uses_the_confirmed_cash_date(self):
+        # The source day 31 is after the horizon, 2026-03-10; the confirmed date is not.
         moved = self.rent(
             overrides=(
-                schedule.Override(date(2026, 3, 1), schedule.ADJUSTED, None, date(2026, 3, 9)),
+                schedule.Override(date(2026, 3, 1), schedule.CONFIRMED, None, date(2026, 3, 9)),
             )
         )
         self.assertEqual(
@@ -1055,7 +846,7 @@ class CommitmentEngineTests(SimpleTestCase):
         )
         later = self.rent(
             overrides=(
-                schedule.Override(date(2026, 2, 1), schedule.ADJUSTED, None, date(2026, 2, 27)),
+                schedule.Override(date(2026, 2, 1), schedule.CONFIRMED, None, date(2026, 2, 27)),
             )
         )
         self.assertEqual(
@@ -1066,42 +857,11 @@ class CommitmentEngineTests(SimpleTestCase):
             [date(2026, 1, 31)],
         )
 
-    def test_split_cents_follow_the_final_amount_in_proportion(self):
-        splits = ((1, D("66.67")), (2, D("33.33")))
-        item = self.rent(
-            splits=splits,
-            amounts=((date(2026, 2, 1), D("100.01")),),
-            overrides=(schedule.Override(date(2026, 3, 1), schedule.ADJUSTED, D("0.05")),),
-        )
-        found = expand([item], months(date(2026, 1, 1), date(2026, 3, 1)), allocations=True)
-        self.assertEqual(
-            [
-                [(category, str(value)) for category, value in occurrence.allocations]
-                for occurrence in found
-            ],
-            [
-                [(1, "66.67"), (2, "33.33")],
-                [(1, "66.68"), (2, "33.33")],
-                [(1, "0.03"), (2, "0.02")],
-            ],
-        )
-        for occurrence in found:
-            self.assertEqual(
-                sum((value for _category, value in occurrence.allocations), schedule.ZERO),
-                occurrence.amount,
-            )
-        (plain,) = expand(
-            [self.rent(amounts=((date(2026, 2, 1), D("7.00")),))],
-            months(date(2026, 2, 1)),
-            allocations=True,
-        )
-        self.assertEqual(plain.allocations, ((3, D("7.00")),))
-
     def test_statement_totals_use_final_amounts_and_drop_skipped_months(self):
         item = self.rent(
             EARLY,
             overrides=(
-                schedule.Override(date(2026, 3, 1), schedule.ADJUSTED, D("40.00")),
+                schedule.Override(date(2026, 3, 1), schedule.CONFIRMED, D("40.00")),
                 schedule.Override(date(2026, 4, 1), schedule.SKIPPED),
             ),
         )
@@ -1131,7 +891,7 @@ class CommitmentEngineTests(SimpleTestCase):
             EARLY,
             overrides=(
                 schedule.Override(
-                    date(2026, 3, 1), schedule.ADJUSTED, D("40.00"), date(2026, 3, 2)
+                    date(2026, 3, 1), schedule.CONFIRMED, D("40.00"), date(2026, 3, 2)
                 ),
             ),
         )
@@ -1149,9 +909,7 @@ class CommitmentEngineTests(SimpleTestCase):
             Window.through(date(2026, 9, 30)),
         )
         for instrument in (ACCOUNT, DEBIT, LATE, EARLY, MONTH_END):
-            plain = self.rent(
-                instrument, fixed_until=date(2026, 11, 1), splits=((3, D("60.00")), (4, D("40.00")))
-            )
+            plain = self.rent(instrument, fixed_until=date(2026, 11, 1))
             no_ops = (
                 {"amounts": ((date(2026, 5, 1), D("100.00")),)},
                 {"overrides": (schedule.Override(date(2030, 1, 1), schedule.SKIPPED),)},
@@ -1164,9 +922,6 @@ class CommitmentEngineTests(SimpleTestCase):
                 for window in windows:
                     with self.subTest(channel=instrument.channel, rows=values, window=window):
                         self.assertEqual(
-                            [
-                                fields_of(item)
-                                for item in expand([variant], window, allocations=True)
-                            ],
-                            [fields_of(item) for item in expand([plain], window, allocations=True)],
+                            [fields_of(item) for item in expand([variant], window)],
+                            [fields_of(item) for item in expand([plain], window)],
                         )

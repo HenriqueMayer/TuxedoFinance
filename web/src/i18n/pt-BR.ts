@@ -116,7 +116,6 @@ export const ptBR: Messages = {
     undo: "Desfazer",
     status: {
       SCHEDULED: "Agendado",
-      ADJUSTED: "Ajustado",
       EXPECTED: "Previsto",
       CONFIRMED: "Confirmado",
       SKIPPED: "Pulado",
@@ -637,7 +636,6 @@ export const ptBR: Messages = {
     allEntries: (count: number) => `Ver todos os ${count}`,
     inTransactions: "Abrir em Transações",
     installment: (number: number, count: number) => `parcela ${number} de ${count}`,
-    split: "parte de um lançamento dividido",
     asOf: (date: string) => `Os saldos em ${date}.`,
     statementOf: (month: string) => `fatura de ${month}`,
     nothing: "Nada nesta data.",

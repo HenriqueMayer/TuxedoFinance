@@ -1,6 +1,5 @@
 from collections import defaultdict
 from dataclasses import replace
-from datetime import date
 from decimal import Decimal
 
 from django.conf import settings
@@ -120,10 +119,6 @@ class Transaction(models.Model):
         DEBIT_CARD = "DEBIT_CARD", gettext_lazy("Debit card")
         CREDIT_CARD = "CREDIT_CARD", gettext_lazy("Credit card")
 
-    class BillChoice(models.IntegerChoices):
-        CURRENT = 0, gettext_lazy("Current bill")
-        NEXT = 1, gettext_lazy("Next bill")
-
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="transactions"
     )
@@ -161,13 +156,6 @@ class Transaction(models.Model):
         default=1,
         validators=[MinValueValidator(1), MaxValueValidator(MAX_INSTALLMENTS)],
     )
-    installment_start = models.PositiveSmallIntegerField(
-        default=1,
-        validators=[MinValueValidator(1), MaxValueValidator(MAX_INSTALLMENTS)],
-    )
-    billing_override = models.PositiveSmallIntegerField(
-        choices=BillChoice.choices, null=True, blank=True, default=None
-    )
     is_fixed = models.BooleanField(default=False)
     fixed_until = models.DateField(null=True, blank=True)
     date = models.DateField()
@@ -198,12 +186,6 @@ class Transaction(models.Model):
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0),
                 name="ledger_amount_gt_zero",
-            ),
-            models.CheckConstraint(
-                condition=models.Q(
-                    installment_start__gte=1, installment_start__lte=models.F("installments")
-                ),
-                name="ledger_installment_start_range",
             ),
             models.CheckConstraint(
                 condition=(
@@ -244,10 +226,6 @@ class Transaction(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.get_transaction_type_display()})"
-
-    @property
-    def display_title(self):
-        return self.title
 
     def clean(self):
         errors = {}
@@ -293,24 +271,6 @@ class Transaction(models.Model):
                 errors["installments"] = _("Installments are only available for credit cards.")
             if self.is_fixed:
                 errors["installments"] = _("A fixed transaction cannot use installments.")
-        if (
-            self.installment_start
-            and self.installments
-            and self.installment_start > self.installments
-        ):
-            errors["installment_start"] = _(
-                "The first tracked installment cannot exceed the installment count."
-            )
-        if (
-            self.installment_start
-            and self.installment_start > 1
-            and (not self.is_credit_card or self.is_fixed)
-        ):
-            errors["installment_start"] = _(
-                "A later starting installment requires a non-recurring credit-card purchase."
-            )
-        if self.billing_override is not None and not self.is_credit_card:
-            errors["billing_override"] = _("Bill choice is only available for credit cards.")
         if self.fixed_until:
             if not self.is_fixed:
                 errors["fixed_until"] = _("Only fixed transactions can have an end date.")
@@ -342,11 +302,6 @@ class Transaction(models.Model):
             raise ValidationError(errors)
 
     @property
-    def transaction_date(self):
-        """Read-only transition alias for projection consumers."""
-        return self.date
-
-    @property
     def is_credit_card(self):
         return self.payment_channel == self.PaymentChannel.CREDIT_CARD
 
@@ -361,24 +316,6 @@ class Transaction(models.Model):
         return None
 
     @property
-    def payment_name(self):
-        instrument = self.bank_account or self.debit_card or self.credit_card
-        return instrument.name if instrument else ""
-
-    @property
-    def payment_label(self):
-        account = self.payment_account
-        if self.bank_account_id and account:
-            return f"{account.bank.name} > {account.name}"
-        if account:
-            return f"{account.bank.name} > {account.name} / {self.payment_name}"
-        return self.payment_name
-
-    @property
-    def is_installment_plan(self):
-        return self.installments > 1
-
-    @property
     def is_commitment_source(self):
         """Return whether amount changes and month overrides apply: a fixed source with one installment."""
         return self.is_fixed and self.installments == 1
@@ -388,37 +325,11 @@ class Transaction(models.Model):
         """Return whether the source can require confirmation: a commitment source without a credit card."""
         return self.is_commitment_source and self.payment_channel in CONFIRMATION_CHANNELS
 
-    # The schedule helpers below are thin wrappers over the rule functions of
-    # the occurrence engine, transactions.schedule. Each one calculates one
-    # month directly, without a visit to the earlier months. The exception is
-    # category_allocations_for_month: for a split installment plan it replays
-    # the split of each earlier installment (at most 47; a legacy fixed row
-    # with installments replays once per month of its offset). The readers in
-    # dashboard, planning and sandbox use schedule.expand; the helpers stay for
-    # the banking views, invoice credits and tests
-    # .
-
-    @property
-    def installment_amount(self):
-        return schedule.installment_amount(self.amount, self.installments)
-
-    @property
-    def first_installment_amount(self):
-        return schedule.first_installment_amount(self.amount, self.installments)
-
-    def calendar_months_to(self, year, month):
-        return schedule.months_between(self.date, year, month)
-
     @property
     def billing_offset(self):
         if not self.is_credit_card or not self.credit_card_id:
             return 0
-        return schedule.billing_offset(
-            self.date, self.credit_card.closing_day, self.billing_override
-        )
-
-    def months_from_start(self, year, month):
-        return schedule.months_between(self.date, year, month) - self.billing_offset
+        return schedule.billing_offset(self.date, self.credit_card.closing_day)
 
     @property
     def last_fixed_offset(self):
@@ -427,87 +338,6 @@ class Transaction(models.Model):
     @property
     def billed_month(self):
         return schedule.offset_month(self.date, self.billing_offset)
-
-    @property
-    def payment_date(self):
-        if not self.is_credit_card:
-            return self.date
-        billed = self.billed_month
-        return self.credit_card.due_date_for(billed) if billed else None
-
-    def _commitment_source(self):
-        """Return the engine source when amount changes or overrides apply, otherwise None."""
-        if not self.is_commitment_source:
-            return None
-        amounts, overrides = self.schedule_rows()
-        if not amounts and not overrides:
-            return None
-        return self.schedule_source()
-
-    def amount_for_month(self, year, month):
-        source = self._commitment_source()
-        if source is not None:
-            found = schedule.expand((source,), schedule.Window.months(date(year, month, 1)))
-            return found[0].amount if found else schedule.ZERO
-        is_fixed = self.is_fixed
-        return schedule.amount_at(
-            self.months_from_start(year, month),
-            self.amount,
-            is_fixed,
-            self.last_fixed_offset if is_fixed else None,
-            self.installments,
-            self.installment_start,
-        )
-
-    def amount_through_month(self, year, month):
-        source = self._commitment_source()
-        if source is not None:
-            first = self.billed_month
-            last = date(year, month, 1)
-            if first is None or last < first:
-                return schedule.ZERO
-            found = schedule.expand((source,), schedule.Window.months(first, last))
-            return sum((occurrence.amount for occurrence in found), schedule.ZERO)
-        is_fixed = self.is_fixed
-        return schedule.amount_through(
-            self.months_from_start(year, month),
-            self.amount,
-            is_fixed,
-            self.last_fixed_offset if is_fixed else None,
-            self.installments,
-            self.installment_start,
-        )
-
-    @staticmethod
-    def _split_amount(amount, capacities):
-        return schedule.split_amount(amount, capacities)
-
-    def category_allocations_for(self, amount):
-        """Allocate one event with deterministic largest-remainder cents."""
-        rows = list(self.splits.all()) if self.pk else []
-        if not rows:
-            return [(self.category, amount)]
-        return [
-            (row.category, value)
-            for row, value in zip(
-                rows, schedule.split_amount(amount, [row.amount for row in rows]), strict=False
-            )
-        ]
-
-    def category_allocations_for_month(self, year, month):
-        amount = self.amount_for_month(year, month)
-        if not self.is_installment_plan or not amount:
-            return self.category_allocations_for(amount)
-        rows = list(self.splits.all()) if self.pk else []
-        if not rows:
-            return [(self.category, amount)]
-        values = schedule.installment_split(
-            self.months_from_start(year, month),
-            [row.amount for row in rows],
-            self.first_installment_amount,
-            self.installment_amount,
-        )
-        return [(row.category, value) for row, value in zip(rows, values, strict=False)]
 
     def schedule_rows(self):
         """Return ``(amounts, overrides)``: the R4 rows of this source as engine values.
@@ -546,13 +376,10 @@ class Transaction(models.Model):
         """Forget the loaded R4 rows, so that the next read loads them again."""
         self.__dict__.pop("_schedule_rows", None)
 
-    def schedule_source(self, *, splits=False):
+    def schedule_source(self):
         """Return the occurrence-engine value of this transaction (``schedule.ScheduleSource``).
 
-        The value uses the loaded instrument objects. ``splits=True`` adds the
-        split capacities for ``schedule.expand(..., allocations=True)``; it
-        reads ``self.splits``, so prefetch them for many transactions. An
-        unsaved transaction has no split rows. The R4 fields come from
+        The value uses the loaded instrument objects. The R4 fields come from
         ``schedule_rows()`` and from the confirmation setting.
         """
         account = self.payment_account
@@ -566,11 +393,6 @@ class Transaction(models.Model):
             card.closing_day if card is not None else None,
             card.due_day if card is not None else None,
         )
-        capacities = None
-        if splits:
-            capacities = (
-                tuple((row.category_id, row.amount) for row in self.splits.all()) if self.id else ()
-            )
         amounts, overrides = self.schedule_rows()
         confirmation = self.confirmation_start if self.requires_confirmation else None
         if amounts or overrides or confirmation is not None:
@@ -584,10 +406,7 @@ class Transaction(models.Model):
                 self.is_fixed,
                 self.fixed_until,
                 self.installments,
-                self.installment_start,
-                self.billing_override,
                 self.category_id,
-                capacities,
                 amounts,
                 overrides,
                 confirmation,
@@ -602,46 +421,8 @@ class Transaction(models.Model):
             self.is_fixed,
             self.fixed_until,
             self.installments,
-            self.installment_start,
-            self.billing_override,
             self.category_id,
-            capacities,
         )
-
-
-class TransactionSplit(models.Model):
-    transaction = models.ForeignKey(Transaction, on_delete=models.CASCADE, related_name="splits")
-    category = models.ForeignKey(
-        Category, on_delete=models.PROTECT, related_name="transaction_splits"
-    )
-    amount = models.DecimalField(
-        max_digits=16, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
-    )
-
-    class Meta:
-        ordering = ["pk"]
-        constraints = [
-            models.CheckConstraint(
-                condition=models.Q(amount__gt=0), name="ledger_split_amount_gt_zero"
-            ),
-            models.UniqueConstraint(
-                fields=["transaction", "category"], name="ledger_unique_split_category"
-            ),
-        ]
-
-    def clean(self):
-        if self.transaction_id and self.category_id:
-            if self.category.user_id != self.transaction.user_id:
-                raise ValidationError(
-                    {"category": _("This category must belong to the transaction owner.")}
-                )
-            if (
-                self.category.transaction_type
-                and self.category.transaction_type != self.transaction.transaction_type
-            ):
-                raise ValidationError(
-                    {"category": _("Choose a category compatible with the transaction type.")}
-                )
 
 
 def _month_text(month):
@@ -748,8 +529,6 @@ class OccurrenceOverride(models.Model):
     new action replaces it, and "undo" deletes it.
 
     - ``SKIPPED``: the month has no occurrence.
-    - ``ADJUSTED``: ``amount`` or ``date`` replaces the scheduled value of the
-      month; the date stays inside the month.
     - ``CONFIRMED``: the owner confirmed the month of a source that requires
       confirmation, with the actual amount and date. The date can be in a
       later month, but not after today.
@@ -759,7 +538,6 @@ class OccurrenceOverride(models.Model):
 
     class Status(models.TextChoices):
         SKIPPED = schedule.SKIPPED, gettext_lazy("Skipped")
-        ADJUSTED = schedule.ADJUSTED, gettext_lazy("Adjusted")
         CONFIRMED = schedule.CONFIRMED, gettext_lazy("Confirmed")
 
     user = models.ForeignKey(
@@ -788,7 +566,7 @@ class OccurrenceOverride(models.Model):
                 fields=["transaction", "month"], name="ledger_unique_override_month"
             ),
             models.CheckConstraint(
-                condition=models.Q(status__in=["SKIPPED", "ADJUSTED", "CONFIRMED"]),
+                condition=models.Q(status__in=["SKIPPED", "CONFIRMED"]),
                 name="ledger_override_status_valid",
             ),
             models.CheckConstraint(
@@ -799,12 +577,6 @@ class OccurrenceOverride(models.Model):
                 condition=~models.Q(status="SKIPPED")
                 | models.Q(amount__isnull=True, date__isnull=True),
                 name="ledger_override_skip_has_no_values",
-            ),
-            models.CheckConstraint(
-                condition=~models.Q(status="ADJUSTED")
-                | models.Q(amount__isnull=False)
-                | models.Q(date__isnull=False),
-                name="ledger_override_adjust_has_a_value",
             ),
         ]
 
@@ -844,18 +616,7 @@ class OccurrenceOverride(models.Model):
         if scheduled is None:
             raise ValidationError({"month": _("This month has no occurrence of the schedule.")})
         month = _month_text(self.month)
-        if self.date is not None and item.is_credit_card:
-            errors["date"] = _("A card purchase keeps its statement; only its amount can change.")
-        elif self.status == self.Status.ADJUSTED:
-            if self.date is not None and self.date.replace(day=1) != self.month:
-                errors["date"] = _("The date must be in %(month)s.") % {"month": month}
-            if (self.amount is None or self.amount == scheduled.amount) and (
-                self.date is None or self.date == scheduled.cash_date
-            ):
-                # On the amount field: the constraint of an adjustment without
-                # values then adds no second, generic message.
-                errors["amount"] = _("Change the amount or the date, or cancel.")
-        elif self.status == self.Status.CONFIRMED:
+        if self.status == self.Status.CONFIRMED:
             if not item.requires_confirmation or item.confirmation_start is None:
                 errors["status"] = _("This transaction does not ask for confirmation.")
             elif self.month < item.confirmation_start:

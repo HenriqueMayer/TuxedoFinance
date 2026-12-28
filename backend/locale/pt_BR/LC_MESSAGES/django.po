@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 09:42-0300\n"
+"POT-Creation-Date: 2026-12-28 09:45-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -457,9 +457,6 @@ msgstr ""
 "Esta categoria possui transações de outro tipo e não pode receber essa "
 "classificação."
 
-msgid "This category has splits of another transaction type."
-msgstr "Esta categoria tem divisões de outro tipo de transação."
-
 msgid "Groceries"
 msgstr "Mercado"
 
@@ -541,10 +538,6 @@ msgid "This month has no amount change."
 msgstr "Este mês não tem mudança de valor."
 
 #
-msgid "Change the amount or the date, or cancel."
-msgstr "Altere o valor ou a data, ou cancele."
-
-#
 msgid "This month has no change to undo."
 msgstr "Este mês não tem alteração a desfazer."
 
@@ -589,12 +582,6 @@ msgstr "Cartão de débito"
 msgid "Credit card"
 msgstr "Cartão de crédito"
 
-msgid "Current bill"
-msgstr "Fatura atual"
-
-msgid "Next bill"
-msgstr "Próxima fatura"
-
 #, python-format
 msgid "%(payment_channel)s requires only %(instrument)s."
 msgstr "%(payment_channel)s exige somente %(instrument)s."
@@ -613,18 +600,6 @@ msgstr "Parcelas estão disponíveis somente para cartões de crédito."
 
 msgid "A fixed transaction cannot use installments."
 msgstr "Uma transação fixa não pode usar parcelas."
-
-msgid "The first tracked installment cannot exceed the installment count."
-msgstr "A primeira parcela no controle não pode superar o número de parcelas."
-
-msgid ""
-"A later starting installment requires a non-recurring credit-card purchase."
-msgstr ""
-"Iniciar por uma parcela posterior exige uma compra no cartão de crédito sem "
-"recorrência."
-
-msgid "Bill choice is only available for credit cards."
-msgstr "A escolha da fatura está disponível somente para cartões de crédito."
 
 msgid "Only fixed transactions can have an end date."
 msgstr "Somente transações fixas podem ter uma data final."
@@ -646,12 +621,6 @@ msgstr "Escolha o primeiro mês a confirmar."
 msgid "The transaction cannot precede the account opening balance date."
 msgstr "A transação não pode ser anterior à data do saldo inicial da conta."
 
-msgid "This category must belong to the transaction owner."
-msgstr "Esta categoria deve pertencer ao titular da transação."
-
-msgid "Choose a category compatible with the transaction type."
-msgstr "Escolha uma categoria compatível com o tipo de transação."
-
 msgid ""
 "Choose a month after the first month of this schedule. To change every "
 "month, edit the transaction."
@@ -670,23 +639,11 @@ msgstr "Este valor já vale a partir desse mês."
 msgid "Skipped"
 msgstr "Pulada"
 
-#
-msgid "Adjusted"
-msgstr "Ajustada"
-
 msgid "Confirmed"
 msgstr "Confirmado"
 
 msgid "This month has no occurrence of the schedule."
 msgstr "Este mês não tem ocorrência da programação."
-
-#
-msgid "A card purchase keeps its statement; only its amount can change."
-msgstr "Uma compra no cartão mantém a fatura; só o valor pode mudar."
-
-#, python-format
-msgid "The date must be in %(month)s."
-msgstr "A data deve estar em %(month)s."
 
 #
 msgid "This transaction does not ask for confirmation."

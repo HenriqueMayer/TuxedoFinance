@@ -79,9 +79,8 @@ def _spent_by_category(occurrences, chains):
     for occurrence in occurrences:
         if occurrence.flow != "EXPENSE":
             continue
-        for category_id, amount in occurrence.allocations:
-            for ancestor in chains.get(category_id, ()):
-                spent[occurrence.reference_month, ancestor] += amount
+        for ancestor in chains.get(occurrence.category_id, ()):
+            spent[occurrence.reference_month, ancestor] += occurrence.amount
     return spent
 
 

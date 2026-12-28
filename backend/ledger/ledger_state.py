@@ -1,8 +1,6 @@
 """Keep the derived ledger rows current without page loads.
 
-Page loads do not synchronize the ledger: they call
-``transactions.services.read_ledger_state``, which never writes (step B). These
-triggers synchronize instead:
+Page loads do not synchronize the ledger. These triggers synchronize instead:
 
 * A change of a ledger input. The receivers below mark the ledger of the
   owner stale in the database transaction of the change, so a rolled-back
@@ -15,9 +13,8 @@ triggers synchronize instead:
   (``synchronize_outdated_rules``, a ``post_migrate`` receiver).
 
 A trigger never raises: the change, the sign-in or the migration has already
-succeeded. A refused synchronization marks the ledger stale, so page loads run
-the occurrence-limit check and redirect to the recovery list. The log shows
-only error codes and, for ``migrate``, usernames.
+succeeded. A refused synchronization marks the ledger stale, so the next
+trigger tries again. The log shows only error codes and, for ``migrate``, usernames.
 
 ``WATCHED_MODELS`` lists the models whose rows ``sync_user_ledger`` and
 ``build_projection_plan`` read to derive movements and invoices. The guide lists the fields that each model
@@ -104,8 +101,8 @@ def _synchronize(user, trigger):
     try:
         services.ensure_ledger_current(user)
     except ProjectionLimitExceeded as error:
-        # The refusal happens before any write. A stale state makes page
-        # loads run the occurrence-limit check, which redirects to recovery.
+        # The refusal happens before any write. A stale state makes the next
+        # trigger try again.
         logger.warning(
             "Ledger synchronization after %s was refused: %s", trigger, error_code(error)
         )

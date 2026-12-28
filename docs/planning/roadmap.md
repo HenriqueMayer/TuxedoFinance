@@ -26,7 +26,6 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 
 | Item | Size | Serves |
 |---|---|---|
-| The 1.x rules without a screen leave the code, the API, the client and the demonstration ([0014](../decisions/0014-a-smaller-base-with-a-new-database.md)) | L | G3, M3 |
 | New initial migrations and an empty database | M | G3 |
 | The month of a receipt, and one month rule for every screen ([0013](../decisions/0013-the-month-of-an-amount.md)) | M | T1 to T3 |
 | One action, one record: a key for each form, and a version of each record | M | M1, M2 |
