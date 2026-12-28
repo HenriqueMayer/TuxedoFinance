@@ -253,7 +253,8 @@ class SheetTotal(Schema):
     income: Decimal
     expenses: Decimal
     result: Decimal
-    #: The balance of the accounts at the end of the month.
+    #: What is left after everything that belongs to the month, also when some
+    #: of it is paid some days later.
     balance: Decimal
     #: The same balance without the changes of the sheet.
     live_balance: Decimal
@@ -263,12 +264,15 @@ class ForecastOut(Schema):
     today: dt.date
     #: The balances of the accounts today.
     opening_balance: Decimal
+    #: What earlier months still have to receive, less what they have to pay.
+    earlier: Decimal
     months: list[SheetTotal]
 
 
 class SheetOut(Schema):
     today: dt.date
     opening_balance: Decimal
+    earlier: Decimal
     rows: list[SheetRow]
     totals: list[SheetTotal]
 

@@ -23,6 +23,9 @@ test("a salary in two receipts: calculated, recorded, changed in its place and d
   const amounts = window.getByLabel("Amount (R$)");
   await expect(days).toHaveCount(2);
   await expect(days.first()).toHaveValue("20");
+  // The rest is paid on the 5th of the next month, and it is of the month of the advance.
+  await expect(window.getByLabel("Counts in").first()).toHaveText("Same month");
+  await expect(window.getByLabel("Counts in").last()).toHaveText("Month before");
   // 40% of the gross salary, without deductions.
   await expect(amounts.first()).toHaveValue("2.000,00");
   await expect(amounts.last()).not.toHaveValue("");
@@ -35,7 +38,7 @@ test("a salary in two receipts: calculated, recorded, changed in its place and d
   });
   const row = incomes.getByRole("link", { name: /Salário/ });
   await expect(row).toContainText("day 20: R$ 2.000,00");
-  await expect(row).toContainText("day 5: R$");
+  await expect(row).toContainText("day 5 of the next month: R$");
   await expect(row).toContainText("each month");
 
   // A receipt is an entry of Transactions, and the income controls it.
@@ -51,7 +54,7 @@ test("a salary in two receipts: calculated, recorded, changed in its place and d
 
   // The amount of a receipt changes in the income.
   const income = page.getByRole("dialog", { name: "Recurring income" });
-  await income.getByLabel("Amount (R$)").last().fill("2100");
+  await income.getByLabel("Amount (R$)").first().fill("2100");
   await income.getByRole("button", { name: "Save" }).click();
   await expect(income).toBeHidden();
   await page.goto("/plan");

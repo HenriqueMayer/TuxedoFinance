@@ -54,6 +54,14 @@ Portuguese.
 
 ## Months
 
-A month groups entries by *billed month*: the statement month for a
-credit-card purchase, and the month of the date otherwise. Transactions, Home
-and invoices use this one rule, so their totals agree.
+A month groups entries by *billed month*:
+
+| Entry | Its month |
+|---|---|
+| Purchase on a credit card | The month of the statement |
+| Receipt of a recurring income | The month of its date, or the one before when the owner chose it |
+| Everything else | The month of its date |
+
+Transactions, Home, Plan, the analysis and the invoices use this one rule, so
+their totals agree. The balance of an account and its movements follow the
+date of the cash.

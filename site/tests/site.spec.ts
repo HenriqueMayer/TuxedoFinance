@@ -59,7 +59,7 @@ test("the demonstration opens in full screen and keeps a window in its address",
   // The address after "#" survives a reload on static hosting.
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Sheet" })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Balance at the end/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^What is left R\$/ })).toBeVisible();
 });
 
 test("an unknown address answers with the page that says so", async ({ page }) => {

@@ -70,11 +70,16 @@ def period(start, end, today):
 def first_month(user, today):
     """Return the month of the oldest record of ``user``, or the current month."""
     dates = [
-        Transaction.objects.filter(user=user).aggregate(first=Min("date"))["first"],
+        Transaction.objects.filter(user=user, month_before=False).aggregate(first=Min("date"))[
+            "first"
+        ],
         Asset.objects.filter(user=user).aggregate(first=Min("opening_date"))["first"],
         Investment.objects.filter(user=user).aggregate(first=Min("date"))["first"],
         today,
     ]
+    receipt = Transaction.objects.filter(user=user, month_before=True).aggregate(first=Min("date"))
+    if receipt["first"]:
+        dates.append(schedule.offset_month(receipt["first"], -1))
     return min(value for value in dates if value).replace(day=1)
 
 

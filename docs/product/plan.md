@@ -47,6 +47,10 @@ Plan is one page for what the owner intends. It shows the current month.
   month. It has a name, the account that receives it, a category and one to
   six receipts. A receipt is a day of the month and an amount: a salary with
   an advance has two.
+- A receipt counts in the month of its date or in the month before. An
+  advance on 20 December and the rest on 5 January can both be of December.
+  The first and the last month of an income are months of the salary, so the
+  rest of the last month arrives after it.
 - The category is an income category or one without a type; expense
   categories are not listed, and the form says so. A new income category is
   created in the form, with its name, and becomes the choice. Without a
@@ -68,7 +72,7 @@ Plan is one page for what the owner intends. It shows the current month.
 - With "Confirm each receipt", a receipt changes the balance only after the
   owner confirms its month.
 - An income can have a last month. With past months, a new amount holds from
-  the next receipt, the day of a receipt does not change, and a removed
+  the next receipt, the day and the month of a receipt do not change, and a removed
   receipt ends in the month before the current one. Deleting an income
   removes every month of its entries.
 - The page lists the incomes that still repeat, with their receipts and the
@@ -76,14 +80,17 @@ Plan is one page for what the owner intends. It shows the current month.
 
 ## Months ahead
 
-- The page shows the cash of the current month and the five months after it:
-  income, expenses, their result and the balance of the accounts at the end
-  of each month.
+- The page shows the current month and the five months after it: income,
+  expenses, their result and what is left after each month.
+- An amount counts in [its month](entries.md#months), as on every other
+  screen. What is left after a month counts everything that belongs to it,
+  also when some of it is paid some days later, such as an invoice that is
+  due in the next month.
 - It counts what the records already expect after today: repeating entries,
-  entries with a later date, card invoices on their due date, and months that
-  wait for confirmation. An amount that is already late counts in the current
-  month. A transfer between accounts does not count.
-- The first balance is the balance of the accounts today.
+  entries with a later date, card invoices, and months that wait for
+  confirmation. A transfer between accounts does not count.
+- It starts from the balance of the accounts today. What earlier months still
+  have to receive or to pay is shown beside it and is in what is left.
 
 ## Sheet
 

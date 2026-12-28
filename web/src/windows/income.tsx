@@ -26,7 +26,8 @@ import { Alert, ConfirmButton, values } from "./wallet";
 /** The server takes this number of parts at most. */
 const MAX_PARTS = 6;
 
-type Part = { key: number; id?: number; day: string; amount: string };
+/** `before`: the receipt counts in the month before its date. */
+type Part = { key: number; id?: number; day: string; before: boolean; amount: string };
 
 /** A whole day of the month from typed text, or null. */
 function dayOf(text: string): number | null {
@@ -69,16 +70,17 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
           key,
           id: part.id,
           day: String(part.day),
+          before: part.month_before,
           amount: editableAmount(part.amount),
         }))
-      : [{ key: 0, day: "5", amount: "" }],
+      : [{ key: 0, day: "5", before: false, amount: "" }],
   );
   const [invalid, setInvalid] = useState<string[]>([]);
 
   const setPart = (key: number, change: Partial<Part>) =>
     setParts(parts.map((part) => (part.key === key ? { ...part, ...change } : part)));
   const addPart = () => {
-    setParts([...parts, { key: count, day: "", amount: "" }]);
+    setParts([...parts, { key: count, day: "", before: false, amount: "" }]);
     setCount(count + 1);
   };
 
@@ -113,14 +115,20 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
       },
       {
         onSuccess: (result) => {
+          // A rest that is paid on an earlier day than the advance arrives in
+          // the next month, and it is of the month of the advance.
+          const later = Number(days[1]) <= Number(days[0]);
           // A part that already has one of the two days keeps its entry.
           const next = [
-            { day: String(days[0]), amount: result.advance },
-            { day: String(days[1]), amount: result.remainder },
+            { day: String(days[0]), before: false, amount: result.advance },
+            { day: String(days[1]), before: later, amount: result.remainder },
           ].map((part, index) => ({
             key: count + index,
-            id: parts.find((old) => old.id !== undefined && old.day === part.day)?.id,
+            id: parts.find(
+              (old) => old.id !== undefined && old.day === part.day && old.before === part.before,
+            )?.id,
             day: part.day,
+            before: part.before,
             amount: editableAmount(part.amount),
           }));
           setParts(next);
@@ -135,6 +143,7 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
     const read = parts.map((part) => ({
       id: part.id,
       day: dayOf(part.day),
+      before: part.before,
       amount: parseAmount(part.amount),
     }));
     const gross = clt ? parseAmount(typed.gross ?? "") : null;
@@ -164,6 +173,7 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
         parts: read.map((part) => ({
           id: part.id ?? null,
           day: part.day ?? 1,
+          month_before: part.before,
           amount: part.amount ?? "0",
         })),
       },
@@ -233,7 +243,20 @@ function IncomeForm(props: { income: Income | undefined; onDone: () => void }) {
                     />
                   )}
                 </Field>
-                <Field label={`${text.amount} (R$)`} className="min-w-0 flex-1 basis-24">
+                <Field label={text.countsIn} className="w-44">
+                  {(control) => (
+                    <Select
+                      {...control}
+                      value={part.before ? "before" : "same"}
+                      onChange={(value) => setPart(part.key, { before: value === "before" })}
+                      options={[
+                        { value: "same", label: text.sameMonth },
+                        { value: "before", label: text.monthBefore },
+                      ]}
+                    />
+                  )}
+                </Field>
+                <Field label={`${text.amount} (R$)`} className="min-w-0 flex-1 basis-28">
                   {(control) => (
                     <AmountInput
                       {...control}

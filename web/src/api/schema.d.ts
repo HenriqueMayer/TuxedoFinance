@@ -1987,6 +1987,8 @@ export interface components {
             id: number;
             /** Day */
             day: number;
+            /** Month Before */
+            month_before: boolean;
             /** Amount */
             amount: string;
             /** Next Date */
@@ -2022,6 +2024,11 @@ export interface components {
             id?: number | null;
             /** Day */
             day: number;
+            /**
+             * Month Before
+             * @default false
+             */
+            month_before: boolean;
             /** Amount */
             amount: number | string;
         };
@@ -2368,6 +2375,8 @@ export interface components {
             today: string;
             /** Opening Balance */
             opening_balance: string;
+            /** Earlier */
+            earlier: string;
             /** Months */
             months: components["schemas"]["SheetTotal"][];
         };
@@ -2412,6 +2421,8 @@ export interface components {
             today: string;
             /** Opening Balance */
             opening_balance: string;
+            /** Earlier */
+            earlier: string;
             /** Rows */
             rows: components["schemas"]["SheetRow"][];
             /** Totals */

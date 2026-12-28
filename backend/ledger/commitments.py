@@ -5,7 +5,7 @@ Terms:
 - A *commitment source* is a fixed transaction with one installment.
 - The *month* of an action is the reference month of the occurrence: the
   first day of the statement month for a credit card, of the occurrence
-  month otherwise. Occurrence keys use the same month.
+  month otherwise, or of the month before it for a receipt that belongs there. Occurrence keys use the same month.
 
 Each write service runs in one atomic block, locks the source, checks its
 owner and eligibility, validates the row with ``full_clean`` and then

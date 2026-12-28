@@ -9,7 +9,8 @@ card and month into the gross total of that card statement.
 Offsets. The schedule of a source counts months from its first month, offset
 0. For a source that settles through a credit card, offset 0 is the statement
 month of the source date (``billing_offset`` months after the month of the
-date). For other sources, offset 0 is the month of the date.
+date). For other sources, offset 0 is the month of the date, or the month
+before it for a receipt that belongs there (``ScheduleSource.month_shift``).
 
 This module is pure. It imports only the standard library and
 ``banking.card_calendar``. It reads no model, database, setting, translation
@@ -273,6 +274,10 @@ class ScheduleSource:
     - ``confirmation_start``: the first reference month that needs a
       confirmation, or None when the source does not require confirmation.
       A credit-card source never needs a confirmation.
+
+    ``month_shift`` is 0, or -1 for a receipt that belongs to the month before
+    its date: the rest of a salary paid on 5 January is of December. Only a
+    commitment source without a credit card has -1.
     """
 
     source_type: str
@@ -288,6 +293,7 @@ class ScheduleSource:
     amounts: tuple = ()
     overrides: tuple = ()
     confirmation_start: date | None = None
+    month_shift: int = 0
 
 
 def is_commitment_source(source):
@@ -313,11 +319,11 @@ class Occurrence:
       clamped to the month length.
     - ``reference_month``: the first day of the month that receives the
       amount: the statement month for a credit card, the occurrence month
-      otherwise.
+      otherwise, or the month before it with a ``month_shift``.
     - ``cash_date``: when the occurrence changes cash. For a credit card, the
       due date of the statement, or None when ``statement_due_date`` has no
       date. Otherwise the source date, or, for a fixed source, the source day
-      in the reference month, clamped to the month length.
+      in its event month, clamped to the month length.
     - ``amount``: the amount of the reference month, never zero.
     - ``category_id``: the category of the source.
     - ``installment``: ``(number, count)`` for an installment plan (a source
@@ -382,6 +388,23 @@ class Window:
         return cls(first_month=first, last_month=first if last is None else last)
 
 
+def reference_offset(source):
+    """Return the months from the month of the source date to the reference month at offset 0.
+
+    It is the billing offset for a credit card (0 or 1), and the
+    ``month_shift`` otherwise (0 or -1).
+    """
+    closing_day = source.instrument.closing_day
+    if closing_day is None:
+        return source.month_shift
+    return billing_offset(source.date, closing_day)
+
+
+def _last_index(billing):
+    """Return the index of the last reference month whose event month is in the date range."""
+    return LAST_MONTH_INDEX + min(0, billing)
+
+
 def _first_month(source, billing):
     if source.instrument.is_credit_card:
         return offset_month(source.date, billing)
@@ -393,7 +416,7 @@ def occurrence_window(source, horizon):
     return _occurrence_window(
         source,
         horizon,
-        billing_offset(source.date, source.instrument.closing_day),
+        reference_offset(source),
     )
 
 
@@ -447,20 +470,18 @@ def _offsets(source, window, billing, base, last):
             # on credit cards; for a legacy installment row on an account,
             # synchronization posts only the first installment.
             return range(0, 1 if source.date <= window.horizon else 0)
-        start, count = _occurrence_window(source, window.horizon, billing)
-        if not count:
-            return range(0)
-        low = month_index(start) - base
-        return range(low, low + count)
+        # The window counts the months of the cash; offset 0 is the first of them.
+        _start, count = _occurrence_window(source, window.horizon, billing)
+        return range(count)
     if source.is_fixed:
         low = 0
-        high = LAST_MONTH_INDEX - base if last is None else last
+        high = _last_index(billing) - base if last is None else last
     elif source.installments > 1:
         low, high = 0, source.installments - 1
     else:
         low = high = 0
     low = max(low, month_index(window.first_month) - base)
-    high = min(high, month_index(window.last_month) - base, LAST_MONTH_INDEX - base)
+    high = min(high, month_index(window.last_month) - base, _last_index(billing) - base)
     return range(low, high + 1)
 
 
@@ -480,7 +501,7 @@ def _expand_source(source, window, occurrences):
     numbered = plan and not is_fixed
     # The billing offset and the installment amounts are calculated once for
     # each source; the months are then arithmetic.
-    billing = 0 if instrument.closing_day is None else billing_offset(start, instrument.closing_day)
+    billing = reference_offset(source)
     base = start.year * 12 + start.month - 1 + billing
     last = last_fixed_offset(is_fixed, start, source.fixed_until) if is_fixed else None
     first = first_installment_amount(amount, installments) if plan else amount
@@ -504,7 +525,7 @@ def _expand_source(source, window, occurrences):
         if card:
             cash = statement_due_date(instrument, reference)
         elif is_fixed:
-            cash = day_in_month(index, day)
+            cash = day_in_month(index - billing, day)
         else:
             cash = start
         if plan or not is_fixed:
@@ -552,12 +573,7 @@ def amount_steps(source):
     (``is_commitment_source``), has one pair. Package 4.4 reads these steps
     for the price-increase check.
     """
-    billing = (
-        0
-        if source.instrument.closing_day is None
-        else billing_offset(source.date, source.instrument.closing_day)
-    )
-    first = _first_reference_index(source, billing)
+    first = _first_reference_index(source, reference_offset(source))
     steps = [(month_at(first), source.amount)]
     if not is_commitment_source(source):
         return tuple(steps)
@@ -608,7 +624,7 @@ def _expand_commitments(source, window, include_skipped, occurrences):
     instrument = source.instrument
     card = instrument.channel == CREDIT_CARD
     start = source.date
-    billing = 0 if instrument.closing_day is None else billing_offset(start, instrument.closing_day)
+    billing = reference_offset(source)
     base = start.year * 12 + start.month - 1 + billing
     last = last_fixed_offset(True, start, source.fixed_until)
     horizon = window.horizon
@@ -618,7 +634,7 @@ def _expand_commitments(source, window, include_skipped, occurrences):
         # cash dates are filtered below. A cash date is never before its
         # reference month, so later months cannot qualify.
         first_month, count = schedule_window(
-            _first_month(source, billing),
+            offset_month(start, billing),
             horizon,
             settles_on_date=False,
             day=start.day,
@@ -629,7 +645,7 @@ def _expand_commitments(source, window, include_skipped, occurrences):
         if not count:
             return
         low = month_index(first_month) - base
-        offsets = range(low, low + count)
+        offsets = range(low, min(low + count, _last_index(billing) - base + 1))
     else:
         offsets = _offsets(source, window, billing, base, last)
     if not offsets:
@@ -658,7 +674,7 @@ def _expand_commitments(source, window, include_skipped, occurrences):
             cash = statement_due_date(instrument, reference)
             economic = day_in_month(index - billing, day) if billing else day_in_month(index, day)
         else:
-            cash = economic = day_in_month(index, day)
+            cash = economic = day_in_month(index - billing, day)
         override = by_month.get(index)
         value = scheduled
         if override is None:

@@ -267,7 +267,10 @@ function MonthsAhead(props: { forecast: Forecast }) {
     <section className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-2">
         <h2 className="font-medium">{t.plan.ahead.title}</h2>
-        <p className="text-sm text-muted">{t.plan.ahead.today(money(forecast.opening_balance))}</p>
+        <p className="text-sm text-muted">
+          {t.plan.ahead.today(money(forecast.opening_balance))}
+          {Number(forecast.earlier) !== 0 && ` · ${t.plan.ahead.earlier(money(forecast.earlier))}`}
+        </p>
       </div>
       <p className="mt-3 max-w-prose text-sm text-muted">{t.plan.ahead.help}</p>
       <OpenWindow w="sheet" className={`${CARD} mt-4`}>
@@ -334,7 +337,8 @@ function Incomes(props: { items: Income[]; total: string }) {
                 <span className="block text-sm text-muted">
                   {income.account.name}
                   {income.parts.map(
-                    (part) => ` · ${text.part(part.day, formatAmount(part.amount))}`,
+                    (part) =>
+                      ` · ${text.part(part.day, formatAmount(part.amount), part.month_before)}`,
                   )}
                 </span>
               </span>
