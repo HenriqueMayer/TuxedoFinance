@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 10:08-0300\n"
+"POT-Creation-Date: 2026-12-28 10:26-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -181,6 +181,18 @@ msgstr "Os pagamentos não podem exceder o valor atual da fatura."
 #, python-format
 msgid "%(card)s confirmed invoice payment"
 msgstr "Pagamento confirmado da fatura de %(card)s"
+
+msgid "This value is larger than the application accepts."
+msgstr "Este valor é maior do que o aplicativo aceita."
+
+msgid "This value is smaller than the application accepts."
+msgstr "Este valor é menor do que o aplicativo aceita."
+
+msgid "This text is too long."
+msgstr "Este texto é longo demais."
+
+msgid "This value is not valid."
+msgstr "Este valor não é válido."
 
 msgid ""
 "This record changed in another window or on another device. Close this form "

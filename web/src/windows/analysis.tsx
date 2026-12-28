@@ -13,6 +13,7 @@ import {
   presetOf,
   presetPeriod,
 } from "../lib/period";
+import { LoadFailed } from "../ui/Boundary";
 import { BarChart, CHART, LineChart, type Run, type Series, Swatch } from "../ui/charts";
 import {
   CardIcon,
@@ -62,7 +63,7 @@ export function AnalysisWindow(props: {
   const language = useLanguage();
   const [start, end] = props.period?.split("_") ?? [];
   // Not a suspense query: another period keeps this one on screen while it loads.
-  const { data, isPlaceholderData, isError, refetch } = useQuery(analysisQuery(start, end));
+  const { data, isPlaceholderData, isError, error, refetch } = useQuery(analysisQuery(start, end));
 
   // The handles of the slider move at once; the address follows after a short pause.
   const [draft, setDraft] = useState<[string, string] | null>(null);
@@ -86,14 +87,7 @@ export function AnalysisWindow(props: {
   const openAbove = useOpenAbove();
 
   if (isError) {
-    return (
-      <div role="alert" className="grid justify-items-start gap-3">
-        <p>{t.common.loadFailed}</p>
-        <button type="button" className="button-quiet" onClick={() => refetch()}>
-          {t.common.retry}
-        </button>
-      </div>
-    );
+    return <LoadFailed error={error} retry={() => refetch()} />;
   }
   if (!data) return <p className="text-muted">{t.common.loading}</p>;
 

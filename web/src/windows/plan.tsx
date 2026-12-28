@@ -126,7 +126,7 @@ export function BudgetWindow(props: { id: number; onDone: () => void }) {
   const suggestion = plan.suggestions.find((row) => row.category_id === props.id);
   const name = (budget ?? suggestion ?? categories.find((row) => row.id === props.id))?.name;
   const money = formatAmount;
-  if (!name) return <p className="text-muted">{t.common.loadFailed}</p>;
+  if (!name) return <p className="text-muted">{t.problem.gone}</p>;
   return (
     <LimitForm
       current={budget?.limit ?? null}

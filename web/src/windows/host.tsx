@@ -320,8 +320,11 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (kind === "schedule" && id !== null) {
     title = t.schedule.title;
     content = <ScheduleWindow id={id} />;
+  } else if (w) {
+    title = t.problem.unknownWindowTitle; // A name that this version does not know.
+    content = <p>{t.problem.unknownWindow}</p>;
   } else {
-    return null; // No window, or an id that this version does not know.
+    return null;
   }
   // The key remounts the window when the address names another one.
   return (

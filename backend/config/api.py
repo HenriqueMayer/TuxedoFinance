@@ -41,6 +41,25 @@ def domain_validation_error(request, error):
     return api.create_response(request, {"detail": "Invalid data", "errors": errors}, status=400)
 
 
+def plain_message(item):
+    """Say in the language of the request what is wrong with one value.
+
+    The text of the schema library is technical and only in English.
+    """
+    kind = item.get("type", "")
+    if kind in {"less_than_equal", "less_than"}:
+        return _("This value is larger than the application accepts.")
+    if kind in {"greater_than_equal", "greater_than"}:
+        return _("This value is smaller than the application accepts.")
+    if kind == "string_too_long":
+        return _("This text is too long.")
+    if kind in {"missing", "string_too_short"}:
+        return _("This field is required.")
+    if kind == "value_error" and "error" in item.get("ctx", {}):
+        return str(item["ctx"]["error"])
+    return _("This value is not valid.")
+
+
 @api.exception_handler(RequestValidationError)
 def request_validation_error(request, error):
     """Return a malformed request in the same shape as a domain failure."""
@@ -49,9 +68,7 @@ def request_validation_error(request, error):
         location = [
             str(part) for part in item.get("loc", []) if part not in {"body", "payload", "data"}
         ]
-        errors.setdefault(".".join(location) or "__all__", []).append(
-            item.get("msg", "Invalid value")
-        )
+        errors.setdefault(".".join(location) or "__all__", []).append(plain_message(item))
     return api.create_response(request, {"detail": "Invalid request", "errors": errors}, status=422)
 
 

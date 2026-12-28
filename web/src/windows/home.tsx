@@ -13,6 +13,7 @@ import { monthLabel, shortMonthLabel } from "../lib/dates";
 import { formatAmount } from "../lib/money";
 import { CategoryBars, DueRows } from "../routes/home";
 import { sessionQuery, useSavePreferences } from "../session";
+import { LoadFailed } from "../ui/Boundary";
 import { MonthPicker } from "../ui/MonthPicker";
 
 /** The analysis of one month. Its month lives in the address, so Back and a link keep it. */
@@ -23,16 +24,9 @@ export function MonthWindow(props: {
   const t = useMessages();
   const language = useLanguage();
   // Not a suspense query: another month keeps this one on screen while it loads.
-  const { data, isPlaceholderData, isError, refetch } = useQuery(monthQuery(props.month));
+  const { data, isPlaceholderData, isError, error, refetch } = useQuery(monthQuery(props.month));
   if (isError) {
-    return (
-      <div role="alert" className="grid justify-items-start gap-3">
-        <p>{t.common.loadFailed}</p>
-        <button type="button" className="button-quiet" onClick={() => refetch()}>
-          {t.common.retry}
-        </button>
-      </div>
-    );
+    return <LoadFailed error={error} retry={() => refetch()} />;
   }
   if (!data) return <p className="text-muted">{t.common.loading}</p>;
   const month = data.month.slice(0, 7);

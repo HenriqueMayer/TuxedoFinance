@@ -14,6 +14,7 @@ import { isPeriod } from "./lib/period";
 import { LoginPage, SignupPage } from "./routes/auth";
 import { HomePage } from "./routes/home";
 import { PlanPage } from "./routes/plan";
+import { StartFailed, UnknownPage } from "./routes/problem";
 import { Shell } from "./routes/shell";
 import {
   type TransactionSearch,
@@ -127,6 +128,8 @@ export function createAppRouter(queryClient: QueryClient) {
     routeTree,
     context: { queryClient },
     defaultPreload: "intent",
+    defaultNotFoundComponent: UnknownPage,
+    defaultErrorComponent: StartFailed,
     // Static hosting serves one document, so the demonstration keeps its address after "#".
     ...(import.meta.env.MODE === "demo" ? { history: createHashHistory() } : {}),
   });
