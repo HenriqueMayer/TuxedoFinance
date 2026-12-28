@@ -15,6 +15,7 @@ import { LoginPage, SignupPage } from "./routes/auth";
 import { HomePage } from "./routes/home";
 import { PlanPage } from "./routes/plan";
 import { StartFailed, UnknownPage } from "./routes/problem";
+import { SecondFactorPage } from "./routes/second-factor";
 import { Shell } from "./routes/shell";
 import {
   type TransactionSearch,
@@ -22,7 +23,7 @@ import {
   validateTransactionSearch,
 } from "./routes/transactions";
 import { WalletPage } from "./routes/wallet";
-import { sessionQuery } from "./session";
+import { securityQuery, sessionQuery } from "./session";
 
 type RouterContext = { queryClient: QueryClient };
 
@@ -57,6 +58,21 @@ const signupRoute = createRoute({
   },
 });
 
+const secondFactorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/second-factor",
+  validateSearch: (search): { redirect?: string } => ({ redirect: localPath(search.redirect) }),
+  beforeLoad: async ({ context, search }) => {
+    const session = await context.queryClient.ensureQueryData(sessionQuery);
+    if (!session.user) throw redirect({ to: "/login" });
+    if (!session.second_factor_missing) throw redirect({ to: search.redirect ?? "/" });
+  },
+  loader: ({ context }) => context.queryClient.ensureQueryData(securityQuery),
+  component: function RequiredSecondFactor() {
+    return <SecondFactorPage redirect={secondFactorRoute.useSearch().redirect} />;
+  },
+});
+
 /** Parent of every page that needs a session. It has no path of its own. */
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -65,6 +81,9 @@ const appRoute = createRoute({
     const session = await context.queryClient.ensureQueryData(sessionQuery);
     if (!session.user) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
+    }
+    if (session.second_factor_missing) {
+      throw redirect({ to: "/second-factor", search: { redirect: location.href } });
     }
   },
   // `w` names the open window. It is valid on every signed-in page; see windows/host.tsx.
@@ -120,6 +139,7 @@ const planRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   signupRoute,
+  secondFactorRoute,
   appRoute.addChildren([homeRoute, transactionsRoute, walletRoute, planRoute]),
 ]);
 

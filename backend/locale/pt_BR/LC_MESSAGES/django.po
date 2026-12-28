@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tuxedo Finance\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 16:53-0300\n"
+"POT-Creation-Date: 2026-12-28 17:03-0300\n"
 "PO-Revision-Date: 2026-10-16 00:12+0000\n"
 "Last-Translator: Tuxedo Finance contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -23,6 +23,9 @@ msgid ""
 msgstr ""
 "A chave do segundo fator não está aqui. Remova o segundo fator com o comando "
 "da instalação."
+
+msgid "This installation requires the second factor."
+msgstr "Esta instalação exige o segundo fator."
 
 msgid "Type your password again."
 msgstr "Digite a sua senha de novo."
@@ -185,6 +188,9 @@ msgstr "Os pagamentos não podem exceder o valor atual da fatura."
 #, python-format
 msgid "%(card)s confirmed invoice payment"
 msgstr "Pagamento confirmado da fatura de %(card)s"
+
+msgid "Turn on the second factor first."
+msgstr "Ative o segundo fator primeiro."
 
 msgid "This value is larger than the application accepts."
 msgstr "Este valor é maior do que o aplicativo aceita."

@@ -848,6 +848,8 @@ export const en = {
     factorOn: "Second factor: on",
     factorHelp:
       "With it, a sign-in also asks for a code of an application on your phone, such as Aegis or Google Authenticator.",
+    requiredTitle: "One more step",
+    required: "This installation requires a second factor. Turn it on to go on.",
     turnOn: "Turn on",
     turnOff: "Turn off",
     confirmOff: "Turn off the second factor",

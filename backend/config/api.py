@@ -8,17 +8,33 @@ signing up are operations of django-allauth (``accounts.urls``).
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext as _
 from ninja import NinjaAPI
+from ninja.errors import HttpError
 from ninja.errors import ValidationError as RequestValidationError
-from ninja.security import django_auth
+from ninja.security import SessionAuth
 
+from accounts import access
 from config import __version__
 from config.http import StrictParser
 from config.versions import OldVersion
 
+
+class CompleteSignIn(SessionAuth):
+    """The session, of a user who has the second factor when the installation requires it.
+
+    The few operations that a user needs before that have ``auth=django_auth``.
+    """
+
+    def authenticate(self, request, key):
+        user = super().authenticate(request, key)
+        if user and access.second_factor_missing(user):
+            raise HttpError(403, _("Turn on the second factor first."))
+        return user
+
+
 api = NinjaAPI(
     title="Tuxedo Finance",
     version=__version__,
-    auth=django_auth,
+    auth=CompleteSignIn(),
     docs_url=None,
     parser=StrictParser(),
 )

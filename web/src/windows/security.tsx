@@ -84,7 +84,8 @@ function Password() {
 
 type Setup = Awaited<ReturnType<typeof auth.startSecondFactor>>;
 
-function SecondFactor() {
+/** `onKept` runs when the owner has the recovery codes, at the end of the setup. */
+export function SecondFactor(props: { onKept?: () => void }) {
   const t = useMessages();
   const { data } = useSuspenseQuery(securityQuery);
   const [setup, setSetup] = useState<Setup | null>(null);
@@ -94,7 +95,8 @@ function SecondFactor() {
 
   let content = null;
   if (codes) {
-    content = <Codes codes={codes} onKept={() => setCodes(null)} />;
+    const kept = props.onKept ?? (() => setCodes(null));
+    content = <Codes codes={codes} onKept={kept} />;
   } else if (setup) {
     content = (
       <FinishSetup
@@ -128,9 +130,11 @@ function SecondFactor() {
           <button type="button" className="action" onClick={() => setAction("codes")}>
             {t.security.newCodes}
           </button>
-          <button type="button" className="action" onClick={() => setAction("off")}>
-            {t.security.turnOff}
-          </button>
+          {!data.second_factor_required && (
+            <button type="button" className="action" onClick={() => setAction("off")}>
+              {t.security.turnOff}
+            </button>
+          )}
         </div>
         {action === "codes" && (
           <WithPassword

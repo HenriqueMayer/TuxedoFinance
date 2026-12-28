@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from allauth.mfa.models import Authenticator
 from allauth.usersessions.models import UserSession
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.utils import timezone
@@ -13,6 +14,15 @@ from accounts.models import SecurityEvent
 from config.sessions import IDLE, LONGEST
 
 SHOWN_EVENTS = 20
+
+
+def has_second_factor(user):
+    return Authenticator.objects.filter(user=user, type=Authenticator.Type.TOTP).exists()
+
+
+def second_factor_missing(user):
+    """The installation requires a second factor, and this user has none yet."""
+    return settings.REQUIRE_SECOND_FACTOR and not has_second_factor(user)
 
 
 def _ends_at(session):
@@ -59,9 +69,8 @@ def _codes_left(user):
 def overview(request):
     user = request.user
     return {
-        "second_factor": Authenticator.objects.filter(
-            user=user, type=Authenticator.Type.TOTP
-        ).exists(),
+        "second_factor": has_second_factor(user),
+        "second_factor_required": settings.REQUIRE_SECOND_FACTOR,
         "codes_left": _codes_left(user),
         "sessions": [
             {

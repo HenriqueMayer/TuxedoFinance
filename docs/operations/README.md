@@ -29,6 +29,7 @@ environment, or from the file named by `TUXEDO_ENV_FILE` (default:
 | `TUXEDO_BACKUP_DIR` | `backend/backup-files` | The folder of the backups | No, it is in the volume `/backups`. `TUXEDO_BACKUPS` in `.env` gives another volume or a folder of the computer |
 | `TUXEDO_CLIENT_DIR` | `web/dist` | Folder of the built client | No, it is in the image |
 | `TUXEDO_AUTH_THROTTLE` | `10/m` | Failed sign-ins, and sign-ups, for each address | Yes |
+| `TUXEDO_REQUIRE_SECOND_FACTOR` | The value of `HTTPS` | `True`: a user without a second factor reaches nothing until it is on, and nobody turns it off | Yes |
 | `TUXEDO_PROXIES` | `1` with `HTTPS=True`, else `0` | How many proxies are in front. The address of a visitor is the one that the first of them saw | Yes |
 
 Generate a key:

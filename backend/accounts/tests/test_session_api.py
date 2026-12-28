@@ -27,7 +27,13 @@ class ReadSessionTests(SessionApiTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.json(),
-            {"user": None, "preferences": None, "allow_signups": True, "manages_backups": False},
+            {
+                "user": None,
+                "preferences": None,
+                "allow_signups": True,
+                "second_factor_missing": False,
+                "manages_backups": False,
+            },
         )
         self.assertIn("csrftoken", response.cookies)
 

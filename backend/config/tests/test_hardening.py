@@ -191,12 +191,13 @@ class StatementTimeTests(ApiTestCase):
 
 
 class InstallationTests(SimpleTestCase):
-    def settings_of(self, **environment):
-        code = (
-            "from config import settings as s;"
-            "print(s.ALLAUTH_TRUSTED_PROXY_COUNT, s.SECURE_HSTS_INCLUDE_SUBDOMAINS, s.SECURE_HSTS_PRELOAD,"
-            " s.CACHES['default']['BACKEND'].rsplit('.')[-1])"
-        )
+    CODE = (
+        "from config import settings as s;"
+        "print(s.ALLAUTH_TRUSTED_PROXY_COUNT, s.SECURE_HSTS_INCLUDE_SUBDOMAINS, s.SECURE_HSTS_PRELOAD,"
+        " s.CACHES['default']['BACKEND'].rsplit('.')[-1])"
+    )
+
+    def settings_of(self, code=CODE, **environment):
         return subprocess.run(
             [sys.executable, "-c", code],
             cwd=BACKEND,
@@ -224,6 +225,20 @@ class InstallationTests(SimpleTestCase):
             self.settings_of(SECRET_KEY="k", HTTPS="True").stdout.split(),
             ["1", "False", "False", "DatabaseCache"],
         )
+
+    def test_an_installation_for_other_devices_requires_the_second_factor(self):
+        code = "from config import settings as s; print(s.REQUIRE_SECOND_FACTOR)"
+        for https, value, expected in (
+            ("False", "", "False"),
+            ("True", "", "True"),
+            ("True", "False", "False"),
+            ("False", "True", "True"),
+        ):
+            with self.subTest(https=https, value=value):
+                result = self.settings_of(
+                    code, SECRET_KEY="k", HTTPS=https, TUXEDO_REQUIRE_SECOND_FACTOR=value
+                )
+                self.assertEqual(result.stdout.strip(), expected)
 
     def test_the_health_check_passes_the_redirect_to_https(self):
         spec = importlib.util.spec_from_file_location("healthcheck", BACKEND / "healthcheck.py")

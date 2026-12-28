@@ -92,6 +92,31 @@ test("the owner turns on the second factor and signs in with a code", async ({
   await expect(window.getByRole("button", { name: "Turn on" })).toBeVisible();
 });
 
+test("where it is required, the second factor comes before every page", async ({ page }) => {
+  await freshUser(page);
+  // The servers of the journeys do not require it, so the page is told that this one does.
+  let missing = true;
+  await page.route("**/api/session", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), second_factor_missing: missing },
+    });
+  });
+  await page.goto("/wallet");
+  await expect(page.getByRole("heading", { name: "One more step" })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByLabel("Current password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Turn on" }).click();
+  const secret = (await page.locator("code").textContent()) ?? "";
+  await page.getByLabel("Code of the application").fill(await codeOf(page, secret));
+  await page.getByRole("button", { name: "Confirm the code" }).click();
+  await expect(page.getByText("Your recovery codes.", { exact: false })).toBeVisible();
+  missing = false;
+  await page.getByRole("button", { name: "I kept the codes" }).click();
+  await expect(page.getByRole("heading", { name: "Wallet" })).toBeVisible();
+});
+
 test("a new password works and the old one does not", async ({ page }) => {
   await freshUser(page, "/?w=security");
   const window = security(page);
