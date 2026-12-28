@@ -12,6 +12,7 @@ each command.
 | `backend/` | `uv run python manage.py check && uv run python manage.py makemigrations --check --dry-run` | The Django system check, and no missing migration |
 | `web/` | `npm run lint && npm run typecheck && npm test` | Lint, types, unit tests. The lint also checks the format of `web/DESIGN.md` |
 | `web/` | `npx vite build && npm run journeys` | Browser journeys |
+| The root | `python3 .github/check_links.py` | Every link between the pages names a file and a heading that exist |
 | `site/` | `npm run build && npm test` | The public site and its demonstration, from static files |
 
 - `npm run format` in `web/` writes the format that `npm run lint` checks.
@@ -46,9 +47,15 @@ preferences as they found them.
 
 | Workflow | When | Does |
 |---|---|---|
-| `ci.yml` | Every pull request, and every push to `main`. A change of only pages (`.md`) runs no test | The checks above for `backend/` and `web/`, and three more: branch coverage of at least 84%, compiled translations that equal the tracked `django.mo`, and API types that equal the backend |
-| `docker.yml` | Every pull request, and a published release | Builds the image for two architectures, starts it, asks for its health and restarts it. A release also publishes it |
+| `ci.yml` | Every pull request, and every push to `main`. A change of only pages (`.md`) runs only the check of the links | The checks above for `backend/` and `web/`, and four more: the links between the pages, branch coverage of at least 91%, compiled translations that equal the tracked `django.mo`, and API types that equal the backend |
+| `docker.yml` | Every pull request, and a published release | Builds the image for two architectures, starts it, asks for its health, for a compressed file and for compiled code, and restarts it. A release also publishes it |
 | `pages.yml` | A change of `site/`, `web/` or `backend/`, and the 19th of each month | Builds and checks the public site. From `main` it also publishes it |
+
+Each action and each base image is pinned to one exact version. Dependabot
+(`.github/dependabot.yml`) opens one pull request a month for each part, to
+`develop`. It reads that file from `main`, so a change of it starts to count
+after a release. `.github/rulesets/` holds a copy of the rule of the branches:
+after a change of the rule on GitHub, export it again.
 
 The names of the required checks are in
 [CONTRIBUTING.md](../../CONTRIBUTING.md#what-a-pull-request-runs).

@@ -26,9 +26,7 @@ Size: **S** is a setting or a few lines, **M** several files, **L** a new part.
 
 | Item | Size | Serves |
 |---|---|---|
-| Compressed files of the client, compiled Python | S | P1 |
 | On GitHub, by the owner: private reports on, the text of the About box, the empty wiki off | S | G1, G3 |
-| Pinned actions, updates by pull request, a check of links, the rule file equal to the real rule | S | G2, G4 |
 
 **Done when** the checks I1, A3, E1 and I2 pass, and the application has no
 feature without a screen.
