@@ -1,6 +1,9 @@
 import base64
 from datetime import date
 from decimal import Decimal
+from importlib import import_module
+
+from django.apps import apps
 
 from banking.models import BankAccount, CardInvoice
 from config.testing import ApiTestCase
@@ -183,6 +186,20 @@ class SuggestionTests(ImportTestCase):
 
 
 class ConfirmationTests(ImportTestCase):
+    def test_an_update_removes_the_text_that_nothing_reads_again(self):
+        for status, file_format in (("READY", "CSV"), ("READY", "OFX"), ("CONFIRMED", "CSV")):
+            ImportBatch.objects.create(
+                user=self.user,
+                account=self.account,
+                file_hash=f"{status}{file_format}",
+                file_format=file_format,
+                status=status,
+                raw_text="text",
+            )
+        import_module("ledger.migrations.0003_statement_text_leaves").clear(apps, None)
+        kept = ImportBatch.objects.exclude(raw_text="").values_list("status", "file_format")
+        self.assertEqual(list(kept), [("READY", "CSV")])
+
     def test_reviewed_rows_become_entries_once(self):
         batch = self.create_all(self.staged(closing_balance="5974.50", closing_date="2026-11-05"))
         self.assertEqual(batch["undecided"], 0)
@@ -205,6 +222,32 @@ class ConfirmationTests(ImportTestCase):
         # A second confirmation changes nothing.
         self.assertEqual(self.confirm(batch).status_code, 200)
         self.assertEqual(Transaction.objects.count(), 2)
+
+    def test_the_text_of_the_file_leaves_with_the_confirmation(self):
+        staged = self.staged(CSV, "extrato.csv")
+        self.assertIn("Padaria", ImportBatch.objects.get().raw_text)
+        ready = self.put(f"{IMPORTS}/{staged['id']}/mapping", staged["mapping"]).json()
+        confirmed = self.confirm(self.create_all(ready))
+        self.assertEqual(confirmed.status_code, 200, confirmed.content)
+        self.assertEqual(ImportBatch.objects.get().raw_text, "")
+        # The review stays readable, and the same file is still known.
+        self.assertEqual(len(self.get(f"{IMPORTS}/{staged['id']}").json()["rows"]), 2)
+        self.assertEqual(self.staged(CSV, "extrato.csv")["id"], staged["id"])
+        # The columns cannot change any more, and the answer says why.
+        response = self.put(f"{IMPORTS}/{staged['id']}/mapping", staged["mapping"])
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("unconfirmed", str(response.json()["errors"]))
+
+    def test_a_refused_confirmation_keeps_the_text(self):
+        staged = self.staged(CSV, "extrato.csv")
+        ready = self.put(f"{IMPORTS}/{staged['id']}/mapping", staged["mapping"]).json()
+        self.assertEqual(self.confirm(ready).status_code, 400)
+        self.assertNotEqual(ImportBatch.objects.get().raw_text, "")
+
+    def test_the_text_of_an_ofx_file_is_not_kept(self):
+        # Its rows are read at once: nothing reads the text again.
+        self.staged()
+        self.assertEqual(ImportBatch.objects.get().raw_text, "")
 
     def test_a_matched_row_creates_nothing(self):
         self.record(title="Pão", amount="25.50", date="2026-11-03")

@@ -94,7 +94,7 @@ def inspect_csv(blob, encoding="utf-8-sig"):
         raise ValidationError(_("The CSV file is empty or malformed."))
     if not rows:
         raise ValidationError(_("The statement contains no entries."))
-    return {"headers": headers, "rows": rows, "delimiter": dialect.delimiter}
+    return {"headers": headers, "rows": rows}
 
 
 def _amount(raw, decimal_mark):
@@ -179,7 +179,6 @@ def parse_csv(
                     "amount": str(amount),
                     "description": description,
                     "external_id": external_id,
-                    "raw": raw,
                 }
             )
         except (ValueError, ValidationError) as error:
@@ -265,12 +264,6 @@ def parse_ofx(blob, encoding="utf-8-sig"):
                     "amount": str(amount),
                     "description": description,
                     "external_id": external_id,
-                    "raw": {
-                        "DTPOSTED": raw_date,
-                        "TRNAMT": str(amount),
-                        "FITID": external_id,
-                        "description": description,
-                    },
                 }
             )
         except (ValueError, ValidationError) as error:
@@ -295,7 +288,6 @@ def parse_ofx(blob, encoding="utf-8-sig"):
     return {
         "rows": result,
         "currency": currency,
-        "account_hint": tag(value, "ACCTID")[-4:],
         "closing_balance": balance,
         "closing_date": balance_date,
     }
