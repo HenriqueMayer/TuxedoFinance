@@ -65,3 +65,21 @@ class LinkedAccount(models.Model):
                 name="connections_one_target",
             ),
         ]
+
+
+class BankBill(models.Model):
+    """The total that the bank asks for a closed bill. It is compared, and never recorded."""
+
+    linked = models.ForeignKey(LinkedAccount, on_delete=models.CASCADE, related_name="bills")
+    #: The month of the invoice here that this bill is.
+    reference_month = models.DateField()
+    due_date = models.DateField()
+    amount = models.DecimalField(max_digits=16, decimal_places=2)
+
+    class Meta:
+        ordering = ["reference_month"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["linked", "reference_month"], name="connections_unique_bill"
+            )
+        ]

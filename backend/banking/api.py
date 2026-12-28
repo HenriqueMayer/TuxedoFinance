@@ -241,6 +241,8 @@ class CreditCardOut(Schema):
     closing_day: int
     due_day: int
     confirm_payments: bool
+    #: A bank connection reads this card, so its invoices always wait for a payment.
+    connected: bool
     #: The value for ``If-Match`` when the record changes (``config.versions``).
     version: str
     #: The invoices up to the open statement, newest month first.
@@ -277,6 +279,13 @@ class PaymentRow(Schema):
     account_id: int
 
 
+class BankBillOut(Schema):
+    amount: Decimal
+    due_date: dt.date
+    #: The total of the bank less the amount of the invoice here.
+    difference: Decimal
+
+
 class InvoiceOut(InvoiceRow):
     card_id: int
     card_name: str
@@ -286,6 +295,8 @@ class InvoiceOut(InvoiceRow):
     credit_before: Decimal
     #: What the refunds of this invoice leave to the next one.
     credit: Decimal
+    #: The total that a connected bank shows for this invoice.
+    bank_bill: BankBillOut | None
     lines: list[InvoiceLine]
     payments: list[PaymentRow]
 
@@ -334,6 +345,7 @@ def _card_detail(card):
         "closing_day": card.closing_day,
         "due_day": card.due_day,
         "confirm_payments": card.manual_settlement_from is not None,
+        "connected": wallet.bank_link(card) is not None,
         "version": version_of(card),
         "invoices": invoices,
         "later_invoices": later,
@@ -412,6 +424,10 @@ def read_credit_card(request, card_id: int):
 def change_credit_card(request, card_id: int, payload: CreditCardChange):
     card = owned(CreditCard, request.user, card_id, select_related=("account",))
     check_version(request, version_of(card))
+    if not payload.confirm_payments and wallet.bank_link(card):
+        raise ValidationError(
+            {"confirm_payments": _("A card of a bank connection waits for the payment.")}
+        )
     card.name = payload.name.strip()
     card.closing_day = payload.closing_day
     card.due_day = payload.due_day

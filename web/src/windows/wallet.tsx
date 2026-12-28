@@ -302,6 +302,7 @@ function CardFields(props: {
   closingDay?: number;
   dueDay?: number;
   confirm?: boolean;
+  connected?: boolean;
   credit: boolean;
   focusName?: boolean;
 }) {
@@ -358,12 +359,16 @@ function CardFields(props: {
               )}
             </Field>
           </div>
-          <OptionChip
-            name="confirm"
-            label={t.wallet.confirmPayments}
-            defaultOn={props.confirm}
-            help={t.wallet.confirmPaymentsHelp}
-          />
+          {props.connected ? (
+            <p className="text-sm text-muted">{t.wallet.connectedCard}</p>
+          ) : (
+            <OptionChip
+              name="confirm"
+              label={t.wallet.confirmPayments}
+              defaultOn={props.confirm}
+              help={t.wallet.confirmPaymentsHelp}
+            />
+          )}
         </>
       )}
     </>
@@ -466,7 +471,7 @@ export function CardWindow(props: { id: number; onDone: () => void }) {
       name: typed.name ?? "",
       closing_day: Number(typed.closing_day) || 0,
       due_day: Number(typed.due_day) || 0,
-      confirm_payments: typed.confirm === "on",
+      confirm_payments: card.connected || typed.confirm === "on",
     });
   }
 
@@ -529,6 +534,7 @@ export function CardWindow(props: { id: number; onDone: () => void }) {
             closingDay={card.closing_day}
             dueDay={card.due_day}
             confirm={card.confirm_payments}
+            connected={card.connected}
             credit
           />
           <Alert message={formMessage(change.error, t) ?? formMessage(remove.error, t)} />
@@ -623,6 +629,18 @@ export function InvoiceWindow(props: { id: number }) {
       )}
       {Number(invoice.credit) > 0 && (
         <p className="text-sm text-muted">{t.wallet.creditLeft(money(invoice.credit))}</p>
+      )}
+
+      {invoice.bank_bill && (
+        <p className={Number(invoice.bank_bill.difference) === 0 ? "text-sm text-muted" : ""}>
+          {Number(invoice.bank_bill.difference) === 0
+            ? t.wallet.bankAgrees
+            : t.wallet.bankDiffers(
+                money(invoice.bank_bill.amount),
+                money(invoice.bank_bill.difference.replace("-", "")),
+                !invoice.bank_bill.difference.startsWith("-"),
+              )}
+        </p>
       )}
 
       {open && (

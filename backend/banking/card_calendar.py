@@ -52,6 +52,21 @@ def due_month_offset(closing_day, due_day):
     return 1 if due_day < closing_day else 0
 
 
+def month_due_near(closing_day, due_day, day):
+    """Return the statement month whose due date is the nearest to ``day``.
+
+    A bank moves a due date that is not a working day.
+    """
+    index = day.year * 12 + day.month - 1
+    months = [date(*_year_month(near), 1) for near in range(index - 2, index + 2)]
+    return min(months, key=lambda month: abs((due_date(closing_day, due_day, month) - day).days))
+
+
+def _year_month(index):
+    year, month = divmod(index, 12)
+    return year, month + 1
+
+
 # Synchronization asks for the same few statements many times; the function
 # is pure, so a bounded cache returns the same date objects.
 @lru_cache(maxsize=4096)

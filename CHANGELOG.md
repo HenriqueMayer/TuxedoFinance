@@ -32,6 +32,8 @@ message and changes nothing.
 - **Settings, Bank connections**, for an installation that turns a bank service on:
   the rows of a bank wait in the review of the import, read with a button and once
   a day. The first service is Pluggy Passport. Without it nothing calls outside.
+- The invoice of a connected card waits for its payment, and shows the total of the bank
+  beside the records. A debit with the value of an open invoice is proposed as its payment.
 - The text of an imported statement leaves the database with the confirmation.
 - **Settings, Security**: a new password, a second factor with recovery codes, the
   open sessions with a button to end each one, and what happened to the access.

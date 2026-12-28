@@ -21,6 +21,7 @@ from connections.adapters import (
     BankState,
     KeyField,
     RemoteAccount,
+    RemoteBill,
     RemoteRow,
     Service,
 )
@@ -42,6 +43,8 @@ TIMEOUT = 30
 MAX_ANSWER = 20 * 1024 * 1024
 #: Of 500 rows each. More pages than this is not a wallet of a person.
 MAX_PAGES = 60
+#: Of closed bills: a bank shows about a year of them.
+MAX_BILL_PAGES = 10
 CENT = Decimal("0.01")
 
 NO_CONSENT = {
@@ -205,6 +208,27 @@ class PluggyBank:
             query = answer["next"]
         return [item for item in found if item.row.date >= since]
 
+    def bills(self, account):
+        found, page, pages = [], 1, 1
+        while page <= pages:
+            query = urlencode({"accountId": account.id, "page": page})
+            answer = self._get("/bills?" + query)
+            pages = answer.get("totalPages", 1)
+            if pages > MAX_BILL_PAGES:
+                raise BankError(adapters.STRANGE)
+            found += [
+                RemoteBill(
+                    data["id"],
+                    # A date without a time, with or without the mark of UTC.
+                    date.fromisoformat(data["dueDate"][:10]),
+                    Decimal(data["totalAmount"]).quantize(CENT),
+                )
+                for data in answer["results"]
+                if data.get("totalAmountCurrencyCode", "BRL") == "BRL"
+            ]
+            page += 1
+        return found
+
     @staticmethod
     def _row(data, account):
         day, amount = _day(data["date"]), _amount(data)
@@ -225,6 +249,7 @@ class PluggyBank:
                 installment=card.get("installmentNumber"),
                 installments=card.get("totalInstallments"),
                 purchase_date=bought,
+                bill_id=card.get("billId"),
             ),
             # An amount only in another currency waits until the bank converts it.
             pending=pending or amount is None,

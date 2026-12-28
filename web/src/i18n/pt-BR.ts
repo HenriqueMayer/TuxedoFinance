@@ -194,6 +194,11 @@ export const ptBR: Messages = {
     pay: "Registrar pagamento",
     payFrom: "Pago por",
     automatic: "Esta fatura é paga pela conta no vencimento.",
+    connectedCard:
+      "Uma conexão bancária lê este cartão. A fatura fica aberta até o pagamento estar nos registros.",
+    bankAgrees: "O banco mostra o mesmo total.",
+    bankDiffers: (total: string, difference: string, more: boolean) =>
+      `O banco mostra ${total}: ${difference} a ${more ? "mais" : "menos"} que os registros. Procure uma linha que falta ou que é de outra fatura.`,
     creditBefore: (amount: string) =>
       `${amount} de estornos da fatura anterior já pagaram uma parte.`,
     creditLeft: (amount: string) => `${amount} de estornos vão para a próxima fatura.`,

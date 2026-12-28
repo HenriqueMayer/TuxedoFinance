@@ -193,6 +193,11 @@ export const en = {
     pay: "Record payment",
     payFrom: "Paid from",
     automatic: "This invoice is paid from the account on its due date.",
+    connectedCard:
+      "A bank connection reads this card. An invoice stays open until its payment is in the records.",
+    bankAgrees: "The bank shows the same total.",
+    bankDiffers: (total: string, difference: string, more: boolean) =>
+      `The bank shows ${total}: ${difference} ${more ? "more" : "less"} than the records. Look for a row that is missing or that is of another invoice.`,
     creditBefore: (amount: string) =>
       `${amount} of the refunds of the invoice before already paid a part.`,
     creditLeft: (amount: string) => `${amount} of refunds go to the next invoice.`,

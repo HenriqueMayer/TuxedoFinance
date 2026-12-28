@@ -96,6 +96,15 @@ class RemoteRow:
     pending: bool = False
 
 
+@dataclass(frozen=True)
+class RemoteBill:
+    """A closed bill of a card, with the total that the bank asks for."""
+
+    id: str
+    due_date: date
+    amount: Decimal
+
+
 class Bank(Protocol):
     def state(self) -> BankState: ...
 
@@ -103,6 +112,10 @@ class Bank(Protocol):
 
     def rows(self, account: RemoteAccount, since: date) -> list[RemoteRow]:
         """Return every row from ``since`` on, or raise ``BankError``. Never a part of them."""
+        ...
+
+    def bills(self, account: RemoteAccount) -> list[RemoteBill]:
+        """Return the closed bills of a card that the bank still shows."""
         ...
 
 

@@ -17,6 +17,7 @@ from connections.adapters import (
     BankState,
     KeyField,
     RemoteAccount,
+    RemoteBill,
     RemoteRow,
     Service,
 )
@@ -85,6 +86,9 @@ class InventedBank:
                 )
                 found.append(RemoteRow(row, pending=account.id == "card" and days == 0))
         return found
+
+    def bills(self, account):
+        return [RemoteBill("bill", clock.today(), Decimal("225.90"))]
 
 
 def open_bank(values):

@@ -88,6 +88,16 @@ loaded. A read starts with a button, and once a day by the
 - A bank that had rows and sends none did not work: nothing changes.
 - The daily read tries again after three hours when it was not good.
 - Linking an account of the bank to another account here drops its open reviews.
+- The installments of the next bills are not read: the purchase, once recorded,
+  already has them in the invoices to come.
+- A linked card waits for the payment of each invoice due from the chosen day
+  on, and the owner cannot turn that off while the link exists. A debit of the
+  account with the open value of an invoice, near its due date and with the words
+  of a payment, is proposed as its payment.
+- The bank gives a bill only after it closes. Its total (`BankBill`) is shown
+  beside the invoice and changes nothing. Its month is of the invoice with the nearest
+  due date. A row that waits takes the month of its bill.
+- A failure of the bills is not a failure of the read: the bills of before stay.
 - A failure is a code (`connections.adapters`). The text of a service goes
   neither to the screen nor to the log.
 
@@ -95,9 +105,6 @@ loaded. A read starts with a button, and once a day by the
 
 | Today | Needed |
 |---|---|
-| A future date can only be skipped | Future installments are shown as expected |
-| The month of a statement is calculated | The bill of the bank can say it |
-| A card can pay its invoice by itself on the due date | A connected card needs the payment that the bank shows |
 | The public page promises no bank connection | It says that a connection is a choice of the owner |
 
 ## The steps
@@ -110,7 +117,8 @@ loaded. A read starts with a button, and once a day by the
    with a button and once a day, and the state on the screen.
 3. **One adapter.** Built for Pluggy Passport, with invented answers in the tests.
    Next, the account of one person for 30 days beside the file import.
-4. **Cards**: bills, installments and payments.
+4. **Cards.** Built: installments, refunds, the total of each bill and the payment of
+   an invoice.
 5. **A second adapter**, which proves that they are exchangeable.
 
 ## What others learned

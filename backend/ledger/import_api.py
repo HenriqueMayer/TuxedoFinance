@@ -18,7 +18,7 @@ from ninja import Router, Schema
 from banking.models import BankAccount, CreditCard
 from config.limits import Amount, Day
 from config.ownership import owned, owned_choice
-from ledger import import_review, statement_import
+from ledger import bank_rows, import_review, statement_import
 from ledger.statements import ImportBatch
 
 router = Router()
@@ -264,6 +264,7 @@ def save_decisions(request, batch_id: int, payload: DecisionsIn):
 def confirm(request, batch_id: int, payload: ConfirmIn):
     batch = _batch(request.user, batch_id)
     statement_import.confirm_batch(request.user, batch.pk, payload.digest)
+    bank_rows.suggest_again(request.user)
     return _detail(request.user, batch_id)
 
 

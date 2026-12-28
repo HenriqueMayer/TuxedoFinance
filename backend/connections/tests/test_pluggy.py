@@ -241,6 +241,34 @@ class PluggyTests(SimpleTestCase):
             adapters.UNREACHABLE, lambda: self.bank().rows(ACCOUNT, date(2026, 11, 1))
         )
 
+    def test_the_bills_of_a_card_come_from_every_page(self):
+        first = {
+            "id": "b-1",
+            "dueDate": "2026-11-05T00:00:00.000Z",
+            "totalAmount": 1250.4,
+            "totalAmountCurrencyCode": "BRL",
+        }
+        path = "/bills?accountId=card-1&page="
+        self.answers[path + "1"] = {"totalPages": 2, "results": [first]}
+        self.answers[path + "2"] = {
+            "totalPages": 2,
+            "results": [
+                {**first, "id": "b-2", "dueDate": "2026-12-05T00:00:00"},
+                {**first, "id": "b-3", "totalAmountCurrencyCode": "USD"},
+            ],
+        }
+        self.assertEqual(
+            [(bill.id, bill.due_date, bill.amount) for bill in self.bank().bills(CARD)],
+            [
+                ("b-1", date(2026, 11, 5), Decimal("1250.40")),
+                ("b-2", date(2026, 12, 5), Decimal("1250.40")),
+            ],
+        )
+
+    def test_a_row_says_its_bill(self):
+        (found,) = self.rows(transaction(creditCardMetadata={"billId": "b-1"}))
+        self.assertEqual(found.row.bill_id, "b-1")
+
 
 class CallTests(SimpleTestCase):
     def test_the_call_goes_to_one_address_with_a_time_limit(self):
