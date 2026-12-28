@@ -6,7 +6,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Generate a persistent SECRET_KEY before starting}
       HTTPS: ${HTTPS:-False}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
-      ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-True}
+      ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-}
       TUXEDO_PROXIES: ${TUXEDO_PROXIES:-}
       TUXEDO_AUTH_THROTTLE: ${TUXEDO_AUTH_THROTTLE:-10/m}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -15,6 +15,8 @@ services:
       - "127.0.0.1:${TUXEDO_PORT:-8000}:8000"
     volumes:
       - data:/data
+      # The key of the stored secrets is not with the data: see docs/security.
+      - keys:/keys
     restart: unless-stopped
     stop_grace_period: 30s
     security_opt:
@@ -23,3 +25,4 @@ services:
       - ALL
 volumes:
   data:
+  keys:

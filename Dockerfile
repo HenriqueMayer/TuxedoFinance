@@ -32,12 +32,12 @@ LABEL org.opencontainers.image.source="https://github.com/HenriqueMayer/TuxedoFi
       org.opencontainers.image.version="$VERSION" \
       org.opencontainers.image.revision="$REVISION"
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    TUXEDO_DATA_DIR=/data TUXEDO_CLIENT_DIR=/app/client TUXEDO_ENV_FILE=/dev/null \
+    TUXEDO_DATA_DIR=/data TUXEDO_KEY_FILE=/keys/secrets.key TUXEDO_CLIENT_DIR=/app/client TUXEDO_ENV_FILE=/dev/null \
     DEBUG=False HTTPS=False
 WORKDIR /app
 COPY --from=build /app /app
 RUN addgroup -g 10001 tuxedo && adduser -u 10001 -G tuxedo -H -D tuxedo \
-    && mkdir /data && chown tuxedo:tuxedo /data && chmod 700 /data
+    && mkdir /data /keys && chown tuxedo:tuxedo /data /keys && chmod 700 /data /keys
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \

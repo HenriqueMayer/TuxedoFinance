@@ -5,6 +5,7 @@
 **/.venv/
 **/node_modules/
 **/var/
+backend/keys/
 **/dist/
 **/__pycache__/
 **/.env

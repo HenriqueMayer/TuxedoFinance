@@ -68,3 +68,29 @@ class SavedAnswer(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["user", "key"], name="accounts_unique_answer_key")
         ]
+
+
+class SecurityEvent(models.Model):
+    """One thing that happened to the access of a user (``accounts.events``)."""
+
+    class Kind(models.TextChoices):
+        SIGN_IN = "SIGN_IN"
+        WRONG_PASSWORD = "WRONG_PASSWORD"
+        WRONG_CODE = "WRONG_CODE"
+        NEW_PASSWORD = "NEW_PASSWORD"
+        SECOND_FACTOR_ON = "SECOND_FACTOR_ON"
+        SECOND_FACTOR_OFF = "SECOND_FACTOR_OFF"
+        NEW_CODES = "NEW_CODES"
+        SESSIONS_ENDED = "SESSIONS_ENDED"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_events"
+    )
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    at = models.DateTimeField(auto_now_add=True)
+    #: Empty for a command on the computer of the installation.
+    ip = models.GenericIPAddressField(null=True)
+    user_agent = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-pk"]

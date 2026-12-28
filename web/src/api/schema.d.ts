@@ -38,23 +38,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/session/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sign in */
-        post: operations["accounts_api_sign_in"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/session/logout": {
         parameters: {
             query?: never;
@@ -66,23 +49,6 @@ export interface paths {
         put?: never;
         /** Sign out */
         post: operations["accounts_api_sign_out"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/session/signup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a user and sign in */
-        post: operations["accounts_api_sign_up"];
         delete?: never;
         options?: never;
         head?: never;
@@ -104,6 +70,40 @@ export interface paths {
         head?: never;
         /** Change the preferences */
         patch: operations["accounts_api_change_preferences"];
+        trace?: never;
+    };
+    "/api/session/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the second factor, the sessions and the events */
+        get: operations["accounts_api_read_security"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/session/security/end-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End other sessions */
+        post: operations["accounts_api_end_sessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/banking/instruments": {
@@ -1172,22 +1172,6 @@ export interface components {
             /** Email */
             email: string;
         };
-        /** LoginIn */
-        LoginIn: {
-            /** Username */
-            username: string;
-            /** Password */
-            password: string;
-        };
-        /** SignupIn */
-        SignupIn: {
-            /** Username */
-            username: string;
-            /** Email */
-            email: string;
-            /** Password */
-            password: string;
-        };
         /** PreferencesIn */
         PreferencesIn: {
             /** Date Format */
@@ -1196,6 +1180,65 @@ export interface components {
             number_format?: ("COMMA" | "POINT") | null;
             /** Home Blocks */
             home_blocks?: ("left" | "spending" | "due" | "worth" | "goals")[] | null;
+        };
+        /** OpenSessionOut */
+        OpenSessionOut: {
+            /** Id */
+            id: number;
+            /** Is Current */
+            is_current: boolean;
+            /** Ip */
+            ip: string;
+            /** User Agent */
+            user_agent: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /** SecurityEventOut */
+        SecurityEventOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "SIGN_IN" | "WRONG_PASSWORD" | "WRONG_CODE" | "NEW_PASSWORD" | "SECOND_FACTOR_ON" | "SECOND_FACTOR_OFF" | "NEW_CODES" | "SESSIONS_ENDED";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Ip */
+            ip: string | null;
+            /** User Agent */
+            user_agent: string;
+        };
+        /** SecurityOut */
+        SecurityOut: {
+            /** Second Factor */
+            second_factor: boolean;
+            /** Codes Left */
+            codes_left: number | null;
+            /** Sessions */
+            sessions: components["schemas"]["OpenSessionOut"][];
+            /** Events */
+            events: components["schemas"]["SecurityEventOut"][];
+        };
+        /** EndSessionsIn */
+        EndSessionsIn: {
+            /** Session Id */
+            session_id?: number | null;
         };
         /** InstrumentOut */
         InstrumentOut: {
@@ -3584,30 +3627,6 @@ export interface operations {
             };
         };
     };
-    accounts_api_sign_in: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionOut"];
-                };
-            };
-        };
-    };
     accounts_api_sign_out: {
         parameters: {
             query?: never;
@@ -3623,30 +3642,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    accounts_api_sign_up: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignupIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionOut"];
-                };
             };
         };
     };
@@ -3670,6 +3665,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+        };
+    };
+    accounts_api_read_security: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityOut"];
+                };
+            };
+        };
+    };
+    accounts_api_end_sessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndSessionsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityOut"];
                 };
             };
         };

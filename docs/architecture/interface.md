@@ -14,7 +14,7 @@ Defined in `web/src/router.tsx`.
 
 | Address | Page | What the owner does there |
 |---|---|---|
-| `/login`, `/signup` | `src/routes/auth.tsx` | Signs in, or creates a user while sign-up is open |
+| `/login`, `/signup` | `src/routes/auth.tsx` | Signs in, with a code when the second factor is on, or creates a user while sign-up is open |
 | every page below | `src/routes/shell.tsx` | The frame: rail or dock, Add (key N), Settings |
 | `/` | `src/routes/home.tsx` | Reads the months ahead and the blocks of Home |
 | `/transactions` | `src/routes/transactions.tsx` | Finds entries. The address keeps `month`, `q`, `type` and `page` |
@@ -51,6 +51,7 @@ a record.
 | | `origin:…` (above the analysis) | Reads what one month is made of, and opens a record |
 | | `insight:…` (above an item) | Reads twelve months of one account, card or investment |
 | Installation | `settings` | Changes language, theme and formats; signs out |
+| | `security` | Changes the password; turns the second factor on and off; ends other sessions; reads what happened to the access |
 | | `home-blocks` | Shows, hides and orders the blocks of Home |
 
 The sheet, the review of an import and the analysis open at full size.
@@ -66,7 +67,7 @@ The sheet, the review of an import and the analysis open at full size.
   it can help. `web/src/routes/problem.tsx` has the page of an unknown address
   and the page of an application that could not start.
 - When the session ends, the page starts again at the sign-in. With typed text
-  in a window, `web/src/windows/again.tsx` asks for the password above it, and
+  in a window, `web/src/windows/again.tsx` asks for the password, and the code, above it, and
   the text stays. Only the same user can sign in there: another user starts
   with an empty page.
 

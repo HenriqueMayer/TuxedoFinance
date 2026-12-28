@@ -1,8 +1,9 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useId } from "react";
 import { useMessages } from "../i18n";
+import type { Messages } from "../i18n/en";
 import { fieldMessages, formMessage } from "../lib/errors";
-import { type Session, useSignIn, useSignUp } from "../session";
+import { type Session, useSendCode, useSignIn, useSignUp } from "../session";
 import { Mark } from "../ui/icons";
 
 function Field(props: {
@@ -11,6 +12,8 @@ function Field(props: {
   type?: string;
   autoComplete: string;
   errors?: string[];
+  optional?: boolean;
+  focused?: boolean;
 }) {
   const id = useId();
   const errors = props.errors ?? [];
@@ -24,7 +27,9 @@ function Field(props: {
         name={props.name}
         type={props.type ?? "text"}
         autoComplete={props.autoComplete}
-        required
+        required={!props.optional}
+        // biome-ignore lint/a11y/noAutofocus: the page shows this one field, and the owner is typing.
+        autoFocus={props.focused}
         aria-invalid={errors.length > 0}
         aria-describedby={errors.length > 0 ? `${id}-error` : undefined}
         className="field"
@@ -60,20 +65,60 @@ function values(event: FormEvent<HTMLFormElement>) {
   return Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
 }
 
+/** The second step of a sign-in, on the page and above a window. */
+export function CodeForm(props: { onDone: () => unknown }) {
+  const t = useMessages();
+  const send = useSendCode();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    send.mutate(values(event).code?.trim() ?? "", { onSuccess: props.onDone });
+  }
+
+  const message = fieldMessages(send.error, "code")[0] ?? formMessage(send.error, t);
+  return (
+    <form onSubmit={submit} className="grid gap-4" noValidate>
+      <p className="text-sm text-muted">{t.login.codeHelp}</p>
+      <Field label={t.login.code} name="code" autoComplete="one-time-code" focused />
+      {message && (
+        <p role="alert" className="text-sm text-negative">
+          {message}
+        </p>
+      )}
+      <button type="submit" className="button-primary" disabled={send.isPending}>
+        {t.login.submit}
+      </button>
+    </form>
+  );
+}
+
+/** What went wrong in the first step. It names no field: it must not say which one is wrong. */
+export function signInMessage(error: unknown, t: Messages): string | undefined {
+  return fieldMessages(error, "password")[0] ?? formMessage(error, t);
+}
+
 export function LoginPage(props: { redirect?: string; session: Session }) {
   const t = useMessages();
   const navigate = useNavigate();
   const signIn = useSignIn();
+  const enter = () => navigate({ to: props.redirect ?? "/", replace: true });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const { username = "", password = "" } = values(event);
     signIn.mutate(
       { username, password },
-      { onSuccess: () => navigate({ to: props.redirect ?? "/", replace: true }) },
+      { onSuccess: (step) => (step === "in" ? enter() : undefined) },
     );
   }
 
-  const message = formMessage(signIn.error, t);
+  if (signIn.data === "code") {
+    return (
+      <AuthPage title={t.login.title}>
+        <CodeForm onDone={enter} />
+      </AuthPage>
+    );
+  }
+
+  const message = signInMessage(signIn.error, t);
   return (
     <AuthPage title={t.login.title}>
       <form onSubmit={submit} className="grid gap-4" noValidate>
@@ -133,6 +178,7 @@ export function SignupPage(props: { session: Session }) {
             label={t.signup.email}
             name="email"
             type="email"
+            optional
             autoComplete="email"
             errors={fieldMessages(signUp.error, "email")}
           />

@@ -9,12 +9,10 @@ reference is the OpenAPI schema: `/api/openapi.json` on a running server, or
 
 ## Conventions
 
-- **Session.** Every operation needs the Django session, except four: the
-  health read, the session read, sign in and sign up. The schema file is
-  public too.
-- **CSRF.** Cookie authentication checks the CSRF token on unsafe methods.
-  Sign in and sign up change state without a session, so they call
-  `config.security.require_csrf`.
+- **Session.** Every operation needs the Django session, except two: the
+  health read and the session read. The schema file is public too. The
+  operations of [sign-in](#sign-in) have their own rules.
+- **CSRF.** Every unsafe method checks the CSRF token, also in sign-in.
 - **Owner.** A record of another user answers 404 when it is named in the
   address, and a field error when it is named in the request body
   (`config.ownership`).
@@ -49,13 +47,35 @@ the last one holds.
 A new operation has two tests besides its rule: without a session, and with a
 record of another user.
 
+## Sign-in
+
+Signing in, signing up, a new password and the second factor are operations of
+[django-allauth](https://docs.allauth.org/) in its headless mode, under
+`/api/auth/`. `backend/accounts/urls.py` lists the ones that exist: the others
+of allauth (e-mail, telephone, codes by message) are not reachable. They have
+the format of allauth and are not in the schema, so the client reads them in
+`web/src/api/auth.ts`.
+
+| Operation | Use |
+|---|---|
+| `login` | The password. 401 with the flow `mfa_authenticate` pending: a code is missing |
+| `code` | A code of the application, or a recovery code |
+| `signup` | Creates a user while sign-up is open |
+| `password` | Changes the password. The other sessions end |
+| `confirm-password` | The password again. A change of the second factor needs it, at most five minutes before |
+| `second-factor` | Reads the key and its picture, turns it on with a code, turns it off |
+| `recovery-codes` | Reads the codes, once, or makes new ones |
+
+`accounts.adapters` has what the installation changes in allauth: who can sign
+up, the encryption of the secrets, and that nothing sends an e-mail.
+
 ## Groups
 
 The routers are mounted in `backend/config/api.py`.
 
 | Mount | Operations | Subject |
 |---|---|---|
-| `/api/session` | 5 | The session, sign in, sign up, sign out, preferences |
+| `/api/session` | 5 | The session, sign out, preferences, the security of the access with its open sessions |
 | `/api/banking` | 18 | Accounts, credit and debit cards, invoices and their payments, transfers, the Wallet read, the instruments of an entry |
 | `/api/ledger` | 16 | Transactions, the suggestion for a title, the monthly schedule of a repeating entry, categories with their CSV export and import |
 | `/api/imports` | 8 | Statement import: upload, columns, decisions, confirmation, undo, discard |

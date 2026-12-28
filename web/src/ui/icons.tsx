@@ -187,6 +187,13 @@ export const TagIcon = () => (
   </Icon>
 );
 
+export const LockIcon = () => (
+  <Icon size={16}>
+    <rect x="5" y="10.5" width="14" height="9" rx="2" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+  </Icon>
+);
+
 export const CardIcon = () => (
   <Icon size={16}>
     <rect x="3.5" y="6" width="17" height="12" rx="2" />

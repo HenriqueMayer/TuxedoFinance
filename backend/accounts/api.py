@@ -1,19 +1,19 @@
-"""Session and preference operations."""
+"""The session of the browser, the preferences, and the security of the access.
 
+Signing in, signing up, a new password and the second factor are operations of
+django-allauth: see ``accounts.urls``.
+"""
+
+import datetime as dt
 from typing import Literal
 
-from django.conf import settings
-from django.contrib.auth import authenticate, get_user_model, login, logout
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.contrib.auth import logout
 from django.middleware.csrf import get_token
-from django.utils.translation import gettext as _
 from ninja import Router, Schema
-from ninja.throttling import AnonRateThrottle
 
-from accounts.models import HOME_BLOCKS, UserPreference
-from config.security import require_csrf
+from accounts import access
+from accounts.adapters import signup_is_open
+from accounts.models import HOME_BLOCKS, SecurityEvent, UserPreference
 
 router = Router()
 
@@ -45,15 +45,36 @@ class SessionOut(Schema):
     allow_signups: bool
 
 
-class LoginIn(Schema):
-    username: str
-    password: str
+class OpenSessionOut(Schema):
+    id: int
+    is_current: bool
+    ip: str
+    user_agent: str
+    created_at: dt.datetime
+    last_seen_at: dt.datetime
+    #: When the session ends without a request before.
+    ends_at: dt.datetime
 
 
-class SignupIn(Schema):
-    username: str
-    email: str
-    password: str
+class SecurityEventOut(Schema):
+    kind: Literal[tuple(SecurityEvent.Kind.values)]
+    at: dt.datetime
+    ip: str | None
+    user_agent: str
+
+
+class SecurityOut(Schema):
+    second_factor: bool
+    #: The recovery codes that were not used. None: there are none, or their key is missing.
+    codes_left: int | None
+    sessions: list[OpenSessionOut]
+    #: The latest ones, newest first.
+    events: list[SecurityEventOut]
+
+
+class EndSessionsIn(Schema):
+    #: Without it, every other session ends. The current one never does: that is a sign-out.
+    session_id: int | None = None
 
 
 class PreferencesIn(Schema):
@@ -68,7 +89,7 @@ def session_of(request):
     return {
         "user": user,
         "preferences": UserPreference.for_user(user) if user else None,
-        "allow_signups": settings.ALLOW_SIGNUPS,
+        "allow_signups": signup_is_open(),
     }
 
 
@@ -80,61 +101,10 @@ def read_session(request):
     return session_of(request)
 
 
-@router.post(
-    "/login",
-    auth=None,
-    response=SessionOut,
-    throttle=[AnonRateThrottle(settings.AUTH_THROTTLE)],
-    summary="Sign in",
-)
-def sign_in(request, payload: LoginIn):
-    require_csrf(request)
-    user = authenticate(request, username=payload.username, password=payload.password)
-    if user is None:
-        # One message for both causes: it must not reveal that a username exists.
-        raise ValidationError(_("The username or the password is not correct."))
-    login(request, user)
-    return session_of(request)
-
-
 @router.post("/logout", response={204: None}, summary="Sign out")
 def sign_out(request):
     logout(request)
     return 204, None
-
-
-@router.post(
-    "/signup",
-    auth=None,
-    response=SessionOut,
-    throttle=[AnonRateThrottle(settings.AUTH_THROTTLE)],
-    summary="Create a user and sign in",
-)
-def sign_up(request, payload: SignupIn):
-    require_csrf(request)
-    if not settings.ALLOW_SIGNUPS:
-        raise ValidationError(_("Registration is closed on this installation."))
-    User = get_user_model()
-    user = User(username=payload.username.strip(), email=payload.email.strip())
-    errors = {}
-    try:
-        user.full_clean(exclude=["password"])
-    except ValidationError as error:
-        errors.update(error.message_dict)
-    if not user.email:
-        errors.setdefault("email", []).append(_("This field is required."))
-    try:
-        validate_password(payload.password, user)
-    except ValidationError as error:
-        errors["password"] = error.messages
-    if errors:
-        raise ValidationError(errors)
-    with transaction.atomic():
-        user.set_password(payload.password)
-        user.save()
-        UserPreference.objects.create(user=user)
-    login(request, user)
-    return session_of(request)
 
 
 @router.patch("/preferences", response=PreferencesOut, summary="Change the preferences")
@@ -149,3 +119,16 @@ def change_preferences(request, payload: PreferencesIn):
     if changes:
         preferences.save(update_fields=list(changes))
     return preferences
+
+
+@router.get(
+    "/security", response=SecurityOut, summary="Read the second factor, the sessions and the events"
+)
+def read_security(request):
+    return access.overview(request)
+
+
+@router.post("/security/end-sessions", response=SecurityOut, summary="End other sessions")
+def end_sessions(request, payload: EndSessionsIn):
+    access.end_sessions(request, payload.session_id)
+    return access.overview(request)

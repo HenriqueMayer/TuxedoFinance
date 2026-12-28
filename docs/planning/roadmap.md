@@ -11,7 +11,7 @@ application does today**, and it has no dates. What each item must be is in the
 |---|---|
 | [1. Clean base](#phase-1-clean-base) | Less code, a new database, the month of the owner, right amounts |
 | [2. The months ahead](#phase-2-the-months-ahead) | The drawing of the owner, the first screen, the simulation |
-| [3. Protected](#phase-3-protected) | Password, second factor, backups, and a computer at home that stays on |
+| [3. Protected](#phase-3-protected) | Backups, and a computer at home that stays on |
 | [4. Connected](#phase-4-connected) | The bank fills a review area |
 | [5. Domain and 3.0](#phase-5-domain-and-30) | Reachable from anywhere, and published |
 
@@ -49,10 +49,9 @@ the first line of code: each screen is compared with the
 
 | Item | Size | Serves |
 |---|---|---|
-| New password on the screen, second factor, recovery codes, list of sessions, record of security events ([0008](../decisions/0008-second-factor-with-allauth.md)) | L | S1, S2, S3 |
+| An installation with a public address requires the second factor ([0008](../decisions/0008-second-factor-with-allauth.md)); a passkey as an extra | S | S2 |
 | Backup and restore as commands: checked, encrypted, before each change of the database and once a day ([0011](../decisions/0011-scheduled-work-by-one-command.md)) | L | D1, D2 |
-| The key for stored secrets ([0009](../decisions/0009-separate-key-for-stored-secrets.md)) | M | B6 |
-| Export of every record, deletion of a user; the text of a statement leaves after the confirmation | M | D4, D5 |
+| Export of every record, deletion of a user | M | D4 |
 | The guide for a computer at home with a private network, followed on a real one ([0010](../decisions/0010-private-network-for-a-phone.md)) | M | S5 |
 
 **Done when** every P0 check passes, and an owner who loses the computer and the

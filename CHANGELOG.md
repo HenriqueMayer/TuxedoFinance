@@ -23,6 +23,9 @@ message and changes nothing.
 - An investment can stay out of the totals and of the net worth. Its card still
   shows its value.
 - The text of an imported statement leaves the database with the confirmation.
+- **Settings, Security**: a new password, a second factor with recovery codes, the
+  open sessions with a button to end each one, and what happened to the access.
+- Failed sign-ins are limited for each username too.
 - One action makes one record. A second press, or a save after an answer that
   was lost, does not repeat it.
 - A window with text that was not saved asks before it closes, and keeps the

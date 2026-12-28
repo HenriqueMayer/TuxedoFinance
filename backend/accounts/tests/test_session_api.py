@@ -1,16 +1,26 @@
 from django.contrib.auth import get_user_model
 from django.test import override_settings
 
+from accounts.models import UserPreference
 from config.testing import PASSWORD, ApiTestCase
 
 
 class SessionApiTestCase(ApiTestCase):
     signed_in = False
 
-    def sign_in(self, username="ana", password=PASSWORD):
-        return self.post("/api/session/login", {"username": username, "password": password})
+    def sign_in(self, username="ana", password=PASSWORD, **options):
+        return self.post("/api/auth/login", {"username": username, "password": password}, **options)
+
+    def who(self):
+        user = self.client.get("/api/session").json()["user"]
+        return user and user["username"]
 
 
+def params(response):
+    return {error.get("param") for error in response.json()["errors"]}
+
+
+@override_settings(ALLOW_SIGNUPS=True)
 class ReadSessionTests(SessionApiTestCase):
     def test_anonymous_session_has_no_user_and_sets_the_csrf_cookie(self):
         response = self.client.get("/api/session")
@@ -36,39 +46,45 @@ class ReadSessionTests(SessionApiTestCase):
 
 class SignInTests(SessionApiTestCase):
     def test_correct_credentials_open_a_session(self):
-        response = self.sign_in()
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["user"]["username"], "ana")
+        self.assertEqual(self.sign_in().status_code, 200)
+        self.assertEqual(self.who(), "ana")
 
     def test_wrong_password_and_unknown_user_get_the_same_answer(self):
         wrong = self.sign_in(password="not-the-password")
         unknown = self.sign_in(username="nobody")
         self.assertEqual(wrong.status_code, 400)
         self.assertEqual(wrong.json(), unknown.json())
-        self.assertIsNone(self.client.get("/api/session").json()["user"])
+        self.assertIsNone(self.who())
 
     def test_sign_in_without_a_csrf_token_is_refused(self):
-        response = self.post(
-            "/api/session/login", {"username": "ana", "password": PASSWORD}, csrf=False
-        )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.sign_in(csrf=False).status_code, 403)
+        self.assertIsNone(self.who())
 
-    def test_missing_field_is_reported_by_name(self):
-        response = self.post("/api/session/login", {"username": "ana"})
-        self.assertEqual(response.status_code, 422)
-        self.assertIn("password", response.json()["errors"])
+    def test_a_missing_field_is_a_field_error(self):
+        response = self.post("/api/auth/login", {"username": "ana"})
+        self.assertEqual((response.status_code, params(response)), (400, {"password"}))
 
-    def test_sign_in_is_throttled(self):
-        for _ in range(10):
+    def test_attempts_for_one_user_have_a_limit_from_any_address(self):
+        for number in range(10):
+            self.client.defaults["REMOTE_ADDR"] = f"198.51.100.{number}"
             self.sign_in(password="not-the-password")
-        self.assertEqual(self.sign_in().status_code, 429)
+        self.assertEqual(self.sign_in().status_code, 400)
+        self.assertIsNone(self.who())
+        # Another user is not affected.
+        self.client.defaults["REMOTE_ADDR"] = "198.51.100.200"
+        self.assertEqual(self.sign_in("bia").status_code, 200)
+
+    def test_the_answer_is_in_the_language_of_the_request(self):
+        self.client.defaults["HTTP_ACCEPT_LANGUAGE"] = "pt-BR"
+        text = self.sign_in(password="not-the-password").content.decode()
+        self.assertIn("senha", text)
 
 
 class SignOutTests(SessionApiTestCase):
     def test_sign_out_ends_the_session(self):
         self.sign_in()
         self.assertEqual(self.post("/api/session/logout").status_code, 204)
-        self.assertIsNone(self.client.get("/api/session").json()["user"])
+        self.assertIsNone(self.who())
 
     def test_sign_out_needs_a_session(self):
         self.assertEqual(self.post("/api/session/logout").status_code, 401)
@@ -76,44 +92,55 @@ class SignOutTests(SessionApiTestCase):
     def test_sign_out_without_a_csrf_token_is_refused(self):
         self.sign_in()
         self.assertEqual(self.post("/api/session/logout", csrf=False).status_code, 403)
-        self.assertIsNotNone(self.client.get("/api/session").json()["user"])
+        self.assertEqual(self.who(), "ana")
 
 
+@override_settings(ALLOW_SIGNUPS=True)
 class SignUpTests(SessionApiTestCase):
     new_user = {"username": "caio", "email": "caio@example.test", "password": PASSWORD}
 
+    def sign_up(self, **changes):
+        return self.post("/api/auth/signup", {**self.new_user, **changes})
+
     def test_sign_up_creates_the_user_and_opens_a_session(self):
-        response = self.post("/api/session/signup", self.new_user)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["user"]["username"], "caio")
+        response = self.sign_up()
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.who(), "caio")
         self.assertTrue(get_user_model().objects.get(username="caio").check_password(PASSWORD))
+
+    def test_the_email_is_optional(self):
+        payload = {"username": "caio", "password": PASSWORD}
+        self.assertEqual(self.post("/api/auth/signup", payload).status_code, 200)
+        self.assertEqual(self.who(), "caio")
 
     def test_a_new_owner_starts_with_the_number_format_of_the_language(self):
         for language, number_format in (("pt-BR", "COMMA"), ("en", "POINT")):
             with self.subTest(language=language):
-                user = {**self.new_user, "username": f"novo-{number_format}"}
-                self.client.logout()
-                response = self.client.post(
-                    "/api/session/signup",
-                    data=user,
-                    content_type="application/json",
-                    headers={"X-CSRFToken": self.csrf(), "Accept-Language": language},
-                )
-                self.assertEqual(response.json()["preferences"]["number_format"], number_format)
+                self.client.cookies.clear()
+                self.client.defaults["HTTP_ACCEPT_LANGUAGE"] = language
+                response = self.sign_up(username=f"novo-{number_format}", email="")
+                self.assertEqual(response.status_code, 200, response.content)
+                preferences = self.client.get("/api/session").json()["preferences"]
+                self.assertEqual(preferences["number_format"], number_format)
 
     def test_weak_password_and_taken_username_are_field_errors(self):
-        response = self.post(
-            "/api/session/signup", {"username": "ana", "email": "", "password": "12345"}
-        )
+        response = self.sign_up(username="ana", password="12345")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(set(response.json()["errors"]), {"username", "email", "password"})
+        self.assertEqual(params(response), {"username", "password"})
         self.assertEqual(get_user_model().objects.count(), 2)
 
     @override_settings(ALLOW_SIGNUPS=False)
     def test_closed_registration_refuses_sign_up(self):
-        response = self.post("/api/session/signup", self.new_user)
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.sign_up().status_code, 403)
         self.assertFalse(get_user_model().objects.filter(username="caio").exists())
+        self.assertFalse(self.client.get("/api/session").json()["allow_signups"])
+
+    @override_settings(ALLOW_SIGNUPS=None)
+    def test_without_a_setting_only_the_first_user_signs_up(self):
+        self.assertEqual(self.sign_up().status_code, 403)
+        get_user_model().objects.all().delete()
+        self.assertTrue(self.client.get("/api/session").json()["allow_signups"])
+        self.assertEqual(self.sign_up().status_code, 200)
         self.assertFalse(self.client.get("/api/session").json()["allow_signups"])
 
 
@@ -168,8 +195,9 @@ class HomeBlocksTests(SessionApiTestCase):
 
     def test_a_stored_block_that_no_longer_exists_is_not_returned(self):
         self.sign_in()
-        self.user.preferences.home_blocks = ["retired", "left"]
-        self.user.preferences.save()
+        preferences = UserPreference.for_user(self.user)
+        preferences.home_blocks = ["retired", "left"]
+        preferences.save()
         self.assertEqual(
             self.client.get("/api/session").json()["preferences"]["home_blocks"], ["left"]
         )
