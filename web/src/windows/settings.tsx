@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { setLanguage, useLanguage, useMessages } from "../i18n";
 import { setTheme, useTheme } from "../lib/theme";
 import { sessionQuery, useSavePreferences, useSignOut } from "../session";
-import { BackupIcon, ChevronRightIcon, LockIcon, TagIcon } from "../ui/icons";
+import { BackupIcon, ChevronRightIcon, LockIcon, RecordsIcon, TagIcon } from "../ui/icons";
 import { Segmented } from "../ui/Segmented";
 import { OpenWindow } from "./host";
 
@@ -79,6 +79,13 @@ export function SettingsWindow() {
         <OpenWindow w="security" className={ROW_LINK}>
           <LockIcon />
           {t.security.title}
+          <span className="ml-auto text-muted">
+            <ChevronRightIcon />
+          </span>
+        </OpenWindow>
+        <OpenWindow w="records" className={ROW_LINK}>
+          <RecordsIcon />
+          {t.records.title}
           <span className="ml-auto text-muted">
             <ChevronRightIcon />
           </span>

@@ -2,8 +2,8 @@
 
 [Documentation](../README.md) / Security and privacy
 
-What the application keeps, who can reach it, what protects it and what does
-not exist yet. To report a problem, see [SECURITY.md](../../SECURITY.md).
+What the application keeps, who can reach it, what protects it and how to
+leave. To report a problem, see [SECURITY.md](../../SECURITY.md).
 
 ## Where the data is
 
@@ -16,10 +16,10 @@ computer until the owner takes one away.
 |---|---|---|
 | Accounts, entries, cards, investments, goals | Until the owner deletes them | Each window |
 | The text of a CSV statement | Until the confirmation | The confirmation, or discarding the review |
-| The rows of an imported statement: date, amount, description, bank identifier | With the import, also after the undo | No screen |
-| Username, e-mail, password | The password only as a hash (PBKDF2). The e-mail is optional and not used | No screen |
+| The rows of an imported statement: date, amount, description, bank identifier | With the import, also after the undo | Deleting the user |
+| Username, e-mail, password | The password only as a hash (PBKDF2). The e-mail is optional and not used | Deleting the user |
 | The key of the second factor and of the recovery codes | Encrypted, with a key that is outside the data | Turning the second factor off |
-| Sign-ins, wrong passwords and changes of the access, with address and browser | The latest 200 of each user | No screen |
+| Sign-ins, wrong passwords and changes of the access, with address and browser | The latest 200 of each user | Deleting the user |
 | The answers of the last saves, to not repeat a record | One day | The first save after it |
 | Open sessions, as a digest that does not sign in | 24 hours without use, at most 14 days | Signing out, ending it in the Security window, a new password, or a new `SECRET_KEY` |
 | Language and theme | In the browser | Clearing the data of the site |
@@ -79,8 +79,13 @@ file can read every record, and cannot sign in with it. A backup is encrypted.
   window: a browser can keep pages that it showed.
 - Update when a release has a security fix.
 
-## What does not exist yet
+## Taking the records out, and leaving
 
-These are known, and each one is in the [roadmap](../planning/roadmap.md):
+**Settings, Your records** has both, for each user:
 
-- the export of every record, and the deletion of a user with all records.
+- One ZIP file with every record of the user, in CSV and in JSON. It has no
+  password, key or session. It is not encrypted.
+- The deletion of the user with every record, after the password. The database
+  writes over what leaves. The backups that exist still have the records, so
+  delete those files too. When the first user leaves, the next one manages the
+  backups, and an installation without users opens sign-up again.

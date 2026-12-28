@@ -83,6 +83,7 @@ class SecurityEvent(models.Model):
         NEW_CODES = "NEW_CODES"
         SESSIONS_ENDED = "SESSIONS_ENDED"
         NEW_BACKUP_CODE = "NEW_BACKUP_CODE"
+        RECORDS_EXPORTED = "RECORDS_EXPORTED"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_events"

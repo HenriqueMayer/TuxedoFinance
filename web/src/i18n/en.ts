@@ -837,6 +837,18 @@ export const en = {
     downloadOf: (when: string) => `Download the backup of ${when}`,
     kinds: { daily: "Of the day", update: "Before an update" },
   },
+  records: {
+    title: "Your records",
+    export: "Take your records out",
+    exportHelp:
+      "A ZIP file with every record, in CSV for a spreadsheet and in JSON. It is not encrypted: keep it in a safe place. To move to another computer, use a backup.",
+    download: "Download everything",
+    delete: "Delete my user",
+    deleteHelp: "Your user leaves this installation with every record.",
+    noWayBack:
+      "There is no way back in the application. The backups that exist still have your records: delete those files too, if you want nothing to stay.",
+    confirm: "Delete my user and every record",
+  },
   security: {
     title: "Security",
     password: "Password",
@@ -886,6 +898,7 @@ export const en = {
       NEW_CODES: "New recovery codes",
       SESSIONS_ENDED: "Sessions ended",
       NEW_BACKUP_CODE: "New code of the backups",
+      RECORDS_EXPORTED: "Records downloaded",
     },
   },
 };

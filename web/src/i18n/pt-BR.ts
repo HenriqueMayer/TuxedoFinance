@@ -840,6 +840,18 @@ export const ptBR: Messages = {
     downloadOf: (when: string) => `Baixar o backup de ${when}`,
     kinds: { daily: "Do dia", update: "Antes de uma atualização" },
   },
+  records: {
+    title: "Seus registros",
+    export: "Levar seus registros",
+    exportHelp:
+      "Um arquivo ZIP com todos os registros, em CSV para planilha e em JSON. Ele não é criptografado: guarde em lugar seguro. Para mudar de computador, use um backup.",
+    download: "Baixar tudo",
+    delete: "Excluir meu usuário",
+    deleteHelp: "Seu usuário sai desta instalação com todos os registros.",
+    noWayBack:
+      "Não há como desfazer no aplicativo. Os backups que já existem ainda têm seus registros: apague esses arquivos também, se quiser que nada fique.",
+    confirm: "Excluir meu usuário e todos os registros",
+  },
   security: {
     title: "Segurança",
     password: "Senha",
@@ -889,6 +901,7 @@ export const ptBR: Messages = {
       NEW_CODES: "Novos códigos de recuperação",
       SESSIONS_ENDED: "Sessões encerradas",
       NEW_BACKUP_CODE: "Novo código do backup",
+      RECORDS_EXPORTED: "Registros baixados",
     },
   },
 };

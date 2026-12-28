@@ -2,12 +2,15 @@
 
 from datetime import timedelta
 
+from allauth.account.internal.flows.reauthentication import did_recently_reauthenticate
 from allauth.mfa.models import Authenticator
 from allauth.usersessions.models import UserSession
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from ninja.errors import HttpError
 
 from accounts import events
 from accounts.models import SecurityEvent
@@ -23,6 +26,12 @@ def has_second_factor(user):
 def second_factor_missing(user):
     """The installation requires a second factor, and this user has none yet."""
     return settings.REQUIRE_SECOND_FACTOR and not has_second_factor(user)
+
+
+def require_password(request):
+    """Refuse an operation when the password was not typed in the last minutes."""
+    if not did_recently_reauthenticate(request):
+        raise HttpError(403, _("Type your password again."))
 
 
 def _ends_at(session):

@@ -3,14 +3,12 @@
 import datetime as dt
 from typing import Literal
 
-from allauth.account.internal.flows.reauthentication import did_recently_reauthenticate
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404
 from django.utils.translation import gettext as _
 from ninja import Router, Schema
-from ninja.errors import HttpError
 
-from accounts import events
+from accounts import access, events
 from accounts.models import SecurityEvent
 from backups import services
 
@@ -55,8 +53,7 @@ def read_backups(request):
 def create_code(request):
     """The answer is the only time that the code is shown. The password comes just before."""
     _only_owner(request)
-    if not did_recently_reauthenticate(request):
-        raise HttpError(403, _("Type your password again."))
+    access.require_password(request)
     code = services.new_code()
     events.record(request.user, SecurityEvent.Kind.NEW_BACKUP_CODE, request)
     return {"code": code}

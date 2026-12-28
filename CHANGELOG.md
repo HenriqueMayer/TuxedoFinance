@@ -25,6 +25,8 @@ message and changes nothing.
 - The text of an imported statement leaves the database with the confirmation.
 - **Settings, Security**: a new password, a second factor with recovery codes, the
   open sessions with a button to end each one, and what happened to the access.
+- **Settings, Your records**: one file with every record, in CSV and in JSON, and
+  the deletion of the user.
 - An installation with `HTTPS=True` requires the second factor from every user.
 - **Settings, Backup**: an encrypted backup every day and before an update. Only
   the code that the application shows once opens it. `restore` puts one back.
