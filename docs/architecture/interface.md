@@ -53,6 +53,17 @@ a record.
 
 The sheet, the review of an import and the analysis open at full size.
 
+## Typed text, the network and the session
+
+- `web/src/lib/unsaved.ts` knows what was typed in a window and not saved. A
+  save that works forgets the text of its form.
+- A request goes out also when the browser says that there is no internet: the
+  server can be the same computer. A request that fails says so in the form.
+- When the session ends, the page starts again at the sign-in. With typed text
+  in a window, `web/src/windows/again.tsx` asks for the password above it, and
+  the text stays. Only the same user can sign in there: another user starts
+  with an empty page.
+
 ## Shared parts
 
 All in `web/src/ui/`.

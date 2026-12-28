@@ -10,7 +10,19 @@ export const en = {
     settings: "Settings",
     signOut: "Sign out",
   },
-  window: { close: "Close", expand: "Expand to full size", restore: "Restore size" },
+  window: {
+    close: "Close",
+    expand: "Expand to full size",
+    restore: "Restore size",
+    unsaved: "What you typed is not saved.",
+    keep: "Keep editing",
+    discard: "Discard",
+  },
+  ended: {
+    title: "Your session ended",
+    help: "Sign in again. What you typed is still here: after this, save again.",
+    password: (username: string) => `Password of ${username}`,
+  },
   common: {
     chooseFile: "Choose a file",
     noFile: "No file chosen",
@@ -723,6 +735,7 @@ export const en = {
   errors: {
     network: "The server did not answer. Check the connection and try again.",
     unexpected: "Something went wrong. Try again.",
+    ended: "Your session ended. Sign in again, then save.",
     tooMany: "Too many attempts. Wait a minute and try again.",
   },
   settings: {

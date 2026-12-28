@@ -11,7 +11,19 @@ export const ptBR: Messages = {
     settings: "Ajustes",
     signOut: "Sair",
   },
-  window: { close: "Fechar", expand: "Expandir para tela cheia", restore: "Restaurar tamanho" },
+  window: {
+    close: "Fechar",
+    expand: "Expandir para tela cheia",
+    restore: "Restaurar tamanho",
+    unsaved: "O que você digitou não foi salvo.",
+    keep: "Continuar editando",
+    discard: "Descartar",
+  },
+  ended: {
+    title: "Sua sessão terminou",
+    help: "Entre de novo. O que você digitou continua aqui: depois disso, salve de novo.",
+    password: (username: string) => `Senha de ${username}`,
+  },
   common: {
     chooseFile: "Escolher arquivo",
     noFile: "Nenhum arquivo escolhido",
@@ -726,6 +738,7 @@ export const ptBR: Messages = {
   errors: {
     network: "O servidor não respondeu. Verifique a conexão e tente de novo.",
     unexpected: "Algo deu errado. Tente de novo.",
+    ended: "Sua sessão terminou. Entre de novo e depois salve.",
     tooMany: "Muitas tentativas. Aguarde um minuto e tente de novo.",
   },
   settings: {

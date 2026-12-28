@@ -1,5 +1,26 @@
 import { useSyncExternalStore } from "react";
 
+/** A value of the page that React components can read and change. It is not kept. */
+export function createValue<T>(initial: T) {
+  const listeners = new Set<() => void>();
+  let value = initial;
+  return {
+    get: () => value,
+    set(next: T) {
+      value = next;
+      for (const listener of listeners) listener();
+    },
+    use: () =>
+      useSyncExternalStore(
+        (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        () => value,
+      ),
+  };
+}
+
 /**
  * A value saved in localStorage that React components can read and change.
  * Used for per-device choices only (language, theme). Server data lives in the

@@ -1,4 +1,5 @@
 import {
+  MutationCache,
   QueryCache,
   QueryClient,
   QueryClientProvider,
@@ -9,20 +10,29 @@ import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiError } from "./api/client";
 import { currentLanguage, setLanguage, useLanguage } from "./i18n";
+import { forgetSubmitted } from "./lib/unsaved";
 import { createAppRouter } from "./router";
-import { onQueryError } from "./session";
+import { followSession, onRequestError } from "./session";
 import "./styles.css";
 
 const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: onQueryError }),
+  queryCache: new QueryCache({ onError: onRequestError }),
+  mutationCache: new MutationCache({ onError: onRequestError, onSuccess: forgetSubmitted }),
   defaultOptions: {
+    // The server can be this computer: a request goes out also when the
+    // browser says that there is no internet. It does not wait in silence.
+    mutations: { networkMode: "always" },
     queries: {
+      networkMode: "always",
+      refetchOnReconnect: true,
       staleTime: 30_000,
       // A refused or invalid request does not succeed on a second attempt.
       retry: (count, error) => !(error instanceof ApiError && error.status >= 400) && count < 2,
     },
   },
 });
+
+followSession(queryClient);
 
 if (import.meta.env.MODE === "demo") {
   // The data must be there before the first render: it also names the day shown as today.

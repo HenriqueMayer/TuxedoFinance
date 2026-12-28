@@ -106,6 +106,7 @@ test("a change made in another tab is not overwritten", async ({ page, context }
 
   // Opened again, the form has the new values and saves.
   await second.getByRole("button", { name: "Close" }).click();
+  await second.getByRole("button", { name: "Discard" }).click();
   await other.getByRole("link", { name: /Feira de sábado/ }).click();
   await expect(second.getByLabel("Description")).toHaveValue("Feira de sábado");
   await second.getByLabel("Amount (R$)").fill("99");

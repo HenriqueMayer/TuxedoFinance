@@ -69,6 +69,7 @@ test("the owner chooses how numbers are written, and every amount follows", asyn
   await amount.press("Backspace");
   await expect(amount).toHaveValue("1");
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Discard" }).click();
 
   // The choice is saved for the owner.
   await page.reload();
