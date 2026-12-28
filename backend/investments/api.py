@@ -35,7 +35,6 @@ class PositionOut(Schema):
     institution_name: str
     #: MONETARY: a balance. UNITS: a quantity with a unit price.
     valuation_mode: ValuationMode
-    purpose: Literal["INVESTMENT", "MONTHLY_CASH"]
     is_archived: bool
     #: What the position is worth today.
     value: Decimal

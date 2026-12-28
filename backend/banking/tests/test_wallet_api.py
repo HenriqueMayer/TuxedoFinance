@@ -240,7 +240,6 @@ class InvoiceTests(WalletApiTestCase):
             [("Feira", "120.00"), ("Notebook", "300.00")],
         )
         self.assertEqual(body["amount"], "420.00")
-        self.assertEqual(body["gross_amount"], "420.00")
         self.assertEqual(
             sum(Decimal(line["amount"]) for line in body["lines"]), Decimal(body["amount"])
         )

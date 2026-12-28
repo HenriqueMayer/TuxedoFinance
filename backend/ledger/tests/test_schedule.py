@@ -765,10 +765,10 @@ class CallerTests(SimpleTestCase):
             )
             for pk, reference in ((90, date(2033, 5, 15)), (91, date(2033, 6, 1)))
         ]
-        plan = build_projection_plan([gym], [], stored, date(2026, 11, 2), date(2027, 1, 31))
-        gross = {key: str(value["gross_amount"]) for key, value in plan["invoices"].items()}
+        plan = build_projection_plan([gym], stored, date(2026, 11, 2), date(2027, 1, 31))
+        amounts = {key: str(value["values"]["amount"]) for key, value in plan["invoices"].items()}
         self.assertEqual(
-            gross,
+            amounts,
             {
                 (4, date(2026, 11, 1)): "99.00",
                 (4, date(2026, 12, 1)): "99.00",

@@ -32,7 +32,6 @@ write a derived row directly.
 | `DebitCard`, `CreditCard` | A card of an account. A credit card has a closing day and a due day |
 | `CardInvoice` | The statement of a card for one reference month. Derived |
 | `InvoicePayment` | A payment that the owner confirmed for an invoice |
-| `CardInvoiceCredit` | A credit on a statement, for example a refund |
 | `BankTransfer` | A movement of an amount between two accounts |
 | `BankMovement` | One credit or debit of an account. Derived, or written by a service |
 
@@ -97,7 +96,6 @@ Rules:
 | `Asset` | What is held: how it is valued, and the opening position |
 | `Investment` | One operation: a deposit, a withdrawal or a yield |
 | `PriceObservation` | A unit price that the owner recorded for a date |
-| `PositionPlanningSetting` | Whether a cash position counts in the plan. A model of 1.x: no screen and no Plan rule of 2.0 reads it |
 
 Rules:
 

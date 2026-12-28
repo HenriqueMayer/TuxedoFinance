@@ -32,8 +32,6 @@ class PositionValuationTests(TestCase):
         self.asset = Asset.objects.create(
             user=self.user,
             name="Share",
-            code="SHARE",
-            asset_class="EQUITY",
             valuation_mode="UNITS",
         )
 
@@ -68,13 +66,12 @@ class PositionValuationTests(TestCase):
     def position(self, day=30):
         return portfolio_valuation(self.user, date(2026, 9, day))["positions"][0]
 
-    def test_full_sale_clears_cost_and_preserves_cash_gain(self):
+    def test_full_sale_clears_the_cost(self):
         self.operation("DEPOSIT", "1", "100", 1)
         self.operation("WITHDRAWAL", "1", "150", 2)
         row = self.position()
         self.assertEqual(row["quantity"], Decimal("0"))
         self.assertEqual(row["remaining_cost"], Decimal("0"))
-        self.assertEqual(row["realized_gain"], Decimal("50"))
         self.assertEqual(
             portfolio_valuation(self.user, date(2026, 9, 30))["positions"][0]["balance"],
             Decimal("0"),
@@ -87,8 +84,8 @@ class PositionValuationTests(TestCase):
         self.operation("WITHDRAWAL", "1", "250", 3)
         row = self.position()
         self.assertEqual(
-            (row["quantity"], row["remaining_cost"], row["realized_gain"]),
-            (Decimal("1"), Decimal("150"), Decimal("100")),
+            (row["quantity"], row["remaining_cost"]),
+            (Decimal("1"), Decimal("150")),
         )
         other = InvestmentProduct.objects.create(
             user=self.user, bank=self.bank, name="Other product"
@@ -99,42 +96,11 @@ class PositionValuationTests(TestCase):
             sorted(row["remaining_cost"] for row in rows), [Decimal("10"), Decimal("150")]
         )
 
-    def test_yield_entry_value_and_legacy_fees_are_preserved(self):
-        self.operation("YIELD", "2", "30", 1, fees=Decimal("99"))
+    def test_a_yield_keeps_its_entry_value(self):
+        self.operation("YIELD", "2", "30", 1)
         self.operation("WITHDRAWAL", "1", "40", 2)
         row = self.position()
-        self.assertEqual(
-            (row["remaining_cost"], row["realized_gain"], row["unapplied_fees"]),
-            (Decimal("30"), Decimal("10"), Decimal("99")),
-        )
-
-    def test_explicit_asset_currency_fees_change_cost_not_cash(self):
-        deposit = self.operation(
-            "DEPOSIT",
-            "2",
-            "100",
-            1,
-            fees=Decimal("4"),
-            fees_in_asset_currency=True,
-            cash_amount=Decimal("207"),
-        )
-        sale = self.operation(
-            "WITHDRAWAL",
-            "1",
-            "150",
-            2,
-            fees=Decimal("3"),
-            fees_in_asset_currency=True,
-            cash_amount=Decimal("140"),
-        )
-        row = self.position()
-        self.assertEqual(
-            (row["remaining_cost"], row["realized_gain"]), (Decimal("102"), Decimal("45"))
-        )
-        self.assertEqual(
-            (deposit.bank_movement.amount, sale.bank_movement.amount),
-            (Decimal("207"), Decimal("140")),
-        )
+        self.assertEqual(row["remaining_cost"], Decimal("30"))
 
     def test_same_day_registration_order_cannot_borrow_later_units(self):
         deposit = self.operation("DEPOSIT", "1", "100", 1)
@@ -171,8 +137,8 @@ class PositionValuationTests(TestCase):
         )
         row = self.position()
         self.assertEqual(
-            (row["quantity"], row["remaining_cost"], row["average_cost"]),
-            (Decimal("0"), Decimal("0"), Decimal("0")),
+            (row["quantity"], row["remaining_cost"]),
+            (Decimal("0"), Decimal("0")),
         )
 
     def test_dated_opening_does_not_exist_before_baseline(self):
@@ -188,8 +154,6 @@ class PositionValuationTests(TestCase):
         new = Asset(
             user=self.user,
             name="Opening",
-            code="OPEN",
-            asset_class="EQUITY",
             valuation_mode="UNITS",
             opening_quantity=Decimal("1"),
             opening_unit_price=Decimal("10"),

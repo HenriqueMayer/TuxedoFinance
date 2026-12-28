@@ -84,8 +84,6 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
         savings = Asset.objects.create(
             user=self.user,
             name="Savings pot",
-            code="POT",
-            asset_class=Asset.AssetClass.LIQUIDITY,
             valuation_mode=Asset.ValuationMode.MONETARY,
             opening_balance=Decimal("1653.10"),
             opening_product=self.product,
@@ -106,8 +104,6 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
         bitcoin = Asset.objects.create(
             user=self.user,
             name="Bitcoin",
-            code="BTC",
-            asset_class=Asset.AssetClass.CRYPTO,
             valuation_mode=Asset.ValuationMode.UNITS,
             opening_quantity=Decimal("0.25000000"),
             opening_unit_price=Decimal("60000.00000000"),
@@ -121,8 +117,6 @@ class InvestmentModelTests(InvestmentFixtureMixin, TestCase):
         bitcoin = Asset(
             user=self.user,
             name="Bitcoin",
-            code="BTC",
-            asset_class=Asset.AssetClass.CRYPTO,
             valuation_mode=Asset.ValuationMode.UNITS,
             opening_quantity=Decimal("0.25000000"),
             opening_unit_price=Decimal("0.00"),

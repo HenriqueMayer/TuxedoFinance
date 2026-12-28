@@ -163,7 +163,6 @@ export const en = {
     remaining: "Remaining",
     paidAmount: "Paid",
     purchases: "Purchases",
-    credits: "Credits",
     payments: "Payments",
     pay: "Record payment",
     payFrom: "Paid from",

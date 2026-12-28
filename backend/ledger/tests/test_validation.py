@@ -20,12 +20,6 @@ class TransactionValidationTests(TransactionFixture):
             item.full_clean()
         self.assert_invalid(payment_channel=Transaction.PaymentChannel.PIX, bank_account=None)
 
-    def test_pix_requires_an_enabled_account(self):
-        self.account.pix_enabled = False
-        self.account.save(update_fields=["pix_enabled"])
-
-        self.assert_invalid(payment_channel=Transaction.PaymentChannel.PIX)
-
     def test_debit_card_requires_only_debit_card(self):
         item = self.make_transaction(
             payment_channel=Transaction.PaymentChannel.DEBIT_CARD,

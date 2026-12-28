@@ -1,7 +1,7 @@
 """Ordered position replay, weighted acquisition cost and local valuations.
 
 Cash settlement belongs to services.py. This module never posts movements or
-rewrites historical operations, opening positions or fee metadata.
+rewrites historical operations or opening positions.
 """
 
 from datetime import date
@@ -22,8 +22,7 @@ CENTS = Decimal(".01")
 def replay_positions(assets, operations, as_of=None, *, strict=False):
     """Return independent product/asset positions in date/registration order.
 
-    Unit yields retain their declared entry value. Fee cost is deliberately
-    opt-in: old fees remain metadata, and cash_amount is never inferred.
+    Unit yields retain their declared entry value.
     """
     as_of = as_of or clock.today()
     positions = {}
@@ -37,25 +36,20 @@ def replay_positions(assets, operations, as_of=None, *, strict=False):
                 "quantity": ZERO,
                 "remaining_cost": ZERO,
                 "balance": ZERO,
-                "realized_gain": ZERO,
                 "deposits": ZERO,
                 "withdrawals": ZERO,
                 "yields": ZERO,
-                "fees": ZERO,
-                "unapplied_fees": ZERO,
-                "baseline_unknown": False,
-                "history_errors": [],
             },
         )
 
-    def invalid(row, operation):
+    def invalid(operation):
+        if not strict:
+            return
         message = _("Operation %(id)s exceeds the available position on %(date)s.") % {
             "id": operation.pk or "—",
             "date": operation.date,
         }
-        if strict:
-            raise ValidationError({"date": message})
-        row["history_errors"].append(str(message))
+        raise ValidationError({"date": message})
 
     with localcontext() as context:
         context.prec = 40
@@ -70,7 +64,6 @@ def replay_positions(assets, operations, as_of=None, *, strict=False):
                 quantity=asset.opening_quantity,
                 remaining_cost=value,
                 balance=value,
-                baseline_unknown=asset.opening_date is None,
             )
         for operation in sorted(
             operations,
@@ -90,44 +83,33 @@ def replay_positions(assets, operations, as_of=None, *, strict=False):
                 and asset.opening_date
                 and operation.date < asset.opening_date
             ):
-                invalid(row, operation)
+                invalid(operation)
             gross = operation.gross_value
             row[
                 {"DEPOSIT": "deposits", "WITHDRAWAL": "withdrawals", "YIELD": "yields"}[
                     operation.kind
                 ]
             ] += gross
-            row["fees"] += operation.fees
-            applied_fee = operation.fees if operation.fees_in_asset_currency else ZERO
-            if not operation.fees_in_asset_currency:
-                row["unapplied_fees"] += operation.fees
             if asset.valuation_mode == Asset.ValuationMode.MONETARY:
                 row["balance"] += operation.signed_value
                 row["remaining_cost"] = row["balance"]
                 if row["balance"] < ZERO:
-                    invalid(row, operation)
+                    invalid(operation)
                 continue
             if operation.kind != Investment.Kind.WITHDRAWAL:
-                acquired_cost = gross + applied_fee
                 row["quantity"] += operation.quantity
-                row["remaining_cost"] += acquired_cost
+                row["remaining_cost"] += gross
             else:
                 before = row["quantity"]
                 if before < operation.quantity:
-                    invalid(row, operation)
+                    invalid(operation)
                 released = row["remaining_cost"] * operation.quantity / before if before else ZERO
-                gain = gross - applied_fee - released
-                row["realized_gain"] += gain
                 row["quantity"] -= operation.quantity
                 row["remaining_cost"] -= released
                 if row["quantity"] == ZERO:
                     # A complete disposal releases the complete remaining cost.
                     row["remaining_cost"] = ZERO
             row["balance"] = row["remaining_cost"]
-        for row in positions.values():
-            row["average_cost"] = (
-                row["remaining_cost"] / row["quantity"] if row["quantity"] else ZERO
-            )
     return list(positions.values())
 
 

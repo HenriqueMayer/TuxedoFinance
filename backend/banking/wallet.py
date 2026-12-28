@@ -138,7 +138,7 @@ def card_invoices(card, today):
 
 
 def invoice_detail(invoice):
-    """Return an invoice with its purchases, credits and confirmed payments."""
+    """Return an invoice with its purchases and confirmed payments."""
     # Imported here: ledger imports banking models, so a module-level import is circular.
     from ledger.consultation import billed_month_occurrence
     from ledger.models import Transaction, attach_schedule_rows
@@ -171,8 +171,6 @@ def invoice_detail(invoice):
         "card_id": invoice.card_id,
         "card_name": invoice.card.name,
         "account_id": invoice.card.account_id,
-        "gross_amount": invoice.gross_amount,
-        "credits_amount": invoice.credits_amount,
         "confirmed_amount": state.confirmed_amount,
         "lines": lines,
         "payments": [
