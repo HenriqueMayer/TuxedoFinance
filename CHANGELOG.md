@@ -5,6 +5,12 @@ Changes that the owner of an installation can notice. Versions follow
 
 ## Unreleased
 
+## 2.1.0 — 2026-12-28
+
+What was ready since 2.0, with corrections of security. An installation of
+2.0.0 updates to it with its records. Update soon if another device reaches
+your installation.
+
 ### Added
 
 - The analysis of a period has an area for the credit cards: the statements
@@ -23,6 +29,14 @@ Changes that the owner of an installation can notice. Versions follow
   ([docs](docs/README.md)). New pages: getting started, backup and update,
   security and privacy, and what a bank connection would cost. The plan of the
   next versions and the reasons of the choices have their own folders.
+- Behind a proxy, the application reads the address of a visitor from the last
+  proxy only. `HTTPS=True` means one proxy; `TUXEDO_PROXIES` gives another
+  number.
+- With `HTTPS=True`, the browser keeps the `https` rule for the name of the
+  installation only, and not for the other names of the domain.
+- The image has Alpine Linux as its base, with SQLite 3.54.1 and Django 6.0.11,
+  and is smaller.
+- An amount goes up to 999,999,999,999.99, and a date from 1900 to 2199.
 
 ### Fixed
 
@@ -40,6 +54,22 @@ Changes that the owner of an installation can notice. Versions follow
   chosen, and the mark under the track has its name.
 - In the analysis, a press on the name of an area no longer moves the title
   and the bar of areas out of the window, and the bar marks the area in view.
+- The review of an old month opens when a bill repeats every month.
+- The bank of an account can change when an investment names the old bank.
+- The container is `healthy` with `HTTPS=True`.
+
+### Security
+
+- The limit of attempts to sign in and to sign up counts for the whole
+  installation, and the visitor cannot start it again.
+- A statement file with a wrong structure is refused at once, and the reading
+  of a file does not stop other entries.
+- A value that no screen can show is refused, and does not cause an error of the
+  server.
+- The browser keeps no answer with records.
+- After a sign-out, the other tabs also leave. When a session ends, the
+  application asks for a sign-in.
+- The application does not start with an example `SECRET_KEY`.
 
 ## 2.0.0 — 2026-11-11
 

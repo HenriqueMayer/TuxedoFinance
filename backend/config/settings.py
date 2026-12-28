@@ -27,6 +27,10 @@ def env_flag(name, default):
 DEBUG = env_flag("DEBUG", "False")
 ALLOW_SIGNUPS = env_flag("ALLOW_SIGNUPS", "True")
 HTTPS = env_flag("HTTPS", "False")
+# The number of proxies in front of the application. The address of a visitor is
+# read from X-Forwarded-For only behind a proxy: without one, the visitor writes
+# that header.
+NINJA_NUM_PROXIES = int(os.environ.get("TUXEDO_PROXIES", "").strip() or (1 if HTTPS else 0))
 # Attempts to sign in or sign up, for each address. The browser journeys raise
 # it, because they create many users from one address.
 AUTH_THROTTLE = os.environ.get("TUXEDO_AUTH_THROTTLE", "10/m").strip()
@@ -34,6 +38,8 @@ AUTH_THROTTLE = os.environ.get("TUXEDO_AUTH_THROTTLE", "10/m").strip()
 SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
 if not SECRET_KEY:
     raise ImproperlyConfigured("SECRET_KEY must be set in the environment.")
+if SECRET_KEY.startswith(("replace-with-", "django-insecure")):
+    raise ImproperlyConfigured("SECRET_KEY is an example. Generate a private value.")
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -56,6 +62,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.http.private_answers",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     # Serves the built client; security and CSP headers above apply to its files.
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -84,6 +91,14 @@ DATABASES = {
             "timeout": 20,
             "transaction_mode": "IMMEDIATE",
         },
+    }
+}
+
+# The count of the attempts to sign in. Every server process reads the same one.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": DATA_DIR / "cache" / "attempts",
     }
 }
 
@@ -143,8 +158,9 @@ CSRF_COOKIE_SECURE = HTTPS
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_SSL_REDIRECT = HTTPS
 SECURE_HSTS_SECONDS = 31536000 if HTTPS else 0
-SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS
-SECURE_HSTS_PRELOAD = HTTPS
+# Only this name: the other names of the domain can belong to other services.
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
 if HTTPS:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
@@ -155,6 +171,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
 if TESTING:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    CACHES["default"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
 
 LOG_LEVEL = "ERROR" if TESTING else os.environ.get("LOG_LEVEL", "INFO").upper()
 LOGGING = {

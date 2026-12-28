@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
 from banking.models import BankAccount, CreditCard, DebitCard
+from config.limits import record_number
 
 KINDS = {
     "account": ("ACCOUNT", "bank_account", BankAccount),
@@ -80,9 +81,10 @@ def resolve(user, value):
     field error.
     """
     kind, _separator, pk = str(value or "").partition(":")
-    if kind in KINDS and pk.isdecimal():
+    number = record_number(pk)
+    if kind in KINDS and number is not None:
         channel, field, model = KINDS[kind]
-        record = model.objects.filter(user=user, pk=int(pk)).first()
+        record = model.objects.filter(user=user, pk=number).first()
         if record is not None:
             return channel, field, record
     raise ValidationError({"instrument": _("Choose one of your accounts or cards.")})

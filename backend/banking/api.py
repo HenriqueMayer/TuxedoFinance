@@ -33,6 +33,7 @@ from banking.services import create_transfer, delete_transfer
 from banking.settlements import delete_invoice_payment, save_invoice_payment
 from config import clock
 from config.currencies import CURRENCIES
+from config.limits import Amount, Day, Quantity, record_number
 from config.ownership import owned, owned_choice
 
 router = Router()
@@ -54,8 +55,8 @@ class AccountIn(Schema):
     bank_name: str
     name: str
     currency: CurrencyCode = "BRL"
-    opening_balance: Decimal = Decimal("0")
-    opening_date: dt.date | None = None
+    opening_balance: Amount = Decimal("0")
+    opening_date: Day | None = None
 
 
 class CardIn(Schema):
@@ -99,10 +100,21 @@ def create_account(request, payload: AccountIn):
     return next(item for item in instruments_of(request.user) if item.id == f"account:{account.pk}")
 
 
+def _remove_empty(bank):
+    """Delete a bank without accounts, unless an investment names it as its institution."""
+    if bank.accounts.exists():
+        return
+    try:
+        with transaction.atomic():
+            bank.delete()
+    except ProtectedError:
+        pass
+
+
 def _account_of(user, instrument_id):
     kind, _separator, pk = instrument_id.partition(":")
     return owned_choice(
-        BankAccount, user, pk if kind == "account" and pk.isdecimal() else None, "account"
+        BankAccount, user, record_number(pk) if kind == "account" else None, "account"
     )
 
 
@@ -230,8 +242,8 @@ class AccountOut(Schema):
 class AccountChange(Schema):
     bank_name: str
     name: str
-    opening_balance: Decimal
-    opening_date: dt.date | None = None
+    opening_balance: Amount
+    opening_date: Day | None = None
 
 
 class CreditCardOut(Schema):
@@ -289,8 +301,8 @@ class InvoiceOut(InvoiceRow):
 
 class PaymentIn(Schema):
     account_id: int
-    amount: Decimal
-    date: dt.date | None = None  # Today when omitted.
+    amount: Amount
+    date: Day | None = None  # Today when omitted.
     #: A value that the client creates once for each payment form. A repeated
     #: request with the same key records one payment.
     confirmation_key: uuid.UUID
@@ -299,10 +311,10 @@ class PaymentIn(Schema):
 class TransferIn(Schema):
     source_account_id: int
     destination_account_id: int
-    amount: Decimal
+    amount: Amount
     #: What the destination receives, for accounts in different currencies.
-    destination_amount: Decimal | None = None
-    date: dt.date | None = None  # Today when omitted.
+    destination_amount: Amount | None = None
+    date: Day | None = None  # Today when omitted.
     notes: str = ""
 
 
@@ -379,8 +391,8 @@ def change_account(request, account_id: int, payload: AccountChange):
     account.clean_fields()
     account.validate_constraints()
     account.save()
-    if previous is not None and not previous.accounts.exists():
-        previous.delete()  # A bank is only a group of accounts; an empty one is removed.
+    if previous is not None:
+        _remove_empty(previous)
     return _account_out(account)
 
 
@@ -397,8 +409,7 @@ def delete_account(request, account_id: int):
                 "This account has records. Delete or move its entries and cards before you delete it."
             )
         ) from None
-    if not bank.accounts.exists():
-        bank.delete()
+    _remove_empty(bank)
     return 204, None
 
 
@@ -562,8 +573,8 @@ class ExchangeRateIn(Schema):
     from_currency: CurrencyCode
     #: The currency of totals when omitted.
     to_currency: CurrencyCode | None = None
-    rate: Decimal
-    effective_date: dt.date | None = None  # Today when omitted.
+    rate: Quantity
+    effective_date: Day | None = None  # Today when omitted.
 
 
 @router.get("/exchange-rates", response=list[ExchangeRateOut], summary="List the exchange rates")

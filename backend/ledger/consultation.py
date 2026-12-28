@@ -5,6 +5,7 @@ from functools import lru_cache
 
 from django.db.models import Q
 
+from config.limits import FIRST_DAY, LAST_DAY
 from ledger import schedule
 from ledger.models import attach_schedule_rows
 
@@ -31,7 +32,9 @@ def requested_billed_month(raw_month):
         parsed = date.fromisoformat(raw_month + "-01")
     except ValueError:
         return None
-    return (parsed.year, parsed.month) if parsed.isoformat()[:7] == raw_month else None
+    if parsed.isoformat()[:7] != raw_month or not FIRST_DAY <= parsed <= LAST_DAY:
+        return None
+    return parsed.year, parsed.month
 
 
 @lru_cache(maxsize=32)

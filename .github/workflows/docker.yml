@@ -61,6 +61,8 @@ jobs:
           done
           docker logs tuxedo
           test "$status" = healthy
+      - name: The SQLite library has the correction of the WAL mode
+        run: docker exec tuxedo python -c 'import sqlite3; assert sqlite3.sqlite_version_info >= (3, 51, 3), sqlite3.sqlite_version'
       - name: The API answers and the client is served
         run: |
           curl --fail --silent http://127.0.0.1:8000/api/health | grep --quiet '"status": "ok"'

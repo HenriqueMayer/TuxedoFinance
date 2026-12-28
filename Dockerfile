@@ -10,7 +10,8 @@ RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.12.9 AS uv
 
-FROM python:3.12-slim-bookworm AS build
+# Alpine 3.25 has a SQLite library with the correction of the WAL mode (3.51.3).
+FROM python:3.12-alpine3.25 AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
 WORKDIR /app
@@ -19,7 +20,7 @@ RUN uv sync --locked --no-dev
 COPY backend/ ./
 COPY --from=web /src/web/dist /app/client
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.12-alpine3.25 AS runtime
 ARG VERSION=development
 ARG REVISION=unknown
 LABEL org.opencontainers.image.source="https://github.com/HenriqueMayer/TuxedoFinance" \
@@ -31,7 +32,7 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     DEBUG=False HTTPS=False
 WORKDIR /app
 COPY --from=build /app /app
-RUN groupadd --gid 10001 tuxedo && useradd --uid 10001 --gid tuxedo --no-create-home tuxedo \
+RUN addgroup -g 10001 tuxedo && adduser -u 10001 -G tuxedo -H -D tuxedo \
     && mkdir /data && chown tuxedo:tuxedo /data && chmod 700 /data
 USER 10001:10001
 EXPOSE 8000

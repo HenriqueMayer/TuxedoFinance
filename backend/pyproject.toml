@@ -1,10 +1,10 @@
 [project]
 name = "tuxedo-finance"
-version = "2.0.0"
+version = "2.1.0"
 description = "Tuxedo Finance — a self-hosted personal finance application for manual entry."
 requires-python = ">=3.12"
 dependencies = [
-    "django>=6.0.8,<6.1",
+    "django>=6.0.11,<6.1",
     "django-ninja>=1.8,<2",
     "gunicorn>=25.3,<26 ; sys_platform != 'win32'",
     "python-dotenv>=1.1,<2",

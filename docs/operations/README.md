@@ -26,7 +26,8 @@ environment, or from the file named by `TUXEDO_ENV_FILE` (default:
 | `DEBUG` | `False` | `True` shows error pages and serves a new client build without a restart. For development only | No |
 | `TUXEDO_DATA_DIR` | `backend/var` | Folder of the database | No, it is the volume `/data` |
 | `TUXEDO_CLIENT_DIR` | `web/dist` | Folder of the built client | No, it is in the image |
-| `TUXEDO_AUTH_THROTTLE` | `10/m` | Attempts to sign in or sign up, for each address and each server process. The image has two processes | No |
+| `TUXEDO_AUTH_THROTTLE` | `10/m` | Attempts to sign in or sign up, for each address | Yes |
+| `TUXEDO_PROXIES` | `1` with `HTTPS=True`, else `0` | How many proxies are in front. The address of a visitor is the one that the first of them saw | Yes |
 
 Generate a key:
 
@@ -46,12 +47,10 @@ adds TLS in front of the application, and these settings:
 | The public name | `ALLOWED_HOSTS` with that name |
 | No new users | `ALLOW_SIGNUPS=False` |
 | The proxy says that the request was `https` | It sends the header `X-Forwarded-Proto: https` |
-| The proxy says who asks | It **replaces** the header `X-Forwarded-For`, and does not add to it |
+| The proxy says who asks | It sends the header `X-Forwarded-For`. With more than one proxy, set `TUXEDO_PROXIES` |
 
 - With `HTTPS=True` the application answers only through the proxy, also on
   the computer that runs it.
-- With `HTTPS=True`, version 2.0.0 shows the container as `unhealthy` while it
-  works. Nothing restarts it for that reason.
 - Do not open the port to the internet, and do not send it through a router.
   The [security page](../security/README.md) says what is missing for that.
 

@@ -16,7 +16,7 @@ Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node.js 22 with npm.
 
 ```bash
 cd backend
-cp .env.example .env        # then set SECRET_KEY in .env
+cp .env.example .env        # then set SECRET_KEY, and DEBUG=True to see errors
 uv sync
 uv run python manage.py migrate
 uv run python manage.py runserver
