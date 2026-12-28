@@ -62,8 +62,8 @@ first entry, the first backup. To run it from the source, see
 - **It answers only on your computer.** Read
   [Security and privacy](docs/security/README.md) before you open it to a
   network.
-- **The backup is yours to make.** Nothing copies the file by itself:
-  [back up and update](docs/operations/backup-and-update.md).
+- **It makes an encrypted backup every day**, after you create the code that opens
+  it: [backup and update](docs/operations/backup-and-update.md).
 
 ## Documentation
 

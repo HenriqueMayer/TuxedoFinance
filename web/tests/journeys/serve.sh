@@ -34,12 +34,12 @@ for ((worker = 0; worker < count; worker++)); do
   port=$((first + worker))
   if ((worker == count - 1)); then
     for ((ready = first; ready < port; ready++)); do
-      curl --silent --fail --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused \
+      curl --silent --fail --output /dev/null --retry 60 --retry-delay 1 --retry-all-errors \
         "http://127.0.0.1:${ready}/api/health"
     done
   fi
   cp -r "$data/new" "$data/$port"
-  TUXEDO_DATA_DIR="$data/$port" uv run python -B "$manage" runserver "127.0.0.1:${port}" \
+  TUXEDO_DATA_DIR="$data/$port" TUXEDO_BACKUP_DIR="$data/$port/backups" uv run python -B "$manage" runserver "127.0.0.1:${port}" \
     --noreload --nothreading &
 done
 wait

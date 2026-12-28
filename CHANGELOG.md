@@ -25,6 +25,8 @@ message and changes nothing.
 - The text of an imported statement leaves the database with the confirmation.
 - **Settings, Security**: a new password, a second factor with recovery codes, the
   open sessions with a button to end each one, and what happened to the access.
+- **Settings, Backup**: an encrypted backup every day and before an update. Only
+  the code that the application shows once opens it. `restore` puts one back.
 - Failed sign-ins are limited for each username too.
 - One action makes one record. A second press, or a save after an answer that
   was lost, does not repeat it.

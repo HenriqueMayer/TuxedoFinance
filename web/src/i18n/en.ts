@@ -814,6 +814,29 @@ export const en = {
     signedInAs: "Signed in as",
     saveFailed: "The change was not saved. Try again.",
   },
+  backup: {
+    title: "Backup",
+    none: "This installation makes no backups yet. Create the code to start them.",
+    codeHelp:
+      "Each backup is encrypted, and only this code opens it. It is shown once. Without the code nobody opens a backup, not even you.",
+    create: "Create the code",
+    code: "Code of the backups",
+    keepCode:
+      "Keep this code away from this computer, with your recovery codes. It is not shown again, and without it no backup opens.",
+    kept: "I kept the code",
+    renew: "New code",
+    renewHelp: "The new code opens the next backups. The ones that exist still need the old code.",
+    files: "Backups",
+    filesHelp:
+      "One is made every day, and one before an update. Download one now and then, and keep it on another disk.",
+    empty: "The first one is made in a few minutes.",
+    run: "Make a backup now",
+    late: "The last backup is more than two days old.",
+    failed: (reason: string) => `The last backup failed: ${reason}`,
+    download: "Download",
+    downloadOf: (when: string) => `Download the backup of ${when}`,
+    kinds: { daily: "Of the day", update: "Before an update" },
+  },
   security: {
     title: "Security",
     password: "Password",
@@ -860,6 +883,7 @@ export const en = {
       SECOND_FACTOR_OFF: "Second factor turned off",
       NEW_CODES: "New recovery codes",
       SESSIONS_ENDED: "Sessions ended",
+      NEW_BACKUP_CODE: "New code of the backups",
     },
   },
 };

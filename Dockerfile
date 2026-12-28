@@ -32,17 +32,17 @@ LABEL org.opencontainers.image.source="https://github.com/HenriqueMayer/TuxedoFi
       org.opencontainers.image.version="$VERSION" \
       org.opencontainers.image.revision="$REVISION"
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    TUXEDO_DATA_DIR=/data TUXEDO_KEY_FILE=/keys/secrets.key TUXEDO_CLIENT_DIR=/app/client TUXEDO_ENV_FILE=/dev/null \
+    TUXEDO_DATA_DIR=/data TUXEDO_KEY_FILE=/keys/secrets.key TUXEDO_BACKUP_DIR=/backups TUXEDO_CLIENT_DIR=/app/client TUXEDO_ENV_FILE=/dev/null \
     DEBUG=False HTTPS=False
 WORKDIR /app
 COPY --from=build /app /app
 RUN addgroup -g 10001 tuxedo && adduser -u 10001 -G tuxedo -H -D tuxedo \
-    && mkdir /data /keys && chown tuxedo:tuxedo /data /keys && chmod 700 /data /keys
+    && mkdir /data /keys /backups && chown tuxedo:tuxedo /data /keys /backups && chmod 700 /data /keys /backups
 USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD ["python", "healthcheck.py"]
-# Apply migrations, then serve. SQLite in WAL mode supports the two workers.
+# Make a backup when an update changes the database, apply migrations, then serve. SQLite in WAL mode supports the two workers.
 # The control socket of gunicorn is off: the user of the image has no home
 # folder to hold it, and nothing in the image uses it.
-CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --no-control-socket"]
+CMD ["sh", "-c", "python manage.py backup --before-update && python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --no-control-socket"]

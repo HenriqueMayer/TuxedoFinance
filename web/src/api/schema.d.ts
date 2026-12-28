@@ -106,6 +106,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the backups */
+        get: operations["backups_api_read_backups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the code that opens the backups
+         * @description The answer is the only time that the code is shown. The password comes just before.
+         */
+        post: operations["backups_api_create_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a backup now */
+        post: operations["backups_api_run_backup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a backup */
+        get: operations["backups_api_download_backup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banking/instruments": {
         parameters: {
             query?: never;
@@ -1164,6 +1235,8 @@ export interface components {
             preferences: components["schemas"]["PreferencesOut"] | null;
             /** Allow Signups */
             allow_signups: boolean;
+            /** Manages Backups */
+            manages_backups: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -1213,7 +1286,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "SIGN_IN" | "WRONG_PASSWORD" | "WRONG_CODE" | "NEW_PASSWORD" | "SECOND_FACTOR_ON" | "SECOND_FACTOR_OFF" | "NEW_CODES" | "SESSIONS_ENDED";
+            kind: "SIGN_IN" | "WRONG_PASSWORD" | "WRONG_CODE" | "NEW_PASSWORD" | "SECOND_FACTOR_ON" | "SECOND_FACTOR_OFF" | "NEW_CODES" | "SESSIONS_ENDED" | "NEW_BACKUP_CODE";
             /**
              * At
              * Format: date-time
@@ -1239,6 +1312,39 @@ export interface components {
         EndSessionsIn: {
             /** Session Id */
             session_id?: number | null;
+        };
+        /** BackupOut */
+        BackupOut: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily" | "update";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Size */
+            size: number;
+        };
+        /** BackupsOut */
+        BackupsOut: {
+            /** Has Code */
+            has_code: boolean;
+            /** Files */
+            files: components["schemas"]["BackupOut"][];
+            /** Error */
+            error: string;
+            /** Late */
+            late: boolean;
+        };
+        /** CodeOut */
+        CodeOut: {
+            /** Code */
+            code: string;
         };
         /** InstrumentOut */
         InstrumentOut: {
@@ -3710,6 +3816,86 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SecurityOut"];
                 };
+            };
+        };
+    };
+    backups_api_read_backups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
+    backups_api_create_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeOut"];
+                };
+            };
+        };
+    };
+    backups_api_run_backup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
+    backups_api_download_backup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

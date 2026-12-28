@@ -194,6 +194,13 @@ export const LockIcon = () => (
   </Icon>
 );
 
+export const BackupIcon = () => (
+  <Icon size={16}>
+    <rect x="4" y="4.5" width="16" height="5" rx="1.5" />
+    <path d="M5.5 9.5V18a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.5M10 13.5h4" />
+  </Icon>
+);
+
 export const CardIcon = () => (
   <Icon size={16}>
     <rect x="3.5" y="6" width="17" height="12" rx="2" />

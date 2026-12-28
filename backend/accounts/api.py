@@ -14,6 +14,7 @@ from ninja import Router, Schema
 from accounts import access
 from accounts.adapters import signup_is_open
 from accounts.models import HOME_BLOCKS, SecurityEvent, UserPreference
+from backups.services import is_owner
 
 router = Router()
 
@@ -43,6 +44,8 @@ class SessionOut(Schema):
     user: UserOut | None
     preferences: PreferencesOut | None
     allow_signups: bool
+    #: The first user, who sees the backups.
+    manages_backups: bool
 
 
 class OpenSessionOut(Schema):
@@ -90,6 +93,7 @@ def session_of(request):
         "user": user,
         "preferences": UserPreference.for_user(user) if user else None,
         "allow_signups": signup_is_open(),
+        "manages_backups": bool(user) and is_owner(user),
     }
 
 

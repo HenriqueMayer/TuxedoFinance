@@ -121,6 +121,26 @@ export function useSecurityChange<Input, Result>(change: (input: Input) => Promi
   });
 }
 
+/** The backups of the installation. Only its first user reads them. */
+export const backupsQuery = queryOptions({
+  queryKey: ["backups"],
+  queryFn: () => unwrap(api.GET("/api/backups")),
+});
+
+/** Create the code that opens the backups. The answer is the only time that it is shown. */
+export async function createBackupCode(password: string): Promise<string> {
+  await auth.confirmPassword(password);
+  return (await unwrap(api.POST("/api/backups/code"))).code;
+}
+
+export function useRunBackup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/backups/run")),
+    onSuccess: (state) => queryClient.setQueryData(backupsQuery.queryKey, state),
+  });
+}
+
 /** End one other session, or every other one. */
 export function useEndSessions() {
   return useSecurityChange((id: number | null) =>

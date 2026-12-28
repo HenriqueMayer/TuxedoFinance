@@ -52,6 +52,7 @@ a record.
 | | `insight:…` (above an item) | Reads twelve months of one account, card or investment |
 | Installation | `settings` | Changes language, theme and formats; signs out |
 | | `security` | Changes the password; turns the second factor on and off; ends other sessions; reads what happened to the access |
+| | `backup` | For the first user: creates the code of the backups, makes one, downloads one |
 | | `home-blocks` | Shows, hides and orders the blocks of Home |
 
 The sheet, the review of an import and the analysis open at full size.

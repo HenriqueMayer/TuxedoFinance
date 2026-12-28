@@ -32,6 +32,8 @@ write a derived row directly.
 | `Authenticator` (allauth) | The second factor and the recovery codes, encrypted |
 | `UserSession` (allauth) | The device of an open session |
 
+- `DailyWork` has the last run of the work of each day, such as the backup. It
+  belongs to the installation and not to a user.
 - The cookie of a session holds a random token, and the database only its
   digest (`config.sessions`). A session ends after 24 hours without a request
   and 14 days after the sign-in.

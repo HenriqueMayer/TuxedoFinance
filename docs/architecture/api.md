@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) / [Architecture](README.md) / API
 
-The API has 103 operations under `/api`. The client is its only supported
+The API has 107 operations under `/api`. The client is its only supported
 consumer, so an operation can change with the client in one commit. The full
 reference is the OpenAPI schema: `/api/openapi.json` on a running server, or
 `web/src/api/schema.json` in the repository.
@@ -76,6 +76,7 @@ The routers are mounted in `backend/config/api.py`.
 | Mount | Operations | Subject |
 |---|---|---|
 | `/api/session` | 5 | The session, sign out, preferences, the security of the access with its open sessions |
+| `/api/backups` | 4 | The backups of the installation, for its first user: the list, the code, one now, the download |
 | `/api/banking` | 18 | Accounts, credit and debit cards, invoices and their payments, transfers, the Wallet read, the instruments of an entry |
 | `/api/ledger` | 16 | Transactions, the suggestion for a title, the monthly schedule of a repeating entry, categories with their CSV export and import |
 | `/api/imports` | 8 | Statement import: upload, columns, decisions, confirmation, undo, discard |

@@ -50,7 +50,6 @@ the first line of code: each screen is compared with the
 | Item | Size | Serves |
 |---|---|---|
 | An installation with a public address requires the second factor ([0008](../decisions/0008-second-factor-with-allauth.md)); a passkey as an extra | S | S2 |
-| Backup and restore as commands: checked, encrypted, before each change of the database and once a day ([0011](../decisions/0011-scheduled-work-by-one-command.md)) | L | D1, D2 |
 | Export of every record, deletion of a user | M | D4 |
 | The guide for a computer at home with a private network, followed on a real one ([0010](../decisions/0010-private-network-for-a-phone.md)) | M | S5 |
 

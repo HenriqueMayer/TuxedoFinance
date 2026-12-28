@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "allauth.usersessions",
     "ninja",
     "accounts",
+    "backups",
     "banking",
     "ledger",
     "investments",
@@ -123,6 +124,9 @@ CACHES = {
 # The key of the stored secrets (``config.secret_box``). It is not in the data
 # folder, so a copy of the data does not have it.
 KEY_FILE = Path(os.environ.get("TUXEDO_KEY_FILE", BASE_DIR / "keys" / "secrets.key"))
+
+# The encrypted backups (``backups.services``). Best on another disk.
+BACKUP_DIR = Path(os.environ.get("TUXEDO_BACKUP_DIR", BASE_DIR / "backup-files"))
 
 # Sign-in, second factor and new password: django-allauth, with the operations
 # of ``accounts.urls``. Nothing sends an e-mail.
@@ -217,6 +221,7 @@ if TESTING:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     CACHES["default"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
     KEY_FILE = Path(tempfile.mkdtemp(prefix="tuxedo-test-")) / "secrets.key"
+    BACKUP_DIR = KEY_FILE.parent / "backups"
 
 LOG_LEVEL = "ERROR" if TESTING else os.environ.get("LOG_LEVEL", "INFO").upper()
 LOGGING = {

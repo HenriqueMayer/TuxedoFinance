@@ -9,8 +9,8 @@ not exist yet. To report a problem, see [SECURITY.md](../../SECURITY.md).
 
 Everything is in one SQLite file on the computer that runs the application.
 The application makes no outside call: no bank, no
-tracker, no update check, no e-mail. The only copies are the ones that the
-owner makes.
+tracker, no update check, no e-mail. The backups stay in a folder of the same
+computer until the owner takes one away.
 
 | Data | Kept | Removed by |
 |---|---|---|
@@ -24,8 +24,8 @@ owner makes.
 | Open sessions, as a digest that does not sign in | 24 hours without use, at most 14 days | Signing out, ending it in the Security window, a new password, or a new `SECRET_KEY` |
 | Language and theme | In the browser | Clearing the data of the site |
 
-The database and a backup are **not encrypted**, except the secrets above. Who
-can read the file can read every record, and cannot sign in with it.
+The database is **not encrypted**, except the secrets above. Who can read the
+file can read every record, and cannot sign in with it. A backup is encrypted.
 
 ## What protects it
 
@@ -43,6 +43,10 @@ can read the file can read every record, and cannot sign in with it.
   recovery codes that work once each. A change of it asks for the password.
 - **The key of the secrets.** A file in the volume `keys`, not in the data and
   not in a backup. Without it only the second factor stops working.
+- **Backups.** Encrypted with HPKE (RFC 9180: X25519 and AES-256-GCM) for a code
+  that the application shows once and does not keep. The computer makes backups
+  and cannot open them. Only the first user sees them, and a new code asks for
+  the password.
 - **Files.** A statement is read as text, never kept as a file and never
   executed.
 - **Container.** It runs as a user without privileges, without Linux
@@ -65,7 +69,8 @@ can read the file can read every record, and cannot sign in with it.
   creating others with `True`, empty it again.
 - Turn on the second factor, and keep the recovery codes away from the computer.
 - Use a long password that no other site has.
-- Encrypt the disk of the computer, and keep backups encrypted.
+- Encrypt the disk of the computer. Create the code of the backups, and keep it
+  and one backup away from the computer.
 - On a computer that other people use, open the application in a private
   window: a browser can keep pages that it showed.
 - Update when a release has a security fix.
@@ -75,5 +80,4 @@ can read the file can read every record, and cannot sign in with it.
 These are known, and each one is in the [roadmap](../planning/roadmap.md):
 
 - a second factor that the installation requires from every user;
-- an encrypted backup made by the application;
 - the export of every record, and the deletion of a user with all records.

@@ -20,7 +20,7 @@ export function SecurityWindow() {
   );
 }
 
-function Title(props: { children: string }) {
+export function Title(props: { children: string }) {
   return <h3 className="font-semibold">{props.children}</h3>;
 }
 
@@ -166,7 +166,7 @@ function SecondFactor() {
 }
 
 /** An action that asks for the password again. */
-function WithPassword<Result>(props: {
+export function WithPassword<Result>(props: {
   help?: string;
   submit: string;
   action: (password: string) => Promise<Result>;
@@ -255,7 +255,7 @@ function Codes(props: { codes: string[]; onKept: () => void }) {
 }
 
 /** Write an instant in the language of the owner, with the hour. */
-function useInstant() {
+export function useInstant() {
   const language = useLanguage();
   const format = new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" });
   return (iso: string) => format.format(new Date(iso));

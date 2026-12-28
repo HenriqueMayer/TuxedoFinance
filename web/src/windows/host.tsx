@@ -6,6 +6,7 @@ import { Boundary } from "../ui/Boundary";
 import { Window } from "../ui/Window";
 import { AheadWindow, SavingWindow } from "./ahead";
 import { AnalysisWindow } from "./analysis";
+import { BackupWindow } from "./backup";
 import { CategoriesWindow } from "./categories";
 import { AddEntry, EditEntry } from "./entry";
 import { DueWindow, HomeBlocksWindow, MonthWindow, WorthWindow } from "./home";
@@ -37,6 +38,7 @@ import {
 export type WindowId =
   | "settings"
   | "security"
+  | "backup"
   | "categories"
   | "import"
   | `import:${number}`
@@ -221,6 +223,9 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (w === "security") {
     title = t.security.title;
     content = <SecurityWindow />;
+  } else if (w === "backup") {
+    title = t.backup.title;
+    content = <BackupWindow />;
   } else if (w === "categories") {
     title = t.categories.title;
     content = <CategoriesWindow />;
