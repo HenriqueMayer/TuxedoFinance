@@ -883,6 +883,8 @@ export const ptBR: Messages = {
         : `${count} linhas esperam o banco confirmar`,
     review: (count: number) => (count === 1 ? "Revisar 1 linha" : `Revisar ${count} linhas`),
     read: "Ler agora",
+    refresh: "Atualizar dados do banco",
+    nothingNew: "Nada novo para revisar. O serviço lê o banco cerca de uma vez por dia.",
     reading: "Lendo…",
     remove: "Remover",
     removeHelp:

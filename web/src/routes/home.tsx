@@ -16,6 +16,7 @@ import { ChartIcon, ChevronRightIcon, PlusIcon } from "../ui/icons";
 import { Meter } from "../ui/Meter";
 import { OpenWindow } from "../windows/host";
 import { MonthsAhead } from "./ahead";
+import { Banks } from "./banks";
 import { goalStatus } from "./plan";
 import { StatusLabel } from "./wallet";
 
@@ -47,6 +48,7 @@ export function HomePage() {
         <LoadFailed error={home.error} retry={() => home.refetch()} className="py-10" />
       )}
       {home.data && <CaughtUp days={home.data.days_since_last_entry} />}
+      <Banks />
       <MonthsAhead />
       {home.data && blocks.length === 0 && <p className="py-10 text-muted">{t.home.noBlocks}</p>}
       {home.data && (

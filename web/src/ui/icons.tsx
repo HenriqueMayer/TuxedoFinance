@@ -155,6 +155,13 @@ export const DownloadIcon = () => (
   </Icon>
 );
 
+export const RefreshIcon = () => (
+  <Icon size={16}>
+    <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9" />
+    <path d="M19.5 4v5h-5" />
+  </Icon>
+);
+
 export const UndoIcon = () => (
   <Icon size={16}>
     <path d="M8.5 5 4.5 9l4 4" />

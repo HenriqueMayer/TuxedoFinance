@@ -878,6 +878,8 @@ export const en = {
         : `${count} rows wait for the bank to post them`,
     review: (count: number) => (count === 1 ? "Review 1 row" : `Review ${count} rows`),
     read: "Read now",
+    refresh: "Refresh bank data",
+    nothingNew: "Nothing new to review. The service reads the bank about once a day.",
     reading: "Reading…",
     remove: "Remove",
     removeHelp:

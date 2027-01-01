@@ -57,6 +57,35 @@ export function useReadBank(id: number) {
   );
 }
 
+/**
+ * Read the given banks, one after the other: each answer shows at once, and a
+ * bank that fails says so in its own state and does not stop the next one.
+ */
+export function useReadBanks() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: number[]) => {
+      for (const id of ids) {
+        const state = await unwrap(
+          api.POST("/api/connections/{connection_id}/read", {
+            params: { path: { connection_id: id } },
+          }),
+        );
+        queryClient.setQueryData(connectionsQuery.queryKey, state);
+      }
+    },
+    // The reads before a request that failed have already filled the review.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["imports"] }),
+        // An invoice shows the total of the bank.
+        queryClient.invalidateQueries({ queryKey: ["wallet"] }),
+      ]),
+    // Another tab can have removed the bank.
+    onError: () => queryClient.invalidateQueries({ queryKey: connectionsQuery.queryKey }),
+  });
+}
+
 export function useLink(id: number) {
   return useChange((body: Schemas["LinkIn"]) =>
     unwrap(

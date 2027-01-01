@@ -51,3 +51,37 @@ test("a bank is connected, linked, read and reviewed, and then removed", async (
   await page.goto("/?w=import");
   await expect(page.getByText("Banco Azul · Cartão Platinum")).toBeVisible();
 });
+
+test("Home reads every connected bank with one button", async ({ page }) => {
+  await freshUser(page);
+  await prepareWallet(page);
+  await page.goto("/");
+  // Without an account to read, Home leads to the place where one is chosen.
+  await page.getByRole("link", { name: "Connect a bank" }).click();
+  const window = page.getByRole("dialog", { name: "Bank connections" });
+  const targets = { "Banco Azul": "Conta corrente", "Banco Verde": "Cartão Platinum" };
+  for (const [name, account] of Object.entries(targets)) {
+    if (name === "Banco Azul") await window.getByLabel("Key", { exact: true }).fill("right");
+    else await window.getByRole("button", { name: "Connect a bank" }).click();
+    await window.getByLabel("Name of the bank").fill(name);
+    await window.getByLabel("Current password").fill("journey-passphrase-42");
+    await window.getByRole("button", { name: "Connect", exact: true }).click();
+    const bank = window.getByRole("region", { name });
+    await bank.getByRole("button", { name: `Choose the account of ${account}` }).click();
+    await choose(
+      bank.getByLabel("Account or card here"),
+      account === "Conta corrente" ? "Nubank · Conta" : "Nubank · Platinum",
+    );
+    await bank.getByRole("button", { name: "Save" }).click();
+    await expect(bank.getByText(/^Goes to/)).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  await expect(window).toHaveCount(0);
+
+  const banks = page.getByRole("region", { name: "Bank connections" });
+  await expect(banks.getByText("No complete read yet")).toHaveCount(2);
+  await banks.getByRole("button", { name: "Refresh bank data" }).click();
+  await expect(banks.getByText(/Last complete read/)).toHaveCount(2);
+  await banks.getByRole("link", { name: "Review 2 rows" }).click();
+  await expect(page.getByRole("dialog", { name: "Statement import" })).toBeVisible();
+});

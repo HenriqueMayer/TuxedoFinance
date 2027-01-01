@@ -82,7 +82,8 @@ own accounts, use the Passport.
    are new.
 3. For each account and card of the bank, press **Choose**. Say which one it is here
    and from which day it is read: the day after the last one that you recorded.
-4. **Read now** brings the rows to the review. After that they come once a day.
+4. **Read now** brings the rows to the review. After that they come once a day, and
+   **Refresh bank data** on Home reads every connected bank at any time.
    The service itself reads the bank once a day, so a purchase can take a day to
    arrive.
 

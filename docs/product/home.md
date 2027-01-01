@@ -36,6 +36,17 @@ with the lowest balance.
   leads to the accounts, a result to its rows, and an invoice to its purchases,
   with the number of each installment.
 
+## Banks
+
+Where the installation has a [bank service](../integrations/open-finance/README.md),
+**Refresh bank data** reads every connected bank, one after the other. Each bank
+shows its last complete read, why a read was not good, and the rows that wait
+for the [review](statement-import.md). Nothing is recorded before the owner confirms.
+
+The button brings what the service already has. It does not make the service read
+the bank again, which happens about once a day. Before an account is
+connected, the same place opens the bank connections.
+
 ## Blocks
 
 | Block | Shows | Opens |
