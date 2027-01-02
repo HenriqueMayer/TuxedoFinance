@@ -23,7 +23,7 @@ from banking.models import (
 from banking.services import account_balance, create_transfer
 from banking.settlements import delete_invoice_payment, save_invoice_payment
 from config import clock
-from ledger import commitments, schedule
+from ledger import category_keys, commitments, schedule
 from ledger.categories import Category
 from ledger.import_matches import (
     NEAR_DAYS,
@@ -57,9 +57,13 @@ DECISION_FIELDS = (
 )
 
 
+#: What else a decision says, with the values of a row without one.
+WAITING_FIELDS = {"action": "", "suggested_by": "", "new_category": "", "checked": False}
+
+
 def empty_decision():
     """Return the fields of a row that waits for the owner."""
-    return {**dict.fromkeys(DECISION_FIELDS), "action": "", "suggested_by": ""}
+    return {**dict.fromkeys(DECISION_FIELDS), **WAITING_FIELDS}
 
 
 def _account(user, account_id, *, lock=False):
@@ -437,6 +441,14 @@ def validate_decision(row):
         ).full_clean()
 
 
+def _validate_new_category(batch, row):
+    key = category_keys.KEYS.get(row.new_category)
+    if row.action or key is None or key.kind != flow_of(batch, row):
+        raise ValidationError(
+            _("Choose a category compatible with the statement amount direction.")
+        )
+
+
 def decision_digest(batch):
     values = list(
         batch.rows.order_by("number").values(
@@ -453,7 +465,7 @@ def decision_digest(batch):
     return sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
 
 
-def _other_side(batch, row):
+def other_side(batch, row):
     """Return the row of another open review that is the other side of the transfer of ``row``."""
     found = ImportedRow.objects.filter(
         batch__user_id=batch.user_id,
@@ -469,14 +481,14 @@ def _other_side(batch, row):
 
 def _free_other_side(batch, row):
     """The row is not this transfer any more: the other side waits for the owner again."""
-    other = _other_side(batch, row)
+    other = other_side(batch, row)
     if other is not None:
         ImportedRow.objects.filter(pk=other.pk).update(**empty_decision())
 
 
 def _tie_other_side(batch, row, transfer):
     """The transfer has two movements: the other side is one of them, and not a second transfer."""
-    other = _other_side(batch, row)
+    other = other_side(batch, row)
     if other is not None:
         arrived = transfer.movements.get(account_id=row.counterparty_account_id)
         ImportedRow.objects.filter(pk=other.pk).update(
@@ -526,9 +538,17 @@ def save_review(user, batch_id, decisions, *, partial=False, confirmed_skips=())
         for field in DECISION_FIELDS:
             setattr(row, field, decisions[row.pk].get(field))
         row.suggested_by = decisions[row.pk].get("suggested_by", "")
+        row.new_category = decisions[row.pk].get("new_category", "")
+        row.checked = decisions[row.pk].get("checked", False)
+        row.refused = decisions[row.pk].get("refused", row.refused)
         row.batch = batch
-        validate_decision(row)
-        row.save(update_fields=[*DECISION_FIELDS, "suggested_by"])
+        if row.new_category:
+            _validate_new_category(batch, row)
+        elif not decisions[row.pk].get("refused"):
+            validate_decision(row)
+        row.save(
+            update_fields=[*DECISION_FIELDS, "suggested_by", "new_category", "checked", "refused"]
+        )
     # A row joins a purchase that this statement creates. Without it, it is decided again.
     makes = {row.pk for row in rows if row.action in ("", "PLAN")}
     for row in rows:

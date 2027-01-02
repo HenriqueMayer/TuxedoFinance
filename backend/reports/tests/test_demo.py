@@ -33,6 +33,8 @@ class DemoExportTests(TransactionTestCase):
         self.assertEqual(answers["GET /api/session"]["user"]["username"], "demo")
         # The sheet without changes for both periods, and the saved sheet with its changes.
         self.assertEqual([sheet["months"] for sheet in data["sheets"]], [6, 12, 6])
+        review = data["answers"]["POST /api/connections/review/preview"]
+        self.assertEqual(sum(len(line["rows"]) for line in review["lines"]), 5)
         self.assertEqual(len(data["sheets"][1]["answer"]["totals"]), 12)
         self.assertTrue(data["sheets"][2]["changes"]["manual"])
         home = answers["GET /api/reports/home"]

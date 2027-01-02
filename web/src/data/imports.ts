@@ -27,6 +27,8 @@ function useImportAnswer(options: { records?: boolean } = {}) {
   return (detail: ImportDetail) => {
     queryClient.setQueryData(["imports", detail.id], detail);
     queryClient.invalidateQueries({ queryKey: ["imports"], exact: true });
+    // The one review of every bank can be open below.
+    queryClient.invalidateQueries({ queryKey: ["bank-review"] });
     if (options.records) {
       // A confirmation or an undo changes entries, balances and the reads of Home.
       for (const key of ["transactions", "wallet", "home", "connections"]) {

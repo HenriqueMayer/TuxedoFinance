@@ -117,6 +117,13 @@ class ImportedRow(models.Model):
     category = models.ForeignKey(
         "ledger.Category", on_delete=models.SET_NULL, null=True, blank=True
     )
+    #: The key of a category that the owner does not have. The approval creates it. The
+    #: row still has no action, so its review alone cannot be confirmed.
+    new_category = models.CharField(max_length=30, blank=True)
+    #: The owner marked the row as seen. It changes no record.
+    checked = models.BooleanField(default=False)
+    #: The owner said that the row is not the proposed transfer or payment.
+    refused = models.BooleanField(default=False)
     matched_movement = models.ForeignKey(
         "banking.BankMovement",
         on_delete=models.SET_NULL,

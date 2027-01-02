@@ -3,11 +3,15 @@
 An adapter translates the category of its service to one of ``KEYS``, so no
 code of a service goes further. ``find`` says which category of the owner a key
 is, by its name. The names are the ones of the sets in ``docs/categories/``.
-Nothing here creates a category.
+Only ``create`` writes, when the owner approves a category that was proposed.
 """
 
 import re
 from typing import NamedTuple
+
+from django.utils.translation import get_language
+
+from ledger.categories import Category
 
 EXPENSE, INCOME = "EXPENSE", "INCOME"
 _ACCENTS = str.maketrans("áàâãéêíóôõúüç", "aaaaeeiooouuc")
@@ -103,6 +107,58 @@ def find(categories, key, kind):
                 return found
         key = wanted.parent
     return None
+
+
+def names_of(key):
+    """Return ``(name, name of the parent)`` of a key, in the language of the request."""
+    place = 1 if (get_language() or "").startswith("pt") else 0
+
+    def name(key):
+        names = KEYS[key].names
+        return names[min(place, len(names) - 1)]
+
+    parent = KEYS[key].parent
+    return name(key), name(parent) if parent else ""
+
+
+def is_missing(categories, key, kind):
+    """Return whether ``key`` can be a new category: no name of it is in use for something else."""
+    if not key or key in MOVES or KEYS[key].kind != kind or find(categories, key, kind):
+        return False
+    used = {_plain(item.name) for item in categories}
+    names = {*KEYS[key].names, *(KEYS[KEYS[key].parent].names if KEYS[key].parent else ())}
+    return used.isdisjoint(_plain(name) for name in names)
+
+
+def create(user, key, kind):
+    """Return the category of ``key``, created with its parent when the owner has none.
+
+    Return None when the owner uses a name of it for something else.
+    """
+    categories = {_plain(item.name): item for item in Category.objects.filter(user=user)}
+
+    def own(key):
+        """Return ``(the category with a name of the key, whether the names are free)``."""
+        same = [categories[_plain(name)] for name in KEYS[key].names if _plain(name) in categories]
+        fits = [item for item in same if item.transaction_type in (None, kind)]
+        return (fits[0] if fits else None), not same
+
+    found, is_free = own(key)
+    if found or not is_free:
+        return found
+    name, parent_name = names_of(key)
+    parent = None
+    if parent_name:
+        parent, is_free = own(KEYS[key].parent)
+        if parent is None and not is_free:
+            return None
+        if parent is None:
+            parent = Category.objects.create(user=user, name=parent_name, transaction_type=kind)
+        elif parent.parent_category_id:
+            return parent  # A category has one level above it.
+    return Category.objects.create(
+        user=user, name=name, transaction_type=kind, parent_category=parent
+    )
 
 
 def by_name(description):

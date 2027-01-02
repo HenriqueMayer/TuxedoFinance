@@ -148,6 +148,12 @@ export async function demoFetch(request: Request): Promise<Response> {
     if (sheet) return answer(200, sheet.answer);
   }
 
+  if (request.method === "POST" && path === "/api/connections/review/preview") {
+    const body = (await request.json()) as { refused?: unknown[] };
+    const found = data.answers[key("POST", path, {})];
+    if (found && !body.refused?.length) return answer(200, found);
+  }
+
   const message = currentMessages().demo.readOnly;
   return answer(403, { detail: message, errors: { __all__: [message] } });
 }

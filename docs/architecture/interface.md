@@ -57,10 +57,11 @@ a record.
 | | `connections` | With a bank service: connects a bank, with help on what to copy from the service; says which account is which, reads it, removes it |
 | | `start` | A new owner: connects every bank, or creates the first account by hand |
 | | `setup`, `setup:n` | Checks, changes and creates the accounts and cards that the banks need here; `n` is one account of a bank |
+| | `review` | The waiting rows of every bank: what only moves, the category of each place, and one approval with its undo |
 | | `backup` | For the first user: creates the code of the backups, makes one, downloads one |
 | | `home-blocks` | Shows, hides and orders the blocks of Home |
 
-The sheet and the analysis open at full size. The review of an import floats, and opens in `w2` from the bank connections.
+The sheet and the analysis open at full size. The review of an import and the one of every bank float. The review of an import opens in `w2` from the bank connections and from a row of the review of every bank.
 
 ## Typed text, the network and the session
 

@@ -26,9 +26,11 @@ from django.utils.translation import gettext as _
 
 from banking.models import CardInvoice
 from config import clock
+from connections import review_lines
 from connections.models import BankBill
-from ledger import bank_rows, import_review, schedule, statement_import
+from ledger import bank_rows, category_keys, import_review, schedule, statement_import
 from ledger.categories import Category
+from ledger.import_matches import flow_of
 from ledger.statements import ImportBatch, ImportedRow
 from reports.home import flow_totals, occurrences
 
@@ -98,6 +100,24 @@ def _complete(user, item):
         category=category,
     )
     return batch
+
+
+def _create_categories(user, batches):
+    """Create the proposed categories that the rows use. Return the new ones."""
+    known = set(Category.objects.filter(user=user).values_list("pk", flat=True))
+    for batch in batches:
+        for row in batch.rows.filter(action="").exclude(new_category=""):
+            category = category_keys.create(user, row.new_category, flow_of(batch, row))
+            if category is None:
+                continue  # The row waits for the owner.
+            row.action = "PLAN" if row.installments else "CREATE"
+            row.category, row.new_category = category, ""
+            row.save(update_fields=["action", "category", "new_category"])
+    made = Category.objects.filter(user=user).exclude(pk__in=known)
+    return [
+        {"name": item.name, "parent": item.parent_category.name if item.parent_category else ""}
+        for item in made.select_related("parent_category").order_by("pk")
+    ]
 
 
 def _confirm(user, batch):
@@ -193,6 +213,7 @@ def _record(user, refused):
     accounts = [batch for batch in reviews if batch.card_id is None]
     window = _window(user, reviews)
     before = _totals(user, window)
+    new_categories = _create_categories(user, reviews)
     waiting = []
     for batch in cards:
         waiting += _confirm(user, batch)
@@ -213,6 +234,7 @@ def _record(user, refused):
         "undecided": len(waiting),
         "waiting": sorted(waiting),
         "left_out": rows.filter(action="SKIP").exclude(pk__in=waiting).count(),
+        "new_categories": new_categories,
         "records": rows.exclude(action__in=("SKIP", "MATCH", "JOIN")).count(),
         "transfers": [
             {
@@ -256,7 +278,7 @@ def preview(user, refused=()):
     with transaction.atomic():
         _batches, result = _record(user, refused)
         transaction.set_rollback(True)
-    return _sealed(result)
+    return {**_sealed(result), **review_lines.sheet(user, result)}
 
 
 @transaction.atomic

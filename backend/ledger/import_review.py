@@ -161,11 +161,21 @@ def _suggested_category(user, batch, row, categories):
     return found.pk, "BANK" if row.bank_category else "RULE"
 
 
+def _propose(batch, row, categories):
+    """Keep the category that the bank gives and the owner does not have. Nothing is created."""
+    if batch.file_format != "BANK":
+        return
+    key = row.bank_category or category_keys.by_name(row.description)
+    if category_keys.is_missing(categories, key, flow_of(batch, row)):
+        row.new_category = key
+        row.save(update_fields=["new_category"])
+
+
 def _decision(action, **values):
     return {**empty_decision(), "action": action, **values}
 
 
-def _only_skip(batch, row):
+def only_skip(batch, row):
     """Return whether a row has no decision but to skip it."""
     account = batch.cash_account
     return row.date > clock.today() or bool(
@@ -279,21 +289,26 @@ def apply_suggestions(user, batch):
             values = {"matched_movement_id": item.id}
         decide(row, _decision("MATCH", **values))
 
+    def clear(row):
+        """Return whether no record could be this row."""
+        amount = abs(row.amount)
+        return not evidence.matches(row) and not any(
+            # An expected month with almost this amount: the owner says which one it is.
+            abs(item.amount - amount) * 10 <= amount
+            for item in evidence.expected(row)
+        )
+
     def new(row):
         first = first_rows.get(row.pk)
         if first is not None:
             decide(row, _decision("JOIN", joined_row_id=first.pk))
             return
         category_id, origin = _suggested_category(user, batch, row, categories)
-        amount = abs(row.amount)
-        if (
-            category_id is not None
-            and not evidence.matches(row)
-            # An expected month with almost this amount: the owner says which one it is.
-            and not any(abs(item.amount - amount) * 10 <= amount for item in evidence.expected(row))
-        ):
+        if category_id is not None and clear(row):
             action = "PLAN" if row.installments else "CREATE"
             decide(row, _decision(action, category_id=category_id, suggested_by=origin))
+        elif category_id is None and clear(row):
+            _propose(batch, row, categories)
 
     def expect(row, item):
         if item is not None:
@@ -303,7 +318,7 @@ def apply_suggestions(user, batch):
             )
 
     def pay(row):
-        invoice = _paid_invoice(row, invoices)
+        invoice = None if row.refused else _paid_invoice(row, invoices)
         if invoice is not None:
             invoices.remove(invoice)
             decide(row, _decision("PAY_INVOICE", invoice_id=invoice["id"]))
@@ -311,9 +326,13 @@ def apply_suggestions(user, batch):
     invoices = [] if on_card else _payable_invoices(user, clock.today())
     chosen, waiting = set(), []
     for row in rows:
-        if row.action:
+        if row.action or row.new_category:
             continue
-        if evidence.earlier(row) or _only_skip(batch, row) or _is_payment(batch, row):
+        if (
+            evidence.earlier(row)
+            or only_skip(batch, row)
+            or (_is_payment(batch, row) and not row.refused)
+        ):
             decide(row, _decision("SKIP"))
         else:
             waiting.append(row)
@@ -394,7 +413,7 @@ def detail(batch):
                 "joined_row_id": row.joined_row_id,
                 "invoice_id": row.invoice_id,
                 "counterparty_account_id": row.counterparty_account_id,
-                "only_skip": ready and _only_skip(batch, row),
+                "only_skip": ready and only_skip(batch, row),
                 "earlier": evidence.earlier(row) if evidence else "",
                 "matches": [asdict(item) for item in (evidence.matches(row) if evidence else ())],
                 "expected": [asdict(item) for item in (evidence.expected(row) if evidence else ())],

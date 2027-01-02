@@ -258,6 +258,12 @@ name in view.
   light act on the window above. A link inside the window above takes its
   place, at the same level. There is no third level.
 
+- **Steps in a window.** The review of every bank has its steps as chips at the top, and each
+  one can be opened. The main button stays at the same place at the bottom in every step.
+- **A sheet to decide.** One line for each thing to decide, with its choice at the end of the
+  line. What needs the owner comes first. A line keeps its place while the owner works, and
+  on a phone it becomes a block with the choice below.
+
 ## The slider of a period
 
 `src/ui/RangeSlider.tsx` is two native range inputs on one track. A handle

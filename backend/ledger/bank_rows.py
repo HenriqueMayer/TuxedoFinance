@@ -184,6 +184,7 @@ def pair_transfers(user):
             batch__in=open_batches(user),
             batch__account__isnull=False,
             action="",
+            refused=False,
             bank_category__in=("", category_keys.OWN_TRANSFER),
         )
         .select_related("batch")
@@ -243,7 +244,7 @@ def _take_values(row, values, category):
         row.save(update_fields=["bank_category"])
     if all(getattr(row, field) == value for field, value in values.items()):
         # Another category replaces only a suggestion, never a decision of the owner.
-        if not said or (row.action and row.suggested_by not in ("BANK", "RULE")):
+        if not said or (row.checked or (row.action and row.suggested_by not in ("BANK", "RULE"))):
             return False
     for field, value in {**values, **empty_decision()}.items():
         setattr(row, field, value)

@@ -41,9 +41,38 @@ came from. The first answer wins:
 
 The name must be one of the categories of the owner, without letter case and accents. When only its parent
 exists, the parent is suggested. A general answer, such as a transfer, an investment or
-"other", suggests nothing. No category is created by a suggestion: **New category**, at the end
+"other", suggests nothing. A suggestion here creates no category: **New category**, at the end
 of the list, creates one for the row. A decision of the owner stays when the
 bank changes its category later.
+
+### One review of every bank
+
+**Review all N rows**, on Home and in the bank connections, and **Bank review**, in the menu of
+Transactions, open the waiting rows of every bank in one window. It has three steps, and the
+owner can go to any of them:
+
+1. **Check.** What only moves: a transfer between two accounts, the payment of an invoice, and
+   the purchases before the first day that was read. A transfer or a payment that is refused
+   goes to the next step and is not proposed again. A refused difference of an invoice is
+   remembered only while the window is open.
+2. **Places.** A sheet with one line for each place, with its rows of every bank. What needs the
+   owner comes first. Numbers and marks in a description do not make another place, and the
+   installments of a purchase are a line of their own. A choice holds for the whole line and is
+   also its **OK**; opening the line shows each row, which can have another category or any
+   decision of the normal review. **OK** says that the owner looked: it stops no approval, and
+   the bank does not change a row that has it. Rows that are left out, or recorded already, are
+   together at the end and apart from their place, so a choice for a place never records one twice.
+3. **Approve.** The months, the accounts beside the balance of the bank, the categories that will
+   be created, and how many rows stay out. The server calculates it by recording everything and
+   taking it back. Approval waits until every row has a choice.
+
+A category of the bank that the owner does not have is proposed as *new*. It is created at the
+approval, with its parent, and only when a row uses it. When the name is in use for something
+else, nothing is proposed.
+
+Each choice is saved at once, so closing the window loses nothing. One button records all the
+reviews, or none. **Undo everything**, in the result, removes them all. The created categories
+stay, and the next read of the bank brings the rows back. Later, each import has its own undo.
 
 ## The steps
 

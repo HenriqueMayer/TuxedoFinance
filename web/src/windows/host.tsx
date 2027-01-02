@@ -18,6 +18,7 @@ import { InvestmentWindow, NewInvestmentWindow } from "./investment";
 import { OriginWindow } from "./origin";
 import { BudgetWindow, GoalWindow, LimitWindow, NewBudgetWindow, NewGoalWindow } from "./plan";
 import { RecordsWindow } from "./records";
+import { ReviewWindow } from "./review";
 import { ScheduleWindow } from "./schedule";
 import { SecurityWindow } from "./security";
 import { SettingsWindow } from "./settings";
@@ -46,6 +47,7 @@ export type WindowId =
   | "connections"
   | "start"
   | "setup"
+  | "review"
   | `setup:${number}`
   | "records"
   | "categories"
@@ -249,6 +251,10 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (w === "setup" || (kind === "setup" && id !== null)) {
     title = t.setup.title;
     content = <SetupWindow id={id ?? undefined} />;
+  } else if (w === "review") {
+    title = t.review.title;
+    content = <ReviewWindow onDone={done} />;
+    large = true;
   } else if (w === "records") {
     title = t.records.title;
     content = <RecordsWindow />;

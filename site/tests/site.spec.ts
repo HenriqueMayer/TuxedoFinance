@@ -42,6 +42,16 @@ test("the page shows the product in use and asks nothing of another server", asy
   await banks.getByRole("link", { name: "Review 3 rows" }).click();
   await expect(app.getByRole("dialog", { name: "Statement import" }).getByText("Bookshop")).toBeVisible();
 
+  // One sheet has the rows of every bank. A choice is refused here.
+  await page.keyboard.press("Escape");
+  await expect(app.getByRole("dialog", { name: "Statement import" })).toHaveCount(0);
+  await banks.getByRole("link", { name: "Review all 5 rows" }).click();
+  const review = app.getByRole("dialog", { name: "Bank review" });
+  await review.getByRole("button", { name: "Next: places" }).click();
+  await expect(review.getByRole("button", { name: "Bookshop" })).toBeVisible();
+  await review.getByRole("button", { name: "OK for all" }).click();
+  await expect(review.getByText(/This is the demonstration/)).toBeVisible();
+
   expect(outside).toEqual([]);
 });
 

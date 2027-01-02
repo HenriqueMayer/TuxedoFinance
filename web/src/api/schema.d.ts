@@ -521,6 +521,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections/review/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a choice for some rows
+         * @description The choice is saved in the open reviews. Nothing is recorded.
+         */
+        post: operations["connections_api_choose_rows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connections/review/approve": {
         parameters: {
             query?: never;
@@ -2143,6 +2163,37 @@ export interface components {
             /** Difference */
             difference: string;
         };
+        /** BankSheetOut */
+        BankSheetOut: {
+            /** Reviews */
+            reviews: components["schemas"]["OpenReviewOut"][];
+            /** Undecided */
+            undecided: number;
+            /** Waiting */
+            waiting: number[];
+            /** Left Out */
+            left_out: number;
+            /** Records */
+            records: number;
+            /** Transfers */
+            transfers: components["schemas"]["TransferOut"][];
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
+            /** Earlier */
+            earlier: components["schemas"]["EarlierOut"][];
+            /** Months */
+            months: components["schemas"]["MonthChangeOut"][];
+            /** Accounts */
+            accounts: components["schemas"]["AccountCheckOut"][];
+            /** New Categories */
+            new_categories: components["schemas"]["NewCategoryOut"][];
+            /** Digest */
+            digest: string;
+            /** Lines */
+            lines: components["schemas"]["LineOut"][];
+            /** Proposed */
+            proposed: components["schemas"]["ProposedOut"][];
+        };
         /**
          * EarlierOut
          * @description A bill with purchases from before the first day that is read.
@@ -2171,6 +2222,34 @@ export interface components {
             /** Accepted */
             accepted: boolean;
         };
+        /**
+         * LineOut
+         * @description The rows of one place, or the installments of one purchase.
+         */
+        LineOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "needs" | "ready" | "out";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "INCOME" | "EXPENSE";
+            /** Refund */
+            refund: boolean;
+            /** Installments */
+            installments: number;
+            /** Total */
+            total: string;
+            /** Rows */
+            rows: components["schemas"]["RowState"][];
+        };
         /** MonthChangeOut */
         MonthChangeOut: {
             /**
@@ -2186,6 +2265,13 @@ export interface components {
             income: string;
             /** Expenses */
             expenses: string;
+        };
+        /** NewCategoryOut */
+        NewCategoryOut: {
+            /** Name */
+            name: string;
+            /** Parent */
+            parent: string;
         };
         /** OpenReviewOut */
         OpenReviewOut: {
@@ -2217,30 +2303,58 @@ export interface components {
              */
             month: string;
         };
-        /** PreviewOut */
-        PreviewOut: {
-            /** Reviews */
-            reviews: components["schemas"]["OpenReviewOut"][];
-            /** Undecided */
-            undecided: number;
-            /** Waiting */
-            waiting: number[];
-            /** Left Out */
-            left_out: number;
-            /** Records */
-            records: number;
-            /** Transfers */
-            transfers: components["schemas"]["TransferOut"][];
-            /** Payments */
-            payments: components["schemas"]["PaymentOut"][];
-            /** Earlier */
-            earlier: components["schemas"]["EarlierOut"][];
-            /** Months */
-            months: components["schemas"]["MonthChangeOut"][];
-            /** Accounts */
-            accounts: components["schemas"]["AccountCheckOut"][];
-            /** Digest */
-            digest: string;
+        /**
+         * ProposedOut
+         * @description A category that the bank gives and the owner does not have.
+         */
+        ProposedOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Parent */
+            parent: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "INCOME" | "EXPENSE";
+        };
+        /**
+         * RowState
+         * @description One row, with what the approval does with it.
+         */
+        RowState: {
+            /** Id */
+            id: number;
+            /** Import Id */
+            import_id: number;
+            /** Source */
+            source: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Description */
+            description: string;
+            /** Installment */
+            installment: number | null;
+            /** Action */
+            action: string;
+            /** Category Id */
+            category_id: number | null;
+            /** New Category */
+            new_category: string;
+            /**
+             * Suggested By
+             * @enum {string}
+             */
+            suggested_by: "" | "OWNER" | "BANK" | "RULE";
+            /** Checked */
+            checked: boolean;
         };
         /** TransferOut */
         TransferOut: {
@@ -2279,6 +2393,24 @@ export interface components {
              */
             month: string;
         };
+        /**
+         * ChooseIn
+         * @description One choice for some rows: exactly one of the other fields.
+         */
+        ChooseIn: {
+            /** Row Ids */
+            row_ids: number[];
+            /** Category Id */
+            category_id?: number | null;
+            /** New Category */
+            new_category?: string | null;
+            /** Skip */
+            skip?: true | null;
+            /** Refused */
+            refused?: true | null;
+            /** Checked */
+            checked?: boolean | null;
+        };
         /** ApprovedOut */
         ApprovedOut: {
             /** Reviews */
@@ -2301,6 +2433,8 @@ export interface components {
             months: components["schemas"]["MonthChangeOut"][];
             /** Accounts */
             accounts: components["schemas"]["AccountCheckOut"][];
+            /** New Categories */
+            new_categories: components["schemas"]["NewCategoryOut"][];
             /** Digest */
             digest: string;
             /**
@@ -5185,7 +5319,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviewOut"];
+                    "application/json": components["schemas"]["BankSheetOut"];
+                };
+            };
+        };
+    };
+    connections_api_choose_rows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RowState"][];
                 };
             };
         };
