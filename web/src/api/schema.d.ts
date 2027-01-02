@@ -2519,6 +2519,11 @@ export interface components {
             action: ("SKIP" | "CREATE" | "PLAN" | "JOIN" | "MATCH" | "EXPECTED" | "PAY_INVOICE" | "TRANSFER") | "";
             /** Category Id */
             category_id: number | null;
+            /**
+             * Suggested By
+             * @enum {string}
+             */
+            suggested_by: "" | "OWNER" | "BANK" | "RULE";
             /** Matched Movement Id */
             matched_movement_id: number | null;
             /** Matched Transaction Id */

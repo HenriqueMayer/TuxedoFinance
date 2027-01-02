@@ -59,6 +59,7 @@ phone gets back in with a copy and a recovery code.
 
 | Item | Size | Serves |
 |---|---|---|
+| [The first review](first-review.md): suggested categories and one approval for all the banks | L | B1 |
 | The first service with the account of the owner, for 30 days ([0006](../decisions/0006-open-finance-by-exchangeable-adapters.md)) | M | B1 |
 
 **Done when** the owner used it for 30 days without a double or a lost record.

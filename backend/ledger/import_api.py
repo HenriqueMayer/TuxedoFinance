@@ -109,6 +109,9 @@ class RowOut(Schema):
     #: Empty until the row has a decision.
     action: Action | Literal[""]
     category_id: int | None
+    #: Where the category came from, until the owner decides the row: an entry of
+    #: before with the same description, the bank, or a word of the description.
+    suggested_by: Literal["", "OWNER", "BANK", "RULE"]
     matched_movement_id: int | None
     matched_transaction_id: int | None
     matched_month: dt.date | None

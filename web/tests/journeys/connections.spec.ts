@@ -163,6 +163,16 @@ test("a new owner connects banks and creates what they need after a preview", as
   await window.getByRole("button", { name: "Refresh bank data" }).click();
   await expect(window.getByRole("link", { name: "Review 3 rows" })).toHaveCount(2);
 
+  // The bank suggests a category that the owner has. The choice of the owner replaces it.
+  await window.getByRole("link", { name: "Review 3 rows" }).first().click();
+  const review = page.getByRole("dialog", { name: "Statement import" });
+  const category = review.getByLabel("Category: Mercado Azul");
+  await expect(category).toContainText("Groceries");
+  await expect(review.getByText("Category suggested by the bank")).toHaveCount(1);
+  await expect(review.getByText("2 rows wait for a decision.")).toBeVisible();
+  await choose(category, "Services");
+  await expect(review.getByText("Category suggested by the bank")).toHaveCount(0);
+
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Refresh bank data" })).toBeVisible();
   await expect(page.getByRole("link", { name: /New here\?/ })).toHaveCount(0);

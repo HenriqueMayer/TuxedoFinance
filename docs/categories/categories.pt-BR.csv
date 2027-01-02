@@ -13,10 +13,12 @@ Condomínio,EXPENSE,Moradia
 Energia,EXPENSE,Moradia
 Água,EXPENSE,Moradia
 Internet,EXPENSE,Moradia
+Celular,EXPENSE,Moradia
 Manutenção da casa,EXPENSE,Moradia
 Mercado,EXPENSE,
-Restaurantes,EXPENSE,
-Lanches e delivery,EXPENSE,Restaurantes
+Alimentação,EXPENSE,
+Restaurantes,EXPENSE,Alimentação
+Lanches e delivery,EXPENSE,Alimentação
 Transporte,EXPENSE,
 Combustível,EXPENSE,Transporte
 Transporte público,EXPENSE,Transporte
@@ -37,8 +39,11 @@ Assinaturas,EXPENSE,
 Academia e esporte,EXPENSE,
 Cuidados pessoais,EXPENSE,
 Vestuário,EXPENSE,
+Compras,EXPENSE,
 Pets,EXPENSE,
 Presentes e doações,EXPENSE,
+Seguros,EXPENSE,
+Empréstimos e juros,EXPENSE,
 Impostos e taxas,EXPENSE,
 Imposto de renda,EXPENSE,Impostos e taxas
 Tarifas bancárias,EXPENSE,Impostos e taxas
