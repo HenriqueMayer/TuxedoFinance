@@ -84,6 +84,8 @@ loaded. A read starts with a button, and once a day by the
   rows enter it, and the decisions that exist stay. A row that waits takes a
   new value of the bank and is decided again. It leaves when a complete read no
   longer has it.
+- An adapter translates the category of its service to a key of `ledger.category_keys`.
+  No code of a service goes further. Some services charge for the categories, so a row can come without one.
 - A reviewed row never comes back. When its amount changes at the bank, the
   window shows both amounts, and the record stays.
 - A bank that had rows and sends none did not work: nothing changes.

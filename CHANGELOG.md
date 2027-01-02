@@ -36,6 +36,11 @@ message and changes nothing.
   and check what is created here before it is. A changed balance or day shows a warning.
 - A bank that cannot be read no longer stops the next one, and an amount that a bank changed
   is said on Home.
+- The review of a bank connection suggests a category for each row, from what the bank says
+  or from a word of the description, and shows where the suggestion came from. The choice
+  of the owner for the same description comes first.
+- The sets of categories to import have a phone, shopping, insurance and loans. The
+  Portuguese one groups restaurants and delivery under "Alimentação".
 - The form of a new bank connection has a help button: what to copy from the service, and where to paste it.
 - **Refresh bank data** on Home reads every connected bank with one press.
 - The invoice of a connected card waits for its payment, and shows the total of the bank

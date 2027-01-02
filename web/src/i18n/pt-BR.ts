@@ -690,6 +690,11 @@ export const ptBR: Messages = {
     expectedOption: (label: string, month: string, amount: string) =>
       `${label} · ${month} · ${amount} previstos`,
     expectedNear: "Um lançamento que se repete espera algo assim. Veja se é este.",
+    suggestedBy: {
+      OWNER: "Categoria do seu último lançamento com este nome",
+      BANK: "Categoria sugerida pelo banco",
+      RULE: "Categoria sugerida pelo nome",
+    },
     near: "Há um registro com este valor a alguns dias de distância. Veja se é este.",
     invoice: "Fatura",
     invoiceOption: (card: string, month: string, remaining: string) =>

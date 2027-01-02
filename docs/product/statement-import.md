@@ -32,6 +32,18 @@ review, without a file: **Settings, Bank connections** shows when an installatio
 uses a service. The review stays open and receives the new rows of each read. A row
 that the bank did not post yet is counted there and is not in the review.
 
+A new entry of these rows can have a suggested category, and the row says where it
+came from. The first answer wins:
+
+1. the category of the last entry with the same description;
+2. the category that the bank gives;
+3. a word of the description that says one thing only, such as "supermercado".
+
+The name must be one of the categories of the owner, without letter case and accents. When only its parent
+exists, the parent is suggested. A general answer, such as a transfer, an investment or
+"other", suggests nothing. No category is created. A decision of the owner stays when the
+bank changes its category later.
+
 ## The steps
 
 1. **Read.** The owner chooses the account or the card, and the file. Nothing is recorded.

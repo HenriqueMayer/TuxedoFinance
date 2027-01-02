@@ -58,7 +58,7 @@ DECISION_FIELDS = (
 
 def empty_decision():
     """Return the fields of a row that waits for the owner."""
-    return {**dict.fromkeys(DECISION_FIELDS), "action": ""}
+    return {**dict.fromkeys(DECISION_FIELDS), "action": "", "suggested_by": ""}
 
 
 def _account(user, account_id, *, lock=False):
@@ -490,9 +490,10 @@ def save_review(user, batch_id, decisions, *, partial=False, confirmed_skips=())
             continue
         for field in DECISION_FIELDS:
             setattr(row, field, decisions[row.pk].get(field))
+        row.suggested_by = decisions[row.pk].get("suggested_by", "")
         row.batch = batch
         validate_decision(row)
-        row.save(update_fields=list(DECISION_FIELDS))
+        row.save(update_fields=[*DECISION_FIELDS, "suggested_by"])
     # A row joins a purchase that this statement creates. Without it, it is decided again.
     makes = {row.pk for row in rows if row.action in ("", "PLAN")}
     for row in rows:

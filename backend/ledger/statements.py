@@ -88,6 +88,12 @@ class ImportedRow(models.Model):
         PAY_INVOICE = "PAY_INVOICE", _("Confirm invoice payment")
         TRANSFER = "TRANSFER", _("Transfer between my accounts")
 
+    class Suggestion(models.TextChoices):
+        # The client writes the texts: these names are not shown.
+        OWNER = "OWNER", "Last choice of the owner"
+        BANK = "BANK", "Bank"
+        RULE = "RULE", "Word of the description"
+
     batch = models.ForeignKey(ImportBatch, on_delete=models.CASCADE, related_name="rows")
     number = models.PositiveSmallIntegerField()
     date = models.DateField()
@@ -101,7 +107,11 @@ class ImportedRow(models.Model):
     installments = models.PositiveSmallIntegerField(null=True, blank=True)
     #: The statement month of a row of a card.
     bill_month = models.DateField(null=True, blank=True)
+    #: What the bank says that the row is: a key of ``ledger.category_keys``.
+    bank_category = models.CharField(max_length=30, blank=True)
     action = models.CharField(max_length=11, choices=Action.choices, blank=True)
+    #: Where the category came from. Empty when the owner chose it.
+    suggested_by = models.CharField(max_length=5, choices=Suggestion.choices, blank=True)
     category = models.ForeignKey(
         "ledger.Category", on_delete=models.SET_NULL, null=True, blank=True
     )

@@ -43,6 +43,8 @@ class BankRow:
     purchase_date: date | None = None
     #: The closed bill of the bank that has the row.
     bill_id: str | None = None
+    #: A key of ``ledger.category_keys``, when the bank says what the row is.
+    category: str = ""
 
 
 def open_batches(user, **source):
@@ -137,7 +139,7 @@ def receive(
         if row.id in reviewed:
             _note_change(reviewed[row.id], row)
         elif row.id in waiting:
-            if _take_values(waiting[row.id], _values(row, card, bills)):
+            if _take_values(waiting[row.id], _values(row, card, bills), row.category):
                 changed.add(waiting[row.id].batch_id)
         else:
             new.append(row)
@@ -173,9 +175,16 @@ def _note_change(row, bank_row):
         row.save(update_fields=["bank_amount"])
 
 
-def _take_values(row, values):
+def _take_values(row, values, category):
+    """Take what the bank says now. Return whether the row must be decided again."""
+    said = row.bank_category != category
+    if said:
+        row.bank_category = category
+        row.save(update_fields=["bank_category"])
     if all(getattr(row, field) == value for field, value in values.items()):
-        return False
+        # Another category replaces only a suggestion, never a decision of the owner.
+        if not said or (row.action and row.suggested_by not in ("BANK", "RULE")):
+            return False
     for field, value in {**values, **empty_decision()}.items():
         setattr(row, field, value)
     row.save()
@@ -228,7 +237,11 @@ def _add(user, account, card, name, source, rows, bills):
         ImportedRow.objects.bulk_create(
             [
                 ImportedRow(
-                    batch=batch, number=index, external_id=row.id, **_values(row, card, bills)
+                    batch=batch,
+                    number=index,
+                    external_id=row.id,
+                    bank_category=row.category,
+                    **_values(row, card, bills),
                 )
                 for index, row in enumerate(part, number + 1)
             ]

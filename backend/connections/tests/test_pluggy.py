@@ -9,6 +9,7 @@ from django.test import SimpleTestCase
 
 from connections import adapters
 from connections.adapters import BankError, RemoteAccount, pluggy
+from ledger import category_keys
 
 ITEM = "11111111-2222-4333-8444-555555555555"
 VALUES = {"client_id": "id", "client_secret": "secret", "item": ITEM, "name": "Banco Azul"}
@@ -293,3 +294,39 @@ class CallTests(SimpleTestCase):
             self.assertEqual(pluggy._call("GET", "/accounts", key="k"), (200, b"{}"))
         connection.assert_called_once_with("api.pluggy.ai", timeout=pluggy.TIMEOUT)
         connection.return_value.close.assert_called_once_with()
+
+
+class CategoryTests(PluggyTests):
+    def key_of(self, code):
+        (found,) = self.rows(transaction(categoryId=code))
+        return found.row.category
+
+    def test_a_category_of_the_service_becomes_a_key_of_the_application(self):
+        self.assertEqual(self.key_of("10000000"), "groceries")
+        self.assertEqual(self.key_of("19050001"), "fuel")
+        self.assertEqual(self.key_of("200300000"), "health-insurance")
+
+    def test_a_detail_without_a_translation_takes_its_parent(self):
+        self.assertEqual(self.key_of("07020003"), "education")
+        self.assertEqual(self.key_of("17020003"), "housing")
+        self.assertEqual(self.key_of("200100000"), "insurance")
+
+    def test_a_general_or_unknown_answer_is_no_suggestion(self):
+        for code in (
+            None,
+            "",
+            7,
+            "01000000",
+            "03020000",
+            "04020000",
+            "05070000",
+            "05100000",
+            "07000000",
+            "99999999",
+            "77000000",
+        ):
+            with self.subTest(code=code):
+                self.assertEqual(self.key_of(code), "")
+
+    def test_every_translation_is_a_key(self):
+        self.assertLessEqual(set(pluggy.CATEGORIES.values()), set(category_keys.KEYS))

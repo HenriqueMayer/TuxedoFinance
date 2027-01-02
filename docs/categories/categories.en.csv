@@ -13,6 +13,7 @@ Condo fees,EXPENSE,Housing
 Electricity,EXPENSE,Housing
 Water,EXPENSE,Housing
 Internet,EXPENSE,Housing
+Phone,EXPENSE,Housing
 Home maintenance,EXPENSE,Housing
 Groceries,EXPENSE,
 Food & Dining,EXPENSE,
@@ -38,8 +39,11 @@ Subscriptions,EXPENSE,
 Fitness,EXPENSE,
 Personal care,EXPENSE,
 Clothing,EXPENSE,
+Shopping,EXPENSE,
 Pets,EXPENSE,
 Gifts and donations,EXPENSE,
+Insurance,EXPENSE,
+Loans and interest,EXPENSE,
 Taxes and fees,EXPENSE,
 Income tax,EXPENSE,Taxes and fees
 Bank fees,EXPENSE,Taxes and fees

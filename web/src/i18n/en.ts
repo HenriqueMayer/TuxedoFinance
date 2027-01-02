@@ -694,6 +694,11 @@ export const en = {
     expectedOption: (label: string, month: string, amount: string) =>
       `${label} · ${month} · ${amount} expected`,
     expectedNear: "A repeating entry expects something like this. See if it is this one.",
+    suggestedBy: {
+      OWNER: "Category of your last entry with this name",
+      BANK: "Category suggested by the bank",
+      RULE: "Category suggested by the name",
+    },
     near: "There is a record with this amount some days away. See if it is this one.",
     invoice: "Invoice",
     invoiceOption: (card: string, month: string, remaining: string) =>

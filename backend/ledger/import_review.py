@@ -12,7 +12,8 @@ API and two helpers that save typing:
   the open value of an invoice pays it. A row that equals one record of the same day is matched to it, and
   on a near day only when the names agree. A row whose description was
   recorded before is created with the category of that entry, if no record
-  could be that row. A month that a repeating entry expects is chosen when the
+  could be that row. A row of a connection without such an entry takes the category
+  that the bank gives, or the one of a short rule (``ledger.category_keys``). A month that a repeating entry expects is chosen when the
   names are similar, or for the same amount some days away. The installments of
   one purchase meet in one record. Any other row waits for the owner.
 
@@ -29,6 +30,8 @@ from django.core.exceptions import ValidationError
 from banking.models import CardInvoice
 from banking.settlements import attach_invoice_states
 from config import clock
+from ledger import category_keys
+from ledger.categories import Category
 from ledger.import_matches import NEAR_DAYS, Evidence, alike, flow_of
 from ledger.installments import read_installment
 from ledger.models import Transaction
@@ -141,6 +144,21 @@ def _remembered_category(user, batch, row):
     if latest.category.transaction_type not in (None, kind):
         return None
     return latest.category_id
+
+
+def _suggested_category(user, batch, row, categories):
+    """Return ``(category id, origin)``: of the owner, of the bank, of a rule, or ``(None, "")``."""
+    category_id = _remembered_category(user, batch, row)
+    if category_id is not None:
+        return category_id, "OWNER"
+    # A file keeps the review without a guess: only a row of a connection has one.
+    if batch.file_format != "BANK":
+        return None, ""
+    key = row.bank_category or category_keys.by_name(row.description)
+    found = category_keys.find(categories, key, flow_of(batch, row))
+    if found is None:
+        return None, ""
+    return found.pk, "BANK" if row.bank_category else "RULE"
 
 
 def _decision(action, **values):
@@ -260,7 +278,7 @@ def apply_suggestions(user, batch):
         if first is not None:
             decide(row, _decision("JOIN", joined_row_id=first.pk))
             return
-        category_id = _remembered_category(user, batch, row)
+        category_id, origin = _suggested_category(user, batch, row, categories)
         amount = abs(row.amount)
         if (
             category_id is not None
@@ -269,7 +287,7 @@ def apply_suggestions(user, batch):
             and not any(abs(item.amount - amount) * 10 <= amount for item in evidence.expected(row))
         ):
             action = "PLAN" if row.installments else "CREATE"
-            decide(row, _decision(action, category_id=category_id))
+            decide(row, _decision(action, category_id=category_id, suggested_by=origin))
 
     def expect(row, item):
         if item is not None:
@@ -304,6 +322,7 @@ def apply_suggestions(user, batch):
             if not row.action:
                 step(row)
     first_rows = evidence.joins()
+    categories = list(Category.objects.filter(user=user))
     for row in waiting:
         if not row.action:
             new(row)
@@ -362,6 +381,7 @@ def detail(batch):
                 "description": row.description,
                 "action": row.action,
                 "category_id": row.category_id,
+                "suggested_by": row.suggested_by,
                 "matched_movement_id": row.matched_movement_id,
                 "matched_transaction_id": row.matched_transaction_id,
                 "matched_month": row.matched_month,

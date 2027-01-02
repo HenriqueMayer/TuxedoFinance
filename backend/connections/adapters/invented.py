@@ -50,6 +50,14 @@ ROWS = {
         (0, "-15.00", "Café", None),
     ),
 }
+#: What this bank says of some rows. The others come without a category.
+CATEGORIES = {
+    "Salário ACME": "salary",
+    "Aluguel": "rent",
+    "Mercado Azul": "groceries",
+    "Assinatura Stream": "streaming",
+    "Padaria São João": "dining",
+}
 
 
 class InventedBank:
@@ -83,6 +91,7 @@ class InventedBank:
                     description=description,
                     installment=plan[0] if plan else None,
                     installments=plan[1] if plan else None,
+                    category=CATEGORIES.get(description, ""),
                 )
                 found.append(RemoteRow(row, pending=account.id == "card" and days == 0))
         return found

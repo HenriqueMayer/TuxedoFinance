@@ -56,6 +56,66 @@ NO_CONSENT = {
 PRODUCTS = ("accounts", "creditCards", "transactions")
 
 
+#: The categories of the service that say what a row is. A detail that is not here
+#: takes its parent. Money that only moves, such as a transfer or an investment, and
+#: the groups "income", "services" and "other" say nothing.
+CATEGORIES = {
+    "01010000": "salary",
+    "01020000": "other-income",
+    "01030000": "freelance",
+    "01040000": "other-income",
+    "01050000": "other-income",
+    "02000000": "loans",
+    "03060000": "investment-income",
+    "07010001": "internet",
+    "07010002": "phone",
+    "07020000": "education",
+    "07020001": "courses",
+    "07030000": "fitness",
+    "07030003": "personal-care",
+    "07040000": "leisure",
+    "08000000": "shopping",
+    "08030000": "pets",
+    "08040000": "clothing",
+    "08060000": "books",
+    "08090000": "refunds",
+    "09000000": "subscriptions",
+    "09010000": "leisure",
+    "09020000": "streaming",
+    "09030000": "streaming",
+    "10000000": "groceries",
+    "11000000": "dining",
+    "11010000": "restaurants",
+    "11020000": "delivery",
+    "12000000": "travel",
+    "13000000": "gifts",
+    "14000000": "leisure",
+    "15000000": "taxes",
+    "15010000": "income-tax",
+    "16000000": "bank-fees",
+    "17000000": "housing",
+    "17010000": "rent",
+    "17020001": "water",
+    "17020002": "electricity",
+    "17040000": "taxes",
+    "18000000": "health",
+    "18010000": "doctor",
+    "18020000": "pharmacy",
+    "18040000": "doctor",
+    "19000000": "transportation",
+    "19010000": "ride-hailing",
+    "19020000": "public-transport",
+    "19050001": "fuel",
+    "19050002": "parking",
+    "19050003": "parking",
+    "19050004": "taxes",
+    "19050005": "car-maintenance",
+    "20000000": "insurance",
+    "200300000": "health-insurance",
+    "21000000": "leisure",
+}
+
+
 def _call(method, path, *, key=None, body=None):
     """Return ``(status, bytes)`` of one request."""
     headers = {"Accept": "application/json"}
@@ -143,6 +203,15 @@ def _leaves(data, account):
     if data.get("type") in ("DEBIT", "CREDIT"):
         return data["type"] == "DEBIT"
     return (data["amount"] < 0) == (account.kind == adapters.ACCOUNT)
+
+
+def _category(code):
+    """Return the key of a category of the service, or an empty text."""
+    if not isinstance(code, str):
+        return ""
+    # Two digits for each level: 19050001 is in 19050000, which is in 19000000.
+    levels = (code, code[:4] + "0000", code[:2] + "000000")
+    return next((CATEGORIES[level] for level in levels if level in CATEGORIES), "")
 
 
 class PluggyBank:
@@ -261,6 +330,7 @@ class PluggyBank:
                 installments=card.get("totalInstallments"),
                 purchase_date=bought,
                 bill_id=card.get("billId"),
+                category=_category(data.get("categoryId")),
             ),
             # An amount only in another currency waits until the bank converts it.
             pending=pending or amount is None,

@@ -565,6 +565,9 @@ function RowDecision(props: {
             onChange={(value) => send({ action, category_id: Number(value) })}
           />
         )}
+        {row.suggested_by && action === row.action && (
+          <span className="text-sm text-muted">{t.imports.suggestedBy[row.suggested_by]}</span>
+        )}
         {action === "MATCH" && (
           <Select
             compact
