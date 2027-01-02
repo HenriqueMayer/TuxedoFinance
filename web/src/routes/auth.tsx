@@ -5,6 +5,7 @@ import type { Messages } from "../i18n/en";
 import { fieldMessages, formMessage } from "../lib/errors";
 import { type Session, useSendCode, useSignIn, useSignUp } from "../session";
 import { Mark } from "../ui/icons";
+import { PasswordInput } from "../ui/PasswordInput";
 
 function Field(props: {
   label: string;
@@ -17,23 +18,30 @@ function Field(props: {
 }) {
   const id = useId();
   const errors = props.errors ?? [];
+  const control = {
+    id,
+    name: props.name,
+    autoComplete: props.autoComplete,
+    required: !props.optional,
+    "aria-invalid": errors.length > 0,
+    "aria-describedby": errors.length > 0 ? `${id}-error` : undefined,
+  };
   return (
     <div className="grid gap-1">
       <label htmlFor={id} className="text-sm font-medium">
         {props.label}
       </label>
-      <input
-        id={id}
-        name={props.name}
-        type={props.type ?? "text"}
-        autoComplete={props.autoComplete}
-        required={!props.optional}
-        // biome-ignore lint/a11y/noAutofocus: the page shows this one field, and the owner is typing.
-        autoFocus={props.focused}
-        aria-invalid={errors.length > 0}
-        aria-describedby={errors.length > 0 ? `${id}-error` : undefined}
-        className="field"
-      />
+      {props.type === "password" ? (
+        <PasswordInput {...control} />
+      ) : (
+        <input
+          {...control}
+          type={props.type ?? "text"}
+          // biome-ignore lint/a11y/noAutofocus: the page shows this one field, and the owner is typing.
+          autoFocus={props.focused}
+          className="field"
+        />
+      )}
       {errors.length > 0 && (
         <p id={`${id}-error`} className="text-sm text-negative">
           {errors.join(" ")}

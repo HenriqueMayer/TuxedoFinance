@@ -4,6 +4,7 @@ import { useMessages } from "../i18n";
 import { CodeForm, signInMessage } from "../routes/auth";
 import { sessionEnded, sessionQuery, useReadAgain, useSignIn } from "../session";
 import { Field } from "../ui/Field";
+import { PasswordInput } from "../ui/PasswordInput";
 import { autofocus, Window } from "../ui/Window";
 
 /**
@@ -49,13 +50,11 @@ export function SignInAgain() {
         <input type="hidden" name="username" autoComplete="username" value={username} />
         <Field label={t.ended.password(username)}>
           {(control) => (
-            <input
+            <PasswordInput
               {...control}
               {...autofocus}
               name="password"
-              type="password"
               autoComplete="current-password"
-              className="field"
             />
           )}
         </Field>

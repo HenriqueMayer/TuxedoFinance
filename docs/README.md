@@ -59,6 +59,7 @@ These pages are plans and choices, **not what the application does today**.
 | Page | Answers |
 |---|---|
 | [Roadmap](planning/roadmap.md) | What comes first, and when is a phase done? |
+| [Interface backlog](planning/interface-backlog.md) | Which points of the interface wait for work? |
 | [Requirements of 3.0](planning/prd-3.0.md) | What must the next major version be? |
 | [Decisions](decisions/README.md) | Why is it like this, and instead of what? |
 

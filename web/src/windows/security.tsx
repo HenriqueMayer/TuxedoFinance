@@ -6,6 +6,7 @@ import { deviceName } from "../lib/device";
 import { fieldMessages, formMessage } from "../lib/errors";
 import { securityQuery, useEndSessions, useSecurityChange } from "../session";
 import { Field } from "../ui/Field";
+import { PasswordInput } from "../ui/PasswordInput";
 import { Alert, values } from "./wallet";
 
 /** The access of the owner: the password, the second factor, the open sessions, what happened. */
@@ -28,12 +29,10 @@ function PasswordField(props: { label: string; name: string; isNew?: boolean; er
   return (
     <Field label={props.label} errors={props.errors}>
       {(control) => (
-        <input
+        <PasswordInput
           {...control}
           name={props.name}
-          type="password"
           autoComplete={props.isNew ? "new-password" : "current-password"}
-          className="field"
         />
       )}
     </Field>
