@@ -15,7 +15,7 @@ from accounts import access, events
 from accounts.models import SecurityEvent
 from config.limits import Amount, Day
 from config.ownership import owned
-from connections import approval, services, setup
+from connections import approval, review_lines, services, setup
 from connections.models import Connection, LinkedAccount
 from ledger import bank_rows
 
@@ -229,6 +229,11 @@ class OpenReviewOut(Schema):
     rows: int
 
 
+class NewCategoryOut(Schema):
+    name: str
+    parent: str
+
+
 class PreviewOut(Schema):
     reviews: list[OpenReviewOut]
     #: Rows that wait for the owner. The values do not count them.
@@ -243,7 +248,69 @@ class PreviewOut(Schema):
     earlier: list[EarlierOut]
     months: list[MonthChangeOut]
     accounts: list[AccountCheckOut]
+    #: The categories that are created, a parent before what is inside it.
+    new_categories: list[NewCategoryOut]
     digest: str
+
+
+class RowState(Schema):
+    """One row, with what the approval does with it."""
+
+    id: int
+    #: The import that has it.
+    import_id: int
+    source: str
+    date: dt.date
+    amount: Decimal
+    description: str
+    installment: int | None
+    action: str
+    category_id: int | None
+    #: The key of a category in ``proposed``.
+    new_category: str
+    suggested_by: Literal["", "OWNER", "BANK", "RULE"]
+    checked: bool
+
+
+class LineOut(Schema):
+    """The rows of one place, or the installments of one purchase."""
+
+    key: str
+    name: str
+    #: It needs the owner, it has a choice, or it is left out.
+    section: Literal["needs", "ready", "out"]
+    kind: Literal["INCOME", "EXPENSE"]
+    #: A credit on a card.
+    refund: bool
+    installments: int
+    total: Decimal
+    rows: list[RowState]
+
+
+class ProposedOut(Schema):
+    """A category that the bank gives and the owner does not have."""
+
+    key: str
+    name: str
+    parent: str
+    kind: Literal["INCOME", "EXPENSE"]
+
+
+class BankSheetOut(PreviewOut):
+    lines: list[LineOut]
+    proposed: list[ProposedOut]
+
+
+class ChooseIn(Schema):
+    """One choice for some rows: exactly one of the other fields."""
+
+    row_ids: list[int]
+    category_id: int | None = None
+    new_category: str | None = None
+    skip: Literal[True] | None = None
+    #: The rows are not the proposed transfer or payment.
+    refused: Literal[True] | None = None
+    checked: bool | None = None
 
 
 class ApprovedOut(PreviewOut):
@@ -278,10 +345,17 @@ def create_setup(request, payload: SetupIn):
     return services.state(request.user)
 
 
-@router.post("/review/preview", response=PreviewOut, summary="See what one approval records")
+@router.post("/review/preview", response=BankSheetOut, summary="See what one approval records")
 def preview_review(request, payload: PreviewIn):
     """Every open review of the banks, as if it was approved now. Nothing is recorded."""
     return approval.preview(request.user, payload.dict()["refused"])
+
+
+@router.post("/review/choose", response=list[RowState], summary="Save a choice for some rows")
+def choose_rows(request, payload: ChooseIn):
+    """The choice is saved in the open reviews. Nothing is recorded."""
+    data = payload.dict()
+    return review_lines.choose(request.user, data.pop("row_ids"), data)
 
 
 @router.post("/review/approve", response=ApprovedOut, summary="Record every open review")

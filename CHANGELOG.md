@@ -39,6 +39,9 @@ message and changes nothing.
 - The review of a bank connection suggests a category for each row, from what the bank says
   or from a word of the description, and shows where the suggestion came from. The choice
   of the owner for the same description comes first.
+- **Review all rows** on Home: the rows of every bank in one sheet, with one line for each
+  place, suggested categories that are created only if they are used, the months and balances
+  as they will be, and one approval that can be undone.
 - A category can be created from the review of an import, without leaving it.
 - The review of an import floats over the page, and returns to the window that opened it.
 - The help of a bank connection has pictures, and says which code to copy.

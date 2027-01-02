@@ -1116,3 +1116,6 @@ msgstr "Informe uma taxa acima de -100%."
 
 msgid "The balance exceeds the supported amount."
 msgstr "O saldo supera o valor suportado."
+
+msgid "Choose one action for these entries."
+msgstr "Escolha uma única ação para estes lançamentos."

@@ -3,7 +3,7 @@ import { type Connection, connectionsQuery } from "../data/connections";
 import { useMessages } from "../i18n";
 import { sessionQuery } from "../session";
 import { BankIcon } from "../ui/icons";
-import { linkedBanks, RefreshBanks } from "../windows/connections";
+import { linkedBanks, RefreshBanks, ReviewAll } from "../windows/connections";
 import { OpenWindow } from "../windows/host";
 import { useInstant } from "../windows/security";
 import { Alert } from "../windows/wallet";
@@ -34,6 +34,7 @@ export function Banks() {
   return (
     <section aria-label={t.connections.title} className="mt-4 grid grid-cols-1 gap-2">
       <RefreshBanks />
+      <ReviewAll />
       <ul className="grid grid-cols-1 gap-2">
         {linked.map((bank) => (
           <Bank key={bank.id} bank={bank} />
@@ -59,13 +60,6 @@ function Bank(props: { bank: Connection }) {
         <span className="text-muted">
           {bank.good_at ? t.connections.goodAt(instant(bank.good_at)) : t.connections.neverRead}
         </span>
-        {bank.accounts.flatMap((account) =>
-          account.reviews.map((review) => (
-            <OpenWindow key={review.id} w={`import:${review.id}`} className="action">
-              {account.name} · {t.connections.review(review.rows)}
-            </OpenWindow>
-          )),
-        )}
       </div>
       <Alert message={bank.problem} />
     </li>

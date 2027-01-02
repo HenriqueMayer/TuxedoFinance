@@ -62,8 +62,9 @@ Without a bank service, the first step is an account typed by hand.
 
 Where the installation has a [bank service](../integrations/open-finance/README.md),
 **Refresh bank data** reads every connected bank, one after the other. Each bank
-shows its last complete read, why a read was not good, and the rows that wait
-for the [review](statement-import.md). Nothing is recorded before the owner confirms.
+shows its last complete read and why a read was not good. While a row waits,
+**Review all N rows** opens [one review of every bank](statement-import.md#one-review-of-every-bank).
+Nothing is recorded before the owner approves.
 
 A bank that cannot be read does not stop the next one, and the page names it.
 When a bank changed an amount that was already reviewed, a link says how many.

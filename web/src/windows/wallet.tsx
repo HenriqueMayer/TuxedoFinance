@@ -58,7 +58,13 @@ export function Alert(props: { message?: string }) {
 }
 
 /** A button that asks before it acts: the first press asks, the second one acts. */
-export function ConfirmButton(props: { label: string; pending: boolean; onConfirm: () => void }) {
+export function ConfirmButton(props: {
+  label: string;
+  /** What the second press says, when nothing is deleted for good. */
+  confirm?: string;
+  pending: boolean;
+  onConfirm: () => void;
+}) {
   const t = useMessages();
   const [asked, setAsked] = useState(false);
   return (
@@ -69,7 +75,7 @@ export function ConfirmButton(props: { label: string; pending: boolean; onConfir
       onClick={() => (asked ? props.onConfirm() : setAsked(true))}
       onBlur={() => setAsked(false)}
     >
-      {asked ? t.common.confirmDelete : props.label}
+      {asked ? (props.confirm ?? t.common.confirmDelete) : props.label}
     </button>
   );
 }

@@ -109,7 +109,10 @@ loaded. A read starts with a button, and once a day by the
 - `connections.approval` records all the open reviews at once: the cards, then the
   purchases before the first day ([0019](../../decisions/0019-purchases-before-the-first-day.md)),
   then the accounts. Its preview does the same inside a transaction and takes it back, so it
-  shows the real months and balances. An approval is undone whole, or not at all. No screen uses it yet.
+  shows the real months and balances. An approval is undone whole, or not at all.
+- `connections.review_lines` groups the rows of the open reviews by place for the window
+  `review`, and saves one choice for many rows through `ledger.statement_import`. A proposed
+  category is a key on the row (`new_category`) until the approval creates it.
 - A failure of the bills is not a failure of the read: the bills of before stay.
 - A failure is a code (`connections.adapters`). The text of a service goes
   neither to the screen nor to the log.

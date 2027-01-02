@@ -481,6 +481,10 @@ def record(user, language):
     for batch in answers["GET /api/imports"]:
         get(f"/api/imports/{batch['id']}")
 
+    # The review of every bank is calculated by a POST that records nothing.
+    review = "/api/connections/review/preview"
+    answers[_key("POST", review)] = api.post(review, {"refused": []})
+
     # The lists that a month selects, with every page of each.
     def transactions(**query):
         page = get("/api/ledger/transactions", **query)

@@ -1,14 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { connectionsQuery } from "../data/connections";
 import { type Transaction, transactionsQuery } from "../data/ledger";
 import { useLanguage, useMessages } from "../i18n";
 import { dayLabel, isMonth, todayIso } from "../lib/dates";
 import { formatAmount } from "../lib/money";
+import { sessionQuery } from "../session";
 import { LoadFailed } from "../ui/Boundary";
-import { TagIcon, UploadIcon } from "../ui/icons";
+import { BankIcon, TagIcon, UploadIcon } from "../ui/icons";
 import { Menu } from "../ui/Menu";
 import { MonthPicker } from "../ui/MonthPicker";
 import { Segmented } from "../ui/Segmented";
+import { waitingRows } from "../windows/connections";
 import { instrumentLabel } from "../windows/entry";
 import { OpenWindow } from "../windows/host";
 
@@ -60,6 +63,9 @@ export function TransactionsPage(props: {
   }, [text, search.q, onChange]);
 
   const filtered = Boolean(search.q || search.type);
+  const offered = useQuery(sessionQuery).data?.connects_banks ?? false;
+  const banks = useQuery({ ...connectionsQuery, enabled: offered }).data;
+  const waiting = waitingRows(banks?.connections ?? []);
 
   return (
     <>
@@ -82,6 +88,12 @@ export function TransactionsPage(props: {
                   <UploadIcon />
                   {t.imports.start}
                 </OpenWindow>
+                {waiting > 0 && (
+                  <OpenWindow w="review" role="menuitem" className="menu-item" from={trigger}>
+                    <BankIcon />
+                    {t.review.menu}
+                  </OpenWindow>
+                )}
                 <OpenWindow w="categories" role="menuitem" className="menu-item" from={trigger}>
                   <TagIcon />
                   {t.categories.manage}

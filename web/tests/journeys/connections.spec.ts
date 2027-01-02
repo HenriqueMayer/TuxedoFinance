@@ -82,8 +82,8 @@ test("Home reads every connected bank with one button", async ({ page }) => {
   await expect(banks.getByText("No complete read yet")).toHaveCount(2);
   await banks.getByRole("button", { name: "Refresh bank data" }).click();
   await expect(banks.getByText(/Last complete read/)).toHaveCount(2);
-  await banks.getByRole("link", { name: "Review 2 rows" }).click();
-  await expect(page.getByRole("dialog", { name: "Statement import" })).toBeVisible();
+  await banks.getByRole("link", { name: /^Review all \d+ rows$/ }).click();
+  await expect(page.getByRole("dialog", { name: "Bank review" })).toBeVisible();
 });
 
 test("the help of a service says where each value to paste comes from", async ({ page }) => {
@@ -240,7 +240,7 @@ test("a bank that cannot be read does not stop the next one", async ({ page }) =
   await banks.getByRole("button", { name: "Refresh bank data" }).click();
   await expect(banks.getByText("Could not read Banco Azul. Try again.")).toBeVisible();
   await expect(banks.getByText(/Last complete read/)).toHaveCount(1);
-  await expect(banks.getByRole("link", { name: /Review 3 rows/ })).toHaveCount(1);
+  await expect(banks.getByRole("link", { name: "Review all 3 rows" })).toHaveCount(1);
 });
 
 test("an amount that the bank changed is said, and not that nothing is new", async ({ page }) => {

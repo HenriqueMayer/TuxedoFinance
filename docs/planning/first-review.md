@@ -2,7 +2,10 @@
 
 [Documentation](../README.md) / Planning / The first review
 
-- **Status:** accepted by the owner on 2027-01-01. Parts 1 and 2 of [the order](#the-order) are built.
+- **Status:** accepted by the owner on 2027-01-01. The four parts of [the order](#the-order)
+  are built. The page stays until the owner tests it with the real banks. The built sheet differs
+  in two points: its lines are places, without a group for each category, and a row that is already
+  recorded or in the opening balance is in step 2, with what is left out.
 
 When it is built, each rule moves to [Statement import](../product/statement-import.md)
 and to the [design of a connection](../integrations/open-finance/design.md), and this
@@ -141,7 +144,7 @@ They are not here, so the invoice is smaller than its payment.
 | `connections.adapters` | A row can carry a category key. Pluggy translates its codes; the invented bank gives some, and some empty |
 | `ledger.statements` | A row keeps the key of the bank and the chosen new category; an import keeps the approval that it belongs to. One migration |
 | `ledger.bank_rows` | A new key on a row that waits does not clear a decision of the owner. The next read fills the rows that already wait |
-| `connections.approval` | The preview, the approval and the undo. It calls the services of today and repeats no financial rule. The groups of the screen come with part 3 |
+| `connections.approval` | The preview, the approval and the undo. It calls the services of today and repeats no financial rule. `connections.review_lines` has the lines of the screen and saves the choices |
 | API | Read the screen, save choices, approve, undo. Each with the test of the session and of the owner |
 | Client | One window, its texts in two languages, the entrance in Home and in Transactions |
 

@@ -40,7 +40,12 @@ export function ConnectionsWindow() {
   return (
     <div className="grid grid-cols-1 gap-8">
       <p className="max-w-prose text-sm text-muted">{t.connections.help}</p>
-      {data.connections.length > 0 && <RefreshBanks />}
+      {data.connections.length > 0 && (
+        <div className="grid grid-cols-1 gap-3">
+          <RefreshBanks />
+          <ReviewAll />
+        </div>
+      )}
       <Unlinked />
       <Changes />
       {data.connections.map((connection) => (
@@ -98,6 +103,26 @@ export function RefreshBanks() {
     </div>
   );
 }
+
+/** The way to the one review of every bank, while a row waits. */
+export function ReviewAll() {
+  const t = useMessages();
+  const { data } = useSuspenseQuery(connectionsQuery);
+  const count = waitingRows(data.connections);
+  if (count === 0) return null;
+  return (
+    <OpenWindow w="review" className="button-primary w-fit">
+      {t.review.all(count)}
+    </OpenWindow>
+  );
+}
+
+/** How many rows of the banks wait for the owner. */
+export const waitingRows = (banks: Connection[]) =>
+  banks
+    .flatMap((bank) => bank.accounts)
+    .flatMap((account) => account.reviews)
+    .reduce((sum, review) => sum + review.rows, 0);
 
 /** The accounts of the banks that are nothing here yet, and the way to create them. */
 function Unlinked() {
