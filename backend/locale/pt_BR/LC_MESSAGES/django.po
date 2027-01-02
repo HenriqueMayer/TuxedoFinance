@@ -288,6 +288,13 @@ msgstr "Esta instalação não usa este serviço."
 msgid "Choose a connection of the same service."
 msgstr "Escolha uma conexão do mesmo serviço."
 
+#, python-format
+msgid "Purchases before %(day)s"
+msgstr "Compras antes de %(day)s"
+
+msgid "Earlier purchases"
+msgstr "Compras anteriores"
+
 msgid "This bank is already connected."
 msgstr "Este banco já está conectado."
 

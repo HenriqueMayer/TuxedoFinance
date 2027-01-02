@@ -26,6 +26,7 @@ the history.
 | [0016](0016-money-set-aside-is-an-investment.md) | Money set aside in a bank is a balance investment | Accepted |
 | [0017](0017-a-refund-is-a-credit-on-the-invoice.md) | A refund is a credit on the invoice | Accepted |
 | [0018](0018-the-opening-balance-can-be-proposed.md) | The opening balance of a connected account can be proposed | Accepted |
+| [0019](0019-purchases-before-the-first-day.md) | Purchases before the first day complete a paid invoice | Accepted |
 
 ## Rules
 

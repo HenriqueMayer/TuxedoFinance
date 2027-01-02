@@ -33,6 +33,8 @@ class ImportBatch(models.Model):
     closing_date = models.DateField(null=True, blank=True)
     reconciliation_at_confirmation = models.JSONField(default=dict)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.STAGED)
+    #: The reviews that were confirmed together have the same one, and are undone together.
+    approval = models.UUIDField(null=True, blank=True, db_index=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     #: The financial date of the confirmation: a later row was still in the future.
     confirmed_on = models.DateField(null=True, blank=True)

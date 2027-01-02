@@ -89,7 +89,8 @@ def account_balance(account, as_of=None):
             output_field=amount_field,
         )
     )["total"]
-    return opening_balance_as_of(account, as_of) + movement_total
+    # SQLite adds with more decimal places; amounts are whole cents.
+    return (opening_balance_as_of(account, as_of) + movement_total).quantize(CENTS)
 
 
 def account_balances(user, as_of=None):

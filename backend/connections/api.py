@@ -6,6 +6,7 @@ The stored values of a connection never leave: no operation answers with one.
 import datetime as dt
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 
 from django.http import Http404
 from ninja import Router, Schema
@@ -14,7 +15,7 @@ from accounts import access, events
 from accounts.models import SecurityEvent
 from config.limits import Amount, Day
 from config.ownership import owned
-from connections import services, setup
+from connections import approval, services, setup
 from connections.models import Connection, LinkedAccount
 from ledger import bank_rows
 
@@ -153,6 +154,102 @@ class SetupIn(SetupDayIn):
     cards: list[SetupCardIn] = []
 
 
+class RefusedIn(Schema):
+    """A proposal of ``earlier`` that the owner does not accept."""
+
+    card_id: int
+    month: Day
+
+
+class PreviewIn(Schema):
+    refused: list[RefusedIn] = []
+
+
+class ApproveIn(PreviewIn):
+    #: The ``digest`` of the preview that the owner saw.
+    digest: str
+
+
+class UndoIn(Schema):
+    approval: UUID
+
+
+class TransferOut(Schema):
+    #: The row that makes it. Another decision of this row refuses the transfer.
+    row_id: int
+    date: dt.date
+    amount: Decimal
+    source: str
+    destination: str
+
+
+class PaymentOut(Schema):
+    row_id: int
+    date: dt.date
+    amount: Decimal
+    account: str
+    card: str
+    month: dt.date
+
+
+class EarlierOut(Schema):
+    """A bill with purchases from before the first day that is read."""
+
+    card_id: int
+    card_name: str
+    month: dt.date
+    since: dt.date
+    #: What the bank asks for, and what the records have.
+    bill: Decimal
+    here: Decimal
+    missing: Decimal
+    accepted: bool
+
+
+class MonthChangeOut(Schema):
+    month: dt.date
+    income_before: Decimal
+    expenses_before: Decimal
+    income: Decimal
+    expenses: Decimal
+
+
+class AccountCheckOut(Schema):
+    account_id: int
+    name: str
+    date: dt.date
+    balance: Decimal
+    bank_balance: Decimal
+    difference: Decimal
+
+
+class OpenReviewOut(Schema):
+    id: int
+    name: str
+    rows: int
+
+
+class PreviewOut(Schema):
+    reviews: list[OpenReviewOut]
+    #: Rows that wait for the owner. The values do not count them.
+    undecided: int
+    waiting: list[int]
+    #: Rows that the approval skips.
+    left_out: int
+    #: Entries, payments and transfers that are created or changed.
+    records: int
+    transfers: list[TransferOut]
+    payments: list[PaymentOut]
+    earlier: list[EarlierOut]
+    months: list[MonthChangeOut]
+    accounts: list[AccountCheckOut]
+    digest: str
+
+
+class ApprovedOut(PreviewOut):
+    approval: UUID
+
+
 @router.get("", response=ConnectionsOut, summary="Read the bank connections and their state")
 def read_connections(request):
     return services.state(request.user)
@@ -179,6 +276,24 @@ def create_setup(request, payload: SetupIn):
     data = payload.dict()
     setup.create(request.user, data["since"], data["accounts"], data["cards"])
     return services.state(request.user)
+
+
+@router.post("/review/preview", response=PreviewOut, summary="See what one approval records")
+def preview_review(request, payload: PreviewIn):
+    """Every open review of the banks, as if it was approved now. Nothing is recorded."""
+    return approval.preview(request.user, payload.dict()["refused"])
+
+
+@router.post("/review/approve", response=ApprovedOut, summary="Record every open review")
+def approve_review(request, payload: ApproveIn):
+    """All the reviews are recorded, or none."""
+    return approval.approve(request.user, payload.digest, payload.dict()["refused"])
+
+
+@router.post("/review/undo", response={204: None}, summary="Remove the records of an approval")
+def undo_review(request, payload: UndoIn):
+    approval.undo(request.user, payload.approval)
+    return 204, None
 
 
 @router.post("/{connection_id}/read", response=ConnectionsOut, summary="Read a bank now")
