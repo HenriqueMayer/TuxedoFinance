@@ -182,7 +182,10 @@ def _is_payment(batch, row):
     return (
         batch.card_id is not None
         and row.amount > ZERO
-        and any(word in PAYMENT_WORDS for word in words)
+        and (
+            row.bank_category == category_keys.CARD_PAYMENT
+            or any(word in PAYMENT_WORDS for word in words)
+        )
         and not any(word.startswith(REFUND_WORDS) for word in words)
     )
 
@@ -221,7 +224,10 @@ def _expected(row, months):
 def _paid_invoice(row, invoices):
     """Return the invoice that a debit of an account pays: the same value, near its due date."""
     words = _plain(row.description).split()
-    if row.amount > ZERO or not any(word in PAYMENT_WORDS + INVOICE_WORDS for word in words):
+    said = row.bank_category == category_keys.CARD_PAYMENT
+    if row.amount > ZERO or not (
+        said or any(word in PAYMENT_WORDS + INVOICE_WORDS for word in words)
+    ):
         return None
     return _one(
         [

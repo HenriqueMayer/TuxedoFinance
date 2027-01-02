@@ -1,5 +1,6 @@
 from collections import defaultdict
 from dataclasses import replace
+from datetime import date
 from decimal import Decimal
 
 from django.conf import settings
@@ -328,7 +329,7 @@ class Transaction(models.Model):
             elif self.confirmation_start is None:
                 errors["confirmation_start"] = _("Choose the first month to confirm.")
         account = self.payment_account
-        if account and account.predates_opening(self.date):
+        if account and account.predates_opening(self._cash_date()):
             errors["date"] = _("The transaction cannot precede the account opening balance date.")
         try:
             validate_occurrences(self)
@@ -336,6 +337,12 @@ class Transaction(models.Model):
             errors["date"] = error
         if errors:
             raise ValidationError(errors)
+
+    def _cash_date(self):
+        """Return the day on which the money leaves: a card purchase is paid with its invoice."""
+        if not self.credit_card_id or not isinstance(self.date, date):
+            return self.date
+        return self.credit_card.due_date_for(self.credit_card.statement_month(self.date))
 
     @property
     def signed_amount(self):

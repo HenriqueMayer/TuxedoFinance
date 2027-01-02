@@ -17,16 +17,19 @@ from datetime import date
 from decimal import Decimal
 from uuid import uuid4
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from ledger import import_review, schedule
+from ledger import category_keys, import_review, schedule
 from ledger.import_matches import ZERO
 from ledger.installments import MAX_INSTALLMENTS, read_installment
-from ledger.statement_import import empty_decision, lock_source
+from ledger.statement_import import empty_decision, lock_source, save_review
 from ledger.statement_parsers import MAX_ROWS
 from ledger.statements import ExternalStatementIdentity, ImportBatch, ImportedRow
 
 BANK = "BANK"
+#: A transfer can leave on a Friday and arrive on a Monday.
+PAIR_DAYS = 3
 
 
 @dataclass(frozen=True)
@@ -87,7 +90,8 @@ def _values(row, card, bills):
     return values
 
 
-def _new_batch(user, account, card, name):
+def new_batch(user, account, card, name):
+    """Create an open review of bank rows for an account or a card."""
     return ImportBatch.objects.create(
         user=user,
         account=account,
@@ -165,6 +169,62 @@ def suggest_again(user):
     """Decide the rows that still wait: a new record can be what one of them is."""
     for batch in open_batches(user):
         import_review.apply_suggestions(user, batch)
+    pair_transfers(user)
+
+
+def pair_transfers(user):
+    """Propose a transfer for two waiting rows of two accounts that are the two sides of one.
+
+    The amount is equal, the direction is the opposite, and the days are at most
+    ``PAIR_DAYS`` apart. A row that the bank calls a purchase is not one. When a
+    row can be the other side of two accounts, the owner decides.
+    """
+    waiting = list(
+        ImportedRow.objects.filter(
+            batch__in=open_batches(user),
+            batch__account__isnull=False,
+            action="",
+            bank_category__in=("", category_keys.OWN_TRANSFER),
+        )
+        .select_related("batch")
+        .order_by("date", "pk")
+    )
+
+    def sides(row):
+        """Return the nearest rows that can be the other side of ``row``."""
+        found = [
+            (abs((other.date - row.date).days), other)
+            for other in waiting
+            if other.amount == -row.amount
+            and other.batch.account_id != row.batch.account_id
+            and not other.action
+            and abs((other.date - row.date).days) <= PAIR_DAYS
+        ]
+        nearest = min((days for days, _other in found), default=None)
+        return [other for days, other in found if days == nearest]
+
+    for row in waiting:
+        if row.amount > ZERO or row.action:
+            continue
+        others = sides(row)
+        if len({other.batch.account_id for other in others}) != 1:
+            continue
+        other = others[0]
+        if {item.batch.account_id for item in sides(other)} != {row.batch.account_id}:
+            continue
+        try:
+            with transaction.atomic():
+                for one, two in ((row, other), (other, row)):
+                    decision = {
+                        **empty_decision(),
+                        "action": "TRANSFER",
+                        "counterparty_account_id": two.batch.account_id,
+                    }
+                    save_review(user, one.batch_id, {one.pk: decision}, partial=True)
+        except ValidationError:
+            # An account without the date of its opening balance: the owner decides.
+            continue
+        row.action = other.action = "TRANSFER"
 
 
 def _note_change(row, bank_row):
@@ -231,7 +291,7 @@ def _add(user, account, card, name, source, rows, bills):
             number = max(batch.rows.values_list("number", flat=True), default=0)
         room = MAX_ROWS - batch.rows.count() if batch is not None else 0
         if room <= 0:
-            batch = _new_batch(user, account, card, name)
+            batch = new_batch(user, account, card, name)
             continue
         part, rows = rows[:room], rows[room:]
         ImportedRow.objects.bulk_create(

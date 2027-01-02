@@ -66,6 +66,10 @@ KEYS = {
     "bank-fees": CategoryKey(("Bank fees", "Tarifas bancárias"), "taxes"),
 }
 
+#: What a bank can say of money that only moves. They are no category of spending.
+CARD_PAYMENT, OWN_TRANSFER = "card-payment", "own-transfer"
+MOVES = (CARD_PAYMENT, OWN_TRANSFER)
+
 #: Whole words that say one thing only. They answer when the bank gives no category.
 WORDS = {
     "supermercado": "groceries",
@@ -89,7 +93,7 @@ def find(categories, key, kind):
     ``kind`` is the direction of the money: a refund of a shop is not its spending.
     """
     by_name = {_plain(item.name): item for item in categories}
-    while key:
+    while key and key not in MOVES:
         wanted = KEYS[key]
         if wanted.kind != kind:
             return None

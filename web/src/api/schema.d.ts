@@ -501,6 +501,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections/review/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See what one approval records
+         * @description Every open review of the banks, as if it was approved now. Nothing is recorded.
+         */
+        post: operations["connections_api_preview_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/review/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record every open review
+         * @description All the reviews are recorded, or none.
+         */
+        post: operations["connections_api_approve_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/review/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the records of an approval */
+        post: operations["connections_api_undo_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connections/{connection_id}/read": {
         parameters: {
             query?: never;
@@ -2067,6 +2124,208 @@ export interface components {
              * @default []
              */
             cards: components["schemas"]["SetupCardIn"][];
+        };
+        /** AccountCheckOut */
+        AccountCheckOut: {
+            /** Account Id */
+            account_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Balance */
+            balance: string;
+            /** Bank Balance */
+            bank_balance: string;
+            /** Difference */
+            difference: string;
+        };
+        /**
+         * EarlierOut
+         * @description A bill with purchases from before the first day that is read.
+         */
+        EarlierOut: {
+            /** Card Id */
+            card_id: number;
+            /** Card Name */
+            card_name: string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /** Bill */
+            bill: string;
+            /** Here */
+            here: string;
+            /** Missing */
+            missing: string;
+            /** Accepted */
+            accepted: boolean;
+        };
+        /** MonthChangeOut */
+        MonthChangeOut: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Income Before */
+            income_before: string;
+            /** Expenses Before */
+            expenses_before: string;
+            /** Income */
+            income: string;
+            /** Expenses */
+            expenses: string;
+        };
+        /** OpenReviewOut */
+        OpenReviewOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /** Row Id */
+            row_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Account */
+            account: string;
+            /** Card */
+            card: string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Reviews */
+            reviews: components["schemas"]["OpenReviewOut"][];
+            /** Undecided */
+            undecided: number;
+            /** Waiting */
+            waiting: number[];
+            /** Left Out */
+            left_out: number;
+            /** Records */
+            records: number;
+            /** Transfers */
+            transfers: components["schemas"]["TransferOut"][];
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
+            /** Earlier */
+            earlier: components["schemas"]["EarlierOut"][];
+            /** Months */
+            months: components["schemas"]["MonthChangeOut"][];
+            /** Accounts */
+            accounts: components["schemas"]["AccountCheckOut"][];
+            /** Digest */
+            digest: string;
+        };
+        /** TransferOut */
+        TransferOut: {
+            /** Row Id */
+            row_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Source */
+            source: string;
+            /** Destination */
+            destination: string;
+        };
+        /** PreviewIn */
+        PreviewIn: {
+            /**
+             * Refused
+             * @default []
+             */
+            refused: components["schemas"]["RefusedIn"][];
+        };
+        /**
+         * RefusedIn
+         * @description A proposal of ``earlier`` that the owner does not accept.
+         */
+        RefusedIn: {
+            /** Card Id */
+            card_id: number;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+        };
+        /** ApprovedOut */
+        ApprovedOut: {
+            /** Reviews */
+            reviews: components["schemas"]["OpenReviewOut"][];
+            /** Undecided */
+            undecided: number;
+            /** Waiting */
+            waiting: number[];
+            /** Left Out */
+            left_out: number;
+            /** Records */
+            records: number;
+            /** Transfers */
+            transfers: components["schemas"]["TransferOut"][];
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
+            /** Earlier */
+            earlier: components["schemas"]["EarlierOut"][];
+            /** Months */
+            months: components["schemas"]["MonthChangeOut"][];
+            /** Accounts */
+            accounts: components["schemas"]["AccountCheckOut"][];
+            /** Digest */
+            digest: string;
+            /**
+             * Approval
+             * Format: uuid
+             */
+            approval: string;
+        };
+        /** ApproveIn */
+        ApproveIn: {
+            /**
+             * Refused
+             * @default []
+             */
+            refused: components["schemas"]["RefusedIn"][];
+            /** Digest */
+            digest: string;
+        };
+        /** UndoIn */
+        UndoIn: {
+            /**
+             * Approval
+             * Format: uuid
+             */
+            approval: string;
         };
         /** LinkIn */
         LinkIn: {
@@ -4904,6 +5163,76 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConnectionsOut"];
                 };
+            };
+        };
+    };
+    connections_api_preview_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+        };
+    };
+    connections_api_approve_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovedOut"];
+                };
+            };
+        };
+    };
+    connections_api_undo_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

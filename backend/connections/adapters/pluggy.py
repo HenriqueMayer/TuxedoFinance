@@ -25,6 +25,7 @@ from connections.adapters import (
     RemoteRow,
     Service,
 )
+from ledger import category_keys
 from ledger.bank_rows import BankRow
 
 SERVICE = Service(
@@ -57,7 +58,7 @@ PRODUCTS = ("accounts", "creditCards", "transactions")
 
 
 #: The categories of the service that say what a row is. A detail that is not here
-#: takes its parent. Money that only moves, such as a transfer or an investment, and
+#: takes its parent. A transfer to somebody, an investment and
 #: the groups "income", "services" and "other" say nothing.
 CATEGORIES = {
     "01010000": "salary",
@@ -67,6 +68,8 @@ CATEGORIES = {
     "01050000": "other-income",
     "02000000": "loans",
     "03060000": "investment-income",
+    "04000000": category_keys.OWN_TRANSFER,
+    "05100000": category_keys.CARD_PAYMENT,
     "07010001": "internet",
     "07010002": "phone",
     "07020000": "education",

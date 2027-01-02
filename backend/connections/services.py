@@ -311,6 +311,7 @@ def _store(connection, links, state, accounts, brought, *, whole):
             bills=_store_bills(linked, bills) if linked.card_id else None,
             whole=whole,
         )
+        bank_rows.pair_transfers(connection.user)
         changes = {"pending": len(rows) - len(posted)}
         if whole:
             changes["rows"] = len(rows)

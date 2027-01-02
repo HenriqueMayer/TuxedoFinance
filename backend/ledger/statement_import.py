@@ -1,7 +1,7 @@
 """Review locally, post atomically and undo only unchanged imported sources."""
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
@@ -26,6 +26,7 @@ from config import clock
 from ledger import commitments, schedule
 from ledger.categories import Category
 from ledger.import_matches import (
+    NEAR_DAYS,
     Evidence,
     can_match,
     flow_of,
@@ -452,6 +453,37 @@ def decision_digest(batch):
     return sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def _other_side(batch, row):
+    """Return the row of another open review that is the other side of the transfer of ``row``."""
+    found = ImportedRow.objects.filter(
+        batch__user_id=batch.user_id,
+        batch__status="READY",
+        batch__account_id=row.counterparty_account_id,
+        action="TRANSFER",
+        counterparty_account_id=batch.account_id,
+        amount=-row.amount,
+        date__range=(row.date - timedelta(NEAR_DAYS), row.date + timedelta(NEAR_DAYS)),
+    )
+    return min(found, key=lambda other: (abs((other.date - row.date).days), other.pk), default=None)
+
+
+def _free_other_side(batch, row):
+    """The row is not this transfer any more: the other side waits for the owner again."""
+    other = _other_side(batch, row)
+    if other is not None:
+        ImportedRow.objects.filter(pk=other.pk).update(**empty_decision())
+
+
+def _tie_other_side(batch, row, transfer):
+    """The transfer has two movements: the other side is one of them, and not a second transfer."""
+    other = _other_side(batch, row)
+    if other is not None:
+        arrived = transfer.movements.get(account_id=row.counterparty_account_id)
+        ImportedRow.objects.filter(pk=other.pk).update(
+            **{**empty_decision(), "action": "MATCH", "matched_movement_id": arrived.pk}
+        )
+
+
 @transaction.atomic
 def save_review(user, batch_id, decisions, *, partial=False, confirmed_skips=()):
     # Paginated reviews can save a validated subset of this owned batch.
@@ -488,6 +520,9 @@ def save_review(user, batch_id, decisions, *, partial=False, confirmed_skips=())
     for row in rows:
         if row.pk not in decisions:
             continue
+        other = decisions[row.pk].get("counterparty_account_id")
+        if row.action == "TRANSFER" and other != row.counterparty_account_id:
+            _free_other_side(batch, row)
         for field in DECISION_FIELDS:
             setattr(row, field, decisions[row.pk].get(field))
         row.suggested_by = decisions[row.pk].get("suggested_by", "")
@@ -699,6 +734,7 @@ def confirm_batch(user, batch_id, expected_digest):
                 date=row.date,
                 notes=row.description,
             )
+            _tie_other_side(batch, row, row.created_transfer)
         row.save(
             update_fields=[
                 "matched_transaction",

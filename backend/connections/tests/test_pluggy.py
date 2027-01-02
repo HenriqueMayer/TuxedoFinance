@@ -318,9 +318,7 @@ class CategoryTests(PluggyTests):
             7,
             "01000000",
             "03020000",
-            "04020000",
             "05070000",
-            "05100000",
             "07000000",
             "99999999",
             "77000000",
@@ -329,4 +327,10 @@ class CategoryTests(PluggyTests):
                 self.assertEqual(self.key_of(code), "")
 
     def test_every_translation_is_a_key(self):
-        self.assertLessEqual(set(pluggy.CATEGORIES.values()), set(category_keys.KEYS))
+        self.assertLessEqual(
+            set(pluggy.CATEGORIES.values()), {*category_keys.KEYS, *category_keys.MOVES}
+        )
+
+    def test_money_that_only_moves_is_said(self):
+        self.assertEqual(self.key_of("04020000"), "own-transfer")
+        self.assertEqual(self.key_of("05100000"), "card-payment")

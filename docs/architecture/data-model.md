@@ -105,6 +105,8 @@ Rules:
   occurrences subtracts it.
 - A repeating entry that asks for confirmation changes the account only in
   the months that the owner confirmed (`ledger.commitments`).
+- An entry is not before the date of the opening balance of its account. For a purchase on a
+  credit card, the date that counts is the one on which its invoice is due.
 - A category with records is not deleted.
 - A statement is of one account or of one credit card (`ImportBatch.source`).
   `ExternalStatementIdentity` keeps the bank identifier of each reviewed row,

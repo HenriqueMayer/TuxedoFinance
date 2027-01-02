@@ -103,6 +103,13 @@ loaded. A read starts with a button, and once a day by the
 - The bank gives a bill only after it closes. Its total (`BankBill`) is shown
   beside the invoice and changes nothing. Its month is of the invoice with the nearest
   due date. A row that waits takes the month of its bill.
+- Two waiting rows of two accounts, with the same amount, opposite directions and at most
+  three days between them, are proposed as one transfer (`ledger.bank_rows.pair_transfers`). The
+  first one that is confirmed records it, and the other is tied to the same record.
+- `connections.approval` records all the open reviews at once: the cards, then the
+  purchases before the first day ([0019](../../decisions/0019-purchases-before-the-first-day.md)),
+  then the accounts. Its preview does the same inside a transaction and takes it back, so it
+  shows the real months and balances. An approval is undone whole, or not at all. No screen uses it yet.
 - A failure of the bills is not a failure of the read: the bills of before stay.
 - A failure is a code (`connections.adapters`). The text of a service goes
   neither to the screen nor to the log.

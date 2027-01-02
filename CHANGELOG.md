@@ -39,6 +39,7 @@ message and changes nothing.
 - The review of a bank connection suggests a category for each row, from what the bank says
   or from a word of the description, and shows where the suggestion came from. The choice
   of the owner for the same description comes first.
+- A transfer between two connected accounts is proposed from its two rows, and is recorded once.
 - The sets of categories to import have a phone, shopping, insurance and loans. The
   Portuguese one groups restaurants and delivery under "Alimentação".
 - The form of a new bank connection has a help button: what to copy from the service, and where to paste it.
@@ -90,6 +91,10 @@ message and changes nothing.
   of an investment, an entry divided between categories, the choice of the
   invoice of a purchase, the number of the first installment and one month of
   a repeating entry with another amount.
+
+### Fixed
+
+- The balance check of an import no longer says that a balance differs by less than one cent.
 
 ## 2.1.0 — 2026-12-28
 

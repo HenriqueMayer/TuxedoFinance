@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) / Planning / The first review
 
-- **Status:** accepted by the owner on 2027-01-01. Part 1 of [the order](#the-order) is built.
+- **Status:** accepted by the owner on 2027-01-01. Parts 1 and 2 of [the order](#the-order) are built.
 
 When it is built, each rule moves to [Statement import](../product/statement-import.md)
 and to the [design of a connection](../integrations/open-finance/design.md), and this
@@ -131,8 +131,7 @@ They are not here, so the invoice is smaller than its payment.
     one purchase on that invoice, *Purchases before 2 December*, with the difference.
     The payment then closes the invoice, and the account agrees with the bank.
 13. That purchase counts as an expense of the month of its invoice, in a category of
-    its own, and can be refused. It becomes a [decision](../decisions/README.md) of its
-    own before the code.
+    its own, and can be refused: [0019](../decisions/0019-purchases-before-the-first-day.md).
 14. Without the bill of the bank there is no proposal, and the payment needs the owner.
 
 ## What changes in the code
@@ -142,7 +141,7 @@ They are not here, so the invoice is smaller than its payment.
 | `connections.adapters` | A row can carry a category key. Pluggy translates its codes; the invented bank gives some, and some empty |
 | `ledger.statements` | A row keeps the key of the bank and the chosen new category; an import keeps the approval that it belongs to. One migration |
 | `ledger.bank_rows` | A new key on a row that waits does not clear a decision of the owner. The next read fills the rows that already wait |
-| A new module in `ledger` | The groups, the pairs, the preview, the approval and the undo. It calls the services of today and repeats no financial rule |
+| `connections.approval` | The preview, the approval and the undo. It calls the services of today and repeats no financial rule. The groups of the screen come with part 3 |
 | API | Read the screen, save choices, approve, undo. Each with the test of the session and of the owner |
 | Client | One window, its texts in two languages, the entrance in Home and in Transactions |
 
