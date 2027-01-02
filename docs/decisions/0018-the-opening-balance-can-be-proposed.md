@@ -2,8 +2,8 @@
 
 [Documentation](../README.md) / [Decisions](README.md) / 0018
 
-- Status: proposed
-- Date: 2027-01-01
+- Status: accepted
+- Date: 2027-01-01 (accepted by the owner on the same day)
 
 ## Context
 
