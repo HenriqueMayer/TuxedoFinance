@@ -12,7 +12,6 @@ import { AmountInput } from "../ui/AmountInput";
 import { LoadFailed } from "../ui/Boundary";
 import { DateField } from "../ui/DateField";
 import { Field } from "../ui/Field";
-import { OptionChip } from "../ui/OptionChip";
 import { Select } from "../ui/Select";
 import { Alert, parseBalance } from "./wallet";
 
@@ -39,6 +38,7 @@ export function SetupWindow(props: { id?: number }) {
   const create = useSetup();
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [chosen, setChosen] = useState<Record<number, boolean>>({});
+  const [empty, setEmpty] = useState(false);
   const [missing, setMissing] = useState<Record<string, string>>({});
 
   const items = preview.data?.items ?? [];
@@ -76,6 +76,8 @@ export function SetupWindow(props: { id?: number }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setEmpty(included.length === 0);
+    if (included.length === 0) return;
     const absent: Record<string, string> = {};
     for (const item of included) {
       if (item.kind !== "ACCOUNT") continue;
@@ -173,12 +175,14 @@ export function SetupWindow(props: { id?: number }) {
           payers={payers}
         />
       ))}
-      <Alert message={formMessage(create.error, t)} />
+      <Alert
+        message={empty && included.length === 0 ? t.setup.includeOne : formMessage(create.error, t)}
+      />
       {items.length > 0 && (
         <button
           type="submit"
           className="button-primary w-fit justify-self-end"
-          disabled={create.isPending || included.length === 0}
+          disabled={create.isPending}
         >
           {create.isPending ? t.setup.creating : t.setup.submit(included.length)}
         </button>
@@ -265,10 +269,16 @@ function Item(props: {
             {item.bank_name} · {item.kind === "ACCOUNT" ? t.wallet.account : t.wallet.card}
           </p>
         </div>
-        <OptionChip label={t.setup.include} on={props.on} onChange={props.onInclude} />
+        <button
+          type="button"
+          className="action shrink-0"
+          onClick={() => props.onInclude(!props.on)}
+        >
+          {props.on ? t.setup.exclude : t.setup.include}
+        </button>
       </div>
       <Alert message={errors("target")[0] ?? item.problem} />
-      {!props.on && <p className="text-sm text-muted">{t.setup.left}</p>}
+      <p className="text-sm text-muted">{props.on ? t.setup.included : t.setup.left}</p>
       {props.on && item.kind === "ACCOUNT" && (
         <>
           {text("bank_name", t.firstAccount.bank)}

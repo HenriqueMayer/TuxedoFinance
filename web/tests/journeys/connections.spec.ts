@@ -149,7 +149,7 @@ test("a new owner connects banks and creates what they need after a preview", as
   for (const name of ["Conta corrente", "Cartão Platinum"]) {
     await setup
       .getByRole("region", { name: `Banco Verde · ${name}` })
-      .getByRole("button", { name: "Create", exact: true })
+      .getByRole("button", { name: "Do not create" })
       .click();
   }
   await setup.getByRole("button", { name: "Create 2 and connect" }).click();
@@ -246,4 +246,69 @@ test("an amount that the bank changed is said, and not that nothing is new", asy
   await expect(banks.getByText(/Nothing new to review/)).toHaveCount(0);
   await banks.getByRole("link", { name: "1 amount changed by the bank" }).click();
   await expect(page.getByRole("heading", { name: "Changed by the bank" })).toBeVisible();
+});
+
+test("several banks are connected with one password, and a refused one stays", async ({ page }) => {
+  await freshUser(page);
+  await page.goto("/?w=start");
+  const start = page.getByRole("dialog", { name: "Start here" });
+  await start.getByLabel("Key", { exact: true }).fill("right");
+  await start.getByRole("button", { name: "Add another bank" }).click();
+  await start.getByRole("button", { name: "Add another bank" }).click();
+  // A line that is not needed leaves, and the others keep their text.
+  const bank = (number: number) => start.getByRole("group", { name: `Bank ${number}` });
+  await bank(1).getByLabel("Name of the bank").fill("Banco Azul");
+  await bank(3).getByLabel("Name of the bank").fill("Banco Azul");
+  await bank(2).getByRole("button", { name: "Remove bank 2" }).click();
+  await expect(bank(3)).toHaveCount(0);
+  await expect(bank(2).getByLabel("Name of the bank")).toHaveValue("Banco Azul");
+  await start.getByLabel("Current password").fill("journey-passphrase-42");
+  await start.getByRole("button", { name: "Connect", exact: true }).click();
+
+  // The same bank twice: the first is connected, and the second says why it is not.
+  await expect(start.getByText("Banco Azul is connected")).toBeVisible();
+  await expect(start.getByText("This bank is already connected.")).toBeVisible();
+  const name = start.getByLabel("Name of the bank");
+  await expect(name).toHaveCount(1);
+  await expect(name).toHaveValue("Banco Azul");
+  await name.fill("Banco Verde");
+  await start.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(start.getByText("Banco Verde is connected")).toBeVisible();
+  await expect(name).toHaveCount(0);
+});
+
+test("the creation can always be finished", async ({ page }) => {
+  await freshUser(page);
+  await page.goto("/?w=start");
+  const start = page.getByRole("dialog", { name: "Start here" });
+  await connectBank(start, "Banco Azul", true);
+  await start.getByRole("link", { name: "See what will be created" }).click();
+  const setup = page.getByRole("dialog", { name: "Create accounts and cards" });
+  // Every line starts included, and no button of a line says that it creates.
+  await expect(setup.getByText("It will be created.")).toHaveCount(2);
+  await expect(setup.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
+  for (const _line of [1, 2]) {
+    await setup.getByRole("button", { name: "Do not create" }).first().click();
+  }
+  await setup.getByRole("button", { name: "Create and connect" }).click();
+  await expect(setup.getByText("Include at least one account or card.")).toBeVisible();
+  for (const _line of [1, 2]) {
+    await setup.getByRole("button", { name: "Include", exact: true }).first().click();
+  }
+  await expect(setup.getByText("Include at least one account or card.")).toHaveCount(0);
+  await setup.getByLabel("Closing day").fill("28");
+  await setup.getByRole("button", { name: "Create 2 and connect" }).click();
+  await expect(page.getByText("Goes to Banco Azul · Conta corrente")).toBeVisible();
+});
+
+test("a typed password can be seen and hidden again", async ({ page }) => {
+  await page.goto("/login");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("journey-passphrase-42");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show the typed text" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("journey-passphrase-42");
+  await page.getByRole("button", { name: "Hide the typed text" }).click();
+  await expect(password).toHaveAttribute("type", "password");
 });

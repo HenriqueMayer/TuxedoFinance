@@ -194,6 +194,21 @@ export const TagIcon = () => (
   </Icon>
 );
 
+export const EyeIcon = () => (
+  <Icon size={20}>
+    <path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z" />
+    <circle cx="12" cy="12" r="2.5" />
+  </Icon>
+);
+
+export const EyeOffIcon = () => (
+  <Icon size={20}>
+    <path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M5 19 19 5" />
+  </Icon>
+);
+
 export const LockIcon = () => (
   <Icon size={16}>
     <rect x="5" y="10.5" width="14" height="9" rx="2" />

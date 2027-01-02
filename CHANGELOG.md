@@ -39,6 +39,8 @@ message and changes nothing.
 - The review of a bank connection suggests a category for each row, from what the bank says
   or from a word of the description, and shows where the suggestion came from. The choice
   of the owner for the same description comes first.
+- Several banks are connected with one form and one password.
+- A typed password or key can be seen before it is sent.
 - A transfer between two connected accounts is proposed from its two rows, and is recorded once.
 - The sets of categories to import have a phone, shopping, insurance and loans. The
   Portuguese one groups restaurants and delivery under "Alimentação".

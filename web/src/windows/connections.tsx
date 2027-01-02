@@ -20,6 +20,7 @@ import { useDateOrder } from "../session";
 import { DateField } from "../ui/DateField";
 import { Field } from "../ui/Field";
 import { PlusIcon, RefreshIcon } from "../ui/icons";
+import { PasswordInput } from "../ui/PasswordInput";
 import { Select } from "../ui/Select";
 import { OpenWindow } from "./host";
 import { Title, useInstant, WithPassword } from "./security";
@@ -44,7 +45,7 @@ export function ConnectionsWindow() {
       ))}
       {data.services.length > 0 &&
         (adding || data.connections.length === 0 ? (
-          <NewConnection onDone={() => setAdding(false)} />
+          <NewConnection onOpen={setAdding} />
         ) : (
           <button type="button" className="action w-fit" onClick={() => setAdding(true)}>
             {t.connections.add}
@@ -311,7 +312,11 @@ function Account(props: { account: LinkedAccount }) {
   );
 }
 
-export function NewConnection(props: { onDone: () => void }) {
+/**
+ * The form of one or more banks of a service. The keys and the password are typed
+ * once. `onOpen` says if the form stays: a bank that is refused stays in it.
+ */
+export function NewConnection(props: { onOpen: (open: boolean) => void }) {
   const t = useMessages();
   const { data } = useSuspenseQuery(connectionsQuery);
   const connect = useConnect();
@@ -321,36 +326,72 @@ export function NewConnection(props: { onDone: () => void }) {
   const lender = data.connections.find((item) => item.service === chosen);
   const [newKeys, setNewKeys] = useState(false);
   const lent = lender !== undefined && !newKeys;
+  // Each line has a number of its own, so its text stays when another one leaves.
+  const [rows, setRows] = useState([0]);
+  const [failed, setFailed] = useState<Record<number, unknown>>({});
   if (!service) return null;
-  const fields = service.fields.filter((field) => !(lent && field.shared));
+  const shared = lent ? [] : service.fields.filter((field) => field.shared);
+  const own = service.fields.filter((field) => !field.shared);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const typed = values(event);
+    // The first bank that connects must not take the form away from the others.
+    props.onOpen(true);
     connect.mutate(
       {
         password: typed.password ?? "",
-        body: {
+        banks: rows.map((row) => ({
           service: chosen,
-          values: Object.fromEntries(
-            fields.map((field) => [field.name, typed[`value-${field.name}`] ?? ""]),
-          ),
+          values: Object.fromEntries([
+            ...shared.map((field) => [field.name, typed[`value-${field.name}`] ?? ""]),
+            ...own.map((field) => [field.name, typed[`value-${row}-${field.name}`] ?? ""]),
+          ]),
           keys_of: lent ? lender.id : null,
+        })),
+      },
+      {
+        onSuccess: (errors) => {
+          const left = rows.filter((_row, place) => errors.has(place));
+          setFailed(Object.fromEntries(rows.map((row, place) => [row, errors.get(place)])));
+          if (left.length === 0) props.onOpen(false);
+          else setRows(left);
         },
       },
-      { onSuccess: props.onDone },
     );
   }
+
+  const field = (item: (typeof own)[number], name: string, errors: string[]) => (
+    <Field key={name} label={item.label} errors={errors}>
+      {(control) =>
+        item.hidden ? (
+          // Not the password of this application: the browser must not offer or keep it.
+          <PasswordInput {...control} name={name} autoComplete="new-password" />
+        ) : (
+          <input {...control} name={name} autoComplete="off" className="field" />
+        )
+      }
+    </Field>
+  );
+  /** A key is the same for every bank, and so is what is wrong with it. */
+  const sharedErrors = (name: string) =>
+    rows.map((row) => fieldMessages(failed[row], name)).find((found) => found.length > 0) ?? [];
 
   return (
     <section className="grid grid-cols-1 gap-3">
       <Title>{t.connections.add}</Title>
-      <form onSubmit={submit} className="grid gap-4" noValidate>
-        <Field label={t.connections.service} errors={fieldMessages(connect.error, "service")}>
+      <form onSubmit={submit} className="grid grid-cols-1 gap-4" noValidate>
+        <Field
+          label={t.connections.service}
+          errors={rows.flatMap((row) => fieldMessages(failed[row], "service")).slice(0, 1)}
+        >
           {(control) => (
             <Select
               {...control}
               value={chosen}
-              onChange={setChosen}
+              onChange={(next) => {
+                setChosen(next);
+                setFailed({});
+              }}
               options={data.services.map((item) => ({ value: item.id, label: item.name }))}
             />
           )}
@@ -366,40 +407,49 @@ export function NewConnection(props: { onDone: () => void }) {
             <span>{t.connections.sameKeys(lender.name)}</span>
           </label>
         )}
-        <Guide service={service.id} fields={fields} />
-        {fields.map((field) => (
-          <Field
-            key={field.name}
-            label={field.label}
-            errors={fieldMessages(connect.error, field.name)}
-          >
-            {(control) => (
-              <input
-                {...control}
-                name={`value-${field.name}`}
-                type={field.hidden ? "password" : "text"}
-                // Not the password of this application: the browser must not offer or keep it.
-                autoComplete={field.hidden ? "new-password" : "off"}
-                className="field"
-              />
+        <Guide service={service.id} fields={[...shared, ...own]} />
+        {shared.map((item) => field(item, `value-${item.name}`, sharedErrors(item.name)))}
+        {rows.map((row, place) => (
+          <fieldset key={row} className="grid min-w-0 grid-cols-1 gap-4 border-t border-line pt-4">
+            <legend className="sr-only">{t.connections.row(place + 1)}</legend>
+            {rows.length > 1 && (
+              <div className="flex items-center justify-between gap-4">
+                <p aria-hidden="true" className="font-semibold">
+                  {t.connections.row(place + 1)}
+                </p>
+                <button
+                  type="button"
+                  className="action"
+                  aria-label={t.connections.removeRow(place + 1)}
+                  onClick={() => setRows(rows.filter((other) => other !== row))}
+                >
+                  {t.connections.remove}
+                </button>
+              </div>
             )}
-          </Field>
+            {own.map((item) =>
+              field(item, `value-${row}-${item.name}`, fieldMessages(failed[row], item.name)),
+            )}
+            <Alert
+              message={formMessage(failed[row], t) ?? fieldMessages(failed[row], "keys_of")[0]}
+            />
+          </fieldset>
         ))}
+        <button
+          type="button"
+          className="action w-fit"
+          onClick={() => setRows([...rows, Math.max(...rows) + 1])}
+        >
+          <PlusIcon />
+          {t.connections.addRow}
+        </button>
         <p className="max-w-prose text-sm text-muted">{t.connections.keysHelp}</p>
         <Field label={t.security.current} errors={fieldMessages(connect.error, "password")}>
           {(control) => (
-            <input
-              {...control}
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              className="field"
-            />
+            <PasswordInput {...control} name="password" autoComplete="current-password" />
           )}
         </Field>
-        <Alert
-          message={formMessage(connect.error, t) ?? fieldMessages(connect.error, "keys_of")[0]}
-        />
+        <Alert message={formMessage(connect.error, t)} />
         <button type="submit" className="button-primary w-fit" disabled={connect.isPending}>
           {connect.isPending ? t.connections.connecting : t.connections.connect}
         </button>

@@ -40,10 +40,13 @@ with the lowest balance.
 
 An owner without an account sees **New here? Start here**. It opens two steps:
 
-1. Connect the banks, as many as the owner wants.
+1. Connect the banks, as many as the owner wants. The keys and the password are typed
+   once, and **Add another bank** gives a line to each one. A bank that is refused stays in
+   the form with its error, and the others are connected.
 2. See what will be created: one account or card here for each one of the banks,
    with what the bank says already filled. The owner checks, changes, leaves out or
-   fills each one, and only then they are created and linked.
+   fills each one, and only then they are created and linked. Every line starts included:
+   **Do not create** takes it out, and only the last button creates.
 
 The opening balance is calculated: the balance of the bank today, without the entries
 since the first day that is read. What the bank does not say is asked for, such as

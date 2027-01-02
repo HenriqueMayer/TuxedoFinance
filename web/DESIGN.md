@@ -141,6 +141,15 @@ An option that most entries do not use is a chip in view, not a field behind
 is a toggle button. When it is on, it is dark and its field opens below it;
 when the owner turns it off, the field closes and its value is cleared.
 
+A line of a list that starts included is not an option: its text says what will happen
+("It will be created."), and its button says what a press does ("Do not create", "Include").
+The last button of the form stays enabled and says what is missing.
+
+## A hidden text
+
+A password or a secret key uses `PasswordInput` in `src/ui/PasswordInput.tsx`. It starts
+hidden, and the button at its end shows and hides what was typed.
+
 ## Motion
 
 Motion has three jobs here, and nothing moves without one of them.

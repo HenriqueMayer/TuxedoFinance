@@ -32,14 +32,32 @@ function useChange<Input>(send: (input: Input) => Promise<Connections>) {
   });
 }
 
+/**
+ * Connect the given banks, one after the other, with one password. A bank that
+ * is refused does not stop the next one: the result has the error of each place.
+ */
 export function useConnect() {
   const queryClient = useQueryClient();
-  return useChange(async (input: { password: string; body: Schemas["ConnectIn"] }) => {
-    await confirmPassword(input.password);
-    const state = await unwrap(api.POST("/api/connections", { body: input.body }));
-    queryClient.removeQueries({ queryKey: ["bank-setup"] });
-    queryClient.invalidateQueries({ queryKey: securityQuery.queryKey });
-    return state;
+  return useMutation({
+    mutationFn: async (input: { password: string; banks: Schemas["ConnectIn"][] }) => {
+      await confirmPassword(input.password);
+      const failed = new Map<number, unknown>();
+      for (const [place, body] of input.banks.entries()) {
+        try {
+          const state = await unwrap(api.POST("/api/connections", { body }));
+          queryClient.setQueryData(connectionsQuery.queryKey, state);
+        } catch (error) {
+          // Without a session no bank can be connected.
+          if (error instanceof ApiError && error.status === 401) throw error;
+          failed.set(place, error);
+        }
+      }
+      return failed;
+    },
+    onSettled: () => {
+      queryClient.removeQueries({ queryKey: ["bank-setup"] });
+      queryClient.invalidateQueries({ queryKey: securityQuery.queryKey });
+    },
   });
 }
 

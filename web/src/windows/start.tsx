@@ -47,7 +47,7 @@ function WithBanks() {
           ))}
         </ul>
         {adding || banks.length === 0 ? (
-          <NewConnection onDone={() => setAdding(false)} />
+          <NewConnection onOpen={setAdding} />
         ) : (
           <button type="button" className="action w-fit" onClick={() => setAdding(true)}>
             <PlusIcon />
