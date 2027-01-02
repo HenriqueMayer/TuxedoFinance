@@ -12,9 +12,9 @@ from ninja import Router, Schema
 
 from accounts import access, events
 from accounts.models import SecurityEvent
-from config.limits import Day
+from config.limits import Amount, Day
 from config.ownership import owned
-from connections import services
+from connections import services, setup
 from connections.models import Connection, LinkedAccount
 from ledger import bank_rows
 
@@ -103,6 +103,56 @@ class LinkIn(Schema):
     since: Day | None = None
 
 
+class SetupDayIn(Schema):
+    #: The first day that is read. The balance of an account is the one at its start.
+    since: Day
+
+
+class SetupItemOut(Schema):
+    """An account of a bank that is nothing here yet. None is what the service does not say."""
+
+    linked_id: int
+    kind: Literal["ACCOUNT", "CARD"]
+    bank_name: str
+    name: str
+    #: The account that pays a card: ``account:<id>``, or ``new:<linked_id>`` of this list.
+    account: str | None
+    #: The balance at the bank today.
+    bank_balance: Decimal | None
+    #: The balance at the start of the first day.
+    opening_balance: Decimal | None
+    closing_day: int | None
+    due_day: int | None
+    #: Why the service did not say the values.
+    problem: str
+
+
+class SetupOut(Schema):
+    since: dt.date
+    items: list[SetupItemOut]
+
+
+class SetupAccountIn(Schema):
+    linked_id: int
+    bank_name: str
+    name: str
+    opening_balance: Amount
+
+
+class SetupCardIn(Schema):
+    linked_id: int
+    #: ``account:<id>``, or ``new:<linked_id>`` of an account of the same request.
+    account: str
+    name: str
+    closing_day: int
+    due_day: int
+
+
+class SetupIn(SetupDayIn):
+    accounts: list[SetupAccountIn] = []
+    cards: list[SetupCardIn] = []
+
+
 @router.get("", response=ConnectionsOut, summary="Read the bank connections and their state")
 def read_connections(request):
     return services.state(request.user)
@@ -114,6 +164,20 @@ def connect(request, payload: ConnectIn):
     access.require_password(request)
     services.connect(request.user, payload.service, payload.values, payload.keys_of)
     events.record(request.user, SecurityEvent.Kind.BANK_CONNECTED, request)
+    return services.state(request.user)
+
+
+@router.post("/setup/preview", response=SetupOut, summary="Propose what the banks need here")
+def preview_setup(request, payload: SetupDayIn):
+    """It asks the banks and records nothing."""
+    return setup.preview(request.user, payload.since)
+
+
+@router.post("/setup", response=ConnectionsOut, summary="Create and link accounts and cards")
+def create_setup(request, payload: SetupIn):
+    """Everything is created, or nothing. An error names its row: ``<linked_id>.<field>``."""
+    data = payload.dict()
+    setup.create(request.user, data["since"], data["accounts"], data["cards"])
     return services.state(request.user)
 
 

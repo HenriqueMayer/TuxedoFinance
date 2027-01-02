@@ -7,14 +7,56 @@ from django.db.models.functions import Coalesce
 from django.utils.translation import gettext
 
 from banking.models import (
+    Bank,
     BankAccount,
     BankMovement,
     BankTransfer,
+    CreditCard,
 )
 from config import clock
+from config.validation import renamed
 
 ZERO = Decimal("0.00")
 CENTS = Decimal("0.01")
+
+
+@transaction.atomic
+def open_account(user, bank_name, name, opening_balance, opening_date=None):
+    """Create an account. A bank with this name is reused or created."""
+    bank_name = bank_name.strip()
+    bank = Bank.objects.filter(user=user, name__iexact=bank_name).first()
+    if bank is None:
+        bank = Bank(user=user, name=bank_name)
+        try:
+            bank.full_clean()
+        except ValidationError as error:
+            raise renamed(error, {"name": "bank_name"}) from None
+        bank.save()
+    account = BankAccount(
+        user=user,
+        bank=bank,
+        name=name.strip(),
+        opening_balance=opening_balance,
+        opening_date=opening_date,
+    )
+    account.full_clean()
+    account.save()
+    return account
+
+
+def open_card(user, account, name, closing_day, due_day, *, confirm_from=None):
+    """Create a credit card that ``account`` pays."""
+    card = CreditCard(
+        user=user,
+        account=account,
+        name=name.strip(),
+        closing_day=closing_day,
+        due_day=due_day,
+        manual_settlement_from=confirm_from,
+    )
+    card.full_clean()
+    card.save()
+    return card
 
 
 def opening_balance_as_of(account, as_of):

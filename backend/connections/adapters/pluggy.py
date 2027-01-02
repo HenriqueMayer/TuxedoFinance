@@ -192,7 +192,18 @@ class PluggyBank:
             return RemoteAccount(data["id"], name, adapters.ACCOUNT, balance)
         # A person can have two cards with the same name.
         digits = "".join(char for char in str(data.get("number") or "") if char.isdigit())[-4:]
-        return RemoteAccount(data["id"], f"{name} · {digits}" if digits else name, adapters.CARD)
+        said = data.get("creditData") or {}
+        closing, due = (
+            date.fromisoformat(said[field][:10]).day if said.get(field) else None
+            for field in ("balanceCloseDate", "balanceDueDate")
+        )
+        return RemoteAccount(
+            data["id"],
+            f"{name} · {digits}" if digits else name,
+            adapters.CARD,
+            closing_day=closing,
+            due_day=due,
+        )
 
     def rows(self, account, since):
         # One day more: the service compares in UTC.

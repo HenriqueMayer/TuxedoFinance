@@ -36,12 +36,34 @@ with the lowest balance.
   leads to the accounts, a result to its rows, and an invoice to its purchases,
   with the number of each installment.
 
+## The first steps
+
+An owner without an account sees **New here? Start here**. It opens two steps:
+
+1. Connect the banks, as many as the owner wants.
+2. See what will be created: one account or card here for each one of the banks,
+   with what the bank says already filled. The owner checks, changes, leaves out or
+   fills each one, and only then they are created and linked.
+
+The opening balance is calculated: the balance of the bank today, without the entries
+since the first day that is read. What the bank does not say is asked for, such as
+the closing day of a card.
+
+A value that is no longer the one of the bank shows a warning with both values. Another
+name changes only the name here. Another balance, closing day or due day is a critical
+change: the balances or the invoices here will differ from the ones of the bank.
+
+Without a bank service, the first step is an account typed by hand.
+
 ## Banks
 
 Where the installation has a [bank service](../integrations/open-finance/README.md),
 **Refresh bank data** reads every connected bank, one after the other. Each bank
 shows its last complete read, why a read was not good, and the rows that wait
 for the [review](statement-import.md). Nothing is recorded before the owner confirms.
+
+A bank that cannot be read does not stop the next one, and the page names it.
+When a bank changed an amount that was already reviewed, a link says how many.
 
 The button brings what the service already has. It does not make the service read
 the bank again, which happens about once a day. Before an account is

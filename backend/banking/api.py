@@ -27,7 +27,7 @@ from banking.models import (
     DebitCard,
     InvoicePayment,
 )
-from banking.services import create_transfer, delete_transfer
+from banking.services import create_transfer, delete_transfer, open_account, open_card
 from banking.settlements import delete_invoice_payment, save_invoice_payment
 from config import clock
 from config.limits import Amount, Day, record_number
@@ -74,22 +74,13 @@ def list_instruments(request):
 @router.post("/accounts", response=InstrumentOut, summary="Create an account")
 @transaction.atomic
 def create_account(request, payload: AccountIn):
-    # One step for the owner: a bank with this name is reused or created.
-    bank_name = payload.bank_name.strip()
-    bank = Bank.objects.filter(user=request.user, name__iexact=bank_name).first()
-    if bank is None:
-        bank = Bank(user=request.user, name=bank_name)
-        bank.full_clean()
-        bank.save()
-    account = BankAccount(
-        user=request.user,
-        bank=bank,
-        name=payload.name.strip(),
-        opening_balance=payload.opening_balance,
-        opening_date=payload.opening_date,
+    account = open_account(
+        request.user,
+        payload.bank_name,
+        payload.name,
+        payload.opening_balance,
+        payload.opening_date,
     )
-    account.full_clean()
-    account.save()
     return next(item for item in instruments_of(request.user) if item.id == f"account:{account.pk}")
 
 
@@ -118,16 +109,14 @@ def _card_out(user, kind, card):
 @router.post("/credit-cards", response=InstrumentOut, summary="Create a credit card")
 @transaction.atomic
 def create_credit_card(request, payload: CreditCardIn):
-    card = CreditCard(
-        user=request.user,
-        account=_account_of(request.user, payload.account),
-        name=payload.name.strip(),
-        closing_day=payload.closing_day,
-        due_day=payload.due_day,
-        manual_settlement_from=_confirm_from(None, payload.confirm_payments),
+    card = open_card(
+        request.user,
+        _account_of(request.user, payload.account),
+        payload.name,
+        payload.closing_day,
+        payload.due_day,
+        confirm_from=_confirm_from(None, payload.confirm_payments),
     )
-    card.full_clean()
-    card.save()
     return _card_out(request.user, "credit", card)
 
 

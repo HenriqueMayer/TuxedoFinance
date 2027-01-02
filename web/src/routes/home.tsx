@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { instrumentsQuery } from "../data/ledger";
 import {
   type CategorySpending,
   type DueRow,
@@ -27,6 +28,9 @@ export function HomePage() {
   const t = useMessages();
   const session = useQuery(sessionQuery);
   const home = useQuery(homeQuery);
+  const instruments = useQuery(instrumentsQuery);
+  // Without an account there is nothing to read, and no entry can exist.
+  const isNew = instruments.data?.length === 0;
   const blocks = session.data?.preferences?.home_blocks ?? [];
 
   return (
@@ -43,12 +47,18 @@ export function HomePage() {
           </OpenWindow>
         </div>
       </div>
+      {isNew ? (
+        <Invite />
+      ) : (
+        <>
+          {home.data && <CaughtUp days={home.data.days_since_last_entry} />}
+          <Banks />
+        </>
+      )}
       {home.isPending && <p className="py-10 text-muted">{t.common.loading}</p>}
       {home.isError && (
         <LoadFailed error={home.error} retry={() => home.refetch()} className="py-10" />
       )}
-      {home.data && <CaughtUp days={home.data.days_since_last_entry} />}
-      <Banks />
       <MonthsAhead />
       {home.data && blocks.length === 0 && <p className="py-10 text-muted">{t.home.noBlocks}</p>}
       {home.data && (
@@ -59,6 +69,19 @@ export function HomePage() {
         </div>
       )}
     </>
+  );
+}
+
+/** The first step of an owner without an account: the one filled button of the page. */
+function Invite() {
+  const t = useMessages();
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <OpenWindow w="start" className="button-primary min-h-11">
+        {t.start.invite}
+      </OpenWindow>
+      <p className="text-sm text-muted">{t.start.inviteHelp}</p>
+    </div>
   );
 }
 

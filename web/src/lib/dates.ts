@@ -31,6 +31,12 @@ export function shiftMonth(month: string, offset: number): string {
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
 
+/** The day that is `offset` days from an ISO date. */
+export function shiftDay(iso: string, offset: number): string {
+  const [year = 0, month = 1, day = 1] = iso.split("-").map(Number);
+  return todayIso(new Date(year, month - 1, day + offset));
+}
+
 /** True for a real month written as "YYYY-MM". */
 export function isMonth(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);

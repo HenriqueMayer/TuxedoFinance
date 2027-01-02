@@ -81,6 +81,11 @@ def _open(service_id, values):
     return adapter.open_bank(values)
 
 
+def open_connection(connection):
+    """Open the bank of a stored connection, or raise ``BankError`` or ``SecretLost``."""
+    return _open(connection.service, _values(connection))
+
+
 def _typed_values(user, service, values, keys_of):
     """Return the value of each field, with the shared ones of another connection."""
     lent = {}
@@ -194,7 +199,7 @@ def link(user, linked, target, since):
 
 def _bring(connection, links):
     """Call the service. Return ``(state, accounts, {link pk: (rows, bills)}, problem)``."""
-    bank = _open(connection.service, _values(connection))
+    bank = open_connection(connection)
     state, accounts = bank.state(), bank.accounts()
     by_id = {item.id: item for item in accounts}
     problem, brought = state.problem, {}

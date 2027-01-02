@@ -21,7 +21,9 @@ import { RecordsWindow } from "./records";
 import { ScheduleWindow } from "./schedule";
 import { SecurityWindow } from "./security";
 import { SettingsWindow } from "./settings";
+import { SetupWindow } from "./setup";
 import { SheetWindow } from "./sheet";
+import { StartWindow } from "./start";
 import { GrowthWindow, SalaryWindow } from "./tools";
 import {
   AccountWindow,
@@ -42,6 +44,9 @@ export type WindowId =
   | "security"
   | "backup"
   | "connections"
+  | "start"
+  | "setup"
+  | `setup:${number}`
   | "records"
   | "categories"
   | "import"
@@ -233,6 +238,12 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (w === "connections") {
     title = t.connections.title;
     content = <ConnectionsWindow />;
+  } else if (w === "start") {
+    title = t.start.title;
+    content = <StartWindow />;
+  } else if (w === "setup" || (kind === "setup" && id !== null)) {
+    title = t.setup.title;
+    content = <SetupWindow id={id ?? undefined} />;
   } else if (w === "records") {
     title = t.records.title;
     content = <RecordsWindow />;

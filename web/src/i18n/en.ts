@@ -1,3 +1,11 @@
+/** Where the owner finds each value that a bank service asks for. */
+interface ServiceGuide {
+  link: { label: string; url: string } | null;
+  steps: string[];
+  /** The name of a field of the service, and what goes in it. */
+  fields: Record<string, string>;
+}
+
 /** English messages. This file defines the message keys; other languages must match it. */
 export const en = {
   app: { name: "Tuxedo Finance" },
@@ -851,6 +859,51 @@ export const en = {
     signedInAs: "Signed in as",
     saveFailed: "The change was not saved. Try again.",
   },
+  start: {
+    invite: "New here? Start here",
+    inviteHelp: "Connect your banks, or create your first account by hand.",
+    title: "Start here",
+    banks: "1. Connect your banks",
+    banksHelp: "Connect as many as you want before you go on.",
+    create: "2. Create what they need here",
+    createHelp:
+      "Each account and card of a bank needs one here. You check everything before it is created.",
+    preview: "See what will be created",
+    first: "Connect a bank first.",
+    done: "Every account and card is linked.",
+    byHand: "Without a bank connection",
+    byHandHelp: "Create an account, and then record entries or import a statement.",
+  },
+  setup: {
+    title: "Create accounts and cards",
+    help: "This is what your banks say. Check it, change what you need and fill what is missing. Nothing is created before you confirm.",
+    since: "Read from",
+    sinceHelp:
+      "Entries of the bank come from this day on. The opening balance is the one at the start of this day.",
+    asking: "Asking your banks…",
+    nothing: "Every account and card of your banks is already linked.",
+    include: "Create",
+    left: "It is not created, and it is not read.",
+    bankBalance: (amount: string) => `Balance at the bank today: ${amount}`,
+    openingHelp:
+      "Calculated: the balance of the bank today, without the entries since the first day.",
+    openingMissing: "The bank did not say it. Type the balance at the start of the first day.",
+    dayMissing: "The bank does not say this day. It is on the last invoice of the card.",
+    payer: "Account that pays the invoice",
+    newAccount: (name: string) => `${name} (new)`,
+    required: "Fill this field.",
+    submit: (count: number) => `Create ${count} and connect`,
+    creating: "Creating…",
+    useBank: "Use the value of the bank",
+    renamed: "Different name from the bank",
+    renamedHelp:
+      "Only the name here changes. The reads go on, because they use the identifier of the bank. The bank and the reviews still show the old name.",
+    critical: "Critical change",
+    balanceHelp:
+      "The balance here will differ from the one of the bank by this difference, in every month, until you correct it.",
+    dayHelp:
+      "Purchases near the closing day can go to another invoice than at the bank, and the totals of the invoices will differ.",
+  },
   connections: {
     title: "Bank connections",
     help: "A service reads your bank, and the rows wait for your review. Nothing is recorded before you confirm, and nothing is ever paid or moved. The data passes through the service.",
@@ -859,6 +912,34 @@ export const en = {
     sameKeys: (name: string) => `Same keys as ${name}`,
     keysHelp:
       "The values are kept encrypted on this computer, and are not shown again. The password is the one of this application.",
+    guide: "Help: what to copy and paste",
+    guides: {
+      pluggy: {
+        link: { label: "Open Pluggy Passport", url: "https://passport.pluggy.ai/" },
+        steps: [
+          "Sign in to Pluggy Passport and connect your bank there.",
+          "Open Acesso via API, select the bank and press Criar acesso. The Client ID and the Client Secret appear.",
+          "Open Conexões na API and wait for Disponível na API beside the bank. Its itemId is there.",
+          "Paste each value in its field below.",
+        ],
+        fields: {
+          client_id: "The Client ID of Acesso via API.",
+          client_secret:
+            "The Client Secret of Acesso via API. It is shown only once: keep it in a password manager.",
+          item: "The itemId of this bank, in Conexões na API. Each bank has its own.",
+          name: "Not copied: type any name that you recognize.",
+        },
+      },
+      invented: {
+        link: null,
+        steps: ["This bank does not exist. It is here to try the application: copy nothing."],
+        fields: {
+          key: "Any word connects. Type wrong to see a refused key, or ended to see a consent that ended.",
+          bank: "Any name that you recognize.",
+        },
+      },
+    } as Record<string, ServiceGuide>,
+    guidePassword: "The one of this application. Never type the password of your bank here.",
     connect: "Connect",
     connecting: "Connecting…",
     goodAt: (when: string) => `Last complete read: ${when}`,
@@ -879,6 +960,21 @@ export const en = {
     review: (count: number) => (count === 1 ? "Review 1 row" : `Review ${count} rows`),
     read: "Read now",
     refresh: "Refresh bank data",
+    nothingToRead: "Link at least one account or card to read the banks.",
+    notReached: (names: string) => `Could not read ${names}. Try again.`,
+    changedCount: (count: number) =>
+      count === 1 ? "1 amount changed by the bank" : `${count} amounts changed by the bank`,
+    another: "Connect another bank",
+    connected: (name: string) => `${name} is connected`,
+    noEnd: "Consent with no end date",
+    unlinked: (count: number) =>
+      count === 1
+        ? "1 account or card of your banks is not linked yet."
+        : `${count} accounts and cards of your banks are not linked yet.`,
+    noAccountHere: "There is no account here yet.",
+    noCardHere: "There is no card here yet.",
+    createAccount: "Create this account",
+    createCard: "Create this card",
     nothingNew: "Nothing new to review. The service reads the bank about once a day.",
     reading: "Reading…",
     remove: "Remove",

@@ -32,6 +32,11 @@ message and changes nothing.
 - **Settings, Bank connections**, for an installation that turns a bank service on:
   the rows of a bank wait in the review of the import, read with a button and once
   a day. The first service is Pluggy Passport. Without it nothing calls outside.
+- **New here? Start here** on Home, for an owner without an account: connect every bank,
+  and check what is created here before it is. A changed balance or day shows a warning.
+- A bank that cannot be read no longer stops the next one, and an amount that a bank changed
+  is said on Home.
+- The form of a new bank connection has a help button: what to copy from the service, and where to paste it.
 - **Refresh bank data** on Home reads every connected bank with one press.
 - The invoice of a connected card waits for its payment, and shows the total of the bank
   beside the records. A debit with the value of an open invoice is proposed as its payment.

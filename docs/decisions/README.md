@@ -25,6 +25,7 @@ the history.
 | [0015](0015-one-reading-of-whole-months.md) | One reading of whole months, with the saving first | Accepted |
 | [0016](0016-money-set-aside-is-an-investment.md) | Money set aside in a bank is a balance investment | Accepted |
 | [0017](0017-a-refund-is-a-credit-on-the-invoice.md) | A refund is a credit on the invoice | Accepted |
+| [0018](0018-the-opening-balance-can-be-proposed.md) | The opening balance of a connected account can be proposed | Proposed |
 
 ## Rules
 

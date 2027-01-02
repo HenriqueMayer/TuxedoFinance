@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Connection, connectionsQuery, useReadBanks } from "../data/connections";
+import { type Connection, connectionsQuery } from "../data/connections";
 import { useMessages } from "../i18n";
-import { formMessage } from "../lib/errors";
 import { sessionQuery } from "../session";
-import { BankIcon, RefreshIcon } from "../ui/icons";
+import { BankIcon } from "../ui/icons";
+import { linkedBanks, RefreshBanks } from "../windows/connections";
 import { OpenWindow } from "../windows/host";
 import { useInstant } from "../windows/security";
 import { Alert } from "../windows/wallet";
@@ -17,13 +17,10 @@ export function Banks() {
   const t = useMessages();
   const offered = useQuery(sessionQuery).data?.connects_banks ?? false;
   const { data } = useQuery({ ...connectionsQuery, enabled: offered });
-  const read = useReadBanks();
   if (!offered || !data) return null;
 
   // A bank without an account chosen has nothing to read.
-  const linked = data.connections.filter((bank) =>
-    bank.accounts.some((account) => account.target !== null),
-  );
+  const linked = linkedBanks(data.connections);
   if (linked.length === 0) {
     return (
       <p className="mt-3">
@@ -34,28 +31,19 @@ export function Banks() {
       </p>
     );
   }
-  const waiting = linked.some((bank) => bank.accounts.some((item) => item.reviews.length > 0));
-  const failed = linked.some((bank) => bank.problem !== "");
   return (
     <section aria-label={t.connections.title} className="mt-4 grid grid-cols-1 gap-2">
-      <button
-        type="button"
-        className="button-quiet w-fit"
-        disabled={read.isPending}
-        onClick={() => read.mutate(linked.map((bank) => bank.id))}
-      >
-        <RefreshIcon />
-        {read.isPending ? t.connections.reading : t.connections.refresh}
-      </button>
-      <Alert message={formMessage(read.error, t)} />
+      <RefreshBanks />
       <ul className="grid grid-cols-1 gap-2">
         {linked.map((bank) => (
           <Bank key={bank.id} bank={bank} />
         ))}
       </ul>
-      <p role="status" className="text-sm text-muted">
-        {read.isSuccess && !waiting && !failed && t.connections.nothingNew}
-      </p>
+      {data.changed.length > 0 && (
+        <OpenWindow w="connections" className="action w-fit">
+          {t.connections.changedCount(data.changed.length)}
+        </OpenWindow>
+      )}
     </section>
   );
 }

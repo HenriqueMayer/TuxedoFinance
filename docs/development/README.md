@@ -44,6 +44,20 @@ cp .env.docker.example .env      # set TUXEDO_IMAGE=tuxedo-finance:local and SEC
 docker compose up -d
 ```
 
+## One database for every branch
+
+The default database is in `backend/var/`. To keep your own records outside the
+repository, and use them on any branch, put the settings in a file of another folder
+and name it with `TUXEDO_ENV_FILE`:
+
+```bash
+TUXEDO_ENV_FILE=~/my-tuxedo/env uv run python manage.py runserver
+```
+
+That file sets `SECRET_KEY`, `TUXEDO_DATA_DIR`, `TUXEDO_KEY_FILE` and
+`TUXEDO_BACKUP_DIR`. Before a branch with new migrations, copy the database: a branch
+without them cannot use it afterwards. Tests and journeys never use this file.
+
 ## Where a change goes
 
 | Change | Place | Also |

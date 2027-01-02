@@ -461,6 +461,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections/setup/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose what the banks need here
+         * @description It asks the banks and records nothing.
+         */
+        post: operations["connections_api_preview_setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create and link accounts and cards
+         * @description Everything is created, or nothing. An error names its row: ``<linked_id>.<field>``.
+         */
+        post: operations["connections_api_create_setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connections/{connection_id}/read": {
         parameters: {
             query?: never;
@@ -1938,6 +1978,95 @@ export interface components {
             };
             /** Keys Of */
             keys_of?: number | null;
+        };
+        /**
+         * SetupItemOut
+         * @description An account of a bank that is nothing here yet. None is what the service does not say.
+         */
+        SetupItemOut: {
+            /** Linked Id */
+            linked_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ACCOUNT" | "CARD";
+            /** Bank Name */
+            bank_name: string;
+            /** Name */
+            name: string;
+            /** Account */
+            account: string | null;
+            /** Bank Balance */
+            bank_balance: string | null;
+            /** Opening Balance */
+            opening_balance: string | null;
+            /** Closing Day */
+            closing_day: number | null;
+            /** Due Day */
+            due_day: number | null;
+            /** Problem */
+            problem: string;
+        };
+        /** SetupOut */
+        SetupOut: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /** Items */
+            items: components["schemas"]["SetupItemOut"][];
+        };
+        /** SetupDayIn */
+        SetupDayIn: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+        };
+        /** SetupAccountIn */
+        SetupAccountIn: {
+            /** Linked Id */
+            linked_id: number;
+            /** Bank Name */
+            bank_name: string;
+            /** Name */
+            name: string;
+            /** Opening Balance */
+            opening_balance: number | string;
+        };
+        /** SetupCardIn */
+        SetupCardIn: {
+            /** Linked Id */
+            linked_id: number;
+            /** Account */
+            account: string;
+            /** Name */
+            name: string;
+            /** Closing Day */
+            closing_day: number;
+            /** Due Day */
+            due_day: number;
+        };
+        /** SetupIn */
+        SetupIn: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Accounts
+             * @default []
+             */
+            accounts: components["schemas"]["SetupAccountIn"][];
+            /**
+             * Cards
+             * @default []
+             */
+            cards: components["schemas"]["SetupCardIn"][];
         };
         /** LinkIn */
         LinkIn: {
@@ -4711,6 +4840,54 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ConnectIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
+                };
+            };
+        };
+    };
+    connections_api_preview_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupDayIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+        };
+    };
+    connections_api_create_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupIn"];
             };
         };
         responses: {

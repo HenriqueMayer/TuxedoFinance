@@ -300,6 +300,9 @@ msgstr "Escolha hoje ou um dia anterior."
 msgid "Another account of a bank is already this one."
 msgstr "Outra conta de um banco já é esta."
 
+msgid "This account of the bank is already linked."
+msgstr "Esta conta do banco já está vinculada."
+
 msgid "Enter a name."
 msgstr "Informe um nome."
 

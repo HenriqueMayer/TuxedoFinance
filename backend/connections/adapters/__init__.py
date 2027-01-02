@@ -87,6 +87,9 @@ class RemoteAccount:
     kind: str
     #: The balance of an account. None for a card.
     balance: Decimal | None = None
+    #: The days of a card, when the service says them.
+    closing_day: int | None = None
+    due_day: int | None = None
 
 
 @dataclass(frozen=True)
