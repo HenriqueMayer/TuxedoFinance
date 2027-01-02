@@ -91,12 +91,23 @@ test("the help of a service says where each value to paste comes from", async ({
   await page.goto("/?w=connections");
   const window = page.getByRole("dialog", { name: "Bank connections" });
   await choose(window.getByLabel("Service"), "Pluggy Passport");
-  const secret = window.getByText("The Client Secret of Acesso via API.", { exact: false });
+  const secret = window.getByText("The Client Secret of API access.", { exact: false });
   await expect(secret).toBeHidden();
 
   await window.getByText("Help: what to copy and paste").click();
   await expect(secret).toBeVisible();
-  await expect(window.getByText("The itemId of this bank", { exact: false })).toBeVisible();
+  // The word itemId is only the name of the code: the help and the field say it.
+  await expect(window.getByText(/word itemId is only the name/)).toBeVisible();
+  await expect(window.getByLabel("itemId of the bank")).toHaveAccessibleDescription(
+    /without the word itemId/,
+  );
+  for (const name of [/API access in the menu/, /Client ID, Generate new secret and itemId/]) {
+    const picture = window.getByRole("img", { name });
+    await picture.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(400);
+  }
   await expect(window.getByRole("link", { name: "Open Pluggy Passport" })).toHaveAttribute(
     "href",
     "https://passport.pluggy.ai/",
@@ -311,4 +322,45 @@ test("a typed password can be seen and hidden again", async ({ page }) => {
   await expect(password).toHaveValue("journey-passphrase-42");
   await page.getByRole("button", { name: "Hide the typed text" }).click();
   await expect(password).toHaveAttribute("type", "password");
+});
+
+test("a review opens above the banks, makes a category and returns", async ({ page }) => {
+  const banks = await twoLinkedBanks(page);
+  await banks.getByRole("button", { name: "Refresh bank data" }).click();
+  await expect(banks.getByText(/Last complete read/)).toHaveCount(2);
+
+  await page.goto("/?w=connections");
+  const window = page.getByRole("dialog", { name: "Bank connections" });
+  await window.getByRole("link", { name: "Review 3 rows" }).last().click();
+  const review = page.getByRole("dialog", { name: "Statement import" });
+  await expect(page).toHaveURL(/w=connections&w2=import/);
+  // It floats: the page is still around it.
+  const width = page.viewportSize()?.width ?? 0;
+  expect((await review.boundingBox())?.width).toBeLessThan(width - 100);
+
+  // A name that the list does not have becomes a category, and the choice of the row.
+  await choose(review.getByLabel("Decision for Aluguel"), "Create an entry");
+  const category = review.getByLabel("Category: Aluguel");
+  await category.click();
+  await page.keyboard.type("Moradia");
+  await page.getByRole("option", { name: "Create “Moradia”" }).click();
+  await expect(review.getByLabel("New category")).toHaveValue("Moradia");
+  await review.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(category).toContainText("Moradia");
+
+  // The next one goes inside it.
+  await category.click();
+  await page.getByRole("option", { name: "New category" }).click();
+  await review.getByLabel("New category").fill("Aluguel da casa");
+  await choose(review.getByLabel("Inside"), "Moradia");
+  await review.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(category).toContainText("Moradia › Aluguel da casa");
+
+  await review.getByRole("button", { name: "Skip the rows without a decision" }).click();
+  await review.getByRole("button", { name: "Confirm the import" }).click();
+  await review.getByRole("button", { name: "Done" }).click();
+  await expect(review).toHaveCount(0);
+  await expect(window).toBeVisible();
+  // The window behind already knows that one review ended.
+  await expect(window.getByRole("link", { name: "Review 3 rows" })).toHaveCount(1);
 });

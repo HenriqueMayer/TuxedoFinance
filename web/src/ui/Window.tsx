@@ -21,6 +21,8 @@ export function Window(props: {
   onClose: () => void;
   /** Open at full size. Used for a wide table. The green light still restores the size. */
   wide?: boolean;
+  /** A floating window with more room than the usual one. */
+  large?: boolean;
   /** The search parameter that names the window. With it, the window asks before typed text is lost. */
   keeps?: "w" | "w2";
   children: ReactNode;
@@ -104,7 +106,7 @@ export function Window(props: {
     <dialog
       ref={dialog}
       className="window"
-      data-size={full ? "full" : "fit"}
+      data-size={full ? "full" : props.large ? "large" : "fit"}
       aria-labelledby={titleId}
       onKeyDown={(event) => {
         // Escape closes through the same exit as the button. The browser

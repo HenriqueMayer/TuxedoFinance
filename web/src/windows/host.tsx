@@ -105,10 +105,13 @@ declare module "@tanstack/react-router" {
 
 /**
  * A link that opens a window. On the page it opens the first window. Inside
- * a window it takes the place of that window, at the same level.
+ * a window it takes the place of that window, at the same level, or opens
+ * above it with `above`.
  */
 export function OpenWindow(props: {
   w: WindowId;
+  /** Inside a window, open above it: the owner comes back to the same place. */
+  above?: boolean;
   className?: string;
   "aria-label"?: string;
   /** For a link inside a menu: "menuitem". */
@@ -117,7 +120,8 @@ export function OpenWindow(props: {
   from?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
-  const level: Level = useContext(LevelOfWindow) === 2 ? 2 : 1;
+  const inside = useContext(LevelOfWindow);
+  const level: Level = inside === 2 || (inside === 1 && props.above) ? 2 : 1;
   return (
     <Link
       to="."
@@ -223,6 +227,7 @@ function Layer(props: { level: Level; w: string | undefined }) {
   let title: string;
   let content: ReactNode;
   let wide = false; // A window with a wide table opens at full size.
+  let large = false; // A window with a long work floats, with more room.
   // A window that shows one record is named "kind:id".
   const [kind, idText] = (w ?? "").split(":");
   const id = /^\d+$/.test(idText ?? "") ? Number(idText) : null;
@@ -256,7 +261,7 @@ function Layer(props: { level: Level; w: string | undefined }) {
   } else if (kind === "import" && id !== null) {
     title = t.imports.title;
     content = <ImportWindow id={id} onDone={done} />;
-    wide = true;
+    large = true;
   } else if (w === "add") {
     title = t.entry.add;
     content = <AddEntry onDone={done} />;
@@ -374,6 +379,7 @@ function Layer(props: { level: Level; w: string | undefined }) {
       origin={origins[level]}
       onClose={close}
       wide={wide}
+      large={large}
       // A calculator holds nothing that can be saved.
       keeps={w === "salary" || w === "growth" ? undefined : level === 2 ? "w2" : "w"}
     >

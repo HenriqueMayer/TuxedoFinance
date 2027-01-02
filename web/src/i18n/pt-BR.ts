@@ -274,6 +274,8 @@ export const ptBR: Messages = {
     isArchived: "Este investimento está arquivado. Restaure abaixo para registrar de novo.",
   },
   categories: {
+    create: "Criar",
+    fresh: (typed: string) => (typed ? `Criar “${typed}”` : "Nova categoria"),
     title: "Categorias",
     manage: "Gerenciar categorias",
     name: "Nome",
@@ -624,6 +626,7 @@ export const ptBR: Messages = {
     },
   },
   imports: {
+    done: "Concluir",
     start: "Importar extrato",
     title: "Importação de extrato",
     help: "Escolha a conta ou o cartão de crédito e o arquivo que o banco exporta (OFX ou CSV). Nada é registrado antes de você revisar e confirmar.",
@@ -923,16 +926,21 @@ export const ptBR: Messages = {
         link: { label: "Abrir o Pluggy Passport", url: "https://passport.pluggy.ai/" },
         steps: [
           "Entre no Pluggy Passport e conecte o seu banco lá.",
-          "Abra Acesso via API, selecione o banco e clique em Criar acesso. O Client ID e o Client Secret aparecem.",
-          "Abra Conexões na API e espere aparecer Disponível na API ao lado do banco. O itemId dele está ali.",
-          "Cole cada valor no campo certo, abaixo.",
+          "Abra Acesso via API (API access, em inglês), no menu de cima. Crie o acesso ali, se ainda não tiver um.",
+          "Copie o Client ID (1 na imagem abaixo) e o Client Secret, que aparece uma única vez. Se você não guardou, o botão Generate new secret (2) cria outro.",
+          "Em Conexões na API (Connections in the API), selecione o banco e espere aparecer Disponível na API. Clique em Copiar (Copy) na linha do itemId dele (3).",
         ],
         fields: {
-          client_id: "O Client ID de Acesso via API.",
+          client_id: "O Client ID de Acesso via API: 1 na imagem.",
           client_secret:
             "O Client Secret de Acesso via API. Ele aparece uma única vez: guarde em um gerenciador de senhas.",
-          item: "O itemId deste banco, em Conexões na API. Cada banco tem o seu.",
+          item: "A palavra itemId é só o nome do código. O que você precisa é o código que vem depois dela: 3 na imagem. Cada banco tem o seu.",
           name: "Não é copiado: digite um nome que você reconheça.",
+        },
+        hints: { item: "Cole só o código, sem a palavra itemId. Exemplo: 1a2b3c4d-…" },
+        pictures: {
+          1: "Pluggy Passport com uma marca em volta de API access no menu",
+          3: "API access do Pluggy Passport com uma marca em volta de Client ID, Generate new secret e itemId",
         },
       },
       invented: {

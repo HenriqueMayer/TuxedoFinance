@@ -818,6 +818,11 @@ dialog.window[open] {
   flex-direction: column;
 }
 
+dialog.window[data-size="large"] {
+  width: min(60rem, calc(100vw - 4rem));
+  max-height: min(56rem, calc(100dvh - 4rem));
+}
+
 dialog.window[data-size="full"] {
   width: calc(100vw - 2rem);
   height: calc(100dvh - 2rem);
@@ -831,6 +836,7 @@ dialog.window::backdrop {
 /* On a phone a window takes the whole screen; the title bar still closes it. */
 @media (width < 40rem) {
   dialog.window,
+  dialog.window[data-size="large"],
   dialog.window[data-size="full"] {
     width: 100vw;
     max-width: none;

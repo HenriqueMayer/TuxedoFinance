@@ -41,7 +41,8 @@ came from. The first answer wins:
 
 The name must be one of the categories of the owner, without letter case and accents. When only its parent
 exists, the parent is suggested. A general answer, such as a transfer, an investment or
-"other", suggests nothing. No category is created. A decision of the owner stays when the
+"other", suggests nothing. No category is created by a suggestion: **New category**, at the end
+of the list, creates one for the row. A decision of the owner stays when the
 bank changes its category later.
 
 ## The steps

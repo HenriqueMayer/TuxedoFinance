@@ -4,6 +4,10 @@ interface ServiceGuide {
   steps: string[];
   /** The name of a field of the service, and what goes in it. */
   fields: Record<string, string>;
+  /** A line that stays under a field of the service, also with the help closed. */
+  hints?: Record<string, string>;
+  /** What the picture under the step of this position shows. */
+  pictures?: Record<number, string>;
 }
 
 /** English messages. This file defines the message keys; other languages must match it. */
@@ -281,6 +285,8 @@ export const en = {
     isArchived: "This investment is archived. Restore it below to record again.",
   },
   categories: {
+    create: "Create",
+    fresh: (typed: string) => (typed ? `Create “${typed}”` : "New category"),
     title: "Categories",
     manage: "Manage categories",
     name: "Name",
@@ -629,6 +635,7 @@ export const en = {
     },
   },
   imports: {
+    done: "Done",
     start: "Import statement",
     title: "Statement import",
     help: "Choose the account or the credit card, and the file that your bank exports (OFX or CSV). Nothing is recorded before you review and confirm it.",
@@ -928,16 +935,21 @@ export const en = {
         link: { label: "Open Pluggy Passport", url: "https://passport.pluggy.ai/" },
         steps: [
           "Sign in to Pluggy Passport and connect your bank there.",
-          "Open Acesso via API, select the bank and press Criar acesso. The Client ID and the Client Secret appear.",
-          "Open Conexões na API and wait for Disponível na API beside the bank. Its itemId is there.",
-          "Paste each value in its field below.",
+          "Open API access, in the menu at the top. Create the access there, if you have none.",
+          "Copy the Client ID (1 in the picture below) and the Client Secret, which appears only once. If you did not keep it, Generate new secret (2) makes another one.",
+          "In Connections in the API, select the bank and wait for Available in the API. Press Copy in the line of its itemId (3).",
         ],
         fields: {
-          client_id: "The Client ID of Acesso via API.",
+          client_id: "The Client ID of API access: 1 in the picture.",
           client_secret:
-            "The Client Secret of Acesso via API. It is shown only once: keep it in a password manager.",
-          item: "The itemId of this bank, in Conexões na API. Each bank has its own.",
+            "The Client Secret of API access. It is shown only once: keep it in a password manager.",
+          item: "The word itemId is only the name of the code. What you need is the code after it: 3 in the picture. Each bank has its own.",
           name: "Not copied: type any name that you recognize.",
+        },
+        hints: { item: "Paste only the code, without the word itemId. Example: 1a2b3c4d-…" },
+        pictures: {
+          1: "Pluggy Passport with a mark around API access in the menu",
+          3: "API access of Pluggy Passport with a mark around Client ID, Generate new secret and itemId",
         },
       },
       invented: {

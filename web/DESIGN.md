@@ -129,6 +129,12 @@ The rules are `typedAmount`, `finishedAmount`, `pastedAmount` and
 `editableAmount` in
 `src/lib/money.ts`. They write text; they calculate nothing.
 
+## A choice that does not exist yet
+
+A list of categories can end with **New category** (`fresh` in `src/ui/Select.tsx`). The
+line stays in view under a long list, and uses the searched text as the name. The form
+opens under the field, and what it creates becomes the choice.
+
 ## Options of a form
 
 An option of a form that is on or off is a chip (`OptionChip` in
@@ -238,14 +244,16 @@ name in view.
   browser. A part that keeps its changes outside its fields, such as the sheet,
   marks its element with `data-unsaved`. A calculator does not ask.
 - **Phone.** The window fills the screen. The expand light is hidden.
-- **Wide content.** A simulation, the review of an import and the analysis of a
+- **Long work.** The review of an import floats with more room than the usual
+  window, so the page stays in view around it.
+- **Wide content.** A simulation and the analysis of a
   period open at full size. On Home, the table of the months ahead scrolls inside
   its card, with the names of the rows fixed. The analysis of one item opens at the usual size.
   The green light still restores the size.
 - **A window above a window.** A window can hold one window above it, named
   in the search parameter `w2`. It is for a detail of the window below that
-  the owner reads and leaves: the origin of a month of the analysis, or the
-  analysis of an item of the Wallet. The
+  the owner reads or finishes and leaves: the origin of a month of the analysis, the
+  analysis of an item of the Wallet, or the review of the rows of a bank. The
   window below stays open, dimmed, with its state. Back, Escape and the red
   light act on the window above. A link inside the window above takes its
   place, at the same level. There is no third level.

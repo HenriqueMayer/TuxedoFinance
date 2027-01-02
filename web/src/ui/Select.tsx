@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useMessages } from "../i18n";
-import { CheckIcon, ChevronDownIcon, SearchIcon } from "./icons";
+import { CheckIcon, ChevronDownIcon, PlusIcon, SearchIcon } from "./icons";
 import { Panel } from "./Panel";
 
 export type Choice = {
@@ -14,6 +14,8 @@ export type Choice = {
 
 // A short list is read at a glance. A longer one gets a search box.
 const SEARCH_FROM = 8;
+/** The value of the line that makes a new choice. No record has it. */
+const FRESH = "+";
 
 /** Lower case without accents, so "saude" finds "Saúde". */
 function plain(text: string): string {
@@ -48,6 +50,8 @@ export function Select(props: {
   /** A small control, for a row of a table or of a list of settings. */
   compact?: boolean;
   className?: string;
+  /** A last line that makes a choice which the list does not have. It receives the searched text. */
+  fresh?: { label: (typed: string) => string; onChoose: (typed: string) => void };
 }) {
   const t = useMessages();
   const list = useId();
@@ -72,7 +76,7 @@ export function Select(props: {
       ? asked
       : (options[0]?.value ?? "");
   const searchable = props.options.length >= SEARCH_FROM;
-  const found = useMemo(() => {
+  const matching = useMemo(() => {
     const words = plain(query).split(/\s+/).filter(Boolean);
     if (words.length === 0) return options;
     return options.filter((option) => {
@@ -80,6 +84,9 @@ export function Select(props: {
       return option.value !== "" && words.every((word) => text.includes(word));
     });
   }, [options, query]);
+  const found = props.fresh
+    ? [...matching, { value: FRESH, label: props.fresh.label(query.trim()) }]
+    : matching;
   const chosen = options.find((option) => option.value === value);
 
   function show(text = "") {
@@ -97,6 +104,11 @@ export function Select(props: {
   }
 
   function choose(next: string) {
+    if (next === FRESH) {
+      setOpen(false);
+      props.fresh?.onChoose(query.trim());
+      return;
+    }
     setOwn(next);
     props.onChange?.(next);
     setOpen(false);
@@ -257,7 +269,7 @@ function Options(props: {
           props.onKey(event);
         }}
       >
-        {props.found.length === 0 && (
+        {!props.found.some((option) => option.value !== FRESH) && (
           <p className="px-2.5 py-3 text-sm text-muted">{t.common.nothingFound}</p>
         )}
         {props.found.map((option, index) => {
@@ -265,7 +277,15 @@ function Options(props: {
           heading = option.group;
           const chosen = option.value === props.value;
           return (
-            <div key={option.value}>
+            <div
+              key={option.value}
+              // The new choice stays in view under a long list.
+              className={
+                option.value === FRESH
+                  ? "sticky -bottom-1 mt-1 border-line border-t bg-surface py-1"
+                  : undefined
+              }
+            >
               {titled && option.group && (
                 <p className="px-2.5 pt-2.5 pb-1 text-muted text-xs font-medium">{option.group}</p>
               )}
@@ -281,6 +301,7 @@ function Options(props: {
                 onPointerMove={() => index !== props.active && props.onActive(index)}
                 onClick={() => props.onChoose(option.value)}
               >
+                {option.value === FRESH && <PlusIcon />}
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate ${option.value === "" ? "text-muted" : ""}`}>
                     {option.label}

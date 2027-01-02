@@ -60,7 +60,7 @@ a record.
 | | `backup` | For the first user: creates the code of the backups, makes one, downloads one |
 | | `home-blocks` | Shows, hides and orders the blocks of Home |
 
-The sheet, the review of an import and the analysis open at full size.
+The sheet and the analysis open at full size. The review of an import floats, and opens in `w2` from the bank connections.
 
 ## Typed text, the network and the session
 

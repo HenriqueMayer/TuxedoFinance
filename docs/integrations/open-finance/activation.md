@@ -75,7 +75,7 @@ own accounts, use the Passport.
    | Service | Pluggy Passport |
    | Client ID | The Client ID of **Acesso via API** |
    | Client Secret | The Client Secret, shown once there |
-   | itemId of the bank | The `itemId` of this bank, in **Conexões na API** |
+   | itemId of the bank | The code after the word `itemId`, in the line of this bank in **Conexões na API** (*Connections in the API*). The word itself is only its name |
    | Name of the bank | Any name that you recognize |
    | Current password | The password of this application, not of the bank |
 
