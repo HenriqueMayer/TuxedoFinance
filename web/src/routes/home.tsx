@@ -30,7 +30,7 @@ export function HomePage() {
   const home = useQuery(homeQuery);
   const instruments = useQuery(instrumentsQuery);
   // Without an account there is nothing to read, and no entry can exist.
-  const isNew = instruments.data?.length === 0;
+  const isNew = instruments.data && instruments.data.length === 0;
   const blocks = session.data?.preferences?.home_blocks ?? [];
 
   return (
@@ -47,9 +47,9 @@ export function HomePage() {
           </OpenWindow>
         </div>
       </div>
-      {isNew ? (
-        <Invite />
-      ) : (
+      {isNew && <Invite />}
+      {/* Until the accounts arrive, neither of the two is right. */}
+      {isNew === false && (
         <>
           {home.data && <CaughtUp days={home.data.days_since_last_entry} />}
           <Banks />

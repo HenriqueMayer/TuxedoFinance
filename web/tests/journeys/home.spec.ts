@@ -32,7 +32,8 @@ async function seed(page: Page) {
 test("Home answers the questions of the month", async ({ page }) => {
   await freshUser(page);
   // A new owner sees where to start, and the blocks with a hint each.
-  await expect(page.getByText("Record your first entry to see your month here.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "New here? Start here" })).toBeVisible();
+  await expect(page.getByText("Record your first entry to see your month here.")).toHaveCount(0);
   await expect(page.getByText("No entries this month yet.")).toBeVisible();
   await expect(page.getByText("Nothing is due in the next 45 days.")).toBeVisible();
 
