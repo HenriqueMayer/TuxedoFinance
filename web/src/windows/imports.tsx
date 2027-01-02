@@ -29,6 +29,7 @@ import { FileField } from "../ui/FileField";
 import { Select } from "../ui/Select";
 import { categoryChoices } from "./entry";
 import { OpenWindow } from "./host";
+import { NewCategory } from "./new-category";
 import { Alert, ConfirmButton, values } from "./wallet";
 
 type Action = ImportDecision["action"];
@@ -195,7 +196,7 @@ export function ImportWindow(props: { id: number; onDone: () => void }) {
       )}
       {data.status === "STAGED" && <Columns batch={data} />}
       {data.status === "READY" && <Review batch={data} onDone={props.onDone} />}
-      {data.status === "CONFIRMED" && <Result batch={data} />}
+      {data.status === "CONFIRMED" && <Result batch={data} onDone={props.onDone} />}
       {data.status === "UNDONE" && <p className="text-muted">{t.imports.undone}</p>}
     </div>
   );
@@ -461,6 +462,8 @@ function RowDecision(props: {
   const [account, setAccount] = useState(
     row.counterparty_account_id ? `account:${row.counterparty_account_id}` : "",
   );
+  // The name of a category that the owner is creating for this row.
+  const [named, setNamed] = useState<string | null>(null);
   const income = !row.amount.startsWith("-");
   const absolute = row.amount.replace("-", "");
   const onCard = batch.card_id !== null;
@@ -562,7 +565,11 @@ function RowDecision(props: {
             disabled={save.isPending}
             placeholder={t.entry.chooseCategory}
             options={categoryChoices(choices, props.categories)}
-            onChange={(value) => send({ action, category_id: Number(value) })}
+            onChange={(value) => {
+              setNamed(null);
+              send({ action, category_id: Number(value) });
+            }}
+            fresh={{ label: t.categories.fresh, onChoose: setNamed }}
           />
         )}
         {row.suggested_by && action === row.action && (
@@ -639,6 +646,20 @@ function RowDecision(props: {
           />
         )}
       </div>
+      {named !== null && (action === "CREATE" || action === "PLAN") && (
+        <NewCategory
+          key={named}
+          name={named}
+          kind={kind}
+          parents={choices}
+          all={props.categories}
+          onCreated={(id) => {
+            setNamed(null);
+            send({ action, category_id: id });
+          }}
+          onCancel={() => setNamed(null)}
+        />
+      )}
       {note && <p className="text-sm text-muted">{note}</p>}
       <Alert message={formMessage(save.error, t)} />
     </div>
@@ -646,7 +667,7 @@ function RowDecision(props: {
 }
 
 /** A confirmed import: what it did, the balance check, and the undo. */
-function Result(props: { batch: ImportDetail }) {
+function Result(props: { batch: ImportDetail; onDone: () => void }) {
   const t = useMessages();
   const order = useDateOrder();
   const { batch } = props;
@@ -694,14 +715,19 @@ function Result(props: { batch: ImportDetail }) {
       <div className="grid gap-2">
         <p className="text-sm text-muted">{t.imports.undoHelp}</p>
         <Alert message={formMessage(undo.error, t)} />
-        <button
-          type="button"
-          className="button-quiet w-fit"
-          disabled={undo.isPending}
-          onClick={() => undo.mutate()}
-        >
-          {t.imports.undo}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            className="button-quiet"
+            disabled={undo.isPending}
+            onClick={() => undo.mutate()}
+          >
+            {t.imports.undo}
+          </button>
+          <button type="button" className="button-primary" onClick={props.onDone}>
+            {t.imports.done}
+          </button>
+        </div>
       </div>
     </>
   );

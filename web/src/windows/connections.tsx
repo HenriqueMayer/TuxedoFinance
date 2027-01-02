@@ -1,5 +1,8 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+// The address of the file, also where the public page builds this client.
+import pluggyAccess from "../assets/help/pluggy-access.webp?url";
+import pluggyMenu from "../assets/help/pluggy-menu.webp?url";
 import {
   type Connection,
   connectionsQuery,
@@ -259,7 +262,7 @@ function Account(props: { account: LinkedAccount }) {
         </button>
       </div>
       {account.reviews.map((review) => (
-        <OpenWindow key={review.id} w={`import:${review.id}`} className="action w-fit">
+        <OpenWindow key={review.id} above w={`import:${review.id}`} className="action w-fit">
           {t.connections.review(review.rows)}
         </OpenWindow>
       ))}
@@ -361,7 +364,12 @@ export function NewConnection(props: { onOpen: (open: boolean) => void }) {
   }
 
   const field = (item: (typeof own)[number], name: string, errors: string[]) => (
-    <Field key={name} label={item.label} errors={errors}>
+    <Field
+      key={name}
+      label={item.label}
+      errors={errors}
+      help={t.connections.guides[chosen]?.hints?.[item.name]}
+    >
       {(control) =>
         item.hidden ? (
           // Not the password of this application: the browser must not offer or keep it.
@@ -458,18 +466,45 @@ export function NewConnection(props: { onOpen: (open: boolean) => void }) {
   );
 }
 
+/**
+ * Pictures of the pages of a service, under the step with the same position. They
+ * hold no real key: what was private is covered by an invented code.
+ */
+const PICTURES: Record<
+  string,
+  Record<number, { source: string; width: number; height: number }>
+> = {
+  pluggy: {
+    1: { source: pluggyMenu, width: 848, height: 162 },
+    3: { source: pluggyAccess, width: 867, height: 706 },
+  },
+};
+
 /** What to copy from the service, and the field where each value goes. */
 function Guide(props: { service: string; fields: { name: string; label: string }[] }) {
   const t = useMessages();
   const guide = t.connections.guides[props.service];
   if (!guide) return null;
+  const pictures = PICTURES[props.service] ?? {};
   return (
     <details>
       <summary className="action w-fit">{t.connections.guide}</summary>
       <div className="mt-3 grid max-w-prose grid-cols-1 gap-4 text-sm">
         <ol className="grid list-decimal gap-1.5 pl-5">
-          {guide.steps.map((step) => (
-            <li key={step}>{step}</li>
+          {guide.steps.map((step, index) => (
+            <li key={step}>
+              {step}
+              {pictures[index] && (
+                <img
+                  src={pictures[index].source}
+                  alt={guide.pictures?.[index] ?? ""}
+                  width={pictures[index].width}
+                  height={pictures[index].height}
+                  loading="lazy"
+                  className="mt-2 mb-1 h-auto w-full rounded-(--radius-control) border border-line"
+                />
+              )}
+            </li>
           ))}
         </ol>
         {guide.link && (

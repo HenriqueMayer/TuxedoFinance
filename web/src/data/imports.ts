@@ -29,7 +29,7 @@ function useImportAnswer(options: { records?: boolean } = {}) {
     queryClient.invalidateQueries({ queryKey: ["imports"], exact: true });
     if (options.records) {
       // A confirmation or an undo changes entries, balances and the reads of Home.
-      for (const key of ["transactions", "wallet", "home"]) {
+      for (const key of ["transactions", "wallet", "home", "connections"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
     }
@@ -107,6 +107,11 @@ export function useDiscardImport(id: number) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.DELETE("/api/imports/{batch_id}", { params: { path: { batch_id: id } } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["imports"], exact: true }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["imports"], exact: true }),
+        // The bank of a discarded review stops offering it.
+        queryClient.invalidateQueries({ queryKey: ["connections"] }),
+      ]),
   });
 }
