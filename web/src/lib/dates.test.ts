@@ -4,6 +4,7 @@ import {
   isMonth,
   monthLabel,
   monthOf,
+  shiftDay,
   shiftMonth,
   shortMonthLabel,
   todayIso,
@@ -21,6 +22,12 @@ test("months shift across years in both directions", () => {
   expect(shiftMonth("2026-01", -1)).toBe("2025-12");
   expect(shiftMonth("2026-11", -11)).toBe("2025-12");
   expect(monthOf("2026-11-10")).toBe("2026-11");
+});
+
+test("days shift across months and years", () => {
+  expect(shiftDay("2026-11-10", -30)).toBe("2026-10-11");
+  expect(shiftDay("2027-01-01", -1)).toBe("2026-12-31");
+  expect(shiftDay("2028-02-28", 1)).toBe("2028-02-29");
 });
 
 test("only a real month is a month", () => {

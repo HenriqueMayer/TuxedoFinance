@@ -67,7 +67,8 @@ own accounts, use the Passport.
 
 1. Put `TUXEDO_BANK_SERVICES=pluggy` in the `.env` file and run
    `docker compose up -d`.
-2. Open **Settings, Bank connections** and fill the fields:
+2. Open **Settings, Bank connections** and fill the fields. **Help: what to copy and
+   paste**, in the form, says the same as this table:
 
    | Field | What to type |
    |---|---|
@@ -80,9 +81,12 @@ own accounts, use the Passport.
 
    For the next bank, keep **Same keys as** the first one marked: only the `itemId` and the name
    are new.
-3. For each account and card of the bank, press **Choose**. Say which one it is here
-   and from which day it is read: the day after the last one that you recorded.
-4. **Read now** brings the rows to the review. After that they come once a day.
+3. Press **Create accounts and cards** to create here what the banks have, after
+   [you check it](../../product/home.md#the-first-steps). For an account or a card that
+   you already have here, press **Choose** instead. Say which one it is and from which
+   day it is read: the day after the last one that you recorded.
+4. **Read now** brings the rows to the review. After that they come once a day, and
+   **Refresh bank data**, on Home and in this window, reads every connected bank at any time.
    The service itself reads the bank once a day, so a purchase can take a day to
    arrive.
 

@@ -17,7 +17,7 @@ Defined in `web/src/router.tsx`.
 | `/login`, `/signup` | `src/routes/auth.tsx` | Signs in, with a code when the second factor is on, or creates a user while sign-up is open |
 | `/second-factor` | `src/routes/second-factor.tsx` | Turns on the second factor, where the installation requires it. No other page opens before |
 | every page below | `src/routes/shell.tsx` | The frame: rail or dock, Add (key N), Settings |
-| `/` | `src/routes/home.tsx` | Reads the months ahead and the blocks of Home |
+| `/` | `src/routes/home.tsx` | Reads the months ahead and the blocks of Home; reads every connected bank |
 | `/transactions` | `src/routes/transactions.tsx` | Finds entries. The address keeps `month`, `q`, `type` and `page` |
 | `/wallet` | `src/routes/wallet.tsx` | Reads accounts, credit cards and investments |
 | `/plan` | `src/routes/plan.tsx` | Reads the limit, budgets, goals, the saving, incomes and simulations |
@@ -54,7 +54,9 @@ a record.
 | Installation | `settings` | Changes language, theme and formats; signs out |
 | | `security` | Changes the password; turns the second factor on and off; ends other sessions; reads what happened to the access |
 | | `records` | Downloads every record in one file; deletes the user |
-| | `connections` | With a bank service: connects a bank, says which account is which, reads it, removes it |
+| | `connections` | With a bank service: connects a bank, with help on what to copy from the service; says which account is which, reads it, removes it |
+| | `start` | A new owner: connects every bank, or creates the first account by hand |
+| | `setup`, `setup:n` | Checks, changes and creates the accounts and cards that the banks need here; `n` is one account of a bank |
 | | `backup` | For the first user: creates the code of the backups, makes one, downloads one |
 | | `home-blocks` | Shows, hides and orders the blocks of Home |
 

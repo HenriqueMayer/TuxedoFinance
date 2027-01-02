@@ -166,6 +166,21 @@ class PluggyTests(SimpleTestCase):
             ],
         )
 
+    def test_the_days_of_a_card_when_the_service_says_them(self):
+        card = {"id": "c", "type": "CREDIT", "name": "Black", "currencyCode": "BRL"}
+        for data, expected in (
+            # Open Finance never gives the closing date, and the due date only with an open bill.
+            ({"balanceCloseDate": None, "balanceDueDate": "2026-12-05"}, (None, 5)),
+            ({"balanceCloseDate": "2026-11-28T00:00:00.000Z", "balanceDueDate": None}, (28, None)),
+            (None, (None, None)),
+        ):
+            with self.subTest(data=data):
+                self.answers[f"/accounts?itemId={ITEM}"] = {
+                    "results": [{**card, "creditData": data}]
+                }
+                (found,) = self.bank().accounts()
+                self.assertEqual((found.closing_day, found.due_day), expected)
+
     def test_the_sign_follows_the_direction(self):
         for account, amount, kind, expected in (
             (ACCOUNT, -25.5, "DEBIT", "-25.50"),

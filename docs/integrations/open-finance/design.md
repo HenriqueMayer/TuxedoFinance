@@ -56,8 +56,9 @@ loaded. A read starts with a button, and once a day by the
 8. A pending row of an account is shown and not recorded. On a card, a purchase
    of a bill that is still open is already made, so it goes to the review. The
    installments of the next bills wait.
-9. The opening balance never comes from the service. A balance of the bank
-   becomes a balance check that the owner accepts.
+9. The service never sets an opening balance. A new account gets a proposal that the
+   owner checks ([decision 0018](../../decisions/0018-the-opening-balance-can-be-proposed.md)),
+   and a later balance of the bank becomes a balance check that the owner accepts.
 10. An identifier belongs to a service and an account, because two services
     can use the same one.
 
@@ -87,6 +88,9 @@ loaded. A read starts with a button, and once a day by the
   window shows both amounts, and the record stays.
 - A bank that had rows and sends none did not work: nothing changes.
 - The daily read tries again after three hours when it was not good.
+- `connections.setup` proposes the accounts and cards that the banks need here, and
+  creates and links the ones that the owner checked, all or none. A link uses the
+  identifier of the bank, so another name here does not stop a read.
 - Linking an account of the bank to another account here drops its open reviews.
 - The installments of the next bills are not read: the purchase, once recorded,
   already has them in the invoices to come.

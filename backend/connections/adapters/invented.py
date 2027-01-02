@@ -34,7 +34,7 @@ SERVICE = Service(
 
 ACCOUNTS = (
     RemoteAccount("account", "Conta corrente", adapters.ACCOUNT, Decimal("3150.10")),
-    RemoteAccount("card", "Cartão Platinum", adapters.CARD),
+    RemoteAccount("card", "Cartão Platinum", adapters.CARD, due_day=5),
 )
 # Days before today, amount, description, number and count of an installment.
 ROWS = {

@@ -8,6 +8,7 @@ import {
   useConnect,
   useLink,
   useReadBank,
+  useReadBanks,
   useSeen,
 } from "../data/connections";
 import { instrumentsQuery } from "../data/ledger";
@@ -18,10 +19,14 @@ import { formatAmount } from "../lib/money";
 import { useDateOrder } from "../session";
 import { DateField } from "../ui/DateField";
 import { Field } from "../ui/Field";
+import { PlusIcon, RefreshIcon } from "../ui/icons";
 import { Select } from "../ui/Select";
 import { OpenWindow } from "./host";
 import { Title, useInstant, WithPassword } from "./security";
 import { Alert, values } from "./wallet";
+
+/** Open Finance writes a consent without an end as a day of the year 9999. */
+const NO_END = "2200";
 
 /** The banks that a service reads: their state, their accounts, and a new one. */
 export function ConnectionsWindow() {
@@ -31,6 +36,8 @@ export function ConnectionsWindow() {
   return (
     <div className="grid grid-cols-1 gap-8">
       <p className="max-w-prose text-sm text-muted">{t.connections.help}</p>
+      {data.connections.length > 0 && <RefreshBanks />}
+      <Unlinked />
       <Changes />
       {data.connections.map((connection) => (
         <Bank key={connection.id} connection={connection} />
@@ -43,6 +50,66 @@ export function ConnectionsWindow() {
             {t.connections.add}
           </button>
         ))}
+    </div>
+  );
+}
+
+/** An account of a bank that is an account or a card here, so it is read. */
+const isLinked = (account: LinkedAccount) => account.target !== null;
+/** The banks that have something to read. */
+export const linkedBanks = (banks: Connection[]) =>
+  banks.filter((bank) => bank.accounts.some(isLinked));
+
+/** One button that reads every linked bank, and how it went. */
+export function RefreshBanks() {
+  const t = useMessages();
+  const { data } = useSuspenseQuery(connectionsQuery);
+  const read = useReadBanks();
+  const linked = linkedBanks(data.connections);
+  const failed = linked.filter((bank) => read.data?.includes(bank.id)).map((bank) => bank.name);
+  const quiet =
+    data.changed.length === 0 &&
+    linked.every((bank) => !bank.problem && bank.accounts.every((item) => !item.reviews.length));
+  return (
+    <div className="grid grid-cols-1 gap-2">
+      <button
+        type="button"
+        className="button-quiet w-fit"
+        disabled={linked.length === 0 || read.isPending}
+        onClick={() => read.mutate(linked.map((bank) => bank.id))}
+      >
+        <RefreshIcon />
+        {read.isPending ? t.connections.reading : t.connections.refresh}
+      </button>
+      {linked.length === 0 && <p className="text-sm text-muted">{t.connections.nothingToRead}</p>}
+      <Alert
+        message={
+          formMessage(read.error, t) ??
+          (failed.length > 0 ? t.connections.notReached(failed.join(", ")) : undefined)
+        }
+      />
+      <p role="status" className="text-sm text-muted">
+        {read.isSuccess && failed.length === 0 && quiet && t.connections.nothingNew}
+      </p>
+    </div>
+  );
+}
+
+/** The accounts of the banks that are nothing here yet, and the way to create them. */
+function Unlinked() {
+  const t = useMessages();
+  const { data } = useSuspenseQuery(connectionsQuery);
+  const count = data.connections
+    .flatMap((bank) => bank.accounts)
+    .filter((a) => !isLinked(a)).length;
+  if (count === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+      <span>{t.connections.unlinked(count)}</span>
+      <OpenWindow w="setup" className="action">
+        <PlusIcon />
+        {t.setup.title}
+      </OpenWindow>
     </div>
   );
 }
@@ -95,7 +162,7 @@ function Bank(props: { connection: Connection }) {
   const { connection } = props;
   const read = useReadBank(connection.id);
   const [removing, setRemoving] = useState(false);
-  const linked = connection.accounts.some((account) => account.target !== null);
+  const linked = connection.accounts.some(isLinked);
   return (
     <section aria-label={connection.name} className="grid grid-cols-1 gap-3">
       <Title>{connection.name}</Title>
@@ -106,7 +173,11 @@ function Bank(props: { connection: Connection }) {
             : t.connections.neverRead}
         </p>
         {connection.consent_until && (
-          <p>{t.connections.consentUntil(formatDate(connection.consent_until, order))}</p>
+          <p>
+            {connection.consent_until >= NO_END
+              ? t.connections.noEnd
+              : t.connections.consentUntil(formatDate(connection.consent_until, order))}
+          </p>
         )}
       </div>
       <Alert message={connection.problem} />
@@ -191,7 +262,17 @@ function Account(props: { account: LinkedAccount }) {
           {t.connections.review(review.rows)}
         </OpenWindow>
       ))}
-      {open && (
+      {open && !here && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          {choices.length === 0 &&
+            (kind === "account" ? t.connections.noAccountHere : t.connections.noCardHere)}
+          <OpenWindow w={`setup:${account.id}`} className="action">
+            <PlusIcon />
+            {kind === "account" ? t.connections.createAccount : t.connections.createCard}
+          </OpenWindow>
+        </p>
+      )}
+      {open && choices.length > 0 && (
         <form onSubmit={submit} className="grid gap-4" noValidate>
           <Field label={t.connections.target} errors={fieldMessages(link.error, "target")}>
             {(control) => (
@@ -230,7 +311,7 @@ function Account(props: { account: LinkedAccount }) {
   );
 }
 
-function NewConnection(props: { onDone: () => void }) {
+export function NewConnection(props: { onDone: () => void }) {
   const t = useMessages();
   const { data } = useSuspenseQuery(connectionsQuery);
   const connect = useConnect();
@@ -285,6 +366,7 @@ function NewConnection(props: { onDone: () => void }) {
             <span>{t.connections.sameKeys(lender.name)}</span>
           </label>
         )}
+        <Guide service={service.id} fields={fields} />
         {fields.map((field) => (
           <Field
             key={field.name}
@@ -323,5 +405,41 @@ function NewConnection(props: { onDone: () => void }) {
         </button>
       </form>
     </section>
+  );
+}
+
+/** What to copy from the service, and the field where each value goes. */
+function Guide(props: { service: string; fields: { name: string; label: string }[] }) {
+  const t = useMessages();
+  const guide = t.connections.guides[props.service];
+  if (!guide) return null;
+  return (
+    <details>
+      <summary className="action w-fit">{t.connections.guide}</summary>
+      <div className="mt-3 grid max-w-prose grid-cols-1 gap-4 text-sm">
+        <ol className="grid list-decimal gap-1.5 pl-5">
+          {guide.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        {guide.link && (
+          <a href={guide.link.url} target="_blank" rel="noreferrer" className="link w-fit">
+            {guide.link.label}
+          </a>
+        )}
+        <dl className="divide-y divide-line border-y border-line">
+          {props.fields.map((field) => (
+            <div key={field.name} className="py-2">
+              <dt className="font-medium">{field.label}</dt>
+              <dd className="text-muted">{guide.fields[field.name]}</dd>
+            </div>
+          ))}
+          <div className="py-2">
+            <dt className="font-medium">{t.security.current}</dt>
+            <dd className="text-muted">{t.connections.guidePassword}</dd>
+          </div>
+        </dl>
+      </div>
+    </details>
   );
 }

@@ -1,5 +1,5 @@
-import { expect } from "@playwright/test";
-import { choose, freshUser, prepareWallet, test } from "./support";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { apiPost, choose, freshUser, prepareWallet, test } from "./support";
 
 test("a bank is connected, linked, read and reviewed, and then removed", async ({ page }) => {
   await freshUser(page);
@@ -50,4 +50,190 @@ test("a bank is connected, linked, read and reviewed, and then removed", async (
   await expect(bank).toHaveCount(0);
   await page.goto("/?w=import");
   await expect(page.getByText("Banco Azul · Cartão Platinum")).toBeVisible();
+});
+
+test("Home reads every connected bank with one button", async ({ page }) => {
+  await freshUser(page);
+  await prepareWallet(page);
+  await page.goto("/");
+  // Without an account to read, Home leads to the place where one is chosen.
+  await page.getByRole("link", { name: "Connect a bank" }).click();
+  const window = page.getByRole("dialog", { name: "Bank connections" });
+  const targets = { "Banco Azul": "Conta corrente", "Banco Verde": "Cartão Platinum" };
+  for (const [name, account] of Object.entries(targets)) {
+    if (name === "Banco Azul") await window.getByLabel("Key", { exact: true }).fill("right");
+    else await window.getByRole("button", { name: "Connect a bank" }).click();
+    await window.getByLabel("Name of the bank").fill(name);
+    await window.getByLabel("Current password").fill("journey-passphrase-42");
+    await window.getByRole("button", { name: "Connect", exact: true }).click();
+    const bank = window.getByRole("region", { name });
+    await bank.getByRole("button", { name: `Choose the account of ${account}` }).click();
+    await choose(
+      bank.getByLabel("Account or card here"),
+      account === "Conta corrente" ? "Nubank · Conta" : "Nubank · Platinum",
+    );
+    await bank.getByRole("button", { name: "Save" }).click();
+    await expect(bank.getByText(/^Goes to/)).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  await expect(window).toHaveCount(0);
+
+  const banks = page.getByRole("region", { name: "Bank connections" });
+  await expect(banks.getByText("No complete read yet")).toHaveCount(2);
+  await banks.getByRole("button", { name: "Refresh bank data" }).click();
+  await expect(banks.getByText(/Last complete read/)).toHaveCount(2);
+  await banks.getByRole("link", { name: "Review 2 rows" }).click();
+  await expect(page.getByRole("dialog", { name: "Statement import" })).toBeVisible();
+});
+
+test("the help of a service says where each value to paste comes from", async ({ page }) => {
+  await freshUser(page);
+  await page.goto("/?w=connections");
+  const window = page.getByRole("dialog", { name: "Bank connections" });
+  await choose(window.getByLabel("Service"), "Pluggy Passport");
+  const secret = window.getByText("The Client Secret of Acesso via API.", { exact: false });
+  await expect(secret).toBeHidden();
+
+  await window.getByText("Help: what to copy and paste").click();
+  await expect(secret).toBeVisible();
+  await expect(window.getByText("The itemId of this bank", { exact: false })).toBeVisible();
+  await expect(window.getByRole("link", { name: "Open Pluggy Passport" })).toHaveAttribute(
+    "href",
+    "https://passport.pluggy.ai/",
+  );
+});
+
+/** Connect an invented bank in the open window. The first one has the key. */
+async function connectBank(window: Locator, name: string, first: boolean) {
+  if (first) await window.getByLabel("Key", { exact: true }).fill("right");
+  else await window.getByRole("button", { name: "Connect another bank" }).click();
+  await window.getByLabel("Name of the bank").fill(name);
+  await window.getByLabel("Current password").fill("journey-passphrase-42");
+  await window.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(window.getByText(`${name} is connected`)).toBeVisible();
+}
+
+test("a new owner connects banks and creates what they need after a preview", async ({ page }) => {
+  await freshUser(page);
+  // One small button, not a card across the page.
+  const invite = page.getByRole("link", { name: "New here? Start here", exact: true });
+  expect((await invite.boundingBox())?.width).toBeLessThan(260);
+  await invite.click();
+  const start = page.getByRole("dialog", { name: "Start here" });
+  await connectBank(start, "Banco Azul", true);
+  await connectBank(start, "Banco Verde", false);
+  await start.getByRole("link", { name: "See what will be created" }).click();
+
+  const setup = page.getByRole("dialog", { name: "Create accounts and cards" });
+  const account = setup.getByRole("region", { name: "Banco Azul · Conta corrente" });
+  const card = setup.getByRole("region", { name: "Banco Azul · Cartão Platinum" });
+  // 3150.10 today, without the salary, the rent and the market of the last days.
+  await expect(account.getByLabel("Opening balance")).toHaveValue("286,50");
+  await expect(card.getByLabel("Due day")).toHaveValue("5");
+  await expect(card.getByLabel("Closing day")).toHaveValue("");
+
+  // Another name is only a name; another balance is a critical change.
+  await account.getByLabel("Account name").fill("Dia a dia");
+  await expect(account.getByText("Conta corrente → Dia a dia")).toBeVisible();
+  await expect(account.getByText("Critical change")).toHaveCount(0);
+  await account.getByLabel("Opening balance").fill("300");
+  await expect(account.getByText("Critical change")).toBeVisible();
+  await account
+    .getByRole("status")
+    .filter({ hasText: "Critical change" })
+    .getByRole("button", { name: "Use the value of the bank" })
+    .click();
+  await expect(account.getByText("Critical change")).toHaveCount(0);
+
+  // The other bank stays out, and a missing day is asked for.
+  for (const name of ["Conta corrente", "Cartão Platinum"]) {
+    await setup
+      .getByRole("region", { name: `Banco Verde · ${name}` })
+      .getByRole("button", { name: "Create", exact: true })
+      .click();
+  }
+  await setup.getByRole("button", { name: "Create 2 and connect" }).click();
+  await expect(card.getByLabel("Closing day")).toHaveAttribute("aria-invalid", "true");
+  await card.getByLabel("Closing day").fill("28");
+  await setup.getByRole("button", { name: "Create 2 and connect" }).click();
+
+  const window = page.getByRole("dialog", { name: "Bank connections" });
+  await expect(window.getByText("Goes to Banco Azul · Dia a dia")).toBeVisible();
+  await expect(window.getByText("Goes to Banco Azul · Cartão Platinum")).toBeVisible();
+  await window.getByRole("button", { name: "Refresh bank data" }).click();
+  await expect(window.getByRole("link", { name: "Review 3 rows" })).toHaveCount(2);
+
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Refresh bank data" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /New here\?/ })).toHaveCount(0);
+});
+
+test("a bank without an account here leads to its creation", async ({ page }) => {
+  await freshUser(page);
+  await page.goto("/?w=start");
+  await connectBank(page.getByRole("dialog", { name: "Start here" }), "Banco Azul", true);
+  await page.goto("/?w=connections");
+  const window = page.getByRole("dialog", { name: "Bank connections" });
+  await expect(window.getByRole("button", { name: "Refresh bank data" })).toBeDisabled();
+  await window.getByRole("button", { name: "Choose the account of Cartão Platinum" }).click();
+  await expect(window.getByText("There is no card here yet.")).toBeVisible();
+  await window.getByRole("link", { name: "Create this card" }).click();
+  // The account that pays the card comes with it.
+  await expect(page.getByRole("button", { name: "Create 2 and connect" })).toBeVisible();
+});
+
+/** Two linked banks, and the answers of the server that a journey changes. */
+async function twoLinkedBanks(page: Page) {
+  await freshUser(page);
+  await page.goto("/?w=start");
+  const start = page.getByRole("dialog", { name: "Start here" });
+  await connectBank(start, "Banco Azul", true);
+  await connectBank(start, "Banco Verde", false);
+  const ids = await page.evaluate(async () => {
+    const state = await (await fetch("/api/connections")).json();
+    return state.connections.map(
+      (bank: { accounts: { id: number; kind: string }[] }) =>
+        bank.accounts.find((item) => item.kind === "ACCOUNT")?.id,
+    ) as number[];
+  });
+  await apiPost(page, "/api/connections/setup", {
+    since: "2026-10-20",
+    accounts: ids.map((id, index) => ({
+      linked_id: id,
+      bank_name: `Banco ${index}`,
+      name: "Conta",
+      opening_balance: "0",
+    })),
+  });
+  await page.goto("/");
+  return page.getByRole("region", { name: "Bank connections" });
+}
+
+test("a bank that cannot be read does not stop the next one", async ({ page }) => {
+  const banks = await twoLinkedBanks(page);
+  let reads = 0;
+  await page.route("**/api/connections/*/read", (route) => {
+    reads += 1;
+    return reads === 1 ? route.abort() : route.continue();
+  });
+  await banks.getByRole("button", { name: "Refresh bank data" }).click();
+  await expect(banks.getByText("Could not read Banco Azul. Try again.")).toBeVisible();
+  await expect(banks.getByText(/Last complete read/)).toHaveCount(1);
+  await expect(banks.getByRole("link", { name: /Review 3 rows/ })).toHaveCount(1);
+});
+
+test("an amount that the bank changed is said, and not that nothing is new", async ({ page }) => {
+  const banks = await twoLinkedBanks(page);
+  const row = { id: 1, import_id: 1, account_name: "Conta", date: "2026-11-01" };
+  await page.route(/\/api\/connections(\/\d+\/read)?$/, async (route) => {
+    const state = await (await route.fetch()).json();
+    for (const bank of state.connections) for (const item of bank.accounts) item.reviews = [];
+    state.changed = [{ ...row, description: "Mercado", amount: "-10.00", bank_amount: "-12.00" }];
+    await route.fulfill({ json: state });
+  });
+  await banks.getByRole("button", { name: "Refresh bank data" }).click();
+  await expect(banks.getByText(/Last complete read/)).toHaveCount(2);
+  await expect(banks.getByText(/Nothing new to review/)).toHaveCount(0);
+  await banks.getByRole("link", { name: "1 amount changed by the bank" }).click();
+  await expect(page.getByRole("heading", { name: "Changed by the bank" })).toBeVisible();
 });

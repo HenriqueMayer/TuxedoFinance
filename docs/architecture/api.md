@@ -81,7 +81,7 @@ The routers are mounted in `backend/config/api.py`.
 | `/api/session` | 7 | The session, sign out, preferences, the security of the access with its open sessions, the file with every record, the deletion of the user |
 | `/api/backups` | 4 | The backups of the installation, for its first user: the list, the code, one now, the download |
 | `/api/banking` | 18 | Accounts, credit and debit cards, invoices and their payments, transfers, the Wallet read, the instruments of an entry |
-| `/api/connections` | 6 | Bank connections: the state, connect, link an account, read, dismiss a change, remove. No answer has a stored key |
+| `/api/connections` | 8 | Bank connections: the state, connect, propose and create what the banks need here, link an account, read, dismiss a change, remove. No answer has a stored key |
 | `/api/ledger` | 16 | Transactions, the suggestion for a title, the monthly schedule of a repeating entry, categories with their CSV export and import |
 | `/api/imports` | 8 | Statement import: upload, columns, decisions, confirmation, undo, discard |
 | `/api/incomes` | 5 | Recurring incomes with their receipts |

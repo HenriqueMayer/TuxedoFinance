@@ -855,6 +855,50 @@ export const ptBR: Messages = {
     signedInAs: "Conectado como",
     saveFailed: "A alteração não foi salva. Tente de novo.",
   },
+  start: {
+    invite: "Novo por aqui? Comece aqui",
+    inviteHelp: "Conecte seus bancos, ou crie sua primeira conta à mão.",
+    title: "Comece aqui",
+    banks: "1. Conecte seus bancos",
+    banksHelp: "Conecte quantos quiser antes de seguir.",
+    create: "2. Crie o que eles precisam aqui",
+    createHelp:
+      "Cada conta e cartão de um banco precisa de um aqui. Você confere tudo antes de criar.",
+    preview: "Ver o que será criado",
+    first: "Conecte um banco primeiro.",
+    done: "Todas as contas e cartões estão vinculados.",
+    byHand: "Sem conexão com banco",
+    byHandHelp: "Crie uma conta e depois registre lançamentos ou importe um extrato.",
+  },
+  setup: {
+    title: "Criar contas e cartões",
+    help: "Isto é o que os seus bancos informam. Confira, altere o que precisar e preencha o que falta. Nada é criado antes de você confirmar.",
+    since: "Ler desde",
+    sinceHelp:
+      "Os lançamentos do banco vêm deste dia em diante. O saldo inicial é o do começo deste dia.",
+    asking: "Consultando seus bancos…",
+    nothing: "Todas as contas e cartões dos seus bancos já estão vinculados.",
+    include: "Criar",
+    left: "Não será criado nem lido.",
+    bankBalance: (amount: string) => `Saldo no banco hoje: ${amount}`,
+    openingHelp: "Calculado: o saldo do banco hoje, sem os lançamentos desde o primeiro dia.",
+    openingMissing: "O banco não informou. Digite o saldo do começo do primeiro dia.",
+    dayMissing: "O banco não informa este dia. Ele está na última fatura do cartão.",
+    payer: "Conta que paga a fatura",
+    newAccount: (name: string) => `${name} (nova)`,
+    required: "Preencha este campo.",
+    submit: (count: number) => `Criar ${count} e conectar`,
+    creating: "Criando…",
+    useBank: "Usar o valor do banco",
+    renamed: "Nome diferente do banco",
+    renamedHelp:
+      "Só o nome daqui muda. As leituras continuam, porque usam o identificador do banco. O banco e as revisões ainda mostram o nome antigo.",
+    critical: "Alteração crítica",
+    balanceHelp:
+      "O saldo daqui vai diferir do saldo do banco por esta diferença, em todos os meses, até você corrigir.",
+    dayHelp:
+      "Compras perto do fechamento podem ir para uma fatura diferente da do banco, e os totais das faturas vão diferir.",
+  },
   connections: {
     title: "Conexões com bancos",
     help: "Um serviço lê o seu banco, e as linhas esperam a sua revisão. Nada é registrado antes de você confirmar, e nada é pago ou movimentado. Os dados passam pelo serviço.",
@@ -863,6 +907,34 @@ export const ptBR: Messages = {
     sameKeys: (name: string) => `As mesmas chaves de ${name}`,
     keysHelp:
       "Os valores ficam criptografados neste computador e não aparecem de novo. A senha é a deste aplicativo.",
+    guide: "Ajuda: o que copiar e colar",
+    guides: {
+      pluggy: {
+        link: { label: "Abrir o Pluggy Passport", url: "https://passport.pluggy.ai/" },
+        steps: [
+          "Entre no Pluggy Passport e conecte o seu banco lá.",
+          "Abra Acesso via API, selecione o banco e clique em Criar acesso. O Client ID e o Client Secret aparecem.",
+          "Abra Conexões na API e espere aparecer Disponível na API ao lado do banco. O itemId dele está ali.",
+          "Cole cada valor no campo certo, abaixo.",
+        ],
+        fields: {
+          client_id: "O Client ID de Acesso via API.",
+          client_secret:
+            "O Client Secret de Acesso via API. Ele aparece uma única vez: guarde em um gerenciador de senhas.",
+          item: "O itemId deste banco, em Conexões na API. Cada banco tem o seu.",
+          name: "Não é copiado: digite um nome que você reconheça.",
+        },
+      },
+      invented: {
+        link: null,
+        steps: ["Este banco não existe. Ele serve para testar o aplicativo: não copie nada."],
+        fields: {
+          key: "Qualquer palavra conecta. Digite wrong para ver uma chave recusada, ou ended para ver um consentimento encerrado.",
+          bank: "Um nome que você reconheça.",
+        },
+      },
+    },
+    guidePassword: "A deste aplicativo. Nunca digite aqui a senha do seu banco.",
     connect: "Conectar",
     connecting: "Conectando…",
     goodAt: (when: string) => `Última leitura completa: ${when}`,
@@ -883,6 +955,23 @@ export const ptBR: Messages = {
         : `${count} linhas esperam o banco confirmar`,
     review: (count: number) => (count === 1 ? "Revisar 1 linha" : `Revisar ${count} linhas`),
     read: "Ler agora",
+    refresh: "Atualizar dados do banco",
+    nothingToRead: "Vincule pelo menos uma conta ou cartão para ler os bancos.",
+    notReached: (names: string) => `Não foi possível ler ${names}. Tente de novo.`,
+    changedCount: (count: number) =>
+      count === 1 ? "1 valor alterado pelo banco" : `${count} valores alterados pelo banco`,
+    another: "Conectar outro banco",
+    connected: (name: string) => `${name} está conectado`,
+    noEnd: "Consentimento sem data de fim",
+    unlinked: (count: number) =>
+      count === 1
+        ? "1 conta ou cartão dos seus bancos ainda não está vinculado."
+        : `${count} contas e cartões dos seus bancos ainda não estão vinculados.`,
+    noAccountHere: "Ainda não há uma conta aqui.",
+    noCardHere: "Ainda não há um cartão aqui.",
+    createAccount: "Criar esta conta",
+    createCard: "Criar este cartão",
+    nothingNew: "Nada novo para revisar. O serviço lê o banco cerca de uma vez por dia.",
     reading: "Lendo…",
     remove: "Remover",
     removeHelp:
